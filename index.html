@@ -5277,6 +5277,28 @@
             </button>
           </div>
         </div>
+        <div class="hr-overtime-toolbar" aria-label="Bộ lọc tăng ca">
+          <div class="hr-overtime-tabs" role="tablist" aria-label="Lọc trạng thái">
+            <button type="button" class="hr-overtime-tab active" data-hr-ot-status="all">Tất cả <span data-hr-ot-count-status="all">0</span></button>
+            <button type="button" class="hr-overtime-tab" data-hr-ot-status="pending">Chờ duyệt <span data-hr-ot-count-status="pending">0</span></button>
+            <button type="button" class="hr-overtime-tab" data-hr-ot-status="approved">Đồng ý <span data-hr-ot-count-status="approved">0</span></button>
+            <button type="button" class="hr-overtime-tab" data-hr-ot-status="rejected">Không đồng ý <span data-hr-ot-count-status="rejected">0</span></button>
+            <button type="button" class="hr-overtime-tab" data-hr-ot-status="amendment">Điều chỉnh <span data-hr-ot-count-status="amendment">0</span></button>
+            <button type="button" class="hr-overtime-tab" data-hr-ot-status="cancelled">Đã hủy <span data-hr-ot-count-status="cancelled">0</span></button>
+          </div>
+          <div class="hr-overtime-filter-row">
+            <label> Từ <input type="date" id="hr-ot-date-from" aria-label="Ngày tăng ca từ"></label>
+            <label> Đến <input type="date" id="hr-ot-date-to" aria-label="Ngày tăng ca đến"></label>
+            <input type="search" id="hr-ot-search" placeholder="Tìm nhân viên / lý do" aria-label="Tìm nhân viên hoặc lý do">
+            <select id="hr-ot-sort" aria-label="Sắp xếp tăng ca">
+              <option value="date-desc">Ngày mới nhất</option>
+              <option value="date-asc">Ngày cũ nhất</option>
+              <option value="employee">Theo nhân viên</option>
+              <option value="status">Theo trạng thái</option>
+            </select>
+          </div>
+        </div>
+        <div id="hr-ot-group-view" class="hr-overtime-group-view"></div>
         <div class="table-responsive table-scroll">
           <table class="data-table" id="hr-ot-table">
             <thead>
@@ -5841,10 +5863,6 @@
           <label for="leave-reason">Lý Do</label>
           <textarea id="leave-reason" rows="2" placeholder="Lý do xin nghỉ..."></textarea>
         </div>
-        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:6px;">
-          <i data-lucide="info" style="width:12px;height:12px;display:inline;"></i>
-          Đơn gửi đi ở trạng thái "Chờ duyệt" — ban lãnh đạo (Admin/Ban Quản Lý) sẽ duyệt Đồng ý / Không đồng ý.
-        </div>
         <div class="modal-footer" style="padding-left:0; padding-right:0; margin-top:16px;">
           <button type="button" class="btn btn-outline" id="btn-cancel-leave">Hủy Bỏ</button>
           <button type="submit" class="btn btn-primary"><i data-lucide="send"></i> Gửi Đơn</button>
@@ -5853,48 +5871,60 @@
     </div>
   </div>
 
-  <!-- MODAL HR-3: ĐĂNG KÝ TĂNG CA (giờ kết thúc chỉ là DỰ KIẾN — giờ thực tế
-       tự lấy từ Bảng bố trí vị trí theo ngày khi được cập nhật lại) -->
+  <!-- MODAL HR-3: ĐĂNG KÝ TĂNG CA -->
   <div class="modal-overlay" id="modal-overtime">
-    <div class="modal-card modal-sm">
+    <div class="modal-card modal-sm hr-overtime-modal">
       <div class="modal-header">
         <h3><i data-lucide="clock-plus"></i> Đăng Ký Tăng Ca</h3>
         <button class="modal-close-btn" id="btn-close-overtime"><i data-lucide="x"></i></button>
       </div>
-      <form id="ot-form" style="padding: 20px;">
+      <form id="ot-form" class="hr-overtime-form">
         <div id="ot-ci-banner" class="ot-ci-banner" hidden></div>
         <div class="form-group">
           <label for="ot-employee">Nhân Viên <span class="required">*</span></label>
-          <div class="hr-combobox">
-            <input type="text" id="ot-employee" placeholder="Gõ tên / mã NV / SĐT để tìm..." autocomplete="off">
-            <input type="hidden" id="ot-employee-id">
-            <div class="hr-combobox-list" id="ot-employee-suggest"></div>
+          <div class="hr-overtime-employee-row">
+            <select id="ot-department" aria-label="Chọn bộ phận hoặc xưởng">
+              <option value="">-- Chọn bộ phận/xưởng --</option>
+            </select>
+            <div class="hr-combobox">
+              <input type="text" id="ot-employee" placeholder="Gõ tên / mã NV / SĐT để tìm..." autocomplete="off">
+              <input type="hidden" id="ot-employee-id">
+              <div class="hr-combobox-list" id="ot-employee-suggest"></div>
+            </div>
+            <button type="button" class="hr-overtime-chip" id="ot-select-department" disabled>Chọn toàn bộ</button>
           </div>
+          <div class="hr-overtime-selected" id="ot-selected-employees" aria-label="Nhân viên đã chọn"></div>
         </div>
 
-        <div class="form-group">
-          <label for="ot-date">Ngày Tăng Ca <span class="required">*</span></label>
-          <input type="date" id="ot-date" required>
+        <div class="hr-overtime-date-grid">
+          <div class="form-group">
+            <label for="ot-date">Ngày <span class="required">*</span></label>
+            <input type="date" id="ot-date" required>
+          </div>
+          <div class="form-group">
+            <label>Giờ từ → đến <span class="required">*</span></label>
+            <div class="hr-overtime-time-grid">
+              <select id="ot-start" required aria-label="Giờ bắt đầu"></select>
+              <select id="ot-end" required aria-label="Giờ kết thúc"></select>
+            </div>
+            <div class="hr-overtime-duration" id="ot-duration" aria-live="polite">Thời lượng: —</div>
+          </div>
         </div>
-        <div class="form-group">
-          <label>Giờ Dự Kiến (từ → đến) <span class="required">*</span></label>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <select id="ot-start" required></select>
-            <select id="ot-end" required></select>
-          </div>
-          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">
-            Giờ kết thúc CHỈ LÀ DỰ KIẾN — có thể thay đổi do sự cố. Giờ tăng ca
-            <strong>thực tế</strong> sẽ tự lấy theo giờ làm cập nhật trong
-            <strong>Bảng bố trí vị trí theo ngày</strong>.
-          </div>
+        <div class="hr-overtime-quick" aria-label="Chọn nhanh giờ">
+          <button type="button" class="hr-overtime-chip" data-ot-preset="1">+1h</button>
+          <button type="button" class="hr-overtime-chip" data-ot-preset="1.5">+1.5h</button>
+          <button type="button" class="hr-overtime-chip" data-ot-preset="2">+2h</button>
+          <button type="button" class="hr-overtime-chip" data-ot-preset="17-19">17:00–19:00</button>
         </div>
         <div class="form-group">
           <label for="ot-reason">Lý Do</label>
-          <textarea id="ot-reason" rows="2" placeholder="VD: gấp đơn hàng, sửa máy, thiếu người..."></textarea>
-        </div>
-        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:6px;">
-          <i data-lucide="info" style="width:12px;height:12px;display:inline;"></i>
-          Đăng ký gửi đi ở trạng thái "Chờ duyệt" — ban lãnh đạo (Admin/Ban Quản Lý) sẽ duyệt Đồng ý / Không đồng ý.
+          <div class="hr-overtime-reasons" aria-label="Lý do nhanh">
+            <button type="button" class="hr-overtime-chip" data-ot-reason="Gấp đơn hàng">Gấp đơn hàng</button>
+            <button type="button" class="hr-overtime-chip" data-ot-reason="Sửa máy">Sửa máy</button>
+            <button type="button" class="hr-overtime-chip" data-ot-reason="Thiếu người">Thiếu người</button>
+            <button type="button" class="hr-overtime-chip" data-ot-reason="Bù công việc">Bù công việc</button>
+          </div>
+          <textarea id="ot-reason" rows="2" placeholder="Hoặc nhập lý do ngắn gọn"></textarea>
         </div>
         <div class="modal-footer" style="padding-left:0; padding-right:0; margin-top:16px;">
           <button type="button" class="btn btn-outline" id="btn-cancel-overtime">Hủy Bỏ</button>
@@ -5942,6 +5972,25 @@
           <button type="submit" class="btn btn-primary"><i data-lucide="send"></i> Gửi Yêu Cầu Sửa</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Đồng bộ giờ kết thúc tăng ca sau khi duyệt -->
+  <div class="modal-overlay" id="modal-overtime-sync" role="dialog" aria-modal="true" aria-labelledby="ot-sync-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="ot-sync-title"><i data-lucide="clock-3"></i> Đồng Bộ Giờ Kết Thúc Tăng Ca</h3>
+        <button class="modal-close-btn" id="btn-close-overtime-sync" type="button" aria-label="Đóng hộp thoại đồng bộ tăng ca"><i data-lucide="x"></i></button>
+      </div>
+      <div style="padding:20px;">
+        <input type="hidden" id="ot-sync-id">
+        <div id="ot-sync-summary" class="hr-notes"></div>
+        <div id="ot-sync-body" class="form-group" style="margin-top:12px;"></div>
+        <div class="modal-footer" style="padding-left:0; padding-right:0; margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="ot-sync-cancel">Đóng — chưa đồng bộ</button>
+          <button type="button" class="btn btn-primary" id="ot-sync-apply"><i data-lucide="check"></i> Áp Dụng</button>
+        </div>
+      </div>
     </div>
   </div>
 

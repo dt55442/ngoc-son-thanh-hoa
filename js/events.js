@@ -66,7 +66,7 @@ import { onQcPressTableClick, setQcPressFilter, setQcPressSearchQ } from './qc-p
 import { closeIncidentReports, handleIncidentSubmit, onIncidentChipClick, onIncidentFiltersChange, onIncidentReportsClick, openIncidentReports, openMechanicalIncidentCenter, resetIncidentForm, showMechanicalIncidentForm, syncIncidentHoursFromTimes } from './x2-incidents.js'; // BÁO CÁO SỰ CỐ (tab Công Đoạn SX)
 import { cancelMechWorkPlanEdit, closeMechWorkPlan, handleMechWorkPlanSubmit, onMechWorkPlanListClick, openMechWorkPlan, renderMechWorkPlanList, setMechWorkPlanDateToday, shiftMechWorkPlanDate, showAllMechWorkPlanDates, startMechWorkPlan } from './mech-work.js';
 import { openWorkerEvaluationAssignmentDate, openWorkerEvaluationAttendance } from './hr.js';
-import { applyAllCheckins, closeEmployeeImportModal, closeEmployeeModal, closeCheckinImportModal, closeLeaveModal, closePositionModal, closeRecruitmentModal, closePositionNeedModal, closeOvertimeAmendmentModal, collectEmployeeSkills, deleteCheckin, deleteCheckinsAll, doCheckinImport, doEmployeeImport, handleCheckinImportFile, handleEmployeeImportFile, handleEmployeeSubmit, handleLeaveEmployeeKeydown, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleOvertimeSubmit, openOvertimeModal, closeOvertimeModal, openHrCalendarModal, closeHrCalendarModal, hrCalSetMonth, hrCalToggleDay, hrCalToggleWeekday, handleHrCalendarSubmit, syncEmployeeQuitDateRow, renderOvertimeEmployeeSuggestions, pickOvertimeEmployee, handleOvertimeEmployeeKeydown, hideOvertimeEmployeeSuggestions, handlePositionSubmit, handleRecruitmentSubmit, handlePositionNeedSubmit, openPositionNeedModal, deletePositionNeed, renderPositionNeedsTable, syncPositionNeedsFromEmployees, renderHrBoard, hrBoardSetDate, hrBoardShiftDay, hrBoardGoToday, hrBoardSetDept, hrBoardOpenAssign, closeBoardAssignModal, handleBoardAssignSubmit, hrBoardRemoveAssign, renderBoardAssignSuggestions, pickBoardAssignEmployee, openShiftModal, closeShiftModal, handleShiftSubmit, setShiftTypePreset, hideLeaveEmployeeSuggestions, hrAttGoToday, hrAttSetDate, hrAttSetMonth, hrAttShiftDay, hrOpenCard, hrCloseOpenCard, hrPositionDetailOverlay, openCheckinImportModal, openEmployeeImportModal, openEmployeeModal, openLeaveModal, openPositionModal, openRecruitmentModal, pickLeaveEmployee, syncLeaveDurationUI, renderEmployeeSkillsBox, renderHrAttendanceCard, renderHrAttendanceStats, renderWorkerEvaluation, renderHrEmployeesTable, renderHrRecruitmentTable, renderLeaveEmployeeSuggestions, renderHrView, setAttendanceNote, setAttendanceStatus, syncHrMiniActive, syncSkillsFromAssignments, toggleAttendancePosition, renderHrCheckinTable, ciShiftMonth, ciSaveUi, openCiEndfillModal, closeCiEndfillModal, renderCiEndfillList, applyCiEndfill, ciAckDay, ciUnackDay, hrDockToggle, hrDockOpenGroup, hrDockBack, hrDockClose, ciBulkSubmit, closeCiBulkModal, openCiBulkModal, ciPaySubmit, closeCiPayModal, openCiPayModal, syncCiPayForm, payApproveRow, payRejectRow, renderHrPayCard, openPayLockModal, closePayLockModal, payLockSubmit, openPayPrintModal, closePayPrintModal, doPayPrint, payMarkPaperSigned, renderPayPrintPreview, ciOnDayInput, ciShiftPeriod, ciGoToday, ciSetPeriodMode, ciOnChipClick, ciGotoDay, ciFilterByEmployee, hrDockState } from './hr.js';
+import { applyAllCheckins, applyOvertimeSyncFromModal, applyOvertimeQuickTime, applyOvertimeReason, removeOvertimeSelectedEmployee, syncOvertimeDurationUI, markOvertimeTimeManual, updateOvertimeDefaultTimes, updateOvertimeDepartmentButton, selectOvertimeDepartmentEmployees, closeEmployeeImportModal, closeEmployeeModal, closeCheckinImportModal, closeLeaveModal, closePositionModal, closeRecruitmentModal, closePositionNeedModal, closeOvertimeAmendmentModal, closeOvertimeSyncModal, collectEmployeeSkills, deleteCheckin, deleteCheckinsAll, doCheckinImport, doEmployeeImport, handleCheckinImportFile, handleEmployeeImportFile, handleEmployeeSubmit, handleLeaveEmployeeKeydown, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleOvertimeSubmit, openOvertimeModal, closeOvertimeModal, openHrCalendarModal, closeHrCalendarModal, hrCalSetMonth, hrCalToggleDay, hrCalToggleWeekday, handleHrCalendarSubmit, syncEmployeeQuitDateRow, renderOvertimeEmployeeSuggestions, pickOvertimeEmployee, handleOvertimeEmployeeKeydown, hideOvertimeEmployeeSuggestions, handlePositionSubmit, handleRecruitmentSubmit, handlePositionNeedSubmit, openPositionNeedModal, deletePositionNeed, renderPositionNeedsTable, syncPositionNeedsFromEmployees, renderHrBoard, hrBoardSetDate, hrBoardShiftDay, hrBoardGoToday, hrBoardSetDept, hrBoardOpenAssign, closeBoardAssignModal, handleBoardAssignSubmit, hrBoardRemoveAssign, renderBoardAssignSuggestions, pickBoardAssignEmployee, openShiftModal, closeShiftModal, handleShiftSubmit, setShiftTypePreset, hideLeaveEmployeeSuggestions, hrAttGoToday, hrAttSetDate, hrAttSetMonth, hrAttShiftDay, hrOpenCard, hrCloseOpenCard, hrPositionDetailOverlay, openCheckinImportModal, openEmployeeImportModal, openEmployeeModal, openLeaveModal, openPositionModal, openRecruitmentModal, pickLeaveEmployee, syncLeaveDurationUI, renderEmployeeSkillsBox, renderHrAttendanceCard, renderHrAttendanceStats, renderWorkerEvaluation, renderHrEmployeesTable, renderHrRecruitmentTable, renderLeaveEmployeeSuggestions, renderHrView, setAttendanceNote, setAttendanceStatus, syncHrMiniActive, syncSkillsFromAssignments, toggleAttendancePosition, renderHrCheckinTable, ciShiftMonth, ciSaveUi, openCiEndfillModal, closeCiEndfillModal, renderCiEndfillList, applyCiEndfill, ciAckDay, ciUnackDay, hrDockToggle, hrDockOpenGroup, hrDockBack, hrDockClose, ciBulkSubmit, closeCiBulkModal, openCiBulkModal, ciPaySubmit, closeCiPayModal, openCiPayModal, syncCiPayForm, payApproveRow, payRejectRow, renderHrPayCard, openPayLockModal, closePayLockModal, payLockSubmit, openPayPrintModal, closePayPrintModal, doPayPrint, payMarkPaperSigned, renderPayPrintPreview, ciOnDayInput, ciShiftPeriod, ciGoToday, ciSetPeriodMode, ciOnChipClick, ciGotoDay, ciFilterByEmployee, hrDockState } from './hr.js';
 import { setWorkerEvaluationGrade, setWorkerEvaluationView } from './hr.js';
 import { hnmSelectDept, hnmBack, hnmTogglePos, hnmSetNeed, hnmToggleMode, hnmOpenBoard, hnmOpenAssign, hnmAddPosition, hnmHotPerson, hnmSetDate, hnmShiftDay, hnmToday, hnmSetSearch, hnmSetOnlyShort, hnmSetSkillLinks, hnmDrawLinks } from './hr.js'; // SƠ ĐỒ BONG BÓNG NHÂN SỰ 3 CẤP (21/10/2026)
 import { hrRefreshShiftEffectiveNote, hrRefreshShiftPreviews, hrSyncShiftBreakCells } from './hr.js'; // CÀI ĐẶT CA — mốc hiệu lực + giờ nghỉ + xem trước (11/2026)
@@ -1473,6 +1473,46 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('btn-close-overtime-amendment', 'click', closeOvertimeAmendmentModal);
     safeOn('btn-cancel-overtime-amendment', 'click', closeOvertimeAmendmentModal);
     safeOn('ot-amend-form', 'submit', handleOvertimeAmendmentSubmit);
+    safeOn('ot-start', 'change', syncOvertimeDurationUI);
+    safeOn('ot-end', 'change', syncOvertimeDurationUI);
+    safeOn('ot-start', 'change', markOvertimeTimeManual);
+    safeOn('ot-end', 'change', markOvertimeTimeManual);
+    safeOn('ot-date', 'change', updateOvertimeDefaultTimes);
+    safeOn('ot-department', 'change', () => {
+      updateOvertimeDepartmentButton();
+      updateOvertimeDefaultTimes();
+    });
+    safeOn('ot-select-department', 'click', selectOvertimeDepartmentEmployees);
+    document.querySelectorAll('[data-ot-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyOvertimeQuickTime(btn.getAttribute('data-ot-preset')));
+    });
+    document.querySelectorAll('[data-ot-reason]').forEach(btn => {
+      btn.addEventListener('click', () => applyOvertimeReason(btn.getAttribute('data-ot-reason')));
+    });
+    const otSelectedBox = document.getElementById('ot-selected-employees');
+    if (otSelectedBox) {
+      otSelectedBox.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-ot-remove-employee]') : null;
+        if (btn) removeOvertimeSelectedEmployee(btn.getAttribute('data-ot-remove-employee'));
+      });
+    }
+    ['hr-ot-date-from', 'hr-ot-date-to', 'hr-ot-search', 'hr-ot-sort'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener(id === 'hr-ot-search' ? 'input' : 'change', () => renderHrView());
+      }
+    });
+    document.querySelectorAll('[data-hr-ot-status]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-hr-ot-status]').forEach(tab => tab.classList.remove('active'));
+        btn.classList.add('active');
+        renderHrView();
+      });
+    });
+    // Đồng bộ giờ kết thúc tăng ca sau duyệt đơn / duyệt điều chỉnh
+    safeOn('ot-sync-cancel', 'click', closeOvertimeSyncModal);
+    safeOn('btn-close-overtime-sync', 'click', closeOvertimeSyncModal);
+    safeOn('ot-sync-apply', 'click', applyOvertimeSyncFromModal);
     const otEmpInput = document.getElementById('ot-employee');
     if (otEmpInput) {
       otEmpInput.addEventListener('input', renderOvertimeEmployeeSuggestions);

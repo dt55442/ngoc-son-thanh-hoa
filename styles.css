@@ -1600,6 +1600,357 @@ a:focus-visible {
 .hr-overtime-audit li { margin-top: 8px; }
 .hr-overtime-audit pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* ── Tăng ca gọn: bộ lọc, modal, chip nhân viên và menu thao tác ── */
+.hr-overtime-group-view {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px 2px;
+}
+.hr-overtime-date-card,
+.hr-overtime-department-card {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+.hr-overtime-date-card { overflow: hidden; }
+.hr-overtime-date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+}
+.hr-overtime-date-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.hr-overtime-status-counts,
+.hr-overtime-date-metrics,
+.hr-overtime-department-metrics,
+.hr-overtime-reasons,
+.hr-overtime-department-actions,
+.hr-overtime-detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hr-overtime-status-counts span,
+.hr-overtime-date-metrics > span,
+.hr-overtime-department-metrics > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: 0.72rem;
+}
+.hr-overtime-status-counts .warn,
+.hr-overtime-status-counts .off,
+.hr-overtime-status-counts .ok { font-weight: 600; }
+.hr-overtime-status-counts .warn { color: #a16207; }
+.hr-overtime-status-counts .ok { color: var(--success, #16a34a); }
+.hr-overtime-status-counts .off { color: var(--danger, #dc2626); }
+.hr-overtime-date-metrics {
+  justify-content: flex-start;
+  padding: 8px 12px 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+.hr-overtime-date-metrics > div { width: 100%; }
+.hr-overtime-department-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+.hr-overtime-department-card { padding: 9px; }
+.hr-overtime-department-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hr-overtime-department-head > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.hr-overtime-department-head > div:first-child span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+.hr-overtime-department-actions { justify-content: flex-end; }
+.hr-overtime-department-metrics,
+.hr-overtime-reasons { margin-top: 7px; }
+.hr-overtime-reason-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  font-size: 0.7rem;
+}
+.hr-overtime-empty-reason,
+.hr-overtime-skip-note {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+.hr-overtime-detail-wrap {
+  margin-top: 8px;
+  border-top: 1px solid var(--border-color);
+}
+.hr-overtime-detail-wrap { overflow-x:auto; }
+.hr-overtime-reject-bulk { color:var(--danger); }
+.hr-overtime-detail-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+}
+.hr-overtime-detail-table th,
+.hr-overtime-detail-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+.hr-overtime-detail-table th {
+  color: var(--text-muted);
+  text-align: left;
+  background: var(--bg-subtle);
+}
+.hr-overtime-detail-actions { justify-content: flex-end; }
+.hr-overtime-toolbar {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.hr-overtime-tabs,
+.hr-overtime-filter-row,
+.hr-overtime-quick,
+.hr-overtime-reasons,
+.hr-overtime-selected,
+.hr-overtime-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hr-overtime-tab {
+  border: 1px solid var(--border-color);
+  background: var(--surface, #fff);
+  color: var(--text-muted);
+  border-radius: 999px;
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.hr-overtime-tab span {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  margin-left: 3px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  font-weight: 700;
+}
+.hr-overtime-tab.active {
+  border-color: #7c3aed;
+  background: #ede9fe;
+  color: #6d28d9;
+}
+.hr-overtime-filter-row label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+.hr-overtime-filter-row input,
+.hr-overtime-filter-row select {
+  min-height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  padding: 5px 8px;
+  font-size: 0.78rem;
+}
+.hr-overtime-filter-row input[type="search"] { min-width: 180px; }
+.hr-overtime-modal {
+  border: 1px solid var(--border-color);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16);
+  background-image: none;
+}
+.hr-overtime-form { padding: 12px 16px 14px; }
+.hr-overtime-form .form-group { margin-bottom: 9px; }
+.hr-overtime-employee-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr auto;
+  gap: 6px;
+  margin-bottom: 6px;
+  align-items: center;
+}
+.hr-overtime-employee-row > select,
+.hr-overtime-employee-row .hr-combobox input {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  box-sizing: border-box;
+}
+.hr-overtime-employee-row .hr-overtime-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.hr-overtime-date-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(220px, 1.2fr);
+  gap: 10px;
+}
+.hr-overtime-time-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.hr-overtime-duration {
+  margin-top: 4px;
+  color: #6d28d9;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.hr-overtime-chip,
+.hr-overtime-selected-chip {
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+.hr-overtime-selected {
+  max-height: none;
+  overflow: visible;
+  align-content: flex-start;
+}
+.hr-overtime-chip:hover,
+.hr-overtime-selected-chip:hover { border-color: #7c3aed; }
+.hr-overtime-selected-chip {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+  font-weight: 700;
+}
+.hr-overtime-selected-chip span { margin-left: 4px; }
+.hr-overtime-helper {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  margin: 2px 0 8px;
+}
+.hr-overtime-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+.hr-overtime-actions {
+  justify-content: flex-end;
+  position: relative;
+}
+.hr-overtime-action-menu {
+  position: relative;
+  display: inline-block;
+}
+.hr-overtime-action-menu summary {
+  list-style: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  cursor: pointer;
+  font-weight: 800;
+}
+.hr-overtime-action-menu summary::-webkit-details-marker { display: none; }
+.hr-overtime-action-menu > div {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  z-index: 30;
+  min-width: 150px;
+  padding: 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+.hr-overtime-menu-action {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  min-height: 32px;
+  text-align: left;
+  padding: 5px 7px;
+  cursor: pointer;
+  font-size: 0.76rem;
+}
+.hr-overtime-menu-action:hover { background: var(--bg-secondary); }
+.hr-overtime-menu-action.danger { color: var(--danger); }
+
+@media (max-width: 700px) {
+  .hr-overtime-toolbar { padding-inline: 8px; }
+  .hr-overtime-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .hr-overtime-tab { flex: 0 0 auto; }
+  .hr-overtime-filter-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .hr-overtime-filter-row label,
+  .hr-overtime-filter-row input,
+  .hr-overtime-filter-row select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .hr-overtime-time-grid select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .hr-overtime-date-grid { grid-template-columns: 1fr; gap: 4px; }
+  .hr-overtime-employee-row { grid-template-columns: 1fr; }
+  .hr-overtime-employee-row > * { width: 100%; }
+  .hr-overtime-employee-row .hr-overtime-chip { justify-self: start; width: auto; }
+  .hr-overtime-form { padding-inline: 12px; }
+  .modal-card.modal-sm.hr-overtime-modal { max-width: calc(100vw - 16px) !important; }
+}
+
+@media (max-width: 390px) {
+  .hr-overtime-group-view { padding-inline: 6px; }
+  .hr-overtime-detail-wrap { max-width:100%; }
+  .hr-overtime-date-head,
+  .hr-overtime-department-head { align-items: flex-start; flex-direction: column; }
+  .hr-overtime-status-counts { width: 100%; }
+  .hr-overtime-department-list { grid-template-columns: 1fr; padding-inline: 6px; }
+  .hr-overtime-department-actions { width: 100%; justify-content: flex-start; }
+  .hr-overtime-department-actions .btn { flex: 1 1 auto; }
+  .hr-overtime-date-metrics { padding-inline: 8px; }
+  .hr-overtime-detail-table { min-width: 560px; }
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -1666,6 +2017,10 @@ a:focus-visible {
 
 .modal-card.modal-sm {
   max-width: 480px;
+}
+.modal-card.modal-sm.hr-overtime-modal {
+  max-width: 760px;
+  width: 100%;
 }
 
 .modal-header {

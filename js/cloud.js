@@ -1,8 +1,8 @@
-// ═══════════════════════════════════════════════════════════
-// js/cloud.js — tách từ app.js (refactor ES-modules phase 1)
-// ═══════════════════════════════════════════════════════════
+﻿// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// js/cloud.js â€” tÃ¡ch tá»« app.js (refactor ES-modules phase 1)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 import { saveSession, updateUserProfileHeader } from './auth.js';
-// TRẠNG THÁI CHỜ + BẢNG LỖI XÁC THỰC (module không import gì — tránh vòng import)
+// TRáº NG THÃI CHá»œ + Báº¢NG Lá»–I XÃC THá»°C (module khÃ´ng import gÃ¬ â€” trÃ¡nh vÃ²ng import)
 import { authMarkStep, authNotifySettled } from './auth-ui.js';
 import { HISTORY_LIMIT, syncHistorySnapshots } from './history.js';
 import { renderAll } from './main.js';
@@ -16,71 +16,71 @@ import { reportStorageFailure } from './storage-diagnostics.js';
 import { restoreMaterialRecords } from './storage.js';
 import { mergeX1RecordsByTimestamp } from './record-merge.js';
 import { captureAutoBackup, maybeWriteCloudBackup } from './autobackup.js';
-import { hideTreLoading, showTreLoading } from './loading.js'; // LOADING nông dân chặt tre — 2 nút mây THỦ CÔNG (auto push nền KHÔNG hiện — badge đã báo)
+import { hideTreLoading, showTreLoading } from './loading.js'; // LOADING nÃ´ng dÃ¢n cháº·t tre â€” 2 nÃºt mÃ¢y THá»¦ CÃ”NG (auto push ná»n KHÃ”NG hiá»‡n â€” badge Ä‘Ã£ bÃ¡o)
 import { applySysSettings, mergeSysSettings, normalizeSysSettings } from './sys-settings.js';
 import { applyTombstonesToRecordList, getDeletedMap, hasDeletedIds, mergeTombstones, saveDeletedIds, stripTombstonedPlanWeeks, untrackDeleted } from './tombstone.js';
 import { showToast } from './utils.js';
-import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (IndexedDB) — cache localStorage 1 tháng
+import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃNG (IndexedDB) â€” cache localStorage 1 thÃ¡ng
 
-  // Nhãn danh sách tab được sửa (dùng trong thông báo phân quyền)
+  // NhÃ£n danh sÃ¡ch tab Ä‘Æ°á»£c sá»­a (dÃ¹ng trong thÃ´ng bÃ¡o phÃ¢n quyá»n)
   function listEditableTabsLabel() {
     const tabs = getEditableTabs();
-    if (tabs.length === 0) return 'không có tab nào';
+    if (tabs.length === 0) return 'khÃ´ng cÃ³ tab nÃ o';
     return tabs.map(id => getTabDef(id)?.short || id).join(', ');
   }
 
 
-  // ─── FIREBASE (ONLINE - ĐỒNG BỘ MÂY) ───────────────────────────
-  // Giữ nguyên chế độ OFFLINE (localStorage). Khi có kết nối + SDK Firebase:
-  //   - Đăng nhập bằng Firebase Auth (email)
-  //   - Phân quyền: admin / editor (sửa) / viewer (chỉ xem)
-  //   - Đồng bộ dữ liệu thời gian thực qua Firestore
+  // â”€â”€â”€ FIREBASE (ONLINE - Äá»’NG Bá»˜ MÃ‚Y) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Giá»¯ nguyÃªn cháº¿ Ä‘á»™ OFFLINE (localStorage). Khi cÃ³ káº¿t ná»‘i + SDK Firebase:
+  //   - ÄÄƒng nháº­p báº±ng Firebase Auth (email)
+  //   - PhÃ¢n quyá»n: admin / editor (sá»­a) / viewer (chá»‰ xem)
+  //   - Äá»“ng bá»™ dá»¯ liá»‡u thá»i gian thá»±c qua Firestore
   let fbEnabled = false;
   let fbDb = null;
-  let fbAuthLoaded = false;       // đã có kết quả trạng thái đăng nhập
-  let fbLastAuthUid = '';         // uid/email của lần đăng nhập ĐÃ báo toast (chống lặp khi refresh token)
-  let fbDidLoadRemote = false;    // đã nhận dữ liệu từ Firestore ít nhất 1 lần
-  let fbApplying = false;         // đang áp dụng remote (tránh lặp vô hạn)
+  let fbAuthLoaded = false;       // Ä‘Ã£ cÃ³ káº¿t quáº£ tráº¡ng thÃ¡i Ä‘Äƒng nháº­p
+  let fbLastAuthUid = '';         // uid/email cá»§a láº§n Ä‘Äƒng nháº­p ÄÃƒ bÃ¡o toast (chá»‘ng láº·p khi refresh token)
+  let fbDidLoadRemote = false;    // Ä‘Ã£ nháº­n dá»¯ liá»‡u tá»« Firestore Ã­t nháº¥t 1 láº§n
+  let fbApplying = false;         // Ä‘ang Ã¡p dá»¥ng remote (trÃ¡nh láº·p vÃ´ háº¡n)
   let fbUnsubDoc = null;
   let fbInitialSyncPromise = null;
   let fbInitialSyncResolve = null;
   let fbInitialSyncSettled = false;
   let fbHasServerSnapshot = false;
   let fbPushTimer = null;
-  let fbSeedCore = null; // core dữ liệu tại lần đồng bộ (đẩy/áp mây) gần nhất - nhận diện "chưa có thay đổi thật"
-  let fbRemoteDocExists = false;   // doc apps/main đã tồn tại trên mây
-  let fbRemoteHasData = false;     // doc trên mây có dữ liệu thực (khác rỗng)
-  let fbLastRemote = null;         // bản snapshot mây gần nhất (nút tải về + gộp khéo trước khi đẩy)
-  let fbDirty = false;             // có thay đổi CHƯA được đẩy lên mây
+  let fbSeedCore = null; // core dá»¯ liá»‡u táº¡i láº§n Ä‘á»“ng bá»™ (Ä‘áº©y/Ã¡p mÃ¢y) gáº§n nháº¥t - nháº­n diá»‡n "chÆ°a cÃ³ thay Ä‘á»•i tháº­t"
+  let fbRemoteDocExists = false;   // doc apps/main Ä‘Ã£ tá»“n táº¡i trÃªn mÃ¢y
+  let fbRemoteHasData = false;     // doc trÃªn mÃ¢y cÃ³ dá»¯ liá»‡u thá»±c (khÃ¡c rá»—ng)
+  let fbLastRemote = null;         // báº£n snapshot mÃ¢y gáº§n nháº¥t (nÃºt táº£i vá» + gá»™p khÃ©o trÆ°á»›c khi Ä‘áº©y)
+  let fbDirty = false;             // cÃ³ thay Ä‘á»•i CHÆ¯A Ä‘Æ°á»£c Ä‘áº©y lÃªn mÃ¢y
   let fbChangeVersion = 0;
-  const fbDeltaPulls = new Map();  // gộp các callback snapshot đồng thời cùng chữ ký miền
-  let fbSyncWarnAt = 0;            // thời điểm lần cuối cảnh báo không đồng bộ được (chống spam)
-  let fbListenWarnAt = 0;          // thời điểm lần cuối cảnh báo lỗi lắng nghe mây (chống spam)
+  const fbDeltaPulls = new Map();  // gá»™p cÃ¡c callback snapshot Ä‘á»“ng thá»i cÃ¹ng chá»¯ kÃ½ miá»n
+  let fbSyncWarnAt = 0;            // thá»i Ä‘iá»ƒm láº§n cuá»‘i cáº£nh bÃ¡o khÃ´ng Ä‘á»“ng bá»™ Ä‘Æ°á»£c (chá»‘ng spam)
+  let fbListenWarnAt = 0;          // thá»i Ä‘iá»ƒm láº§n cuá»‘i cáº£nh bÃ¡o lá»—i láº¯ng nghe mÃ¢y (chá»‘ng spam)
 
-  // ─── TRẠNG THÁI ĐỒNG BỘ CỤC BỘ THEO MÁY (17/10/2026) ───────────────
-  // Lưu: mốc đã đồng bộ (rev), ảnh chụp "đã đồng bộ" từng bản ghi (base) để biết
-  // bản ghi nào CHƯA lên mây (dirty), và sổ XUNG ĐỘT để Admin xem.
-  // THUẦN CỤC BỘ: KHÔNG đẩy mây, KHÔNG vào auto backup, KHÔNG vào history
-  // (giống tiền lệ bamboo_tracker_pv_chart_mode_v1 / bamboo_tracker_capacity_ui_v1).
+  // â”€â”€â”€ TRáº NG THÃI Äá»’NG Bá»˜ Cá»¤C Bá»˜ THEO MÃY (17/10/2026) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // LÆ°u: má»‘c Ä‘Ã£ Ä‘á»“ng bá»™ (rev), áº£nh chá»¥p "Ä‘Ã£ Ä‘á»“ng bá»™" tá»«ng báº£n ghi (base) Ä‘á»ƒ biáº¿t
+  // báº£n ghi nÃ o CHÆ¯A lÃªn mÃ¢y (dirty), vÃ  sá»• XUNG Äá»˜T Ä‘á»ƒ Admin xem.
+  // THUáº¦N Cá»¤C Bá»˜: KHÃ”NG Ä‘áº©y mÃ¢y, KHÃ”NG vÃ o auto backup, KHÃ”NG vÃ o history
+  // (giá»‘ng tiá»n lá»‡ bamboo_tracker_pv_chart_mode_v1 / bamboo_tracker_capacity_ui_v1).
   const SYNC_STATE_KEY = 'bamboo_tracker_sync_state_v1';
   const SYNC_DEVICE_KEY = 'bamboo_tracker_device_id_v1';
-  // Giới hạn sổ xung đột: 12/11/2026 giảm 100 → 60 và bản xem trước JSON
-  // 4000 → 1500 ký tự. Trước đây sổ có thể phình tới ~700KB (60 dòng × 2 bản ×
-  // 4000 ký tự) NẰM CHUNG key với dữ liệu tối hảo `base`; khi localStorage cận
-  // đầy thì saveSyncState() thất bại ÂM THĂM → base không lưu được → mỗi lần mở
-  // trang dirtyDomains() coi MỌI bản ghi là "chưa đẩy" → ghi lại hàng loạt xung
-  // đột (đúng lỗi "99 bản mỗi lần tải lại, xóa rồi vẫn về").
+  // Giá»›i háº¡n sá»• xung Ä‘á»™t: 12/11/2026 giáº£m 100 â†’ 60 vÃ  báº£n xem trÆ°á»›c JSON
+  // 4000 â†’ 1500 kÃ½ tá»±. TrÆ°á»›c Ä‘Ã¢y sá»• cÃ³ thá»ƒ phÃ¬nh tá»›i ~700KB (60 dÃ²ng Ã— 2 báº£n Ã—
+  // 4000 kÃ½ tá»±) Náº°M CHUNG key vá»›i dá»¯ liá»‡u tá»‘i háº£o `base`; khi localStorage cáº­n
+  // Ä‘áº§y thÃ¬ saveSyncState() tháº¥t báº¡i Ã‚M THÄ‚M â†’ base khÃ´ng lÆ°u Ä‘Æ°á»£c â†’ má»—i láº§n má»Ÿ
+  // trang dirtyDomains() coi Má»ŒI báº£n ghi lÃ  "chÆ°a Ä‘áº©y" â†’ ghi láº¡i hÃ ng loáº¡t xung
+  // Ä‘á»™t (Ä‘Ãºng lá»—i "99 báº£n má»—i láº§n táº£i láº¡i, xÃ³a rá»“i váº«n vá»").
   const SYNC_CONFLICT_LIMIT = 60;
   const SYNC_PREVIEW_LIMIT = 1500;
-  const SYNC_MIN_GAP_MS = 15000;       // không gọi syncNow dày hơn 15 giây/lần
-  let fbSyncState = null;   // { lastRev, lastSyncedAt, base: {miền: {id: băm}}, conflicts: [] }
-  let fbPendingPull = false; // có snapshot mây đến trong lúc đang ghi → phải pull lại sau
-  let fbSyncWired = false;   // đã gắn listener focus/visibility/online chưa
-  let fbLastSyncTryAt = 0;   // lần cuối gọi syncNow (chống gọi dồn)
-  let fbLastSyncOkAt = 0;    // lần cuối đồng bộ THÀNH CÔNG (hiện trên badge)
-  let fbSyncing = false;     // đang chạy syncNow
+  const SYNC_MIN_GAP_MS = 15000;       // khÃ´ng gá»i syncNow dÃ y hÆ¡n 15 giÃ¢y/láº§n
+  let fbSyncState = null;   // { lastRev, lastSyncedAt, base: {miá»n: {id: bÄƒm}}, conflicts: [] }
+  let fbPendingPull = false; // cÃ³ snapshot mÃ¢y Ä‘áº¿n trong lÃºc Ä‘ang ghi â†’ pháº£i pull láº¡i sau
+  let fbSyncWired = false;   // Ä‘Ã£ gáº¯n listener focus/visibility/online chÆ°a
+  let fbLastSyncTryAt = 0;   // láº§n cuá»‘i gá»i syncNow (chá»‘ng gá»i dá»“n)
+  let fbLastSyncOkAt = 0;    // láº§n cuá»‘i Ä‘á»“ng bá»™ THÃ€NH CÃ”NG (hiá»‡n trÃªn badge)
+  let fbSyncing = false;     // Ä‘ang cháº¡y syncNow
 
-  // ─── Chẩn đoán lỗi quyền (permission-denied) ───────────────────
+  // â”€â”€â”€ Cháº©n Ä‘oÃ¡n lá»—i quyá»n (permission-denied) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function isPermDeniedErr(e) {
     const code = String((e && e.code) || '');
     const msg = String((e && e.message) || '');
@@ -88,18 +88,18 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   }
   function fbOwnerHint() {
     const cfg = window.FIREBASE_CONFIG || {};
-    let authInfo = 'CHƯA xác thực Firebase Auth';
+    let authInfo = 'CHÆ¯A xÃ¡c thá»±c Firebase Auth';
     try {
       const au = (window.firebase && window.firebase.auth) ? window.firebase.auth().currentUser : null;
-      if (au) authInfo = 'đã auth: ' + (au.email || au.uid);
+      if (au) authInfo = 'Ä‘Ã£ auth: ' + (au.email || au.uid);
     } catch (e) {}
     return 'Project: ' + (cfg.projectId || '?') + ' | ' + authInfo
-      + ' | Email đã đăng nhập app: ' + ((state.currentUser && state.currentUser.email) || '?');
+      + ' | Email Ä‘Ã£ Ä‘Äƒng nháº­p app: ' + ((state.currentUser && state.currentUser.email) || '?');
   }
 
-  // Chẩn đoán sâu khi bị permission-denied: đọc doc roles thật trên mây,
-  // đối chiếu email, và nếu là owner thì TỰ THÊM mình vào adminEmails rồi đẩy lại.
-  // Phép thử phân biệt: nếu cả bước thêm quyền cũng bị chặn -> Firebase đang chạy RULES CŨ.
+  // Cháº©n Ä‘oÃ¡n sÃ¢u khi bá»‹ permission-denied: Ä‘á»c doc roles tháº­t trÃªn mÃ¢y,
+  // Ä‘á»‘i chiáº¿u email, vÃ  náº¿u lÃ  owner thÃ¬ Tá»° THÃŠM mÃ¬nh vÃ o adminEmails rá»“i Ä‘áº©y láº¡i.
+  // PhÃ©p thá»­ phÃ¢n biá»‡t: náº¿u cáº£ bÆ°á»›c thÃªm quyá»n cÅ©ng bá»‹ cháº·n -> Firebase Ä‘ang cháº¡y RULES CÅ¨.
   let fbDiagRunning = false;
   async function deepPermissionDiagnosis() {
     if (fbDiagRunning || !fbDb) return;
@@ -111,11 +111,11 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         const snap = await fbDb.collection(FB_SETTINGS_COLL).doc(FB_ROLES_DOC).get();
         d = snap.exists ? (snap.data() || {}) : null;
       } catch (e) {
-        showToast('CHẨN ĐOÁN: không đọc được settings/roles (' + (e.code || e.message) + ') → rules không cho người đăng nhập đọc. Publish lại file firestore.rules.', 'error');
+        showToast('CHáº¨N ÄOÃN: khÃ´ng Ä‘á»c Ä‘Æ°á»£c settings/roles (' + (e.code || e.message) + ') â†’ rules khÃ´ng cho ngÆ°á»i Ä‘Äƒng nháº­p Ä‘á»c. Publish láº¡i file firestore.rules.', 'error');
         return;
       }
       if (!d) {
-        showToast('CHẨN ĐOÁN: settings/roles chưa tồn tại trên mây. Đăng xuất → đăng nhập lại để app tự tạo quyền Admin cho bạn.', 'warning');
+        showToast('CHáº¨N ÄOÃN: settings/roles chÆ°a tá»“n táº¡i trÃªn mÃ¢y. ÄÄƒng xuáº¥t â†’ Ä‘Äƒng nháº­p láº¡i Ä‘á»ƒ app tá»± táº¡o quyá»n Admin cho báº¡n.', 'warning');
         return;
       }
       const ad = (d.adminEmails || []).map(s => String(s).trim().toLowerCase());
@@ -123,11 +123,11 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       const inA = ad.indexOf(email) !== -1, inE = ed.indexOf(email) !== -1;
       const cfgOwner = String((window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.ownerEmail) || '').trim().toLowerCase();
       if (inA || inE) {
-        showToast('CHẨN ĐOÁN: email ĐÃ nằm trong roles (admin=' + inA + ', editor=' + inE + ') mà ghi vẫn bị chặn → Firebase đang chạy RULES CŨ. Mở Console → Firestore → Rules → dán bản trong file firestore.rules → Publish.', 'error');
+        showToast('CHáº¨N ÄOÃN: email ÄÃƒ náº±m trong roles (admin=' + inA + ', editor=' + inE + ') mÃ  ghi váº«n bá»‹ cháº·n â†’ Firebase Ä‘ang cháº¡y RULES CÅ¨. Má»Ÿ Console â†’ Firestore â†’ Rules â†’ dÃ¡n báº£n trong file firestore.rules â†’ Publish.', 'error');
         return;
       }
       if (cfgOwner && email === cfgOwner) {
-        // Owner bị thiếu trong roles -> tự thêm rồi đẩy lại dữ liệu
+        // Owner bá»‹ thiáº¿u trong roles -> tá»± thÃªm rá»“i Ä‘áº©y láº¡i dá»¯ liá»‡u
         try {
           await fbDb.collection(FB_SETTINGS_COLL).doc(FB_ROLES_DOC).set({
             adminEmails: ad.concat([email]),
@@ -135,19 +135,19 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
             viewerEmails: d.viewerEmails || []
           });
         } catch (e2) {
-          showToast('CHẨN ĐOÁN: owner tự thêm quyền cũng bị chặn (' + (e2.code || e2.message) + ') → chắc chắn đang chạy RULES CŨ. Publish lại file firestore.rules rồi bấm Đồng Bộ lần nữa.', 'error');
+          showToast('CHáº¨N ÄOÃN: owner tá»± thÃªm quyá»n cÅ©ng bá»‹ cháº·n (' + (e2.code || e2.message) + ') â†’ cháº¯c cháº¯n Ä‘ang cháº¡y RULES CÅ¨. Publish láº¡i file firestore.rules rá»“i báº¥m Äá»“ng Bá»™ láº§n ná»¯a.', 'error');
           return;
         }
         try {
           await writeCloudSnapshot();
           fbDirty = false;
-          showToast('ĐÃ TỰ CỨU HỘ: thêm ' + email + ' vào adminEmails trên mây và đẩy dữ liệu thành công!', 'success');
+          showToast('ÄÃƒ Tá»° Cá»¨U Há»˜: thÃªm ' + email + ' vÃ o adminEmails trÃªn mÃ¢y vÃ  Ä‘áº©y dá»¯ liá»‡u thÃ nh cÃ´ng!', 'success');
         } catch (e3) {
-          showToast('Đã thêm quyền nhưng đẩy dữ liệu vẫn lỗi (' + (e3.code || e3.message) + '). Bấm Đồng Bộ lần nữa.', 'warning');
+          showToast('ÄÃ£ thÃªm quyá»n nhÆ°ng Ä‘áº©y dá»¯ liá»‡u váº«n lá»—i (' + (e3.code || e3.message) + '). Báº¥m Äá»“ng Bá»™ láº§n ná»¯a.', 'warning');
         }
         return;
       }
-      showToast('CHẨN ĐOÁN: ' + email + ' CHƯA có trong roles (admin: ' + ad.length + ', editor: ' + ed.length + ' mục). Nhờ Quản Trị thêm email này vào adminEmails/editorEmails.', 'error');
+      showToast('CHáº¨N ÄOÃN: ' + email + ' CHÆ¯A cÃ³ trong roles (admin: ' + ad.length + ', editor: ' + ed.length + ' má»¥c). Nhá» Quáº£n Trá»‹ thÃªm email nÃ y vÃ o adminEmails/editorEmails.', 'error');
     } finally {
       fbDiagRunning = false;
     }
@@ -158,30 +158,30 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   const FB_SETTINGS_COLL = 'settings';
   const FB_ROLES_DOC = 'roles';
   const FB_SHARDS_COLL = 'shards';
-  // ─── GIỚI HẠN KÍCH THƯỚC DOC (nguyên nhân lỗi "exceeds the maximum allowed
-  // size of 1,048,576 bytes") ────────────────────────────────────────────────
-  // Firestore giới hạn MỖI document 1 MiB. Trước đây toàn bộ dữ liệu nằm trong
-  // 1 doc apps/main → khi vượt mức, MỌI lần đẩy lên mây đều lỗi vĩnh viễn.
-  // Giải pháp 2 lớp:
-  //   1) NÉN GZIP (CompressionStream có sẵn của trình duyệt) bản JSON trước khi
-  //      đẩy — JSON lặp khóa rất nhiều nên thường giảm ~85-90% dung lượng.
-  //   2) Nếu nén rồi vẫn vượt mức cho phép → CHIA NHỎ (shard) thành nhiều doc
-  //      con apps/main/shards/0..N-1; doc apps/main chỉ còn là "mục lục".
-  // Định dạng doc apps/main trên mây (trường __fmt báo hiệu):
-  //   - KHÔNG có __fmt        : JSON trơn nguyên vẹn (định dạng cũ, ≤ ~800KB)
-  //   - __fmt 'gzip'          : { payload: base64(gzip(json)) }  — 1 doc duy nhất
+  // â”€â”€â”€ GIá»šI Háº N KÃCH THÆ¯á»šC DOC (nguyÃªn nhÃ¢n lá»—i "exceeds the maximum allowed
+  // size of 1,048,576 bytes") â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Firestore giá»›i háº¡n Má»–I document 1 MiB. TrÆ°á»›c Ä‘Ã¢y toÃ n bá»™ dá»¯ liá»‡u náº±m trong
+  // 1 doc apps/main â†’ khi vÆ°á»£t má»©c, Má»ŒI láº§n Ä‘áº©y lÃªn mÃ¢y Ä‘á»u lá»—i vÄ©nh viá»…n.
+  // Giáº£i phÃ¡p 2 lá»›p:
+  //   1) NÃ‰N GZIP (CompressionStream cÃ³ sáºµn cá»§a trÃ¬nh duyá»‡t) báº£n JSON trÆ°á»›c khi
+  //      Ä‘áº©y â€” JSON láº·p khÃ³a ráº¥t nhiá»u nÃªn thÆ°á»ng giáº£m ~85-90% dung lÆ°á»£ng.
+  //   2) Náº¿u nÃ©n rá»“i váº«n vÆ°á»£t má»©c cho phÃ©p â†’ CHIA NHá»Ž (shard) thÃ nh nhiá»u doc
+  //      con apps/main/shards/0..N-1; doc apps/main chá»‰ cÃ²n lÃ  "má»¥c lá»¥c".
+  // Äá»‹nh dáº¡ng doc apps/main trÃªn mÃ¢y (trÆ°á»ng __fmt bÃ¡o hiá»‡u):
+  //   - KHÃ”NG cÃ³ __fmt        : JSON trÆ¡n nguyÃªn váº¹n (Ä‘á»‹nh dáº¡ng cÅ©, â‰¤ ~800KB)
+  //   - __fmt 'gzip'          : { payload: base64(gzip(json)) }  â€” 1 doc duy nháº¥t
   //   - __fmt 'shard-gzip'    : { shards: N, epoch } + shards/i = { part, idx, epoch, ts }
-  //   - __fmt 'shard-plain'   : như trên nhưng mảnh là JSON trơn (trình duyệt cũ)
-  const CLOUD_PLAIN_LIMIT = 800 * 1024;      // JSON trơn ≤ 800KB → giữ định dạng cũ (tương thích 100%)
-  const CLOUD_GZIP_LIMIT = 900 * 1024;       // base64 là ASCII: byte = ký tự → ≤ 900KB trong 1 doc
-  const CLOUD_SHARD_PART_GZIP = 700 * 1024;  // mỗi mảnh gzip-base64 ≤ 700KB (giới hạn 1MiB/doc, chừa biên)
-  const CLOUD_SHARD_PART_PLAIN = 250000;     // mảnh JSON trơn: ký tự có thể tốn 3 bytes UTF-8 → biên ~750KB
-  let fbRemoteSeq = 0;             // chống "đua": chỉ áp dụng bản lắp ráp mây MỚI NHẤT
-  let fbReadWarnAt = 0;            // chống spam cảnh báo lỗi đọc/lắp ráp mây
-  let fbWriteChain = Promise.resolve(); // xâu đợi ghi: tránh 2 lần đẩy cùng lúc trộn mảnh shard của nhau
-  let fbShardCleanupCount = -1;    // số mảnh đã dọn lần trước (-1: chưa dọn lần nào)
+  //   - __fmt 'shard-plain'   : nhÆ° trÃªn nhÆ°ng máº£nh lÃ  JSON trÆ¡n (trÃ¬nh duyá»‡t cÅ©)
+  const CLOUD_PLAIN_LIMIT = 800 * 1024;      // JSON trÆ¡n â‰¤ 800KB â†’ giá»¯ Ä‘á»‹nh dáº¡ng cÅ© (tÆ°Æ¡ng thÃ­ch 100%)
+  const CLOUD_GZIP_LIMIT = 900 * 1024;       // base64 lÃ  ASCII: byte = kÃ½ tá»± â†’ â‰¤ 900KB trong 1 doc
+  const CLOUD_SHARD_PART_GZIP = 700 * 1024;  // má»—i máº£nh gzip-base64 â‰¤ 700KB (giá»›i háº¡n 1MiB/doc, chá»«a biÃªn)
+  const CLOUD_SHARD_PART_PLAIN = 250000;     // máº£nh JSON trÆ¡n: kÃ½ tá»± cÃ³ thá»ƒ tá»‘n 3 bytes UTF-8 â†’ biÃªn ~750KB
+  let fbRemoteSeq = 0;             // chá»‘ng "Ä‘ua": chá»‰ Ã¡p dá»¥ng báº£n láº¯p rÃ¡p mÃ¢y Má»šI NHáº¤T
+  let fbReadWarnAt = 0;            // chá»‘ng spam cáº£nh bÃ¡o lá»—i Ä‘á»c/láº¯p rÃ¡p mÃ¢y
+  let fbWriteChain = Promise.resolve(); // xÃ¢u Ä‘á»£i ghi: trÃ¡nh 2 láº§n Ä‘áº©y cÃ¹ng lÃºc trá»™n máº£nh shard cá»§a nhau
+  let fbShardCleanupCount = -1;    // sá»‘ máº£nh Ä‘Ã£ dá»n láº§n trÆ°á»›c (-1: chÆ°a dá»n láº§n nÃ o)
 
-  // ── Tiện ích byte / nén gzip (không cần thư viện ngoài) ──────────────────
+  // â”€â”€ Tiá»‡n Ã­ch byte / nÃ©n gzip (khÃ´ng cáº§n thÆ° viá»‡n ngoÃ i) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function utf8Bytes(str) {
     try { return new TextEncoder().encode(str).length; } catch (e) { return str.length; }
   }
@@ -211,7 +211,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const buf = await new Response(stream).arrayBuffer();
     return new TextDecoder('utf-8').decode(new Uint8Array(buf));
   }
-  // Chia chuỗi theo SỐ KÝ TỰ (an toàn tuyệt đối: ghép đúng thứ tự → khôi phục nguyên vẹn)
+  // Chia chuá»—i theo Sá» KÃ Tá»° (an toÃ n tuyá»‡t Ä‘á»‘i: ghÃ©p Ä‘Ãºng thá»© tá»± â†’ khÃ´i phá»¥c nguyÃªn váº¹n)
   function chunkString(str, size) {
     const parts = [];
     for (let i = 0; i < str.length; i += size) parts.push(str.slice(i, i + size));
@@ -220,15 +220,15 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function cloudDocRef() { return fbDb.collection(FB_COLL).doc(FB_DOC); }
   function shardColRef() { return cloudDocRef().collection(FB_SHARDS_COLL); }
 
-  // ─── CHỮ KÝ MIỀN (__dh) — TỐI ƯU TỐC ĐỘ ĐỒNG BỘ ──────────────────────
-  // Mỗi mảng/object dữ liệu (batches, pressRecords, hrAssignments…) = 1 "miền".
-  // Doc mây đính kèm __dh = { <miền>: <băm nội dung> }. Máy nhận so __dh với băm
-  // cục bộ: GIỐNG NHAU → dữ liệu y hệt → THOÁT NGAY (khỏi giải nén + so 835KB +
-  // gộp) — đây là nguyên nhân chính gây lag khi online, nhất là "echo" bản mình
-  // vừa đẩy. KHÁC → chạy đường đầy đủ như trước (tương thích 100%).
-  // Bỏ qua các khóa META (thời gian/người đẩy) vì chúng đổi mỗi lần đẩy.
+  // â”€â”€â”€ CHá»® KÃ MIá»€N (__dh) â€” Tá»I Æ¯U Tá»C Äá»˜ Äá»’NG Bá»˜ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Má»—i máº£ng/object dá»¯ liá»‡u (batches, pressRecords, hrAssignmentsâ€¦) = 1 "miá»n".
+  // Doc mÃ¢y Ä‘Ã­nh kÃ¨m __dh = { <miá»n>: <bÄƒm ná»™i dung> }. MÃ¡y nháº­n so __dh vá»›i bÄƒm
+  // cá»¥c bá»™: GIá»NG NHAU â†’ dá»¯ liá»‡u y há»‡t â†’ THOÃT NGAY (khá»i giáº£i nÃ©n + so 835KB +
+  // gá»™p) â€” Ä‘Ã¢y lÃ  nguyÃªn nhÃ¢n chÃ­nh gÃ¢y lag khi online, nháº¥t lÃ  "echo" báº£n mÃ¬nh
+  // vá»«a Ä‘áº©y. KHÃC â†’ cháº¡y Ä‘Æ°á»ng Ä‘áº§y Ä‘á»§ nhÆ° trÆ°á»›c (tÆ°Æ¡ng thÃ­ch 100%).
+  // Bá» qua cÃ¡c khÃ³a META (thá»i gian/ngÆ°á»i Ä‘áº©y) vÃ¬ chÃºng Ä‘á»•i má»—i láº§n Ä‘áº©y.
   const DELTA_META_KEYS = { updatedBy: 1, updatedAt: 1, __dh: 1, __fmt: 1 };
-  // Băm nhanh 64-bit (2 thanh ghi 32-bit) + độ dài chuỗi → va chạm gần như bằng 0
+  // BÄƒm nhanh 64-bit (2 thanh ghi 32-bit) + Ä‘á»™ dÃ i chuá»—i â†’ va cháº¡m gáº§n nhÆ° báº±ng 0
   function hashStr(s) {
     let h1 = 0x811c9dc5, h2 = 0x27d4eb2f;
     for (let i = 0; i < s.length; i++) {
@@ -239,7 +239,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }
     return h1.toString(36) + '.' + h2.toString(36) + '.' + s.length.toString(36);
   }
-  // Bản đồ băm từng miền của một object snapshot (bỏ khóa meta)
+  // Báº£n Ä‘á»“ bÄƒm tá»«ng miá»n cá»§a má»™t object snapshot (bá» khÃ³a meta)
   function domainHashes(obj) {
     const out = {};
     if (!obj || typeof obj !== 'object') return out;
@@ -249,7 +249,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }
     return out;
   }
-  // 2 bản đồ băm có giống hệt nhau không (cùng tập khóa + cùng giá trị)
+  // 2 báº£n Ä‘á»“ bÄƒm cÃ³ giá»‘ng há»‡t nhau khÃ´ng (cÃ¹ng táº­p khÃ³a + cÃ¹ng giÃ¡ trá»‹)
   function sameHashes(a, b) {
     if (!a || !b) return false;
     const ka = Object.keys(a);
@@ -257,9 +257,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     for (let i = 0; i < ka.length; i++) if (a[ka[i]] !== b[ka[i]]) return false;
     return true;
   }
-  let fbLocalHashes = null;          // băm miền cục bộ (cache) — null = cần tính lại
-  let fbPushedDomainHashes = null;   // băm của lần ĐẨY gần nhất (nhận diện echo của chính mình)
-  let fbRemoteDomainHashes = null;   // băm miền theo MỤC LỤC mây gần nhất (để biết miền nào cần ghi)
+  let fbLocalHashes = null;          // bÄƒm miá»n cá»¥c bá»™ (cache) â€” null = cáº§n tÃ­nh láº¡i
+  let fbPushedDomainHashes = null;   // bÄƒm cá»§a láº§n Äáº¨Y gáº§n nháº¥t (nháº­n diá»‡n echo cá»§a chÃ­nh mÃ¬nh)
+  let fbRemoteDomainHashes = null;   // bÄƒm miá»n theo Má»¤C Lá»¤C mÃ¢y gáº§n nháº¥t (Ä‘á»ƒ biáº¿t miá»n nÃ o cáº§n ghi)
   function localHashesNow(force) {
     if (fbLocalHashes && !force) return fbLocalHashes;
     try { fbLocalHashes = domainHashes(collectCloudPayload()); }
@@ -267,24 +267,24 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return fbLocalHashes;
   }
 
-  // ─── GIAI ĐOẠN 2: TÁCH DOC THEO TỪNG MIỀN + MỤC LỤC (delta) ──────────
-  // Mây lưu: doc MỤC LỤC `apps/main` = { __fmt:'delta-v1', __dh, deletedIds, ... }
-  // + mỗi miền 1 doc `apps/main/d/<miền>` = { h, data } (hoặc { h, enc:'gzip', payload }).
-  // ĐẨY: chỉ ghi doc của miền ĐỔI. NHẬN: chỉ tải doc miền ĐỔI (máy khác nhanh hơn).
-  // Miền quá lớn cho 1 doc → rơi về định dạng 1-doc cũ (vẫn kèm __dh). Rules
-  // `apps/{doc}/{document=**}` đã phủ sẵn subcollection 'd' — không cần sửa rules.
+  // â”€â”€â”€ GIAI ÄOáº N 2: TÃCH DOC THEO Tá»ªNG MIá»€N + Má»¤C Lá»¤C (delta) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // MÃ¢y lÆ°u: doc Má»¤C Lá»¤C `apps/main` = { __fmt:'delta-v1', __dh, deletedIds, ... }
+  // + má»—i miá»n 1 doc `apps/main/d/<miá»n>` = { h, data } (hoáº·c { h, enc:'gzip', payload }).
+  // Äáº¨Y: chá»‰ ghi doc cá»§a miá»n Äá»”I. NHáº¬N: chá»‰ táº£i doc miá»n Äá»”I (mÃ¡y khÃ¡c nhanh hÆ¡n).
+  // Miá»n quÃ¡ lá»›n cho 1 doc â†’ rÆ¡i vá» Ä‘á»‹nh dáº¡ng 1-doc cÅ© (váº«n kÃ¨m __dh). Rules
+  // `apps/{doc}/{document=**}` Ä‘Ã£ phá»§ sáºµn subcollection 'd' â€” khÃ´ng cáº§n sá»­a rules.
   const FB_DOMAIN_COLL = 'd';
-  const CLOUD_DOMAIN_PLAIN_LIMIT = 600 * 1024;  // ≤ 600KB → lưu thẳng { h, data }
-  const CLOUD_DOMAIN_GZIP_LIMIT = 880 * 1024;   // gzip-base64 ≤ 880KB → 1 doc miền
-  let fbRemoteIsDelta = false;      // cloud hiện ở định dạng delta-v1?
-  let fbOversizeDomains = {};       // miền từng quá lớn cho 1 doc (→ dùng định dạng cũ)
+  const CLOUD_DOMAIN_PLAIN_LIMIT = 600 * 1024;  // â‰¤ 600KB â†’ lÆ°u tháº³ng { h, data }
+  const CLOUD_DOMAIN_GZIP_LIMIT = 880 * 1024;   // gzip-base64 â‰¤ 880KB â†’ 1 doc miá»n
+  let fbRemoteIsDelta = false;      // cloud hiá»‡n á»Ÿ Ä‘á»‹nh dáº¡ng delta-v1?
+  let fbOversizeDomains = {};       // miá»n tá»«ng quÃ¡ lá»›n cho 1 doc (â†’ dÃ¹ng Ä‘á»‹nh dáº¡ng cÅ©)
   function DomainTooBigError(k) {
-    const e = new Error('Miền quá lớn cho 1 doc: ' + k);
+    const e = new Error('Miá»n quÃ¡ lá»›n cho 1 doc: ' + k);
     e.domainTooBig = true;
     return e;
   }
   function domainDocRef(k) { return cloudDocRef().collection(FB_DOMAIN_COLL).doc(k); }
-  // Ghi 1 miền lên doc riêng. Ném DomainTooBigError nếu vượt giới hạn 1 doc.
+  // Ghi 1 miá»n lÃªn doc riÃªng. NÃ©m DomainTooBigError náº¿u vÆ°á»£t giá»›i háº¡n 1 doc.
   async function writeDomainDoc(k, h, val) {
     const ref = domainDocRef(k);
     const value = (val === undefined) ? null : val;
@@ -300,7 +300,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     await ref.set({ h, enc: 'gzip', payload: b64 });
     return { size: b64.length };
   }
-  // Đọc 1 miền từ doc riêng (undefined = không có / không đọc được)
+  // Äá»c 1 miá»n tá»« doc riÃªng (undefined = khÃ´ng cÃ³ / khÃ´ng Ä‘á»c Ä‘Æ°á»£c)
   async function readDomainDoc(k) {
     const d = await domainDocRef(k).get();
     if (!d || !d.exists) return undefined;
@@ -308,7 +308,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (dd.enc === 'gzip') return JSON.parse(await gunzipBase64ToString(dd.payload || ''));
     return ('data' in dd) ? dd.data : undefined;
   }
-  // Đọc TOÀN BỘ dữ liệu mây thành 1 object đầy đủ (nút "Tải Từ Mây Về" + gộp trước khi đẩy)
+  // Äá»c TOÃ€N Bá»˜ dá»¯ liá»‡u mÃ¢y thÃ nh 1 object Ä‘áº§y Ä‘á»§ (nÃºt "Táº£i Tá»« MÃ¢y Vá»" + gá»™p trÆ°á»›c khi Ä‘áº©y)
   async function readFullCloudObject() {
     if (!fbDb) return null;
     const d = await cloudDocRef().get();
@@ -320,29 +320,29 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       const out = { deletedIds: meta.deletedIds || {} };
       const keys = Object.keys(dh).filter(k => k !== 'deletedIds');
       const vals = await Promise.all(keys.map(k => readDomainDoc(k).catch(() => undefined)));
-      // LỖI ĐÃ SỬA (07/10/2026): TRƯỚC ĐÂY miền nào đọc lỗi/tồn tại trong mục lục
-      // mà doc bị mất đều bị BỎ QUA IM LẶNG → nút "Tải Từ Mây Về Máy" vẫn báo
-      // "thành công" nhưng máy giữ dữ liệu CŨ (nguyên nhân "tải về vẫn khác số liệu").
-      // Nay thu thập miền thiếu và NÉN LỖI lên người dùng (nút tải về bắt lỗi →
-      // toast rõ ràng thay vì khen thành công).
+      // Lá»–I ÄÃƒ Sá»¬A (07/10/2026): TRÆ¯á»šC ÄÃ‚Y miá»n nÃ o Ä‘á»c lá»—i/tá»“n táº¡i trong má»¥c lá»¥c
+      // mÃ  doc bá»‹ máº¥t Ä‘á»u bá»‹ Bá»Ž QUA IM Láº¶NG â†’ nÃºt "Táº£i Tá»« MÃ¢y Vá» MÃ¡y" váº«n bÃ¡o
+      // "thÃ nh cÃ´ng" nhÆ°ng mÃ¡y giá»¯ dá»¯ liá»‡u CÅ¨ (nguyÃªn nhÃ¢n "táº£i vá» váº«n khÃ¡c sá»‘ liá»‡u").
+      // Nay thu tháº­p miá»n thiáº¿u vÃ  NÃ‰N Lá»–I lÃªn ngÆ°á»i dÃ¹ng (nÃºt táº£i vá» báº¯t lá»—i â†’
+      // toast rÃµ rÃ ng thay vÃ¬ khen thÃ nh cÃ´ng).
       const missing = [];
       keys.forEach((k, i) => {
         if (vals[i] !== undefined) out[k] = vals[i];
         else missing.push(k);
       });
-      // Làm mới CHỮ KÝ MIỀN từ mục lục VỪA ĐỌC — TRƯỚC khi ném lỗi, và LOẠI các
-      // miền thiếu khỏi cache: lần đẩy sau thấy remoteH[k] khác → TỰ GHI LẠI doc
-      // miền bị mất (tự chữa lành). Cache cũ chỉ do listener cập nhật; nếu listener
-      // bị sót (mạng chập chờn / vừa reconnect) lần đẩy so nhầm → BỎ GHI doc miền
-      // → mục lục nói "đã đúng" trong khi doc mây thật vẫn cũ → máy khác tải về
-      // vẫn khác số liệu.
+      // LÃ m má»›i CHá»® KÃ MIá»€N tá»« má»¥c lá»¥c Vá»ªA Äá»ŒC â€” TRÆ¯á»šC khi nÃ©m lá»—i, vÃ  LOáº I cÃ¡c
+      // miá»n thiáº¿u khá»i cache: láº§n Ä‘áº©y sau tháº¥y remoteH[k] khÃ¡c â†’ Tá»° GHI Láº I doc
+      // miá»n bá»‹ máº¥t (tá»± chá»¯a lÃ nh). Cache cÅ© chá»‰ do listener cáº­p nháº­t; náº¿u listener
+      // bá»‹ sÃ³t (máº¡ng cháº­p chá»n / vá»«a reconnect) láº§n Ä‘áº©y so nháº§m â†’ Bá»Ž GHI doc miá»n
+      // â†’ má»¥c lá»¥c nÃ³i "Ä‘Ã£ Ä‘Ãºng" trong khi doc mÃ¢y tháº­t váº«n cÅ© â†’ mÃ¡y khÃ¡c táº£i vá»
+      // váº«n khÃ¡c sá»‘ liá»‡u.
       fbRemoteIsDelta = true;
       fbRemoteDomainHashes = missing.length
         ? Object.assign({}, dh, missing.reduce((o, k) => { o[k] = null; return o; }, {}))
         : dh;
       if (missing.length) {
-        const e = new Error('đọc thiếu ' + missing.length + ' miền dữ liệu trên mây ('
-          + missing.slice(0, 5).join(', ') + (missing.length > 5 ? '…' : '') + ') — bấm thử lại');
+        const e = new Error('Ä‘á»c thiáº¿u ' + missing.length + ' miá»n dá»¯ liá»‡u trÃªn mÃ¢y ('
+          + missing.slice(0, 5).join(', ') + (missing.length > 5 ? 'â€¦' : '') + ') â€” báº¥m thá»­ láº¡i');
         e.missingDomains = missing;
         throw e;
       }
@@ -352,15 +352,15 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       return out;
     }
     const full = await assembleRemoteObject(meta);
-    // Định dạng 1-doc cũ: cũng làm mới chữ ký từ meta vừa đọc (meta có __dh)
+    // Äá»‹nh dáº¡ng 1-doc cÅ©: cÅ©ng lÃ m má»›i chá»¯ kÃ½ tá»« meta vá»«a Ä‘á»c (meta cÃ³ __dh)
     fbRemoteIsDelta = false;
     fbRemoteDomainHashes = meta.__dh || null;
     return full;
   }
 
-  // Dọn mảnh shard cũ không còn mục lục dùng (best-effort, không chặn đẩy dữ liệu).
-  // Chỉ xóa mảnh "già" (>5 phút) để không đụng mảnh máy khác VỪA ghi; mảnh mới
-  // thừa sẽ được dọn trong các lần đẩy sau.
+  // Dá»n máº£nh shard cÅ© khÃ´ng cÃ²n má»¥c lá»¥c dÃ¹ng (best-effort, khÃ´ng cháº·n Ä‘áº©y dá»¯ liá»‡u).
+  // Chá»‰ xÃ³a máº£nh "giÃ " (>5 phÃºt) Ä‘á»ƒ khÃ´ng Ä‘á»¥ng máº£nh mÃ¡y khÃ¡c Vá»ªA ghi; máº£nh má»›i
+  // thá»«a sáº½ Ä‘Æ°á»£c dá»n trong cÃ¡c láº§n Ä‘áº©y sau.
   function cleanupStaleShards(keepCount, epoch) {
     if (fbShardCleanupCount === keepCount || !fbDb) return;
     fbShardCleanupCount = keepCount;
@@ -370,38 +370,38 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       qs.forEach((d) => {
         const dd = d.data() || {};
         const ts = Number(dd.ts) || 0;
-        if (ts && ts >= hotBefore) return;   // mảnh vừa ghi (máy khác/đua) → để lần dọn sau
-        if (dd.epoch === epoch) return;      // mảnh của mục lục hiện tại thì tuyệt đối không đụng
+        if (ts && ts >= hotBefore) return;   // máº£nh vá»«a ghi (mÃ¡y khÃ¡c/Ä‘ua) â†’ Ä‘á»ƒ láº§n dá»n sau
+        if (dd.epoch === epoch) return;      // máº£nh cá»§a má»¥c lá»¥c hiá»‡n táº¡i thÃ¬ tuyá»‡t Ä‘á»‘i khÃ´ng Ä‘á»¥ng
         dels.push(d.ref.delete());
       });
       return Promise.all(dels);
     }).catch(() => { fbShardCleanupCount = -1; });
   }
 
-  // ─── TƯỜNG LƯA ĐỊNH MỨC KHI ĐẨY (CHỈ ADMIN GHI ĐỊNH MỨC LÊN MÂY) ─────
-  // Máy khác có thể còn SỐ ĐỊNH MỨC CŨ trong localStorage; nếu cứ đẩy thế nào
-  // thì chúng sẽ đè số của admin. Trước khi ghi, thay các miền định mức trong
-  // payload bằng bản ĐANG CÓ trên mây (đọc trực tiếp) → máy không có quyền
-  // sửa định mức không bao giờ làm đổi miền này.
-  //   · mây đang ở delta → đọc doc từng miền (chỉ miền khác băm cục bộ)
-  //   · mây đang ở 1-doc cũ → lấy fbLastRemote (đã đọc lúc vào trang)
-  //   · mây trống → bỏ hẳn miền định mức (không seed mây bằng số cũ)
-  // Lỗi mạng khi đọc → NÉN RA (lần đẩy sau thử lại) thay vì ghi mục lục sai.
-  // Trả về { snap, hashes } — hashes = băm bản mây của các miền đã thay để
-  // gắn vào mục lục __dh (mục lục phải nói ĐÚNG dữ liệu thật trên mây).
+  // â”€â”€â”€ TÆ¯á»œNG LÆ¯A Äá»ŠNH Má»¨C KHI Äáº¨Y (CHá»ˆ ADMIN GHI Äá»ŠNH Má»¨C LÃŠN MÃ‚Y) â”€â”€â”€â”€â”€
+  // MÃ¡y khÃ¡c cÃ³ thá»ƒ cÃ²n Sá» Äá»ŠNH Má»¨C CÅ¨ trong localStorage; náº¿u cá»© Ä‘áº©y tháº¿ nÃ o
+  // thÃ¬ chÃºng sáº½ Ä‘Ã¨ sá»‘ cá»§a admin. TrÆ°á»›c khi ghi, thay cÃ¡c miá»n Ä‘á»‹nh má»©c trong
+  // payload báº±ng báº£n ÄANG CÃ“ trÃªn mÃ¢y (Ä‘á»c trá»±c tiáº¿p) â†’ mÃ¡y khÃ´ng cÃ³ quyá»n
+  // sá»­a Ä‘á»‹nh má»©c khÃ´ng bao giá» lÃ m Ä‘á»•i miá»n nÃ y.
+  //   Â· mÃ¢y Ä‘ang á»Ÿ delta â†’ Ä‘á»c doc tá»«ng miá»n (chá»‰ miá»n khÃ¡c bÄƒm cá»¥c bá»™)
+  //   Â· mÃ¢y Ä‘ang á»Ÿ 1-doc cÅ© â†’ láº¥y fbLastRemote (Ä‘Ã£ Ä‘á»c lÃºc vÃ o trang)
+  //   Â· mÃ¢y trá»‘ng â†’ bá» háº³n miá»n Ä‘á»‹nh má»©c (khÃ´ng seed mÃ¢y báº±ng sá»‘ cÅ©)
+  // Lá»—i máº¡ng khi Ä‘á»c â†’ NÃ‰N RA (láº§n Ä‘áº©y sau thá»­ láº¡i) thay vÃ¬ ghi má»¥c lá»¥c sai.
+  // Tráº£ vá» { snap, hashes } â€” hashes = bÄƒm báº£n mÃ¢y cá»§a cÃ¡c miá»n Ä‘Ã£ thay Ä‘á»ƒ
+  // gáº¯n vÃ o má»¥c lá»¥c __dh (má»¥c lá»¥c pháº£i nÃ³i ÄÃšNG dá»¯ liá»‡u tháº­t trÃªn mÃ¢y).
   async function shieldRateDomainsForPush(snap) {
     const out = Object.assign({}, snap);
     const hashes = {};
     const need = [];
     for (const k of RATE_DOMAINS) {
       if (!(k in out)) continue;
-      // mây đã có đúng bản này (theo băm mục lục gần nhất) → không cần đụng
+      // mÃ¢y Ä‘Ã£ cÃ³ Ä‘Ãºng báº£n nÃ y (theo bÄƒm má»¥c lá»¥c gáº§n nháº¥t) â†’ khÃ´ng cáº§n Ä‘á»¥ng
       if (fbRemoteDomainHashes && fbRemoteDomainHashes[k] === hashStr(JSON.stringify(out[k]))) continue;
       need.push(k);
     }
     if (!need.length) return { snap: out, hashes, shielded: 0 };
     if (fbRemoteIsDelta) {
-      // Đọc doc từng miền (undefined = mây chưa có → bỏ khỏi payload)
+      // Äá»c doc tá»«ng miá»n (undefined = mÃ¢y chÆ°a cÃ³ â†’ bá» khá»i payload)
       const vals = await Promise.all(need.map(k => readDomainDoc(k)));
       need.forEach((k, i) => {
         if (vals[i] !== undefined) {
@@ -411,13 +411,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       });
       return { snap: out, hashes, shielded: need.length };
     }
-    // ĐỊNH DẠNG 1-DOC CŨ
-    if (!fbRemoteDocExists) { need.forEach(k => delete out[k]); return { snap: out, hashes, shielded: need.length }; } // mây trống
-    // Lỗi đọc → ÉN LÊN làm lần đẩy thất bại có thông báo (không nuốt im lặng):
-    // tuyệt đối không ghi mục lục sai — đọc thiếu miền thì readFullCloudObject
-    // cũng đã tự ném lỗi trước đó.
+    // Äá»ŠNH Dáº NG 1-DOC CÅ¨
+    if (!fbRemoteDocExists) { need.forEach(k => delete out[k]); return { snap: out, hashes, shielded: need.length }; } // mÃ¢y trá»‘ng
+    // Lá»—i Ä‘á»c â†’ Ã‰N LÃŠN lÃ m láº§n Ä‘áº©y tháº¥t báº¡i cÃ³ thÃ´ng bÃ¡o (khÃ´ng nuá»‘t im láº·ng):
+    // tuyá»‡t Ä‘á»‘i khÃ´ng ghi má»¥c lá»¥c sai â€” Ä‘á»c thiáº¿u miá»n thÃ¬ readFullCloudObject
+    // cÅ©ng Ä‘Ã£ tá»± nÃ©m lá»—i trÆ°á»›c Ä‘Ã³.
     const full = fbLastRemote || await readFullCloudObject();
-    if (!full) { need.forEach(k => delete out[k]); return { snap: out, hashes, shielded: need.length }; } // chưa đọc được → bỏ miền định mức khỏi lần đẩy này
+    if (!full) { need.forEach(k => delete out[k]); return { snap: out, hashes, shielded: need.length }; } // chÆ°a Ä‘á»c Ä‘Æ°á»£c â†’ bá» miá»n Ä‘á»‹nh má»©c khá»i láº§n Ä‘áº©y nÃ y
     need.forEach((k) => {
       if (full[k] !== undefined) {
         out[k] = full[k];
@@ -427,9 +427,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return { snap: out, hashes, shielded: need.length };
   }
 
-  // ĐẨY dữ liệu lên mây (tự chọn định dạng: trơn / gzip / shard). Trả về { mode, ... }.
-  // Khi shard: ghi các MẢNH trước (epoch mới) → mục lục apps/main SAU CÙNG. Nếu
-  // ghi dở giữa chừng, mục lục vẫn trỏ dữ liệu cũ nguyên vẹn → không mất dữ liệu mây.
+  // Äáº¨Y dá»¯ liá»‡u lÃªn mÃ¢y (tá»± chá»n Ä‘á»‹nh dáº¡ng: trÆ¡n / gzip / shard). Tráº£ vá» { mode, ... }.
+  // Khi shard: ghi cÃ¡c Máº¢NH trÆ°á»›c (epoch má»›i) â†’ má»¥c lá»¥c apps/main SAU CÃ™NG. Náº¿u
+  // ghi dá»Ÿ giá»¯a chá»«ng, má»¥c lá»¥c váº«n trá» dá»¯ liá»‡u cÅ© nguyÃªn váº¹n â†’ khÃ´ng máº¥t dá»¯ liá»‡u mÃ¢y.
   function writeCloudSnapshot() {
     const run = () => doWriteCloudSnapshot();
     const p = fbWriteChain.then(run, run);
@@ -437,25 +437,25 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return p;
   }
   async function doWriteCloudSnapshot() {
-    let snap = collectCloudPayload(); // ĐẨY bản GỠ ảnh base64 (674KB thumb ở lại máy)
+    let snap = collectCloudPayload(); // Äáº¨Y báº£n Gá»  áº£nh base64 (674KB thumb á»Ÿ láº¡i mÃ¡y)
     let shieldedHashes = null;
     let shieldedCount = 0;
-    if (!canEditRate()) { // không có quyền sửa định mức → không được ghi miền định mức
+    if (!canEditRate()) { // khÃ´ng cÃ³ quyá»n sá»­a Ä‘á»‹nh má»©c â†’ khÃ´ng Ä‘Æ°á»£c ghi miá»n Ä‘á»‹nh má»©c
       const r = await shieldRateDomainsForPush(snap);
       snap = r.snap;
       shieldedCount = r.shielded || 0;
       if (Object.keys(r.hashes).length) shieldedHashes = r.hashes;
     }
     const dh = domainHashes(snap);
-    if (shieldedHashes) Object.assign(dh, shieldedHashes); // mục lục nói đúng bản mây đang có
+    if (shieldedHashes) Object.assign(dh, shieldedHashes); // má»¥c lá»¥c nÃ³i Ä‘Ãºng báº£n mÃ¢y Ä‘ang cÃ³
     const done = (res) => {
-      // Máy bị "che" định mức: băm cục bộ phải tính lại từ dữ liệu THẬT của máy
-      // (miền trong dh là băm MÂY) — nếu không lần so sánh sau sẽ so nhầm.
+      // MÃ¡y bá»‹ "che" Ä‘á»‹nh má»©c: bÄƒm cá»¥c bá»™ pháº£i tÃ­nh láº¡i tá»« dá»¯ liá»‡u THáº¬T cá»§a mÃ¡y
+      // (miá»n trong dh lÃ  bÄƒm MÃ‚Y) â€” náº¿u khÃ´ng láº§n so sÃ¡nh sau sáº½ so nháº§m.
       if (shieldedHashes) fbLocalHashes = null;
-      if (res && shieldedCount) res.shielded = shieldedCount; // báo số miền bị bỏ qua cho toast
+      if (res && shieldedCount) res.shielded = shieldedCount; // bÃ¡o sá»‘ miá»n bá»‹ bá» qua cho toast
       return res;
     };
-    // Nếu từng có miền quá lớn cho 1 doc: chỉ thử delta khi miền đó đã nhỏ lại
+    // Náº¿u tá»«ng cÃ³ miá»n quÃ¡ lá»›n cho 1 doc: chá»‰ thá»­ delta khi miá»n Ä‘Ã³ Ä‘Ã£ nhá» láº¡i
     const stillOversize = Object.keys(fbOversizeDomains).some((k) => {
       if (!fbOversizeDomains[k]) return false;
       const raw = utf8Bytes(JSON.stringify(snap[k] === undefined ? null : snap[k]));
@@ -463,30 +463,30 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       return true;
     });
     if (stillOversize) return done(await writeLegacySnapshot(snap, dh));
-    // ƯU TIÊN 1 (17/10/2026): GHI BẰNG TRANSACTION — chỉ gộp bản ghi ĐÃ ĐỔI vào
-    // bản mây HIỆN TẠI, tăng `rev`. Đây là lớp chống "dữ liệu cũ đè dữ liệu đúng":
-    // máy đang cũ mà lưu một thay đổi KHÔNG còn ghi đè cả miền bằng ảnh chụp cũ.
+    // Æ¯U TIÃŠN 1 (17/10/2026): GHI Báº°NG TRANSACTION â€” chá»‰ gá»™p báº£n ghi ÄÃƒ Äá»”I vÃ o
+    // báº£n mÃ¢y HIá»†N Táº I, tÄƒng `rev`. ÄÃ¢y lÃ  lá»›p chá»‘ng "dá»¯ liá»‡u cÅ© Ä‘Ã¨ dá»¯ liá»‡u Ä‘Ãºng":
+    // mÃ¡y Ä‘ang cÅ© mÃ  lÆ°u má»™t thay Ä‘á»•i KHÃ”NG cÃ²n ghi Ä‘Ã¨ cáº£ miá»n báº±ng áº£nh chá»¥p cÅ©.
     try {
       const txRes = await pushDirtyViaTransaction(snap, dh);
       if (txRes) return done(txRes);
     } catch (e) {
       if (e && e.domainTooBig) return done(await writeLegacySnapshot(snap, dh));
-      console.warn('[FB] Ghi transaction lỗi → dùng đường ghi cũ (vẫn chỉ ghi miền đổi)', e);
+      console.warn('[FB] Ghi transaction lá»—i â†’ dÃ¹ng Ä‘Æ°á»ng ghi cÅ© (váº«n chá»‰ ghi miá»n Ä‘á»•i)', e);
     }
-    // ƯU TIÊN 2: ĐỊNH DẠNG DELTA (giai đoạn 2) — chỉ ghi doc của miền ĐỔI
+    // Æ¯U TIÃŠN 2: Äá»ŠNH Dáº NG DELTA (giai Ä‘oáº¡n 2) â€” chá»‰ ghi doc cá»§a miá»n Äá»”I
     try {
       return done(await writeDeltaSnapshot(snap, dh));
     } catch (e) {
       if (!e || !e.domainTooBig) throw e;
-      return done(await writeLegacySnapshot(snap, dh)); // có miền quá lớn → dùng định dạng cũ
+      return done(await writeLegacySnapshot(snap, dh)); // cÃ³ miá»n quÃ¡ lá»›n â†’ dÃ¹ng Ä‘á»‹nh dáº¡ng cÅ©
     }
   }
 
-  // ─── HỢP DẤU VẾT XOÁ (tombstone) — SỬA LỖI 18/10/2026 ─────────────────
-  // Trước đây đường ĐẨY ghi `deletedIds: snap.deletedIds` (CHỈ bản đồ của MÁY
-  // NÀY) đè lên mục lục mây ⇒ xoá mất dấu vết xoá do máy khác vừa đẩy ⇒ bản ghi
-  // đã xoá "sống lại" ở máy khác và hai máy lệch VĨNH VIỄN (VD 25 vs 24 lượt).
-  // Nay: HỢP 2 bản đồ, mốc thời gian MUỘN HƠN thắng — không bao giờ ghi đè.
+  // â”€â”€â”€ Há»¢P Dáº¤U Váº¾T XOÃ (tombstone) â€” Sá»¬A Lá»–I 18/10/2026 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // TrÆ°á»›c Ä‘Ã¢y Ä‘Æ°á»ng Äáº¨Y ghi `deletedIds: snap.deletedIds` (CHá»ˆ báº£n Ä‘á»“ cá»§a MÃY
+  // NÃ€Y) Ä‘Ã¨ lÃªn má»¥c lá»¥c mÃ¢y â‡’ xoÃ¡ máº¥t dáº¥u váº¿t xoÃ¡ do mÃ¡y khÃ¡c vá»«a Ä‘áº©y â‡’ báº£n ghi
+  // Ä‘Ã£ xoÃ¡ "sá»‘ng láº¡i" á»Ÿ mÃ¡y khÃ¡c vÃ  hai mÃ¡y lá»‡ch VÄ¨NH VIá»„N (VD 25 vs 24 lÆ°á»£t).
+  // Nay: Há»¢P 2 báº£n Ä‘á»“, má»‘c thá»i gian MUá»˜N HÆ N tháº¯ng â€” khÃ´ng bao giá» ghi Ä‘Ã¨.
   function mergeTombMaps(a, b) {
     const out = {};
     const put = (src) => {
@@ -506,35 +506,35 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return out;
   }
 
-  // Ghi MỤC LỤC + doc của các miền ĐỔI. Ném lỗi e.domainTooBig nếu 1 miền vượt giới hạn doc.
+  // Ghi Má»¤C Lá»¤C + doc cá»§a cÃ¡c miá»n Äá»”I. NÃ©m lá»—i e.domainTooBig náº¿u 1 miá»n vÆ°á»£t giá»›i háº¡n doc.
   async function writeDeltaSnapshot(snap, dh) {
     let mergedTomb = null;
     let dhOut = dh;
     const remoteH = fbRemoteDomainHashes;
     const cloudIsDelta = fbRemoteIsDelta === true;
     const keys = Object.keys(dh).filter(k => k !== 'deletedIds');
-    // Cloud CHƯA ở delta (lần đầu / đang là 1-doc cũ) → phải ghi ĐỦ mọi miền
+    // Cloud CHÆ¯A á»Ÿ delta (láº§n Ä‘áº§u / Ä‘ang lÃ  1-doc cÅ©) â†’ pháº£i ghi Äá»¦ má»i miá»n
     const changed = keys.filter(k => !cloudIsDelta || !remoteH || remoteH[k] !== dh[k]);
     const results = await Promise.all(changed.map(k => writeDomainDoc(k, dh[k], snap[k])));
     const size = results.reduce((a, r) => a + ((r && r.size) || 0), 0);
-    // Mục lục: ghi khi mây chưa có mục lục delta, hoặc có bất kỳ miền đổi
+    // Má»¥c lá»¥c: ghi khi mÃ¢y chÆ°a cÃ³ má»¥c lá»¥c delta, hoáº·c cÃ³ báº¥t ká»³ miá»n Ä‘á»•i
     if (!cloudIsDelta || !remoteH || !sameHashes(remoteH, dh)) {
-      // `rev` tăng đơn điệu = mốc để máy khác biết "mình có cũ không"
+      // `rev` tÄƒng Ä‘Æ¡n Ä‘iá»‡u = má»‘c Ä‘á»ƒ mÃ¡y khÃ¡c biáº¿t "mÃ¬nh cÃ³ cÅ© khÃ´ng"
       let prevRev = 0;
       let curMeta = {};
       try {
         const cur = await cloudDocRef().get();
         if (cur && cur.exists) { curMeta = cur.data() || {}; prevRev = Number(curMeta.rev) || 0; }
       } catch (e) { prevRev = 0; curMeta = {}; }
-      // HỢP tombstone MÂY + MÁY (mốc muộn hơn thắng) → không xoá dấu vết xoá
-      // của máy khác; đồng thời nạp tombstone mây vào máy này.
+      // Há»¢P tombstone MÃ‚Y + MÃY (má»‘c muá»™n hÆ¡n tháº¯ng) â†’ khÃ´ng xoÃ¡ dáº¥u váº¿t xoÃ¡
+      // cá»§a mÃ¡y khÃ¡c; Ä‘á»“ng thá»i náº¡p tombstone mÃ¢y vÃ o mÃ¡y nÃ y.
       mergedTomb = mergeTombMaps(curMeta.deletedIds, snap.deletedIds);
       dhOut = Object.assign({}, dh, { deletedIds: hashStr(JSON.stringify(mergedTomb)) });
       try {
         const chT = { flag: false };
         mergeTombstones(mergedTomb, chT);
         if (chT.flag) saveDeletedIds();
-      } catch (e) { /* bỏ qua */ }
+      } catch (e) { /* bá» qua */ }
       await cloudDocRef().set({
         __fmt: 'delta-v1', __dh: dhOut,
         deletedIds: mergedTomb,
@@ -545,14 +545,14 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       fbRemoteHasData = true;
     }
     fbPushedDomainHashes = dhOut; fbLocalHashes = dhOut; fbRemoteDomainHashes = dhOut; fbRemoteIsDelta = true;
-    cleanupStaleShards(0); // dọn mảnh shard cũ của định dạng 1-doc (nếu còn)
+    cleanupStaleShards(0); // dá»n máº£nh shard cÅ© cá»§a Ä‘á»‹nh dáº¡ng 1-doc (náº¿u cÃ²n)
     return { mode: 'delta-v1', changed: changed.length, size };
   }
 
-  // ─── GỘP BẢN GHI DIRTY VÀO BẢN MÂY HIỆN TẠI (không đè cả miền) ───────
-  // Chỉ những bản ghi máy này ĐÃ ĐỔI mới được ghi vào mảng mây; bản ghi khác
-  // trên mây GIỮ NGUYÊN → máy đang cũ cũng KHÔNG thể xóa mất dữ liệu máy khác.
-  // Xung đột thật (mây cũng đổi kể từ base của máy) → ghi vào sổ xung đột.
+  // â”€â”€â”€ Gá»˜P Báº¢N GHI DIRTY VÃ€O Báº¢N MÃ‚Y HIá»†N Táº I (khÃ´ng Ä‘Ã¨ cáº£ miá»n) â”€â”€â”€â”€â”€â”€â”€
+  // Chá»‰ nhá»¯ng báº£n ghi mÃ¡y nÃ y ÄÃƒ Äá»”I má»›i Ä‘Æ°á»£c ghi vÃ o máº£ng mÃ¢y; báº£n ghi khÃ¡c
+  // trÃªn mÃ¢y GIá»® NGUYÃŠN â†’ mÃ¡y Ä‘ang cÅ© cÅ©ng KHÃ”NG thá»ƒ xÃ³a máº¥t dá»¯ liá»‡u mÃ¡y khÃ¡c.
+  // Xung Ä‘á»™t tháº­t (mÃ¢y cÅ©ng Ä‘á»•i ká»ƒ tá»« base cá»§a mÃ¡y) â†’ ghi vÃ o sá»• xung Ä‘á»™t.
   function mergeDirtyIntoRemote(domain, remoteArr, localArr, d) {
     const local = Array.isArray(localArr) ? localArr : [];
     const ids = new Set(((d && d.ids) || []));
@@ -564,15 +564,15 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     (Array.isArray(remoteArr) ? remoteArr : []).forEach((r) => {
       if (!r || !r.id) { out.push(r); return; }
       const loc = localById.get(r.id);
-      if (!loc) { out.push(r); return; }           // bản mây không đụng tới
+      if (!loc) { out.push(r); return; }           // báº£n mÃ¢y khÃ´ng Ä‘á»¥ng tá»›i
       used.add(r.id);
       const baseHash = base[r.id];
       const remoteChanged = baseHash !== undefined && recHashOf(r) !== baseHash;
-      // Chỉ ghi sổ khi hai bản THỰC SỰ lệch nhau (tránh dòng "đã hội tụ" do
-      // base cũ so băm lệch thứ tự khóa — nay recHashOf đã chuẩn hóa nên trường
-      // hợp này không còn, nhưng vẫn giữ thêm lớp lọc an toàn).
+      // Chá»‰ ghi sá»• khi hai báº£n THá»°C Sá»° lá»‡ch nhau (trÃ¡nh dÃ²ng "Ä‘Ã£ há»™i tá»¥" do
+      // base cÅ© so bÄƒm lá»‡ch thá»© tá»± khÃ³a â€” nay recHashOf Ä‘Ã£ chuáº©n hÃ³a nÃªn trÆ°á»ng
+      // há»£p nÃ y khÃ´ng cÃ²n, nhÆ°ng váº«n giá»¯ thÃªm lá»›p lá»c an toÃ n).
       if (remoteChanged && !recSame(loc, r)) recordSyncConflict(domain, r.id, loc, r);
-      // Mây mới hơn (hoặc bằng) → nhường mây; máy mới hơn → giữ máy
+      // MÃ¢y má»›i hÆ¡n (hoáº·c báº±ng) â†’ nhÆ°á»ng mÃ¢y; mÃ¡y má»›i hÆ¡n â†’ giá»¯ mÃ¡y
       out.push(recCompare(loc, r) > 0 ? loc : r);
     });
     localById.forEach((loc, id) => { if (!used.has(id)) out.push(loc); });
@@ -581,7 +581,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (changedTomb.flag) saveDeletedIds();
     return cleaned;
   }
-  // Ghi 1 doc miền TRONG transaction (nén gzip nếu lớn — giống writeDomainDoc)
+  // Ghi 1 doc miá»n TRONG transaction (nÃ©n gzip náº¿u lá»›n â€” giá»‘ng writeDomainDoc)
   async function writeDomainDocTx(tx, k, h, val) {
     const value = (val === undefined) ? null : val;
     const raw = JSON.stringify(value);
@@ -596,37 +596,37 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     tx.set(domainDocRef(k), { h, enc: 'gzip', payload: b64 });
     return { size: b64.length };
   }
-  // ĐẨY BẰNG TRANSACTION: đọc mục lục + doc miền → gộp bản ghi dirty → ghi lại
-  // + tăng `rev`. Trả null nếu môi trường không có runTransaction (test cũ).
+  // Äáº¨Y Báº°NG TRANSACTION: Ä‘á»c má»¥c lá»¥c + doc miá»n â†’ gá»™p báº£n ghi dirty â†’ ghi láº¡i
+  // + tÄƒng `rev`. Tráº£ null náº¿u mÃ´i trÆ°á»ng khÃ´ng cÃ³ runTransaction (test cÅ©).
   async function pushDirtyViaTransaction(snap, dh) {
     if (!fbDb || typeof fbDb.runTransaction !== 'function') return null;
     const dirty = dirtyDomains();
-    // Chỉ tin base khi mây ĐÃ có doc: nếu mây trống thì phải đẩy ĐỦ (lần đầu).
+    // Chá»‰ tin base khi mÃ¢y ÄÃƒ cÃ³ doc: náº¿u mÃ¢y trá»‘ng thÃ¬ pháº£i Ä‘áº©y Äá»¦ (láº§n Ä‘áº§u).
     const hasBase = hasSyncBase() && fbRemoteDocExists;
     const remoteH = fbRemoteDomainHashes;
     const cloudIsDelta = fbRemoteIsDelta === true;
     const keys = Object.keys(dh).filter(k => k !== 'deletedIds');
-    // TƯỜNG LỬA ĐỊNH MỨC: người không có quyền sửa định mức KHÔNG được ghi các
-    // miền định mức kể cả qua transaction (giữ nguyên cơ chế shieldRateDomainsForPush).
+    // TÆ¯á»œNG Lá»¬A Äá»ŠNH Má»¨C: ngÆ°á»i khÃ´ng cÃ³ quyá»n sá»­a Ä‘á»‹nh má»©c KHÃ”NG Ä‘Æ°á»£c ghi cÃ¡c
+    // miá»n Ä‘á»‹nh má»©c ká»ƒ cáº£ qua transaction (giá»¯ nguyÃªn cÆ¡ cháº¿ shieldRateDomainsForPush).
     const canRate = canEditRate();
     const rateFilter = (k) => canRate || !RATE_DOMAINS.has(k);
-    // Chưa có base (lần đầu sau cập nhật) → luật cũ: ghi miền có băm khác mây.
+    // ChÆ°a cÃ³ base (láº§n Ä‘áº§u sau cáº­p nháº­t) â†’ luáº­t cÅ©: ghi miá»n cÃ³ bÄƒm khÃ¡c mÃ¢y.
     const changed = (hasBase
       ? keys.filter(k => !!dirty[k])
       : keys.filter(k => !cloudIsDelta || !remoteH || remoteH[k] !== dh[k])).filter(rateFilter);
     const deletedChanged = !remoteH || remoteH.deletedIds !== dh.deletedIds;
     if (!changed.length && !deletedChanged && cloudIsDelta) {
-      // Không có gì phải ghi: đồng nghĩa "cục bộ ĐÃ khớp mây" → cập nhật băm mây
-      // gần nhất để (a) lần sau không tính lại miền đã khớp, (b) pruneConvergedConflicts()
-      // dọn được các dòng xung đột đã hội tụ.
-      try { fbRemoteDomainHashes = Object.assign({}, remoteH || {}); } catch (e) { /* bỏ qua */ }
+      // KhÃ´ng cÃ³ gÃ¬ pháº£i ghi: Ä‘á»“ng nghÄ©a "cá»¥c bá»™ ÄÃƒ khá»›p mÃ¢y" â†’ cáº­p nháº­t bÄƒm mÃ¢y
+      // gáº§n nháº¥t Ä‘á»ƒ (a) láº§n sau khÃ´ng tÃ­nh láº¡i miá»n Ä‘Ã£ khá»›p, (b) pruneConvergedConflicts()
+      // dá»n Ä‘Æ°á»£c cÃ¡c dÃ²ng xung Ä‘á»™t Ä‘Ã£ há»™i tá»¥.
+      try { fbRemoteDomainHashes = Object.assign({}, remoteH || {}); } catch (e) { /* bá» qua */ }
       return { mode: 'delta-v1', changed: 0, size: 0, rev: Number(loadSyncState().lastRev) || 0 };
     }
     const res = await fbDb.runTransaction(async (tx) => {
       const idxRef = cloudDocRef();
       const idxSnap = await tx.get(idxRef);
       const idx = (idxSnap && idxSnap.exists) ? (idxSnap.data() || {}) : {};
-      // ĐỌC HẾT trước khi GHI (yêu cầu của Firestore transaction)
+      // Äá»ŒC Háº¾T trÆ°á»›c khi GHI (yÃªu cáº§u cá»§a Firestore transaction)
       const domSnaps = await Promise.all(changed.map(k => tx.get(domainDocRef(k))));
       const remoteVals = [];
       for (const ds of domSnaps) {
@@ -648,7 +648,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         if (Array.isArray(snap[k])) {
           merged = hasBase
             ? mergeDirtyIntoRemote(k, remoteVal, snap[k], d)
-            // Chưa có base (đẩy đầu/mây trống): HỢP 2 phía (không xóa bản ghi mây)
+            // ChÆ°a cÃ³ base (Ä‘áº©y Ä‘áº§u/mÃ¢y trá»‘ng): Há»¢P 2 phÃ­a (khÃ´ng xÃ³a báº£n ghi mÃ¢y)
             : mergeById(Array.isArray(remoteVal) ? remoteVal : [], snap[k]);
           merged = applyTombstonesToRecordList(k, merged, { flag: false });
         } else if (snap[k] && typeof snap[k] === 'object') {
@@ -676,14 +676,14 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       return { mode: 'delta-v1', changed: changed.length, size, rev, newH, tomb: mergedTomb };
     });
     if (res && res.newH) {
-      // Nạp tombstone của mây vào MÁY NÀY (máy cũng phải xoá bản ghi máy khác đã
-      // xoá) — băm cục bộ sẽ tính lại từ tập hợp đã hợp.
+      // Náº¡p tombstone cá»§a mÃ¢y vÃ o MÃY NÃ€Y (mÃ¡y cÅ©ng pháº£i xoÃ¡ báº£n ghi mÃ¡y khÃ¡c Ä‘Ã£
+      // xoÃ¡) â€” bÄƒm cá»¥c bá»™ sáº½ tÃ­nh láº¡i tá»« táº­p há»£p Ä‘Ã£ há»£p.
       if (res.tomb) {
         try {
           const chT = { flag: false };
           mergeTombstones(res.tomb, chT);
           if (chT.flag) saveDeletedIds();
-        } catch (e) { /* bỏ qua */ }
+        } catch (e) { /* bá» qua */ }
       }
       fbRemoteDomainHashes = res.newH;
       fbPushedDomainHashes = res.newH;
@@ -700,7 +700,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const size = utf8Bytes(raw);
     const markPushed = () => { fbPushedDomainHashes = dh; fbLocalHashes = dh; fbRemoteDomainHashes = dh; fbRemoteIsDelta = false; };
     if (size <= CLOUD_PLAIN_LIMIT) {
-      await docRef.set(Object.assign({}, snap, { __dh: dh })); // nhỏ → JSON trơn + chữ ký miền
+      await docRef.set(Object.assign({}, snap, { __dh: dh })); // nhá» â†’ JSON trÆ¡n + chá»¯ kÃ½ miá»n
       markPushed();
       cleanupStaleShards(0);
       return { mode: 'plain', size };
@@ -714,7 +714,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         cleanupStaleShards(0);
         return { mode: 'gzip', size: b64.length };
       }
-      payload = b64; // nén rồi vẫn lớn → shard base64
+      payload = b64; // nÃ©n rá»“i váº«n lá»›n â†’ shard base64
     }
     const isGzipShard = payload !== null;
     const fmt = isGzipShard ? 'shard-gzip' : 'shard-plain';
@@ -732,22 +732,22 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return { mode: fmt, parts: parts.length, size: isGzipShard ? payload.length : size };
   }
 
-  // LẮP RÁP dữ liệu mây từ mục lục → object dữ liệu đầy đủ (như định dạng cũ).
-  // plain: trả nguyên doc; gzip: giải nén; shard: nạp đủ mảnh cùng epoch → ghép → giải nén.
-  // CACHE THEO EPOCH: epoch trên mây chỉ đổi khi CÓ LẦN ĐẨY MỚI → cùng epoch là
-  // cùng dữ liệu. Trước đây MỖI snapshot (kể cả echo/kill metadata của chính mình
-  // và snapshot trùng) đều nạp lại TOÀN BỘ N mảnh qua mạng → nguyên nhân chính
-  // làm web chậm/lag khi online. Giờ chỉ nạp lại khi epoch (lần đẩy) đổi.
+  // Láº®P RÃP dá»¯ liá»‡u mÃ¢y tá»« má»¥c lá»¥c â†’ object dá»¯ liá»‡u Ä‘áº§y Ä‘á»§ (nhÆ° Ä‘á»‹nh dáº¡ng cÅ©).
+  // plain: tráº£ nguyÃªn doc; gzip: giáº£i nÃ©n; shard: náº¡p Ä‘á»§ máº£nh cÃ¹ng epoch â†’ ghÃ©p â†’ giáº£i nÃ©n.
+  // CACHE THEO EPOCH: epoch trÃªn mÃ¢y chá»‰ Ä‘á»•i khi CÃ“ Láº¦N Äáº¨Y Má»šI â†’ cÃ¹ng epoch lÃ 
+  // cÃ¹ng dá»¯ liá»‡u. TrÆ°á»›c Ä‘Ã¢y Má»–I snapshot (ká»ƒ cáº£ echo/kill metadata cá»§a chÃ­nh mÃ¬nh
+  // vÃ  snapshot trÃ¹ng) Ä‘á»u náº¡p láº¡i TOÃ€N Bá»˜ N máº£nh qua máº¡ng â†’ nguyÃªn nhÃ¢n chÃ­nh
+  // lÃ m web cháº­m/lag khi online. Giá» chá»‰ náº¡p láº¡i khi epoch (láº§n Ä‘áº©y) Ä‘á»•i.
   let fbAssembleCache = { epoch: null, promise: null };
   async function assembleRemoteObject(meta) {
     const fmt = (meta && meta.__fmt) || 'plain';
-    if (fmt === 'plain') return meta; // JSON trơn nằm ngay trong doc mục lục
+    if (fmt === 'plain') return meta; // JSON trÆ¡n náº±m ngay trong doc má»¥c lá»¥c
     const epoch = (meta && meta.epoch) || null;
     if (epoch && fbAssembleCache.epoch === epoch && fbAssembleCache.promise) {
-      return fbAssembleCache.promise; // đã lắp ráp bản này rồi — dùng lại, không nạp mảnh
+      return fbAssembleCache.promise; // Ä‘Ã£ láº¯p rÃ¡p báº£n nÃ y rá»“i â€” dÃ¹ng láº¡i, khÃ´ng náº¡p máº£nh
     }
     const p = assembleRemoteObjectFresh(meta).catch((e) => {
-      // Lỗi lắp ráp → gỡ cache để lần snapshot sau thử nạp lại từ đầu
+      // Lá»—i láº¯p rÃ¡p â†’ gá»¡ cache Ä‘á»ƒ láº§n snapshot sau thá»­ náº¡p láº¡i tá»« Ä‘áº§u
       if (epoch && fbAssembleCache.epoch === epoch) { fbAssembleCache.epoch = null; fbAssembleCache.promise = null; }
       throw e;
     });
@@ -759,7 +759,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (fmt === 'plain') return meta;
     if (fmt === 'gzip') return JSON.parse(await gunzipBase64ToString(meta.payload || ''));
     const n = Math.max(0, Math.floor(meta.shards) || 0);
-    if (!n) throw new Error('Mục lục mây (apps/main) thiếu số mảnh dữ liệu (shards)');
+    if (!n) throw new Error('Má»¥c lá»¥c mÃ¢y (apps/main) thiáº¿u sá»‘ máº£nh dá»¯ liá»‡u (shards)');
     const parts = new Array(n).fill(null);
     const gets = [];
     for (let i = 0; i < n; i++) gets.push(shardColRef().doc(String(i)).get());
@@ -773,7 +773,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       }
     }
     const missing = parts.filter((p) => p === null).length;
-    if (missing) throw new Error('Thiếu ' + missing + '/' + n + ' mảnh dữ liệu trên mây — bấm Đồng Bộ lần nữa để ghi lại');
+    if (missing) throw new Error('Thiáº¿u ' + missing + '/' + n + ' máº£nh dá»¯ liá»‡u trÃªn mÃ¢y â€” báº¥m Äá»“ng Bá»™ láº§n ná»¯a Ä‘á»ƒ ghi láº¡i');
     const joined = parts.join('');
     return fmt === 'shard-gzip' ? JSON.parse(await gunzipBase64ToString(joined)) : JSON.parse(joined);
   }
@@ -783,15 +783,15 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   }
 
   async function initFirebase() {
-    if (!window.__BAMBOO_FIREBASE_READY__) { console.warn('[FB] SKIP - chế độ OFFLINE'); return false; }
+    if (!window.__BAMBOO_FIREBASE_READY__) { console.warn('[FB] SKIP - cháº¿ Ä‘á»™ OFFLINE'); return false; }
     try { fbDb = window.firebase.firestore(); } catch (e) {
-      console.warn('[FB] Lỗi Firestore', e);
-      setRemoteDataWarning('Không kết nối được Firebase. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất.');
+      console.warn('[FB] Lá»—i Firestore', e);
+      setRemoteDataWarning('KhÃ´ng káº¿t ná»‘i Ä‘Æ°á»£c Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u Ä‘Ã£ lÆ°u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
       return false;
     }
     fbEnabled = true;
-    console.log('[FB] Đồng bộ online đã khởi động');
-    loadSyncState(); // sổ đồng bộ cục bộ (base/dirty/xung đột) — thuần máy
+    console.log('[FB] Äá»“ng bá»™ online Ä‘Ã£ khá»Ÿi Ä‘á»™ng');
+    loadSyncState(); // sá»• Ä‘á»“ng bá»™ cá»¥c bá»™ (base/dirty/xung Ä‘á»™t) â€” thuáº§n mÃ¡y
     try { if (fbSeedCore === null) fbSeedCore = cloudCore(collectCloudSnapshot()); } catch (e) {}
     try {
       if (await repo.getSyncPending()) {
@@ -799,22 +799,22 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         fbDirty = true;
       }
     } catch (e) {
-      console.error('[FB] Không đọc được hàng chờ đồng bộ bền trên thiết bị:', e);
-      showToast('Không đọc được hàng chờ đồng bộ trên thiết bị. Kiểm tra bộ nhớ trình duyệt trước khi đóng ứng dụng.', 'error');
+      console.error('[FB] KhÃ´ng Ä‘á»c Ä‘Æ°á»£c hÃ ng chá» Ä‘á»“ng bá»™ bá»n trÃªn thiáº¿t bá»‹:', e);
+      showToast('KhÃ´ng Ä‘á»c Ä‘Æ°á»£c hÃ ng chá» Ä‘á»“ng bá»™ trÃªn thiáº¿t bá»‹. Kiá»ƒm tra bá»™ nhá»› trÃ¬nh duyá»‡t trÆ°á»›c khi Ä‘Ã³ng á»©ng dá»¥ng.', 'error');
     }
-    // XEM CÔNG KHAI: lắng nghe dữ liệu ngay cả khi CHƯA đăng nhập
+    // XEM CÃ”NG KHAI: láº¯ng nghe dá»¯ liá»‡u ngay cáº£ khi CHÆ¯A Ä‘Äƒng nháº­p
     const initialSync = setupFirestoreSync();
-    // Listener tự nhận dữ liệu realtime; không chờ cloud trước khi giao diện cục bộ hoạt động.
+    // Listener tá»± nháº­n dá»¯ liá»‡u realtime; khÃ´ng chá» cloud trÆ°á»›c khi giao diá»‡n cá»¥c bá»™ hoáº¡t Ä‘á»™ng.
     scheduleSyncWatch();
     wireSyncBadgeListeners();
     updateSyncBadge();
     applyRoleToUI(state.currentUser ? state.currentUser.role : null);
     try {
       window.firebase.auth().onAuthStateChanged((user) => handleFirebaseAuth(user));
-    } catch (e) { console.warn('[FB] Lỗi Auth', e); }
+    } catch (e) { console.warn('[FB] Lá»—i Auth', e); }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       fbNetState = 'dead';
-      setRemoteDataWarning('Đang ngoại tuyến. Dashboard dùng dữ liệu trên máy, có thể chưa phải số liệu mới nhất.');
+      setRemoteDataWarning('Äang ngoáº¡i tuyáº¿n. Dashboard dÃ¹ng dá»¯ liá»‡u trÃªn mÃ¡y, cÃ³ thá»ƒ chÆ°a pháº£i sá»‘ liá»‡u má»›i nháº¥t.');
       settleInitialSync(false);
     }
     return await initialSync;
@@ -823,10 +823,10 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function handleFirebaseAuth(user) {
     fbAuthLoaded = true;
     if (!user) {
-      // TÀI KHOẢN CỤC BỘ (11/2026): bản ghi không có `uid` = đăng nhập từ danh
-      // sách người dùng TRÊN MÁY — Firebase chưa đăng nhập KHÔNG được đá phiên
-      // này (trước đây onAuthStateChanged(null) xóa state.currentUser khiến
-      // người dùng cục bộ mất phiên mỗi lần online).
+      // TÃ€I KHOáº¢N Cá»¤C Bá»˜ (11/2026): báº£n ghi khÃ´ng cÃ³ `uid` = Ä‘Äƒng nháº­p tá»« danh
+      // sÃ¡ch ngÆ°á»i dÃ¹ng TRÃŠN MÃY â€” Firebase chÆ°a Ä‘Äƒng nháº­p KHÃ”NG Ä‘Æ°á»£c Ä‘Ã¡ phiÃªn
+      // nÃ y (trÆ°á»›c Ä‘Ã¢y onAuthStateChanged(null) xÃ³a state.currentUser khiáº¿n
+      // ngÆ°á»i dÃ¹ng cá»¥c bá»™ máº¥t phiÃªn má»—i láº§n online).
       const cur = state.currentUser;
       if (cur && !cur.uid) {
         applyRoleToUI(cur.role);
@@ -835,22 +835,22 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       }
       const hadSession = !!state.currentUser;
       state.currentUser = null;
-      fbLastAuthUid = ''; // đăng xuất → lần đăng nhập sau vẫn có toast chào
+      fbLastAuthUid = ''; // Ä‘Äƒng xuáº¥t â†’ láº§n Ä‘Äƒng nháº­p sau váº«n cÃ³ toast chÃ o
       if (hadSession) saveSession();
       applyRoleToUI(null);
-      // CỔNG KHÓA ĐĂNG NHẬP: hết phiên (đăng xuất / hết hạn) → quay lại màn
-      // đăng nhập. Chỉ làm khi TRƯỚC ĐÓ có phiên — tránh dựng lại toàn bộ
-      // dashboard vô ích mỗi lần mở app (authState null bắn ngay lúc boot;
-      // lúc boot thì checkAuthAndRender đã mở cổng).
+      // Cá»”NG KHÃ“A ÄÄ‚NG NHáº¬P: háº¿t phiÃªn (Ä‘Äƒng xuáº¥t / háº¿t háº¡n) â†’ quay láº¡i mÃ n
+      // Ä‘Äƒng nháº­p. Chá»‰ lÃ m khi TRÆ¯á»šC ÄÃ“ cÃ³ phiÃªn â€” trÃ¡nh dá»±ng láº¡i toÃ n bá»™
+      // dashboard vÃ´ Ã­ch má»—i láº§n má»Ÿ app (authState null báº¯n ngay lÃºc boot;
+      // lÃºc boot thÃ¬ checkAuthAndRender Ä‘Ã£ má»Ÿ cá»•ng).
       if (hadSession) checkAuthAndRenderFirebase();
-      authNotifySettled(); // nhả trạng thái chờ đăng nhập (nếu có)
+      authNotifySettled(); // nháº£ tráº¡ng thÃ¡i chá» Ä‘Äƒng nháº­p (náº¿u cÃ³)
       return;
     }
     resolveFirebaseRole(user);
   }
 
   async function resolveFirebaseRole(user) {
-    authMarkStep('Đang xác minh quyền…');
+    authMarkStep('Äang xÃ¡c minh quyá»nâ€¦');
     let notGranted = false;
     try {
       const email = (user.email || '').trim().toLowerCase();
@@ -858,13 +858,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       const roles = rolesSnap.exists ? (rolesSnap.data() || {}) : { adminEmails: [], managerEmails: [], editorEmails: [], viewerEmails: [] };
       let role = null;
 
-      // OWNER bypass: chủ sở hữu khai báo trong firebase-config.js luôn là Admin
-      // (khớp với isOwner() bên rules) - dù doc roles có tồn tại mà thiếu họ hay không.
+      // OWNER bypass: chá»§ sá»Ÿ há»¯u khai bÃ¡o trong firebase-config.js luÃ´n lÃ  Admin
+      // (khá»›p vá»›i isOwner() bÃªn rules) - dÃ¹ doc roles cÃ³ tá»“n táº¡i mÃ  thiáº¿u há» hay khÃ´ng.
       const cfgOwner = String((window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.ownerEmail) || '').trim().toLowerCase();
       if (cfgOwner && email === cfgOwner) {
         role = 'admin';
         if (!rolesSnap.exists) {
-          // Người đầu tiên đăng nhập sẽ là Quản Trị (tạo doc quyền)
+          // NgÆ°á»i Ä‘áº§u tiÃªn Ä‘Äƒng nháº­p sáº½ lÃ  Quáº£n Trá»‹ (táº¡o doc quyá»n)
           await fbDb.collection(FB_SETTINGS_COLL).doc(FB_ROLES_DOC).set({
             adminEmails: [email], managerEmails: [], editorEmails: [], viewerEmails: []
           });
@@ -877,18 +877,18 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
 
       if (!role) {
         if (!rolesSnap.exists) {
-          // Người đầu tiên đăng nhập sẽ là Quản Trị (tạo doc quyền)
+          // NgÆ°á»i Ä‘áº§u tiÃªn Ä‘Äƒng nháº­p sáº½ lÃ  Quáº£n Trá»‹ (táº¡o doc quyá»n)
           role = 'admin';
           await fbDb.collection(FB_SETTINGS_COLL).doc(FB_ROLES_DOC).set({
             adminEmails: [email], managerEmails: [], editorEmails: [], viewerEmails: []
           });
         } else {
-          role = 'viewer'; // email chưa khai báo => chỉ xem
-          notGranted = true; // P3: Admin chưa cấp quyền → nhắc người dùng liên hệ
+          role = 'viewer'; // email chÆ°a khai bÃ¡o => chá»‰ xem
+          notGranted = true; // P3: Admin chÆ°a cáº¥p quyá»n â†’ nháº¯c ngÆ°á»i dÃ¹ng liÃªn há»‡
         }
       }
 
-      // Đọc tên hiển thị do Admin đặt (nếu có)
+      // Äá»c tÃªn hiá»ƒn thá»‹ do Admin Ä‘áº·t (náº¿u cÃ³)
       let displayFullname = '';
       try {
         const dnSnap = await fbDb.collection(FB_SETTINGS_COLL).doc('displayNames').get();
@@ -900,17 +900,17 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         fullname: displayFullname || user.displayName || (user.email ? user.email.split('@')[0] : user.uid),
         role, uid: user.uid
       };
-      // Hợp nhất quyền chi tiết cấp riêng cho email này (nếu Admin đã cấu hình):
+      // Há»£p nháº¥t quyá»n chi tiáº¿t cáº¥p riÃªng cho email nÃ y (náº¿u Admin Ä‘Ã£ cáº¥u hÃ¬nh):
       // userGrants: { '<email>': { editTabs: ['kanban','press'], allowAdvanced: true } }
       try {
         const grants = ((roles.userGrants || {})[email]) || null;
         if (grants) {
           if (Array.isArray(grants.editTabs)) state.currentUser.editTabs = grants.editTabs;
           if (typeof grants.allowAdvanced === 'boolean') state.currentUser.allowAdvanced = grants.allowAdvanced;
-          // Quyền CHỐT CÔNG (20/10/2026) — chỉ Admin cấp, mặc định KHÔNG có
+          // Quyá»n CHá»T CÃ”NG (20/10/2026) â€” chá»‰ Admin cáº¥p, máº·c Ä‘á»‹nh KHÃ”NG cÃ³
           if (typeof grants.payApply === 'boolean') state.currentUser.payApply = grants.payApply;
           if (typeof grants.payLock === 'boolean') state.currentUser.payLock = grants.payLock;
-          // Quyền KHO NAN — Xưởng 2 (22/11/2026): tích = CẤP THÊM quyền riêng
+          // Quyá»n KHO NAN â€” XÆ°á»Ÿng 2 (22/11/2026): tÃ­ch = Cáº¤P THÃŠM quyá»n riÃªng
           if (typeof grants.khoXuat === 'boolean') state.currentUser.khoXuat = grants.khoXuat;
           if (typeof grants.khoApprove === 'boolean') state.currentUser.khoApprove = grants.khoApprove;
         }
@@ -919,111 +919,111 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       applyRoleToUI(role);
       setupFirestoreSync();
       checkAuthAndRenderFirebase();
-      flushPendingCloudPush(); // vừa có quyền -> đẩy nốt các thay đổi còn kẹt trên máy
-      // Chống toast lặp: Firebase bắn onAuthStateChanged lại mỗi lần refresh token
+      flushPendingCloudPush(); // vá»«a cÃ³ quyá»n -> Ä‘áº©y ná»‘t cÃ¡c thay Ä‘á»•i cÃ²n káº¹t trÃªn mÃ¡y
+      // Chá»‘ng toast láº·p: Firebase báº¯n onAuthStateChanged láº¡i má»—i láº§n refresh token
       const authKey = user.uid || email;
       if (fbLastAuthUid !== authKey) {
         fbLastAuthUid = authKey;
         if (notGranted) {
-          showToast('Tài khoản chưa được cấp quyền — đang ở chế độ chỉ xem. Vui lòng liên hệ Quản trị viên.', 'info');
+          showToast('TÃ i khoáº£n chÆ°a Ä‘Æ°á»£c cáº¥p quyá»n â€” Ä‘ang á»Ÿ cháº¿ Ä‘á»™ chá»‰ xem. Vui lÃ²ng liÃªn há»‡ Quáº£n trá»‹ viÃªn.', 'info');
         } else {
-          showToast(`Đã đăng nhập (${role})`, 'success');
+          showToast(`ÄÃ£ Ä‘Äƒng nháº­p (${role})`, 'success');
         }
       }
     } catch (e) {
-      console.warn('[FB] Lỗi lấy quyền', e);
-      showToast('Lỗi xác thực quyền: ' + (e && e.message ? e.message : e)
+      console.warn('[FB] Lá»—i láº¥y quyá»n', e);
+      showToast('Lá»—i xÃ¡c thá»±c quyá»n: ' + (e && e.message ? e.message : e)
         + (isPermDeniedErr(e) ? '. ' + fbOwnerHint() : ''), 'error');
     } finally {
-      authNotifySettled(); // nhả trạng thái chờ của modal đăng nhập
+      authNotifySettled(); // nháº£ tráº¡ng thÃ¡i chá» cá»§a modal Ä‘Äƒng nháº­p
     }
   }
 
   function applyRoleToUI(role) {
-    // Phân quyền đã dồn về js/permissions.js — hàm này giữ lại để tương thích
-    // với các nơi gọi cũ (auth.js, events.js...). state.currentUser phải được
-    // gán TRƯỚC khi gọi (role chỉ dùng để hiển thị).
+    // PhÃ¢n quyá»n Ä‘Ã£ dá»“n vá» js/permissions.js â€” hÃ m nÃ y giá»¯ láº¡i Ä‘á»ƒ tÆ°Æ¡ng thÃ­ch
+    // vá»›i cÃ¡c nÆ¡i gá»i cÅ© (auth.js, events.js...). state.currentUser pháº£i Ä‘Æ°á»£c
+    // gÃ¡n TRÆ¯á»šC khi gá»i (role chá»‰ dÃ¹ng Ä‘á»ƒ hiá»ƒn thá»‹).
     syncPermissionUI();
   }
 
   function canEditNow() {
     return canEditAnything();
   }
-  // Cổng chặn theo ngữ cảnh tab đang mở: người dùng chỉ sửa được tab
-  // được chỉ định trong quyền của họ (editTabs / admin = mọi tab)
-  // 22/10/2026 — thêm tham số `area` (Cài Đặt Hệ Thống): kiểm thêm QUYỀN THEO
-  // VÙNG (none/view/edit/approve). Gọi 1 tham số như cũ vẫn chạy (chỉ tab).
+  // Cá»•ng cháº·n theo ngá»¯ cáº£nh tab Ä‘ang má»Ÿ: ngÆ°á»i dÃ¹ng chá»‰ sá»­a Ä‘Æ°á»£c tab
+  // Ä‘Æ°á»£c chá»‰ Ä‘á»‹nh trong quyá»n cá»§a há» (editTabs / admin = má»i tab)
+  // 22/10/2026 â€” thÃªm tham sá»‘ `area` (CÃ i Äáº·t Há»‡ Thá»‘ng): kiá»ƒm thÃªm QUYá»€N THEO
+  // VÃ™NG (none/view/edit/approve). Gá»i 1 tham sá»‘ nhÆ° cÅ© váº«n cháº¡y (chá»‰ tab).
   function requireEditPermission(area) {
     const ar = area || currentAreaId();
     if (ar && !canArea(ar, 'edit')) {
-      showToast(`Bạn không có quyền "${areaLabel(ar)}". Liên hệ Quản Trị nếu cần.`, 'error');
+      showToast(`Báº¡n khÃ´ng cÃ³ quyá»n "${areaLabel(ar)}". LiÃªn há»‡ Quáº£n Trá»‹ náº¿u cáº§n.`, 'error');
       return false;
     }
     if (canEditTab(currentTabId())) {
-      // SỬA LỖI 18/10/2026: tài khoản KHÔNG có quyền đẩy mây (Người Xem) mà vẫn
-      // sửa được → bản ghi MỒ CÔI vĩnh viễn trên máy này, máy khác không thấy,
-      // số liệu hai bên lệch mãi. Nay chặn ngay từ cổng quyền.
+      // Sá»¬A Lá»–I 18/10/2026: tÃ i khoáº£n KHÃ”NG cÃ³ quyá»n Ä‘áº©y mÃ¢y (NgÆ°á»i Xem) mÃ  váº«n
+      // sá»­a Ä‘Æ°á»£c â†’ báº£n ghi Má»’ CÃ”I vÄ©nh viá»…n trÃªn mÃ¡y nÃ y, mÃ¡y khÃ¡c khÃ´ng tháº¥y,
+      // sá»‘ liá»‡u hai bÃªn lá»‡ch mÃ£i. Nay cháº·n ngay tá»« cá»•ng quyá»n.
       if (state.currentUser && !canPushToCloud()) {
-        showToast('Tài khoản này chỉ XEM nên thay đổi sẽ KHÔNG lên mây (máy khác không thấy). Cần quyền Người Chỉnh Sửa / Ban Quản Lý / Quản Trị.', 'error');
+        showToast('TÃ i khoáº£n nÃ y chá»‰ XEM nÃªn thay Ä‘á»•i sáº½ KHÃ”NG lÃªn mÃ¢y (mÃ¡y khÃ¡c khÃ´ng tháº¥y). Cáº§n quyá»n NgÆ°á»i Chá»‰nh Sá»­a / Ban Quáº£n LÃ½ / Quáº£n Trá»‹.', 'error');
         return false;
       }
       return true;
     }
     if (canEditAnything()) {
-      showToast(`Bạn không có quyền chỉnh sửa ở tab này. Chỉ được sửa: ${listEditableTabsLabel()}.`, 'error');
+      showToast(`Báº¡n khÃ´ng cÃ³ quyá»n chá»‰nh sá»­a á»Ÿ tab nÃ y. Chá»‰ Ä‘Æ°á»£c sá»­a: ${listEditableTabsLabel()}.`, 'error');
     } else {
-      showToast('Bạn đang XEM ở chế độ công khai. Vui lòng Đăng Nhập để sửa đổi thông tin.', 'error');
-      // Mở qua NÚT CHUẨN để panel luôn về "Đăng Nhập" + điền email Quản trị
+      showToast('Báº¡n Ä‘ang XEM á»Ÿ cháº¿ Ä‘á»™ cÃ´ng khai. Vui lÃ²ng ÄÄƒng Nháº­p Ä‘á»ƒ sá»­a Ä‘á»•i thÃ´ng tin.', 'error');
+      // Má»Ÿ qua NÃšT CHUáº¨N Ä‘á»ƒ panel luÃ´n vá» "ÄÄƒng Nháº­p" + Ä‘iá»n email Quáº£n trá»‹
       const openLoginBtn = document.getElementById('btn-open-login');
       if (openLoginBtn) openLoginBtn.click();
       else document.getElementById('modal-login')?.classList.add('show');
     }
     return false;
   }
-  // Cổng chặn tường minh theo tab/chỉ định (dùng cho biểu đồ theo nguồn dữ liệu)
+  // Cá»•ng cháº·n tÆ°á»ng minh theo tab/chá»‰ Ä‘á»‹nh (dÃ¹ng cho biá»ƒu Ä‘á»“ theo nguá»“n dá»¯ liá»‡u)
   function requireTabEditPermission(tabId) {
     if (canEditTab(tabId)) return true;
-    showToast(`Bạn không có quyền chỉnh sửa ở tab ${getTabDef(tabId)?.short || tabId}.`, 'error');
+    showToast(`Báº¡n khÃ´ng cÃ³ quyá»n chá»‰nh sá»­a á»Ÿ tab ${getTabDef(tabId)?.short || tabId}.`, 'error');
     return false;
   }
-  // ─── CỔNG QUYỀN ĐỊNH MỨC — CHỈ QUẢN TRỊ (ADMIN) ────────────────────
-  // Khác với requireEditPermission (theo TAB): định mức quyết định Hiệu suất
-  // của mọi máy → chỉ admin mới được cập nhật, dù người dùng có được cấp tab
-  // Công Đoạn / Kế Hoạch / QC. Chính sách nằm ở permissions.canEditRate().
+  // â”€â”€â”€ Cá»”NG QUYá»€N Äá»ŠNH Má»¨C â€” CHá»ˆ QUáº¢N TRá»Š (ADMIN) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // KhÃ¡c vá»›i requireEditPermission (theo TAB): Ä‘á»‹nh má»©c quyáº¿t Ä‘á»‹nh Hiá»‡u suáº¥t
+  // cá»§a má»i mÃ¡y â†’ chá»‰ admin má»›i Ä‘Æ°á»£c cáº­p nháº­t, dÃ¹ ngÆ°á»i dÃ¹ng cÃ³ Ä‘Æ°á»£c cáº¥p tab
+  // CÃ´ng Äoáº¡n / Káº¿ Hoáº¡ch / QC. ChÃ­nh sÃ¡ch náº±m á»Ÿ permissions.canEditRate().
   function requireRatePermission() {
     if (canEditRate()) {
-      // Định mức là dữ liệu DÙNG CHUNG: vẫn cho ghi khi chưa kết nối mây nhưng
-      // PHẢI cảnh báo (tầng warn — xem DOMAIN_POLICY).
+      // Äá»‹nh má»©c lÃ  dá»¯ liá»‡u DÃ™NG CHUNG: váº«n cho ghi khi chÆ°a káº¿t ná»‘i mÃ¢y nhÆ°ng
+      // PHáº¢I cáº£nh bÃ¡o (táº§ng warn â€” xem DOMAIN_POLICY).
       warnOfflineWrite('materialRates');
       return true;
     }
-    showToast('Chỉ Quản Trị mới được cập nhật định mức.', 'error');
+    showToast('Chá»‰ Quáº£n Trá»‹ má»›i Ä‘Æ°á»£c cáº­p nháº­t Ä‘á»‹nh má»©c.', 'error');
     return false;
   }
-  // ─── CỔNG QUYỀN CHỐT CÔNG (20/10/2026) ─────────────────────────
-  // Chỉ người được Admin cấp quyền riêng (Quản Trị luôn có) mới được ÁP DỤNG
-  // chấm công theo máy / XÓA giờ máy / XỬ LÝ dòng công / TRÌNH CHỐT CÔNG.
-  // Quyền tab 'hr' (nhập liệu) KHÔNG đủ — xem js/permissions.js.
+  // â”€â”€â”€ Cá»”NG QUYá»€N CHá»T CÃ”NG (20/10/2026) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Chá»‰ ngÆ°á»i Ä‘Æ°á»£c Admin cáº¥p quyá»n riÃªng (Quáº£n Trá»‹ luÃ´n cÃ³) má»›i Ä‘Æ°á»£c ÃP Dá»¤NG
+  // cháº¥m cÃ´ng theo mÃ¡y / XÃ“A giá» mÃ¡y / Xá»¬ LÃ dÃ²ng cÃ´ng / TRÃŒNH CHá»T CÃ”NG.
+  // Quyá»n tab 'hr' (nháº­p liá»‡u) KHÃ”NG Ä‘á»§ â€” xem js/permissions.js.
   function requirePayApply() {
     if (canPayApply()) return true;
-    showToast('Bạn chưa được Quản Trị cấp quyền ÁP DỤNG chấm công theo máy. Liên hệ Quản Trị nếu cần.', 'error');
+    showToast('Báº¡n chÆ°a Ä‘Æ°á»£c Quáº£n Trá»‹ cáº¥p quyá»n ÃP Dá»¤NG cháº¥m cÃ´ng theo mÃ¡y. LiÃªn há»‡ Quáº£n Trá»‹ náº¿u cáº§n.', 'error');
     return false;
   }
   function requirePayLock() {
     if (canPayLock()) return true;
-    showToast('Bạn chưa được Quản Trị cấp quyền XỬ LÝ / CHỐT CÔNG. Liên hệ Quản Trị nếu cần.', 'error');
+    showToast('Báº¡n chÆ°a Ä‘Æ°á»£c Quáº£n Trá»‹ cáº¥p quyá»n Xá»¬ LÃ / CHá»T CÃ”NG. LiÃªn há»‡ Quáº£n Trá»‹ náº¿u cáº§n.', 'error');
     return false;
   }
-  // ═══ KIỂM TRA KẾT NỐI MÂY THẬT + TRẠNG THÁI TRUNG THỰC (18/10/2026) ══════
-  // SỬA LỖI "ẢO ONLINE": isFirebaseOnline() chỉ xem SDK đã nạp hay chưa. Wifi có
-  // nhưng mất internet / Firestore bị chặn → app vẫn tưởng đã online, người dùng
-  // vẫn sửa offline mà KHÔNG biết. Nay có phép thử THẬT (đọc mục lục từ server).
+  // â•â•â• KIá»‚M TRA Káº¾T Ná»I MÃ‚Y THáº¬T + TRáº NG THÃI TRUNG THá»°C (18/10/2026) â•â•â•â•â•â•
+  // Sá»¬A Lá»–I "áº¢O ONLINE": isFirebaseOnline() chá»‰ xem SDK Ä‘Ã£ náº¡p hay chÆ°a. Wifi cÃ³
+  // nhÆ°ng máº¥t internet / Firestore bá»‹ cháº·n â†’ app váº«n tÆ°á»Ÿng Ä‘Ã£ online, ngÆ°á»i dÃ¹ng
+  // váº«n sá»­a offline mÃ  KHÃ”NG biáº¿t. Nay cÃ³ phÃ©p thá»­ THáº¬T (Ä‘á»c má»¥c lá»¥c tá»« server).
   const CLOUD_PROBE_TIMEOUT_MS = 8000;
   const CLOUD_PROBE_GAP_MS = 20000;
-  let fbNetState = 'unknown';   // 'ok' = mây trả lời · 'dead' = không trả lời · 'unknown'
+  let fbNetState = 'unknown';   // 'ok' = mÃ¢y tráº£ lá»i Â· 'dead' = khÃ´ng tráº£ lá»i Â· 'unknown'
   let fbNetCheckedAt = 0;
   let fbProbing = null;
-  // 'local' = chưa bật Firebase (chạy hoàn toàn cục bộ) · 'ok' · 'dead' · 'unknown'
+  // 'local' = chÆ°a báº­t Firebase (cháº¡y hoÃ n toÃ n cá»¥c bá»™) Â· 'ok' Â· 'dead' Â· 'unknown'
   function cloudNetState() {
     if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) return 'local';
     if (typeof navigator !== 'undefined' && !navigator.onLine) return 'dead';
@@ -1050,15 +1050,15 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       } finally {
         if (tid) clearTimeout(tid);
         fbProbing = null;
-        try { updateSyncBadge(); updateSyncPendingBanner(); } catch (er) { /* bỏ qua */ }
+        try { updateSyncBadge(); updateSyncPendingBanner(); } catch (er) { /* bá» qua */ }
       }
       return fbNetState;
     })();
     return fbProbing;
   }
 
-  // ═══ DANH SÁCH "VIỆC CHƯA LÊN MÂY" (từng bản ghi) ══════════════════════
-  // Trước đây chỉ có badge chung ở header → không biết DÒNG NÀO đang chờ đẩy.
+  // â•â•â• DANH SÃCH "VIá»†C CHÆ¯A LÃŠN MÃ‚Y" (tá»«ng báº£n ghi) â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // TrÆ°á»›c Ä‘Ã¢y chá»‰ cÃ³ badge chung á»Ÿ header â†’ khÃ´ng biáº¿t DÃ’NG NÃ€O Ä‘ang chá» Ä‘áº©y.
   let fbPendingCache = null;
   let fbPendingCacheAt = 0;
   function pendingRecords() {
@@ -1083,20 +1083,20 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function isRecordPending(domain, id) {
     return pendingRecordsCached().some(p => p.domain === domain && p.id === String(id));
   }
-  // Chấm vàng "chưa lên mây" cạnh 1 bản ghi (dùng ở bảng: phiếu kho, thẻ lô…)
+  // Cháº¥m vÃ ng "chÆ°a lÃªn mÃ¢y" cáº¡nh 1 báº£n ghi (dÃ¹ng á»Ÿ báº£ng: phiáº¿u kho, tháº» lÃ´â€¦)
   function pendingMarkHtml(domain, id) {
     return isRecordPending(domain, id)
-      ? '<span class="sync-rec-pending" title="CHƯA lên mây — thay đổi mới chỉ nằm trên máy này">●</span>'
+      ? '<span class="sync-rec-pending" title="CHÆ¯A lÃªn mÃ¢y â€” thay Ä‘á»•i má»›i chá»‰ náº±m trÃªn mÃ¡y nÃ y">â—</span>'
       : '';
   }
   function pendingSinceOf() {
     const st = loadSyncState();
     return Number(st.pendingSince) || 0;
   }
-  const PENDING_BANNER_COUNT = 50;                 // ≥ 50 bản ghi chờ → hiện banner
-  const PENDING_BANNER_AGE_MS = 5 * 60 * 1000;     // chờ quá 5 phút → hiện banner
-  // Banner "GHI TẠM TRÊN MÁY": để người dùng KHÔNG tưởng số liệu đã lên mây.
-  // SỔ CÁI = miền trừ tồn: có 1 phiếu chưa lên mây là phải báo NGAY (không chờ ngưỡng)
+  const PENDING_BANNER_COUNT = 50;                 // â‰¥ 50 báº£n ghi chá» â†’ hiá»‡n banner
+  const PENDING_BANNER_AGE_MS = 5 * 60 * 1000;     // chá» quÃ¡ 5 phÃºt â†’ hiá»‡n banner
+  // Banner "GHI Táº M TRÃŠN MÃY": Ä‘á»ƒ ngÆ°á»i dÃ¹ng KHÃ”NG tÆ°á»Ÿng sá»‘ liá»‡u Ä‘Ã£ lÃªn mÃ¢y.
+  // Sá»” CÃI = miá»n trá»« tá»“n: cÃ³ 1 phiáº¿u chÆ°a lÃªn mÃ¢y lÃ  pháº£i bÃ¡o NGAY (khÃ´ng chá» ngÆ°á»¡ng)
   const CORE_LEDGER_DOMAINS = ['khoNotes', 'x2Stocktakes'];
   function updateSyncPendingBanner() {
     const el = document.getElementById('sync-pending-banner');
@@ -1120,8 +1120,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (txt) {
       const mins = Math.max(1, Math.round(wait / 60000));
       txt.textContent = core > 0
-        ? ('🔴 ' + core + ' phiếu SỔ CÁI (phiếu kho / kiểm kê) CHƯA lên mây — máy khác CHƯA thấy, ĐỪNG duyệt trùng trên máy khác!')
-        : ('⚠ ' + n + ' thay đổi CHƯA lên mây (chờ ' + mins + ' phút) — máy khác CHƯA thấy số liệu này.');
+        ? ('ðŸ”´ ' + core + ' phiáº¿u Sá»” CÃI (phiáº¿u kho / kiá»ƒm kÃª) CHÆ¯A lÃªn mÃ¢y â€” mÃ¡y khÃ¡c CHÆ¯A tháº¥y, Äá»ªNG duyá»‡t trÃ¹ng trÃªn mÃ¡y khÃ¡c!')
+        : ('âš  ' + n + ' thay Ä‘á»•i CHÆ¯A lÃªn mÃ¢y (chá» ' + mins + ' phÃºt) â€” mÃ¡y khÃ¡c CHÆ¯A tháº¥y sá»‘ liá»‡u nÃ y.');
     }
   }
 
@@ -1129,23 +1129,23 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const el = document.getElementById('firebase-data-warning');
     const txt = document.getElementById('firebase-data-warning-text');
     if (!el || !txt) {
-      if (message) console.warn('[FB] Không tìm thấy vùng cảnh báo dữ liệu cục bộ:', message);
+      if (message) console.warn('[FB] KhÃ´ng tÃ¬m tháº¥y vÃ¹ng cáº£nh bÃ¡o dá»¯ liá»‡u cá»¥c bá»™:', message);
       return;
     }
     txt.textContent = message || '';
     el.hidden = !message;
   }
 
-  // ═══ PANEL "VIỆC CHƯA LÊN MÂY" — TỪNG BẢN GHI (18/10/2026) ══════════
-  // Badge ở header chỉ nói "đang chờ đẩy"; panel này chỉ ra ĐÚNG miền + id để
-  // người dùng biết việc gì chưa lên mây (điều tra lệch số giữa 2 máy).
+  // â•â•â• PANEL "VIá»†C CHÆ¯A LÃŠN MÃ‚Y" â€” Tá»ªNG Báº¢N GHI (18/10/2026) â•â•â•â•â•â•â•â•â•â•
+  // Badge á»Ÿ header chá»‰ nÃ³i "Ä‘ang chá» Ä‘áº©y"; panel nÃ y chá»‰ ra ÄÃšNG miá»n + id Ä‘á»ƒ
+  // ngÆ°á»i dÃ¹ng biáº¿t viá»‡c gÃ¬ chÆ°a lÃªn mÃ¢y (Ä‘iá»u tra lá»‡ch sá»‘ giá»¯a 2 mÃ¡y).
   function openPendingList() {
     const el = document.getElementById('modal-pending-list');
     if (!el) return;
-    fbPendingCache = null;   // mở panel = quét lại cho đúng thời điểm
+    fbPendingCache = null;   // má»Ÿ panel = quÃ©t láº¡i cho Ä‘Ãºng thá»i Ä‘iá»ƒm
     renderPendingList();
     el.classList.add('show');
-    try { initLucide(); } catch (e) { /* bỏ qua */ }
+    try { initLucide(); } catch (e) { /* bá» qua */ }
   }
   function closePendingList() {
     const el = document.getElementById('modal-pending-list');
@@ -1158,7 +1158,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (cnt) cnt.textContent = list.length ? '(' + list.length + ')' : '';
     if (!body) return;
     if (!list.length) {
-      body.innerHTML = '<div class="pending-empty">✓ Tất cả thay đổi trên máy này đã lên mây.</div>';
+      body.innerHTML = '<div class="pending-empty">âœ“ Táº¥t cáº£ thay Ä‘á»•i trÃªn mÃ¡y nÃ y Ä‘Ã£ lÃªn mÃ¢y.</div>';
       return;
     }
     const byDomain = {};
@@ -1166,28 +1166,28 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const rows = Object.keys(byDomain).map((k) => {
       const ids = byDomain[k];
       const core = CORE_LEDGER_DOMAINS.indexOf(k) >= 0;
-      const shown = ids.slice(0, 8).join(' · ') + (ids.length > 8 ? ' …' : '');
+      const shown = ids.slice(0, 8).join(' Â· ') + (ids.length > 8 ? ' â€¦' : '');
       return '<div class="pending-row' + (core ? ' is-core' : '') + '">'
         + '<div class="pending-row-main"><strong>' + escTx(syncDomainLabel(k) || k) + '</strong>'
         + '<span class="pending-count-chip">' + ids.length + '</span>'
-        + (core ? '<span class="pending-count-chip" style="background:#dc2626">SỔ CÁI</span>' : '') + '</div>'
+        + (core ? '<span class="pending-count-chip" style="background:#dc2626">Sá»” CÃI</span>' : '') + '</div>'
         + '<div class="pending-row-ids">' + escTx(shown) + '</div></div>';
     }).join('');
-    body.innerHTML = '<p class="pending-intro">Bản ghi <strong>đã thay đổi trên MÁY NÀY nhưng CHƯA lên mây</strong>. '
-      + 'Dòng đỏ = SỔ CÁI (phiếu kho / kiểm kê): <strong>đừng duyệt trùng trên máy khác</strong>. '
-      + 'Máy sẽ tự đẩy khi có mạng — hoặc bấm “Đồng Bộ Ngay”.</p>'
+    body.innerHTML = '<p class="pending-intro">Báº£n ghi <strong>Ä‘Ã£ thay Ä‘á»•i trÃªn MÃY NÃ€Y nhÆ°ng CHÆ¯A lÃªn mÃ¢y</strong>. '
+      + 'DÃ²ng Ä‘á» = Sá»” CÃI (phiáº¿u kho / kiá»ƒm kÃª): <strong>Ä‘á»«ng duyá»‡t trÃ¹ng trÃªn mÃ¡y khÃ¡c</strong>. '
+      + 'MÃ¡y sáº½ tá»± Ä‘áº©y khi cÃ³ máº¡ng â€” hoáº·c báº¥m â€œÄá»“ng Bá»™ Ngayâ€.</p>'
       + '<div class="pending-list">' + rows + '</div>';
   }
 
-  // ═══ CHÍNH SÁCH GHI THEO MIỀN — 3 TẦNG (18/10/2026) ═══════════════════
-  // offline : ghi offline bình thường (lượt sản xuất, chấm công, QC, độ ẩm…)
-  // warn    : cho ghi nhưng CẢNH BÁO khi chưa kết nối mây (định mức, kế hoạch…)
-  // online  : BẮT BUỘC mây trả lời mới ghi (SỔ CÁI trừ tồn: phiếu kho, kiểm kê)
-  // Lý do: sổ cái mà 2 máy cùng ghi offline rồi gộp thì 1 phiếu bị mất (gộp theo
-  // bản ghi, không gộp từng trường) → ưu tiên "đúng" hơn "ghi được mọi lúc".
+  // â•â•â• CHÃNH SÃCH GHI THEO MIá»€N â€” 3 Táº¦NG (18/10/2026) â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // offline : ghi offline bÃ¬nh thÆ°á»ng (lÆ°á»£t sáº£n xuáº¥t, cháº¥m cÃ´ng, QC, Ä‘á»™ áº©mâ€¦)
+  // warn    : cho ghi nhÆ°ng Cáº¢NH BÃO khi chÆ°a káº¿t ná»‘i mÃ¢y (Ä‘á»‹nh má»©c, káº¿ hoáº¡châ€¦)
+  // online  : Báº®T BUá»˜C mÃ¢y tráº£ lá»i má»›i ghi (Sá»” CÃI trá»« tá»“n: phiáº¿u kho, kiá»ƒm kÃª)
+  // LÃ½ do: sá»• cÃ¡i mÃ  2 mÃ¡y cÃ¹ng ghi offline rá»“i gá»™p thÃ¬ 1 phiáº¿u bá»‹ máº¥t (gá»™p theo
+  // báº£n ghi, khÃ´ng gá»™p tá»«ng trÆ°á»ng) â†’ Æ°u tiÃªn "Ä‘Ãºng" hÆ¡n "ghi Ä‘Æ°á»£c má»i lÃºc".
   const DOMAIN_POLICY = {
-    khoNotes: 'warn',          // CHỐT 18/10/2026: KHÔNG chặn khi mất mạng (không gián đoạn sản xuất) — banner ĐỎ + chấm vàng hiện NGAY
-    x2Stocktakes: 'warn',      // kiểm kê: cảnh báo ngay, không chặn
+    khoNotes: 'warn',          // CHá»T 18/10/2026: KHÃ”NG cháº·n khi máº¥t máº¡ng (khÃ´ng giÃ¡n Ä‘oáº¡n sáº£n xuáº¥t) â€” banner Äá»Ž + cháº¥m vÃ ng hiá»‡n NGAY
+    x2Stocktakes: 'warn',      // kiá»ƒm kÃª: cáº£nh bÃ¡o ngay, khÃ´ng cháº·n
     materialRates: 'warn',
     planningItems: 'warn',
     planningForecast: 'warn',
@@ -1195,26 +1195,26 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     materialPlan: 'warn',
     x2LotLocations: 'warn',
     x2BaoThanhOutSizes: 'warn',
-    rateApprovals: 'warn',  // phê duyệt định mức: cảnh báo khi chưa kết nối mây, không chặn
-    sysSettings: 'warn'     // cài đặt hệ thống: cảnh báo, không chặn
+    rateApprovals: 'warn',  // phÃª duyá»‡t Ä‘á»‹nh má»©c: cáº£nh bÃ¡o khi chÆ°a káº¿t ná»‘i mÃ¢y, khÃ´ng cháº·n
+    sysSettings: 'warn'     // cÃ i Ä‘áº·t há»‡ thá»‘ng: cáº£nh bÃ¡o, khÃ´ng cháº·n
   };
   function domainPolicyOf(k) { return DOMAIN_POLICY[k] || 'offline'; }
   let fbWarnPolicyAt = 0;
   function warnOfflineWrite(domainKey, label) {
     if (domainPolicyOf(domainKey) === 'offline') return true;
-    // CHỈ cảnh báo khi CHẮC CHẮN mất kết nối (trạng thái 'unknown' lúc vừa mở
-    // app chưa thăm dò xong → im lặng, tránh báo động giả mỗi lần lưu).
+    // CHá»ˆ cáº£nh bÃ¡o khi CHáº®C CHáº®N máº¥t káº¿t ná»‘i (tráº¡ng thÃ¡i 'unknown' lÃºc vá»«a má»Ÿ
+    // app chÆ°a thÄƒm dÃ² xong â†’ im láº·ng, trÃ¡nh bÃ¡o Ä‘á»™ng giáº£ má»—i láº§n lÆ°u).
     if (cloudNetState() !== 'dead') return true;
     if (Date.now() - fbWarnPolicyAt < 60000) return true;
     fbWarnPolicyAt = Date.now();
     const name = label || syncDomainLabel(domainKey) || domainKey;
-    showToast('Đang ghi TẠM TRÊN MÁY cho "' + name + '" (chưa kết nối được mây) — sẽ đẩy lên khi có mạng.', 'info');
+    showToast('Äang ghi Táº M TRÃŠN MÃY cho "' + name + '" (chÆ°a káº¿t ná»‘i Ä‘Æ°á»£c mÃ¢y) â€” sáº½ Ä‘áº©y lÃªn khi cÃ³ máº¡ng.', 'info');
     return true;
   }
-  // Cổng chặn dùng cho handler GHI dữ liệu sổ cái. Trả về true = được ghi.
+  // Cá»•ng cháº·n dÃ¹ng cho handler GHI dá»¯ liá»‡u sá»• cÃ¡i. Tráº£ vá» true = Ä‘Æ°á»£c ghi.
   async function requireOnlineWrite(domainKey, label) {
     const policy = domainPolicyOf(domainKey);
-    // Chưa bật Firebase (chạy hoàn toàn cục bộ / máy không cấu hình mây) → cho ghi.
+    // ChÆ°a báº­t Firebase (cháº¡y hoÃ n toÃ n cá»¥c bá»™ / mÃ¡y khÃ´ng cáº¥u hÃ¬nh mÃ¢y) â†’ cho ghi.
     if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) return true;
     if (policy === 'offline') return true;
     const st = (fbNetState === 'ok') ? 'ok' : await probeCloud(true);
@@ -1223,16 +1223,16 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (policy === 'warn') {
       if (Date.now() - fbWarnPolicyAt > 60000) {
         fbWarnPolicyAt = Date.now();
-        showToast('Đang ghi TẠM TRÊN MÁY cho "' + name + '" (chưa kết nối được mây).', 'info');
+        showToast('Äang ghi Táº M TRÃŠN MÃY cho "' + name + '" (chÆ°a káº¿t ná»‘i Ä‘Æ°á»£c mÃ¢y).', 'info');
       }
       return true;
     }
-    showToast('Không ghi được "' + name + '" khi chưa kết nối mây — đây là SỔ CÁI (trừ tồn) nên phải đồng bộ ngay để không lệch số. Kiểm tra mạng rồi lưu lại.', 'error');
+    showToast('KhÃ´ng ghi Ä‘Æ°á»£c "' + name + '" khi chÆ°a káº¿t ná»‘i mÃ¢y â€” Ä‘Ã¢y lÃ  Sá»” CÃI (trá»« tá»“n) nÃªn pháº£i Ä‘á»“ng bá»™ ngay Ä‘á»ƒ khÃ´ng lá»‡ch sá»‘. Kiá»ƒm tra máº¡ng rá»“i lÆ°u láº¡i.', 'error');
     return false;
   }
 
-  // ═══ KHOÁ MỀM KHI SỬA BẢN GHI SỔ CÁI (60 giây) ════════════════════════
-  // Không có khoá thì 2 người cùng mở 1 phiếu, người lưu sau ghi đè người trước.
+  // â•â•â• KHOÃ Má»€M KHI Sá»¬A Báº¢N GHI Sá»” CÃI (60 giÃ¢y) â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // KhÃ´ng cÃ³ khoÃ¡ thÃ¬ 2 ngÆ°á»i cÃ¹ng má»Ÿ 1 phiáº¿u, ngÆ°á»i lÆ°u sau ghi Ä‘Ã¨ ngÆ°á»i trÆ°á»›c.
   const EDIT_LOCK_MS = 60 * 1000;
   function escTx(v) {
     return String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -1250,10 +1250,10 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const me = String(u.email || u.username || u.id || 'local');
     const cur = editLockOf(rec);
     if (cur && String(cur.by || '') && String(cur.by) !== me) {
-      const who = cur.name || cur.by || 'Người khác';
+      const who = cur.name || cur.by || 'NgÆ°á»i khÃ¡c';
       const secs = Math.max(1, Math.round((Date.now() - Number(cur.at || 0)) / 1000));
       if (typeof confirm === 'function'
-        && !confirm(who + ' đang sửa bản ghi này (' + secs + ' giây trước).\nVẫn sửa? Người lưu sau sẽ GHI ĐÈ người kia.')) return false;
+        && !confirm(who + ' Ä‘ang sá»­a báº£n ghi nÃ y (' + secs + ' giÃ¢y trÆ°á»›c).\nVáº«n sá»­a? NgÆ°á»i lÆ°u sau sáº½ GHI ÄÃˆ ngÆ°á»i kia.')) return false;
     }
     rec.editLock = { by: me, name: u.fullname || u.username || '', at: Date.now() };
     return true;
@@ -1263,14 +1263,14 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const l = editLockOf(rec);
     if (!l) return '';
     const mins = Math.max(1, Math.round((Date.now() - Number(l.at || 0)) / 60000));
-    return '<span class="sync-edit-lock" title="Người khác đang mở bản ghi này để sửa">🟡 ' + escTx(l.name || l.by) + ' đang sửa · ' + mins + ' phút</span>';
+    return '<span class="sync-edit-lock" title="NgÆ°á»i khÃ¡c Ä‘ang má»Ÿ báº£n ghi nÃ y Ä‘á»ƒ sá»­a">ðŸŸ¡ ' + escTx(l.name || l.by) + ' Ä‘ang sá»­a Â· ' + mins + ' phÃºt</span>';
   }
 
 
 
-  // Hiển thị app + CỔNG KHÓA ĐĂNG NHẬP (11/2026 — bắt buộc đăng nhập, chốt với
-  // người dùng): chưa đăng nhập → giữ/mở modal; chỉ tự đóng khi vừa THOÁT khỏi
-  // cổng (loginGateWasOn) — tránh đóng nhầm modal đăng nhập được mở tay khác.
+  // Hiá»ƒn thá»‹ app + Cá»”NG KHÃ“A ÄÄ‚NG NHáº¬P (11/2026 â€” báº¯t buá»™c Ä‘Äƒng nháº­p, chá»‘t vá»›i
+  // ngÆ°á»i dÃ¹ng): chÆ°a Ä‘Äƒng nháº­p â†’ giá»¯/má»Ÿ modal; chá»‰ tá»± Ä‘Ã³ng khi vá»«a THOÃT khá»i
+  // cá»•ng (loginGateWasOn) â€” trÃ¡nh Ä‘Ã³ng nháº§m modal Ä‘Äƒng nháº­p Ä‘Æ°á»£c má»Ÿ tay khÃ¡c.
   function checkAuthAndRenderFirebase() {
     const gate = !state.currentUser;
     const loginModal = document.getElementById('modal-login');
@@ -1282,7 +1282,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (state.currentUser) updateUserProfileHeader();
     renderAll();
   }
-  // ─── ĐỒNG BỘ DỮ LIỆU (FIRESTORE) ───────────────────────────────
+  // â”€â”€â”€ Äá»’NG Bá»˜ Dá»® LIá»†U (FIRESTORE) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function settleInitialSync(ok) {
     if (fbInitialSyncSettled) return;
     fbInitialSyncSettled = true;
@@ -1311,7 +1311,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
           Promise.resolve().then(() => handleRemoteSnapshot(snap)).then(ok => {
             if (fromCache || ok === null) return;
             if (ok === false) {
-              setRemoteDataWarning('Chưa nhận đủ dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+              setRemoteDataWarning('ChÆ°a nháº­n Ä‘á»§ dá»¯ liá»‡u má»›i tá»« Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
               settleInitialSync(false);
               return;
             }
@@ -1319,35 +1319,35 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
             setRemoteDataWarning('');
             settleInitialSync(true);
           }).catch(err => {
-            console.warn('[FB] Lỗi xử lý snapshot đầu tiên', err);
-            setRemoteDataWarning('Không thể áp dụng dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+            console.warn('[FB] Lá»—i xá»­ lÃ½ snapshot Ä‘áº§u tiÃªn', err);
+            setRemoteDataWarning('KhÃ´ng thá»ƒ Ã¡p dá»¥ng dá»¯ liá»‡u má»›i tá»« Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
             settleInitialSync(false);
           });
         },
         (err) => {
-        console.warn('[FB] Lỗi lắng nghe dữ liệu', err);
+        console.warn('[FB] Lá»—i láº¯ng nghe dá»¯ liá»‡u', err);
         fbUnsubDoc = null;
         fbNetState = 'dead';
-        setRemoteDataWarning('Mất kết nối đồng bộ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+        setRemoteDataWarning('Máº¥t káº¿t ná»‘i Ä‘á»“ng bá»™ Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
         settleInitialSync(false);
-        // Trước đây chỉ console.warn -> máy nhận "mù" dữ liệu mây mà không ai hay biết
+        // TrÆ°á»›c Ä‘Ã¢y chá»‰ console.warn -> mÃ¡y nháº­n "mÃ¹" dá»¯ liá»‡u mÃ¢y mÃ  khÃ´ng ai hay biáº¿t
         if (Date.now() - fbListenWarnAt > 30000) {
           fbListenWarnAt = Date.now();
-          showToast('Mất kết nối lắng nghe dữ liệu mây: ' + ((err && err.message) || err), 'error');
+          showToast('Máº¥t káº¿t ná»‘i láº¯ng nghe dá»¯ liá»‡u mÃ¢y: ' + ((err && err.message) || err), 'error');
         }
         }
       );
     } catch (e) {
-      console.warn('[FB] Không thể đăng ký lắng nghe dữ liệu', e);
+      console.warn('[FB] KhÃ´ng thá»ƒ Ä‘Äƒng kÃ½ láº¯ng nghe dá»¯ liá»‡u', e);
       fbUnsubDoc = null;
       fbNetState = 'dead';
-      setRemoteDataWarning('Không thể bắt đầu đồng bộ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+      setRemoteDataWarning('KhÃ´ng thá»ƒ báº¯t Ä‘áº§u Ä‘á»“ng bá»™ Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
       settleInitialSync(false);
     }
     return fbInitialSyncPromise;
   }
 
-  // Dữ liệu ứng dụng hiện tại (toàn bộ) để gửi lên mây
+  // Dá»¯ liá»‡u á»©ng dá»¥ng hiá»‡n táº¡i (toÃ n bá»™) Ä‘á»ƒ gá»­i lÃªn mÃ¢y
   function collectCloudSnapshot() {
     return {
       batches: state.batches,
@@ -1362,12 +1362,12 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       mechWorkPlans: state.mechWorkPlans || [],
       qcKilnReadings: state.qcKilnReadings || [],
       qcKilnThresholds: state.qcKilnThresholds || {},
-      qcFinalRecords: state.qcFinalRecords || [],   // KIỂM SAU SẢN XUẤT (tab QC)
+      qcFinalRecords: state.qcFinalRecords || [],   // KIá»‚M SAU Sáº¢N XUáº¤T (tab QC)
       qcFinalRates: state.qcFinalRates || {},
-      qcPressLogs: state.qcPressLogs || [],         // NHẬT KÝ THEO DÕI ÉP VÁN (tab QC — verdict PASS/Fail)
-      x2IncidentReports: state.x2IncidentReports || [],   // PHIẾU BÁO CÁO SỰ CỐ (tab Công Đoạn SX)
-      rateApprovals: state.rateApprovals || [],           // PHÊ DUYỆT ĐỊNH MỨC theo (xưởng, tháng)
-      sysSettings: state.sysSettings || {},               // CÀI ĐẶT HỆ THỐNG (cờ + quyền vùng + nhật ký)
+      qcPressLogs: state.qcPressLogs || [],         // NHáº¬T KÃ THEO DÃ•I Ã‰P VÃN (tab QC â€” verdict PASS/Fail)
+      x2IncidentReports: state.x2IncidentReports || [],   // PHIáº¾U BÃO CÃO Sá»° Cá» (tab CÃ´ng Äoáº¡n SX)
+      rateApprovals: state.rateApprovals || [],           // PHÃŠ DUYá»†T Äá»ŠNH Má»¨C theo (xÆ°á»Ÿng, thÃ¡ng)
+      sysSettings: state.sysSettings || {},               // CÃ€I Äáº¶T Há»† THá»NG (cá» + quyá»n vÃ¹ng + nháº­t kÃ½)
       pressRecords: state.pressRecords,
       pressNotes: state.pressNotes || [],
       pressInventoryAdjustments: state.pressInventoryAdjustments || [],
@@ -1397,9 +1397,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       xuong1PhoiSayRecords: state.xuong1PhoiSayRecords || [],
       xuong1LocThanhRecords: state.xuong1LocThanhRecords || [],
       x1NanPlans: state.x1NanPlans || [],
-      x1KhoExports: state.x1KhoExports || [],   // Xuất kho thành phẩm X1 (xuất hàng / tiêu hủy)
+      x1KhoExports: state.x1KhoExports || [],   // Xuáº¥t kho thÃ nh pháº©m X1 (xuáº¥t hÃ ng / tiÃªu há»§y)
       x1Rates: state.x1Rates || { catOng: {}, saySinh: {}, boc: {}, locOng: {}, catMat: {}, bo: {}, phoiSay: {}, locThanh: {} },
-      x1BoLengthOptions: state.x1BoLengthOptions || [],   // Danh mục chiều dài gợi ý thẻ Bổ X1 (11/2026)
+      x1BoLengthOptions: state.x1BoLengthOptions || [],   // Danh má»¥c chiá»u dÃ i gá»£i Ã½ tháº» Bá»• X1 (11/2026)
       x1BoWidthOptions: state.x1BoWidthOptions || [],
       xuong2BoOngRecords: state.xuong2BoOngRecords || [],
       xuong2BaoThoRecords: state.xuong2BaoThoRecords || [],
@@ -1425,7 +1425,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       x2BaoTinhRates: state.x2BaoTinhRates || {},
       x2EpVanRates: state.x2EpVanRates || {},
       x2LotLocations: state.x2LotLocations || [],
-      x2BaoThanhOutSizes: state.x2BaoThanhOutSizes || [],   // Cỡ đầu ra Bào thanh (thẻ Bào Tinh)
+      x2BaoThanhOutSizes: state.x2BaoThanhOutSizes || [],   // Cá»¡ Ä‘áº§u ra BÃ o thanh (tháº» BÃ o Tinh)
       khoNotes: state.khoNotes || [],
       x2PhuPhamRecords: state.x2PhuPhamRecords || [],
       x2Stocktakes: state.x2Stocktakes || [],
@@ -1437,14 +1437,14 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     };
   }
 
-    // ─── GỠ ẢNH BASE64 KHỎI PAYLOAD MÂY ──────────────────────────
-  // Ảnh thumb JPEG base64 nhét trong materialRecords.images chiếm ~674KB/800KB
-  // (84% payload) và là JPEG ĐÃ NÉN nên gzip không thu nhỏ được → MỌI lần đẩy
-  // đều upload ~700KB → đồng bộ chậm. Mây chỉ cần ID ảnh:
-  //   · thumb vẫn nằm trong localStorage máy ghi (hiển thị bình thường trên máy đó)
-  //   · ảnh full vốn đã ở kho IndexedDB (js/photo-store.js) — chưa từng lên mây.
-  // Backup CỤC BỘ + backup mây NGÀY vẫn dùng collectCloudSnapshot() thuần (giữ
-  // ảnh) — chỉ luồng ĐẨY apps/main mới gỡ ảnh.
+    // â”€â”€â”€ Gá»  áº¢NH BASE64 KHá»ŽI PAYLOAD MÃ‚Y â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // áº¢nh thumb JPEG base64 nhÃ©t trong materialRecords.images chiáº¿m ~674KB/800KB
+  // (84% payload) vÃ  lÃ  JPEG ÄÃƒ NÃ‰N nÃªn gzip khÃ´ng thu nhá» Ä‘Æ°á»£c â†’ Má»ŒI láº§n Ä‘áº©y
+  // Ä‘á»u upload ~700KB â†’ Ä‘á»“ng bá»™ cháº­m. MÃ¢y chá»‰ cáº§n ID áº£nh:
+  //   Â· thumb váº«n náº±m trong localStorage mÃ¡y ghi (hiá»ƒn thá»‹ bÃ¬nh thÆ°á»ng trÃªn mÃ¡y Ä‘Ã³)
+  //   Â· áº£nh full vá»‘n Ä‘Ã£ á»Ÿ kho IndexedDB (js/photo-store.js) â€” chÆ°a tá»«ng lÃªn mÃ¢y.
+  // Backup Cá»¤C Bá»˜ + backup mÃ¢y NGÃ€Y váº«n dÃ¹ng collectCloudSnapshot() thuáº§n (giá»¯
+  // áº£nh) â€” chá»‰ luá»“ng Äáº¨Y apps/main má»›i gá»¡ áº£nh.
   function stripMaterialPhotoPayload(records) {
     if (!Array.isArray(records)) return records || [];
     return records.map((r) => {
@@ -1452,17 +1452,17 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       let changed = false;
       const images = r.images.map((e) => {
         if (e && typeof e === 'object' && (e.thumb || e.full)) { changed = true; return { id: e.id || '' }; }
-        return e; // ảnh dạng chuỗi dataURL cũ / entry rỗng: giữ nguyên
+        return e; // áº£nh dáº¡ng chuá»—i dataURL cÅ© / entry rá»—ng: giá»¯ nguyÃªn
       });
       return changed ? Object.assign({}, r, { images }) : r;
     });
   }
-  // Ghép NGƯỢC thumb từ bản ghi LOCAL trước đó vào bản ghi mới nhận từ mây
-  // (mây không mang base64 → không được làm mất hình đã có trên máy này).
-  // Khớp theo id ảnh; entry mây đã tự mang thumb (bản cũ) thì giữ nguyên.
+  // GhÃ©p NGÆ¯á»¢C thumb tá»« báº£n ghi LOCAL trÆ°á»›c Ä‘Ã³ vÃ o báº£n ghi má»›i nháº­n tá»« mÃ¢y
+  // (mÃ¢y khÃ´ng mang base64 â†’ khÃ´ng Ä‘Æ°á»£c lÃ m máº¥t hÃ¬nh Ä‘Ã£ cÃ³ trÃªn mÃ¡y nÃ y).
+  // Khá»›p theo id áº£nh; entry mÃ¢y Ä‘Ã£ tá»± mang thumb (báº£n cÅ©) thÃ¬ giá»¯ nguyÃªn.
   function restoreLocalThumbs(prevRecords, nextRecords) {
     if (!Array.isArray(nextRecords) || !nextRecords.length) return nextRecords;
-    const prevMap = new Map(); // recordId → Map(imageId → entry có thumb)
+    const prevMap = new Map(); // recordId â†’ Map(imageId â†’ entry cÃ³ thumb)
     (Array.isArray(prevRecords) ? prevRecords : []).forEach((r) => {
       if (r && r.id && Array.isArray(r.images)) {
         const im = new Map();
@@ -1480,16 +1480,16 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       return Object.assign({}, r, { images });
     });
   }
-  // Payload ĐẨY MÂY = snapshot thuần GỠ ảnh (materialRecords chỉ còn id ảnh)
+  // Payload Äáº¨Y MÃ‚Y = snapshot thuáº§n Gá»  áº£nh (materialRecords chá»‰ cÃ²n id áº£nh)
   function collectCloudPayload() {
     return Object.assign(collectCloudSnapshot(), {
       materialRecords: stripMaterialPhotoPayload(state.materialRecords || [])
     });
   }
 
-  // Lõi dữ liệu (bỏ meta) để so sánh — materialRecords so sánh ở dạng ĐÃ GỠ ảnh
-  // (mây không mang base64 nên bắt buộc bỏ ảnh ở CẢ HAI phía, nếu không mọi echo
-  // từ chính lần đẩy của mình đều bị coi là "dữ liệu khác" → gộp/vẽ lại vô tận)
+  // LÃµi dá»¯ liá»‡u (bá» meta) Ä‘á»ƒ so sÃ¡nh â€” materialRecords so sÃ¡nh á»Ÿ dáº¡ng ÄÃƒ Gá»  áº£nh
+  // (mÃ¢y khÃ´ng mang base64 nÃªn báº¯t buá»™c bá» áº£nh á»Ÿ Cáº¢ HAI phÃ­a, náº¿u khÃ´ng má»i echo
+  // tá»« chÃ­nh láº§n Ä‘áº©y cá»§a mÃ¬nh Ä‘á»u bá»‹ coi lÃ  "dá»¯ liá»‡u khÃ¡c" â†’ gá»™p/váº½ láº¡i vÃ´ táº­n)
   function cloudCore(obj) {
     return JSON.stringify({
       batches: obj.batches || [], customCharts: obj.customCharts || [],
@@ -1503,11 +1503,11 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       mechWorkPlans: obj.mechWorkPlans || [],
       qcKilnReadings: obj.qcKilnReadings || [],
       qcKilnThresholds: obj.qcKilnThresholds || {},
-      qcFinalRecords: obj.qcFinalRecords || [],   // KIỂM SAU SẢN XUẤT (tab QC)
+      qcFinalRecords: obj.qcFinalRecords || [],   // KIá»‚M SAU Sáº¢N XUáº¤T (tab QC)
       qcFinalRates: obj.qcFinalRates || {},
-      qcPressLogs: obj.qcPressLogs || [],         // NHẬT KÝ THEO DÕI ÉP VÁN (tab QC — verdict PASS/Fail)
-      x2IncidentReports: obj.x2IncidentReports || [],   // PHIẾU BÁO CÁO SỰ CỐ (tab Công Đoạn SX)
-      rateApprovals: obj.rateApprovals || [],           // PHÊ DUYỆT ĐỊNH MỨC theo (xưởng, tháng)
+      qcPressLogs: obj.qcPressLogs || [],         // NHáº¬T KÃ THEO DÃ•I Ã‰P VÃN (tab QC â€” verdict PASS/Fail)
+      x2IncidentReports: obj.x2IncidentReports || [],   // PHIáº¾U BÃO CÃO Sá»° Cá» (tab CÃ´ng Äoáº¡n SX)
+      rateApprovals: obj.rateApprovals || [],           // PHÃŠ DUYá»†T Äá»ŠNH Má»¨C theo (xÆ°á»Ÿng, thÃ¡ng)
       sysSettings: obj.sysSettings || {},
       pressRecords: obj.pressRecords || [],
       hrEmployees: obj.hrEmployees || [], hrLeaves: obj.hrLeaves || [], hrRecruitment: obj.hrRecruitment || [],
@@ -1531,7 +1531,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       xuong1PhoiSayRecords: obj.xuong1PhoiSayRecords || [],
       xuong1LocThanhRecords: obj.xuong1LocThanhRecords || [],
       x1NanPlans: obj.x1NanPlans || [],
-      x1KhoExports: obj.x1KhoExports || [],   // Xuất kho thành phẩm X1 (xuất hàng / tiêu hủy)
+      x1KhoExports: obj.x1KhoExports || [],   // Xuáº¥t kho thÃ nh pháº©m X1 (xuáº¥t hÃ ng / tiÃªu há»§y)
       x1Rates: obj.x1Rates || { catOng: {}, saySinh: {}, boc: {}, locOng: {}, catMat: {}, bo: {}, phoiSay: {}, locThanh: {} },
       x1BoLengthOptions: obj.x1BoLengthOptions || [],
       x1BoWidthOptions: obj.x1BoWidthOptions || [],
@@ -1559,7 +1559,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       x2BaoTinhRates: obj.x2BaoTinhRates || {},
       x2EpVanRates: obj.x2EpVanRates || {},
       x2LotLocations: obj.x2LotLocations || [],
-      x2BaoThanhOutSizes: obj.x2BaoThanhOutSizes || [],   // Cỡ đầu ra Bào thanh (thẻ Bào Tinh)
+      x2BaoThanhOutSizes: obj.x2BaoThanhOutSizes || [],   // Cá»¡ Ä‘áº§u ra BÃ o thanh (tháº» BÃ o Tinh)
       khoNotes: obj.khoNotes || [],
       x2PhuPhamRecords: obj.x2PhuPhamRecords || [],
       x2Stocktakes: obj.x2Stocktakes || [],
@@ -1569,21 +1569,21 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     });
   }
 
-  // ─── GỘP DỮ LIỆU TỪ MÂY (chống mất bản ghi khi nhiều máy cùng nhập) ──
-  // Dấu thời gian so sánh bản ghi (ưu tiên updatedAt)
+  // â”€â”€â”€ Gá»˜P Dá»® LIá»†U Tá»ª MÃ‚Y (chá»‘ng máº¥t báº£n ghi khi nhiá»u mÃ¡y cÃ¹ng nháº­p) â”€â”€
+  // Dáº¥u thá»i gian so sÃ¡nh báº£n ghi (Æ°u tiÃªn updatedAt)
   function recStamp(r) {
     return String((r && (r.updatedAt || r.createdAt)) || '');
   }
-  // Băm NỘI DUNG 1 bản ghi — biết "đã đổi hay chưa" KỂ CẢ khi bản ghi thiếu
-  // updatedAt (nhiều module cũ chỉ ghi createdAt → sửa xong mốc thời gian vẫn y
-  // nguyên, nếu chỉ so mốc sẽ KHÔNG BAO GIỜ phát hiện được bản sửa).
-  // ⚠ CHUẨN HOÁ THỨ TỰ KHÓA (12/11/2026): trước đây dùng JSON.stringify thô
-  // nên HAI bản ghi CÙNG NỘI DUNG nhưng lệch thứ tự khóa (bản đi vòng qua mây
-  // JSON.parse so với bản dựng tại máy) bị coi là KHÁC NHAU → (a) dirtyDomains()
-  // báo "chưa đẩy" mãi mãi, (b) stripDirtyFromRemote ghi XUNG ĐỘT GIẢ dù hai bên
-  // in giống hệt (đúng lỗi người dùng báo: sổ xung đột nào cũng thấy 2 bản
-  // "Bản trên MÁY" / "Bản trên MÂY" giống nhau). Nay băm theo khóa ĐÃ SẮP nên
-  // thứ tự khóa không còn ảnh hưởng.
+  // BÄƒm Ná»˜I DUNG 1 báº£n ghi â€” biáº¿t "Ä‘Ã£ Ä‘á»•i hay chÆ°a" Ká»‚ Cáº¢ khi báº£n ghi thiáº¿u
+  // updatedAt (nhiá»u module cÅ© chá»‰ ghi createdAt â†’ sá»­a xong má»‘c thá»i gian váº«n y
+  // nguyÃªn, náº¿u chá»‰ so má»‘c sáº½ KHÃ”NG BAO GIá»œ phÃ¡t hiá»‡n Ä‘Æ°á»£c báº£n sá»­a).
+  // âš  CHUáº¨N HOÃ THá»¨ Tá»° KHÃ“A (12/11/2026): trÆ°á»›c Ä‘Ã¢y dÃ¹ng JSON.stringify thÃ´
+  // nÃªn HAI báº£n ghi CÃ™NG Ná»˜I DUNG nhÆ°ng lá»‡ch thá»© tá»± khÃ³a (báº£n Ä‘i vÃ²ng qua mÃ¢y
+  // JSON.parse so vá»›i báº£n dá»±ng táº¡i mÃ¡y) bá»‹ coi lÃ  KHÃC NHAU â†’ (a) dirtyDomains()
+  // bÃ¡o "chÆ°a Ä‘áº©y" mÃ£i mÃ£i, (b) stripDirtyFromRemote ghi XUNG Äá»˜T GIáº¢ dÃ¹ hai bÃªn
+  // in giá»‘ng há»‡t (Ä‘Ãºng lá»—i ngÆ°á»i dÃ¹ng bÃ¡o: sá»• xung Ä‘á»™t nÃ o cÅ©ng tháº¥y 2 báº£n
+  // "Báº£n trÃªn MÃY" / "Báº£n trÃªn MÃ‚Y" giá»‘ng nhau). Nay bÄƒm theo khÃ³a ÄÃƒ Sáº®P nÃªn
+  // thá»© tá»± khÃ³a khÃ´ng cÃ²n áº£nh hÆ°á»Ÿng.
   function canonicalJson(v) {
     if (v === null || typeof v !== 'object') return JSON.stringify(v) || 'null';
     if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']';
@@ -1593,17 +1593,17 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function recHashOf(r) {
     try { return hashStr(canonicalJson(r)); } catch (e) { return '!'; }
   }
-  // Hai bản ghi có CØNG NỘI DUNG không (không phân biệt thứ tự khóa) — dùng để
-  // KHÔNG ghi xung đột khi thực chất hai bên đã giống nhau.
+  // Hai báº£n ghi cÃ³ CÃ˜NG Ná»˜I DUNG khÃ´ng (khÃ´ng phÃ¢n biá»‡t thá»© tá»± khÃ³a) â€” dÃ¹ng Ä‘á»ƒ
+  // KHÃ”NG ghi xung Ä‘á»™t khi thá»±c cháº¥t hai bÃªn Ä‘Ã£ giá»‘ng nhau.
   function recSame(a, b) {
     if (a === b) return true;
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
     return recHashOf(a) === recHashOf(b);
   }
-  // So sánh 2 bản ghi: >0 = a MỚI HƠN b.
-  // Thứ tự: updatedAt/createdAt → rev (nếu có) → băm nội dung. Băm nội dung cho
-  // kết quả GIỐNG NHAU trên mọi máy nên 2 máy luôn hội tụ về CÙNG một bản ghi
-  // (trước đây hòa mốc thì "máy nào giữ máy nấy" → dữ liệu 2 máy mãi khác nhau).
+  // So sÃ¡nh 2 báº£n ghi: >0 = a Má»šI HÆ N b.
+  // Thá»© tá»±: updatedAt/createdAt â†’ rev (náº¿u cÃ³) â†’ bÄƒm ná»™i dung. BÄƒm ná»™i dung cho
+  // káº¿t quáº£ GIá»NG NHAU trÃªn má»i mÃ¡y nÃªn 2 mÃ¡y luÃ´n há»™i tá»¥ vá» CÃ™NG má»™t báº£n ghi
+  // (trÆ°á»›c Ä‘Ã¢y hÃ²a má»‘c thÃ¬ "mÃ¡y nÃ o giá»¯ mÃ¡y náº¥y" â†’ dá»¯ liá»‡u 2 mÃ¡y mÃ£i khÃ¡c nhau).
   function recCompare(a, b) {
     const sa = recStamp(a), sb = recStamp(b);
     if (sa !== sb) return sa > sb ? 1 : -1;
@@ -1613,10 +1613,10 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (ha === hb) return 0;
     return ha > hb ? 1 : -1;
   }
-  // ─── SỔ ĐỒNG BỘ CỤC BỘ: base (đã đồng bộ) · dirty (chưa đẩy) · xung đột ──
-  // base[miền][id] = băm bản ghi tại lần đồng bộ gần nhất. Bản ghi hiện tại có
-  // băm KHÁC base ⇒ máy này có thay đổi CHƯA lên mây (dirty) ⇒ lúc nhận mây phải
-  // GIỮ bản máy + ghi xung đột, lúc đẩy chỉ gửi đúng bản ghi đó.
+  // â”€â”€â”€ Sá»” Äá»’NG Bá»˜ Cá»¤C Bá»˜: base (Ä‘Ã£ Ä‘á»“ng bá»™) Â· dirty (chÆ°a Ä‘áº©y) Â· xung Ä‘á»™t â”€â”€
+  // base[miá»n][id] = bÄƒm báº£n ghi táº¡i láº§n Ä‘á»“ng bá»™ gáº§n nháº¥t. Báº£n ghi hiá»‡n táº¡i cÃ³
+  // bÄƒm KHÃC base â‡’ mÃ¡y nÃ y cÃ³ thay Ä‘á»•i CHÆ¯A lÃªn mÃ¢y (dirty) â‡’ lÃºc nháº­n mÃ¢y pháº£i
+  // GIá»® báº£n mÃ¡y + ghi xung Ä‘á»™t, lÃºc Ä‘áº©y chá»‰ gá»­i Ä‘Ãºng báº£n ghi Ä‘Ã³.
   function loadSyncState() {
     if (fbSyncState) return fbSyncState;
     let o = null;
@@ -1624,8 +1624,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (!o || typeof o !== 'object') o = {};
     if (!o.base || typeof o.base !== 'object') o.base = {};
     if (!Array.isArray(o.conflicts)) o.conflicts = [];
-    // Dòng ĐÃ XỬ LÝ không cần giữ trong bộ nhớ (chỉ làm phình key). Lọc ngay
-    // khi đọc; lần saveSyncState() kế tiếp sẽ ghi bản thu gọn xuống máy.
+    // DÃ²ng ÄÃƒ Xá»¬ LÃ khÃ´ng cáº§n giá»¯ trong bá»™ nhá»› (chá»‰ lÃ m phÃ¬nh key). Lá»c ngay
+    // khi Ä‘á»c; láº§n saveSyncState() káº¿ tiáº¿p sáº½ ghi báº£n thu gá»n xuá»‘ng mÃ¡y.
     if (o.conflicts.some(c => !c || c.resolved)) o.conflicts = o.conflicts.filter(c => c && !c.resolved);
     if (typeof o.lastRev !== 'number') o.lastRev = -1;
     if (typeof o.lastSyncedAt !== 'string') o.lastSyncedAt = '';
@@ -1635,36 +1635,36 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   }
   function saveSyncState() {
     if (!fbSyncState) return;
-    try { localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(fbSyncState)); return; } catch (e) { /* thử thu gọn rồi ghi lại */ }
-    // Bộ nhớ đầy: LOẠI dòng đã xử lý + bớt dòng cũ nhất rồi thử lại. Trước đây
-    // bắt lỗi xong BỎ QUẠN im lặng → `base` (dữ liệu tối hảo) không bao giờ lưu
-    // được và người dùng bấm "Xóa sổ xung đột" không có tác dụng sau khi tải lại.
+    try { localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(fbSyncState)); return; } catch (e) { /* thá»­ thu gá»n rá»“i ghi láº¡i */ }
+    // Bá»™ nhá»› Ä‘áº§y: LOáº I dÃ²ng Ä‘Ã£ xá»­ lÃ½ + bá»›t dÃ²ng cÅ© nháº¥t rá»“i thá»­ láº¡i. TrÆ°á»›c Ä‘Ã¢y
+    // báº¯t lá»—i xong Bá»Ž QUáº N im láº·ng â†’ `base` (dá»¯ liá»‡u tá»‘i háº£o) khÃ´ng bao giá» lÆ°u
+    // Ä‘Æ°á»£c vÃ  ngÆ°á»i dÃ¹ng báº¥m "XÃ³a sá»• xung Ä‘á»™t" khÃ´ng cÃ³ tÃ¡c dá»¥ng sau khi táº£i láº¡i.
     try {
       const st = fbSyncState;
       const live = (st.conflicts || []).filter(c => c && !c.resolved);
       st.conflicts = live.slice(-Math.max(10, Math.floor(SYNC_CONFLICT_LIMIT / 2)));
       localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(st));
       return;
-    } catch (e2) { /* vẫn không đủ chỗ */ }
-    // Cùng cạn: báo 1 lần cho người dùng biết (không im lặng như trước)
+    } catch (e2) { /* váº«n khÃ´ng Ä‘á»§ chá»— */ }
+    // CÃ¹ng cáº¡n: bÃ¡o 1 láº§n cho ngÆ°á»i dÃ¹ng biáº¿t (khÃ´ng im láº·ng nhÆ° trÆ°á»›c)
     if (Date.now() - fbSyncWarnAt > 60000) {
       fbSyncWarnAt = Date.now();
-      try { showToast('Bộ nhớ trình duyệt gần đầy nên sổ đồng bộ chưa lưu được. Hãy sao lưu JSON rồi xóa bớt dữ liệu cũ.', 'error'); } catch (e3) {}
-      console.warn('[FB] Không ghi được sổ đồng bộ cục bộ (bộ nhớ đầy).');
+      try { showToast('Bá»™ nhá»› trÃ¬nh duyá»‡t gáº§n Ä‘áº§y nÃªn sá»• Ä‘á»“ng bá»™ chÆ°a lÆ°u Ä‘Æ°á»£c. HÃ£y sao lÆ°u JSON rá»“i xÃ³a bá»›t dá»¯ liá»‡u cÅ©.', 'error'); } catch (e3) {}
+      console.warn('[FB] KhÃ´ng ghi Ä‘Æ°á»£c sá»• Ä‘á»“ng bá»™ cá»¥c bá»™ (bá»™ nhá»› Ä‘áº§y).');
     }
   }
-  // Mã máy (chỉ để chẩn đoán — KHÔNG bắt buộc trên bản ghi)
+  // MÃ£ mÃ¡y (chá»‰ Ä‘á»ƒ cháº©n Ä‘oÃ¡n â€” KHÃ”NG báº¯t buá»™c trÃªn báº£n ghi)
   function deviceId() {
     let d = '';
     try { d = localStorage.getItem(SYNC_DEVICE_KEY) || ''; } catch (e) { d = ''; }
     if (!d) {
       d = 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-      try { localStorage.setItem(SYNC_DEVICE_KEY, d); } catch (e) { /* bỏ qua */ }
+      try { localStorage.setItem(SYNC_DEVICE_KEY, d); } catch (e) { /* bá» qua */ }
     }
     return d;
   }
-  // Chưa có ảnh chụp base (lần đầu sau khi cập nhật) → dùng luật cũ (so băm từng
-  // miền với mục lục mây) để không đẩy thừa toàn bộ dữ liệu.
+  // ChÆ°a cÃ³ áº£nh chá»¥p base (láº§n Ä‘áº§u sau khi cáº­p nháº­t) â†’ dÃ¹ng luáº­t cÅ© (so bÄƒm tá»«ng
+  // miá»n vá»›i má»¥c lá»¥c mÃ¢y) Ä‘á»ƒ khÃ´ng Ä‘áº©y thá»«a toÃ n bá»™ dá»¯ liá»‡u.
   function hasSyncBase() {
     const st = loadSyncState();
     return !!(st.base && Object.keys(st.base).length);
@@ -1672,13 +1672,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function jsonPreview(v) {
     let s = '';
     try { s = JSON.stringify(v); } catch (e) { s = ''; }
-    return s.length > SYNC_PREVIEW_LIMIT ? s.slice(0, SYNC_PREVIEW_LIMIT) + '…' : s;
+    return s.length > SYNC_PREVIEW_LIMIT ? s.slice(0, SYNC_PREVIEW_LIMIT) + 'â€¦' : s;
   }
-  // Ghi 1 dòng XUNG ĐỘT (cùng bản ghi/1 miền thì GHI ĐÈ dòng cũ chưa xử lý)
-  // ⚠ Chỉ ghi khi hai bản THỰC SỰ khác nhau (so nội dung chuẩn hóa) — trước đây
-  // so băm JSON.stringify thô nên lệch thứ tự khóa cũng sinh xung đột giả.
+  // Ghi 1 dÃ²ng XUNG Äá»˜T (cÃ¹ng báº£n ghi/1 miá»n thÃ¬ GHI ÄÃˆ dÃ²ng cÅ© chÆ°a xá»­ lÃ½)
+  // âš  Chá»‰ ghi khi hai báº£n THá»°C Sá»° khÃ¡c nhau (so ná»™i dung chuáº©n hÃ³a) â€” trÆ°á»›c Ä‘Ã¢y
+  // so bÄƒm JSON.stringify thÃ´ nÃªn lá»‡ch thá»© tá»± khÃ³a cÅ©ng sinh xung Ä‘á»™t giáº£.
   function recordSyncConflict(domain, recId, localRec, remoteRec) {
-    if (localRec && remoteRec && recSame(localRec, remoteRec)) return;   // hai bên đã giống nhau → không phải xung đột
+    if (localRec && remoteRec && recSame(localRec, remoteRec)) return;   // hai bÃªn Ä‘Ã£ giá»‘ng nhau â†’ khÃ´ng pháº£i xung Ä‘á»™t
     const st = loadSyncState();
     const key = String(domain) + '|' + String(recId);
     const list = Array.isArray(st.conflicts) ? st.conflicts.slice() : [];
@@ -1693,15 +1693,15 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       resolved: false
     };
     if (idx >= 0) list[idx] = row; else list.push(row);
-    // Dòng đã xử lý KHÔNG còn giữ lại (chỉ giữ tối đa SYNC_CONFLICT_LIMIT dòng
-    // CHƯA xử lý) → sổ không phình vô hạn và không chiếm bộ nhớ trình duyệt.
+    // DÃ²ng Ä‘Ã£ xá»­ lÃ½ KHÃ”NG cÃ²n giá»¯ láº¡i (chá»‰ giá»¯ tá»‘i Ä‘a SYNC_CONFLICT_LIMIT dÃ²ng
+    // CHÆ¯A xá»­ lÃ½) â†’ sá»• khÃ´ng phÃ¬nh vÃ´ háº¡n vÃ  khÃ´ng chiáº¿m bá»™ nhá»› trÃ¬nh duyá»‡t.
     st.conflicts = list.filter(c => c && !c.resolved).slice(-SYNC_CONFLICT_LIMIT);
     saveSyncState();
   }
-  // Dọn dòng xung đột ĐÃ HỘI TỤ: bản ghi (domain, recId) giờ đã khớp bản mây
-  // (băm miền cục bộ == băm miền mây gần nhất) thì coi như đã xử lý → bỏ khỏi
-  // sổ. Gọi trong captureSyncBase() (sau mỗi lần đồng bộ/push thành công) nên
-  // sổ luôn phản án đúng các lệch THỰC SỰ còn lại.
+  // Dá»n dÃ²ng xung Ä‘á»™t ÄÃƒ Há»˜I Tá»¤: báº£n ghi (domain, recId) giá» Ä‘Ã£ khá»›p báº£n mÃ¢y
+  // (bÄƒm miá»n cá»¥c bá»™ == bÄƒm miá»n mÃ¢y gáº§n nháº¥t) thÃ¬ coi nhÆ° Ä‘Ã£ xá»­ lÃ½ â†’ bá» khá»i
+  // sá»•. Gá»i trong captureSyncBase() (sau má»—i láº§n Ä‘á»“ng bá»™/push thÃ nh cÃ´ng) nÃªn
+  // sá»• luÃ´n pháº£n Ã¡n Ä‘Ãºng cÃ¡c lá»‡ch THá»°C Sá»° cÃ²n láº¡i.
   function pruneConvergedConflicts() {
     const st = loadSyncState();
     const list = (st.conflicts || []).filter(c => c && !c.resolved);
@@ -1731,8 +1731,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   }
   function clearSyncConflict(id) {
     const st = loadSyncState();
-    // LOẠI HẲN dòng khỏi sổ (trước đây chỉ gắn cờ resolved rồi vẫn giữ trong
-    // localStorage → key phình vô hạn và bộ nhớ trình duyệt bị chiếm).
+    // LOáº I Háº²N dÃ²ng khá»i sá»• (trÆ°á»›c Ä‘Ã¢y chá»‰ gáº¯n cá» resolved rá»“i váº«n giá»¯ trong
+    // localStorage â†’ key phÃ¬nh vÃ´ háº¡n vÃ  bá»™ nhá»› trÃ¬nh duyá»‡t bá»‹ chiáº¿m).
     st.conflicts = (st.conflicts || []).filter(c => !(c && c.id === id));
     saveSyncState();
     return st.conflicts.filter(c => c && !c.resolved).length;
@@ -1743,9 +1743,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     saveSyncState();
     return 0;
   }
-  // Chụp ảnh "đã đồng bộ" từ 1 object dữ liệu (mặc định = dữ liệu máy hiện tại).
-  // keepDirtyOf = bản đồ dirty CHỤP TRƯỚC khi gộp mây: các bản ghi đó giữ nguyên
-  // mục base CŨ để vẫn được coi là "chưa đẩy" (không bị đánh dấu nhầm là đã đồng bộ).
+  // Chá»¥p áº£nh "Ä‘Ã£ Ä‘á»“ng bá»™" tá»« 1 object dá»¯ liá»‡u (máº·c Ä‘á»‹nh = dá»¯ liá»‡u mÃ¡y hiá»‡n táº¡i).
+  // keepDirtyOf = báº£n Ä‘á»“ dirty CHá»¤P TRÆ¯á»šC khi gá»™p mÃ¢y: cÃ¡c báº£n ghi Ä‘Ã³ giá»¯ nguyÃªn
+  // má»¥c base CÅ¨ Ä‘á»ƒ váº«n Ä‘Æ°á»£c coi lÃ  "chÆ°a Ä‘áº©y" (khÃ´ng bá»‹ Ä‘Ã¡nh dáº¥u nháº§m lÃ  Ä‘Ã£ Ä‘á»“ng bá»™).
   function captureSyncBase(obj, keepDirtyOf) {
     const st = loadSyncState();
     const snap = obj || collectCloudPayload();
@@ -1783,21 +1783,21 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }
     st.base = base;
     saveSyncState();
-    // Dọn dòng xung đột đã hội tụ (bản ghi giờ khớp mây) — không để sổ tích
-    // những dòng "chết" khiến người dùng tưởng còn lệch.
-    try { pruneConvergedConflicts(); } catch (e) { /* bỏ qua */ }
+    // Dá»n dÃ²ng xung Ä‘á»™t Ä‘Ã£ há»™i tá»¥ (báº£n ghi giá» khá»›p mÃ¢y) â€” khÃ´ng Ä‘á»ƒ sá»• tÃ­ch
+    // nhá»¯ng dÃ²ng "cháº¿t" khiáº¿n ngÆ°á»i dÃ¹ng tÆ°á»Ÿng cÃ²n lá»‡ch.
+    try { pruneConvergedConflicts(); } catch (e) { /* bá» qua */ }
     return base;
   }
-  // Miền/bản ghi máy này ĐÃ ĐỔI nhưng CHƯA lên mây
+  // Miá»n/báº£n ghi mÃ¡y nÃ y ÄÃƒ Äá»”I nhÆ°ng CHÆ¯A lÃªn mÃ¢y
   function dirtyDomains() {
     const st = loadSyncState();
     const base = st.base || {};
     const snap = collectCloudPayload();
     const out = {};
-    // CHƯA CÓ BASE (máy mới · vừa xoá cache · vừa phục hồi backup) KHÔNG được coi
-    // là "không có gì bẩn": nếu vậy lớp bảo vệ bản-sửa-chưa-đẩy bị vô hiệu và
-    // bản ghi của máy có thể bị bản mây cũ cuốn mất. Nay coi MỌI bản ghi hiện có
-    // là "chưa đẩy" cho tới lần captureSyncBase() kế tiếp.
+    // CHÆ¯A CÃ“ BASE (mÃ¡y má»›i Â· vá»«a xoÃ¡ cache Â· vá»«a phá»¥c há»“i backup) KHÃ”NG Ä‘Æ°á»£c coi
+    // lÃ  "khÃ´ng cÃ³ gÃ¬ báº©n": náº¿u váº­y lá»›p báº£o vá»‡ báº£n-sá»­a-chÆ°a-Ä‘áº©y bá»‹ vÃ´ hiá»‡u vÃ 
+    // báº£n ghi cá»§a mÃ¡y cÃ³ thá»ƒ bá»‹ báº£n mÃ¢y cÅ© cuá»‘n máº¥t. Nay coi Má»ŒI báº£n ghi hiá»‡n cÃ³
+    // lÃ  "chÆ°a Ä‘áº©y" cho tá»›i láº§n captureSyncBase() káº¿ tiáº¿p.
     const hasBase = Object.keys(base).length > 0;
     for (const k of Object.keys(snap)) {
       if (DELTA_META_KEYS[k]) continue;
@@ -1814,8 +1814,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }
     return out;
   }
-  // BỎ khỏi bản mây những bản ghi máy đang DIRTY (giữ bản máy) + ghi sổ xung đột.
-  // Nhờ vậy hàm gộp cũ (mergeById/mergeAddMissing) KHÔNG thể ghi đè bản sửa chưa đẩy.
+  // Bá»Ž khá»i báº£n mÃ¢y nhá»¯ng báº£n ghi mÃ¡y Ä‘ang DIRTY (giá»¯ báº£n mÃ¡y) + ghi sá»• xung Ä‘á»™t.
+  // Nhá» váº­y hÃ m gá»™p cÅ© (mergeById/mergeAddMissing) KHÃ”NG thá»ƒ ghi Ä‘Ã¨ báº£n sá»­a chÆ°a Ä‘áº©y.
   function stripDirtyFromRemote(remote, dirtyMap) {
     if (!remote || typeof remote !== 'object' || !dirtyMap) return remote;
     let touched = false;
@@ -1831,9 +1831,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         const localArr = Array.isArray(state[k]) ? state[k] : [];
         kept.forEach((r) => {
           const cur = localArr.find(x => x && x.id === r.id);
-          // Chỉ ghi xung đột khi hai bản THỰC SỰ khác nội dung (recSame đã chuẩn
-          // hóa thứ tự khóa) — trước đây so băm thô nên bản "đi vòng mây" bị coi
-          // là khác bản tại máy dù giống hệt ⇒ sổ xung đột đầy dòng vô nghĩa.
+          // Chá»‰ ghi xung Ä‘á»™t khi hai báº£n THá»°C Sá»° khÃ¡c ná»™i dung (recSame Ä‘Ã£ chuáº©n
+          // hÃ³a thá»© tá»± khÃ³a) â€” trÆ°á»›c Ä‘Ã¢y so bÄƒm thÃ´ nÃªn báº£n "Ä‘i vÃ²ng mÃ¢y" bá»‹ coi
+          // lÃ  khÃ¡c báº£n táº¡i mÃ¡y dÃ¹ giá»‘ng há»‡t â‡’ sá»• xung Ä‘á»™t Ä‘áº§y dÃ²ng vÃ´ nghÄ©a.
           if (cur && !recSame(cur, r)) recordSyncConflict(k, r.id, cur, r);
         });
         out[k] = out[k].filter(r => !r || !r.id || !keep.has(r.id));
@@ -1847,8 +1847,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }
     return touched ? out : remote;
   }
-  // Gộp 2 danh sách theo id: bản ghi chỉ có ở một phía vẫn được giữ lại;
-  // trùng id -> bản MỚI HƠN thắng (recCompare: mốc thời gian → rev → băm nội dung).
+  // Gá»™p 2 danh sÃ¡ch theo id: báº£n ghi chá»‰ cÃ³ á»Ÿ má»™t phÃ­a váº«n Ä‘Æ°á»£c giá»¯ láº¡i;
+  // trÃ¹ng id -> báº£n Má»šI HÆ N tháº¯ng (recCompare: má»‘c thá»i gian â†’ rev â†’ bÄƒm ná»™i dung).
   function mergeById(localArr, incomingArr) {
     const local = Array.isArray(localArr) ? localArr : [];
     const incoming = Array.isArray(incomingArr) ? incomingArr : [];
@@ -1862,7 +1862,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     for (const r of incoming) {
       if (!r) continue;
       if (!r.id) {
-        // bản ngoài không có id: chỉ nhận nếu máy chưa có bản y hệt (tránh nhân đôi)
+        // báº£n ngoÃ i khÃ´ng cÃ³ id: chá»‰ nháº­n náº¿u mÃ¡y chÆ°a cÃ³ báº£n y há»‡t (trÃ¡nh nhÃ¢n Ä‘Ã´i)
         const key = JSON.stringify(r);
         if (!localNoIdKeys.has(key)) { incomingNoId.push(r); localNoIdKeys.add(key); }
         continue;
@@ -1877,8 +1877,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }
     return [...incomingNoId, ...map.values()];
   }
-  // Chỉ BỔ SUNG bản ghi mà máy CHƯA có (không đụng bản trùng id) - dùng trước khi
-  // đẩy máy lên mây để không bao giờ xóa mất dữ liệu người khác vừa thêm trên mây.
+  // Chá»‰ Bá»” SUNG báº£n ghi mÃ  mÃ¡y CHÆ¯A cÃ³ (khÃ´ng Ä‘á»¥ng báº£n trÃ¹ng id) - dÃ¹ng trÆ°á»›c khi
+  // Ä‘áº©y mÃ¡y lÃªn mÃ¢y Ä‘á»ƒ khÃ´ng bao giá» xÃ³a máº¥t dá»¯ liá»‡u ngÆ°á»i khÃ¡c vá»«a thÃªm trÃªn mÃ¢y.
   function mergeAddMissing(localArr, incomingArr) {
     const local = Array.isArray(localArr) ? localArr : [];
     const incoming = Array.isArray(incomingArr) ? incomingArr : [];
@@ -1886,50 +1886,96 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const add = incoming.filter(r => r && r.id && !ids.has(r.id));
     return add.length ? [...local, ...add] : local;
   }
-  // Gộp dict theo khóa trên cùng (planningForecast / planningStock: { năm: {...} })
+// Gộp cấu hình ca làm việc (hrShifts): giữ tất cả bản lịch sử (versions) từ
+// cả hai phía, deduplicate theo effectiveFrom; bản hiện hành = bản có
+// effectiveFrom mới nhất (hoặc updatedAt mới nhất nếu bằng). Tránh việc bản
+// mây có mốc cũ nhưng updatedAt mới ghi đè toàn bộ bản máy (loại mất versions
+// + giờ ca đã cài) — chính là lỗi "cài giờ xong sau một thời gian quay lại mặc định".
+function mergeHrShifts(localArr, remoteArr) {
+  const local = Array.isArray(localArr) ? localArr : [];
+  const remote = Array.isArray(remoteArr) ? remoteArr : [];
+  const map = new Map();
+  for (const r of local) { if (r && r.id) map.set(r.id, { ...r }); }
+  const toVersion = (r) => ({
+    effectiveFrom: r.effectiveFrom,
+    type: r.type,
+    shifts: r.shifts,
+    note: r.note || '',
+    by: r.updatedByName || '',
+    at: r.updatedAt || ''
+  });
+  for (const r of remote) {
+    if (!r || !r.id) continue;
+    const cur = map.get(r.id);
+    if (!cur) { map.set(r.id, { ...r }); continue; }
+    const byFrom = new Map();
+    const addV = (arr) => {
+      (Array.isArray(arr) ? arr : []).forEach(v => {
+        if (v && v.effectiveFrom) byFrom.set(String(v.effectiveFrom), v);
+      });
+    };
+    addV(cur.versions);
+    addV(r.versions);
+    addV([toVersion(cur), toVersion(r)]);
+    const curFrom = String(cur.effectiveFrom || '');
+    const rFrom = String(r.effectiveFrom || '');
+    const curStamp = cur.updatedAt || cur.createdAt || '';
+    const rStamp = r.updatedAt || r.createdAt || '';
+    const current = (rFrom > curFrom || (rFrom === curFrom && rStamp > curStamp)) ? r : cur;
+    map.set(r.id, {
+      ...current,
+      id: r.id,
+      versions: [...byFrom.values()].sort((a, b) => String(a.effectiveFrom || '').localeCompare(String(b.effectiveFrom || ''))),
+      updatedAt: curStamp > rStamp ? curStamp : rStamp,
+    });
+  }
+  return [...map.values()];
+}
+
+  // Gá»™p dict theo khÃ³a trÃªn cÃ¹ng (planningForecast / planningStock: { nÄƒm: {...} })
   function mergeKeyedDict(localObj, remoteObj) {
     const out = Object.assign({}, (localObj && typeof localObj === 'object') ? localObj : {});
     const src = (remoteObj && typeof remoteObj === 'object') ? remoteObj : {};
     for (const k of Object.keys(src)) if (!(k in out)) out[k] = src[k];
     return out;
   }
-  // Gộp dict MÂY THẮNG từng khóa (giữ thêm khóa chỉ máy này có) — dùng khi
-  // NHẬN dữ liệu mây cho các miền ĐỊNH MỨC/GIỜ SỰ CỐ. Bản cũ của mergeKeyedDict
-  // "máy thắng" khiến số định mức máy khác không bao giờ được cập nhật.
+  // Gá»™p dict MÃ‚Y THáº®NG tá»«ng khÃ³a (giá»¯ thÃªm khÃ³a chá»‰ mÃ¡y nÃ y cÃ³) â€” dÃ¹ng khi
+  // NHáº¬N dá»¯ liá»‡u mÃ¢y cho cÃ¡c miá»n Äá»ŠNH Má»¨C/GIá»œ Sá»° Cá». Báº£n cÅ© cá»§a mergeKeyedDict
+  // "mÃ¡y tháº¯ng" khiáº¿n sá»‘ Ä‘á»‹nh má»©c mÃ¡y khÃ¡c khÃ´ng bao giá» Ä‘Æ°á»£c cáº­p nháº­t.
   function mergeDictRemoteWins(localObj, remoteObj) {
     const out = Object.assign({}, (localObj && typeof localObj === 'object') ? localObj : {});
     const src = (remoteObj && typeof remoteObj === 'object') ? remoteObj : {};
     for (const k of Object.keys(src)) out[k] = src[k];
     return out;
   }
-  // Danh sách MIỀN ĐỊNH MỨC — CHỈ người có quyền sửa định mức mới được GHI
-  // các miền này lên mây (tường lửa: máy khác có số cũ trong localStorage sẽ
-  // không thể đè số của admin — xem shieldRateDomainsForPush).
+  // Danh sÃ¡ch MIá»€N Äá»ŠNH Má»¨C â€” CHá»ˆ ngÆ°á»i cÃ³ quyá»n sá»­a Ä‘á»‹nh má»©c má»›i Ä‘Æ°á»£c GHI
+  // cÃ¡c miá»n nÃ y lÃªn mÃ¢y (tÆ°á»ng lá»­a: mÃ¡y khÃ¡c cÃ³ sá»‘ cÅ© trong localStorage sáº½
+  // khÃ´ng thá»ƒ Ä‘Ã¨ sá»‘ cá»§a admin â€” xem shieldRateDomainsForPush).
   const RATE_DOMAINS = new Set([
-    'materialRates',      // Định Mức Nguyên Vật Liệu (tab Kế Hoạch)
-    'qcFinalRates',       // Định mức Kiểm Sau Sản Xuất (tab QC)
-    'x2CapRates',         // Cắt Chọn (kg/h)
-    'x2BoluongRates',     // Bốc Luồng (kg/h)
-    'x2BoOngRates',       // Bổ Ống (kg/h)
-    'x2BaoThoRates',      // Chạy Máy Bào Thô (thanh/h)
-    'x2ChonNanRates',     // Chọn Nan Thô (thanh/h)
-    'x2BaoTinhRates',     // Bào Tinh / Hạ cấp / Bào thanh (thanh/h)
-    'x2BulligRates',      // Bullig Gia công + Chọn thanh (thanh/h)
-    'x2CatVanRates',      // Cắt Ván: Cắt ván (tấm/h) + Xẻ thanh (thanh/h)
-    'x2BaoVanRates',      // Bào Ván: Bào + Chà thùng (cả 2 tấm/h)
-    'x2SayRates',         // Thời gian 1 lần than hóa (phút/m³)
-    'x2EpVanRates',       // Ép Ván (m³/h)
-    'sysSettings'         // CÀI ĐẶT HỆ THỐNG — chỉ admin ghi
-    , 'x1Rates'           // Xưởng 1: Cắt Ống · Sấy Sinh · Bốc (kg/h)
-    , 'x2YieldRates'      // Định mức TỶ LỆ thu hồi (%) — thẻ Phụ Phẩm & Cân Đối
+    'materialRates',      // Äá»‹nh Má»©c NguyÃªn Váº­t Liá»‡u (tab Káº¿ Hoáº¡ch)
+    'qcFinalRates',       // Äá»‹nh má»©c Kiá»ƒm Sau Sáº£n Xuáº¥t (tab QC)
+    'x2CapRates',         // Cáº¯t Chá»n (kg/h)
+    'x2BoluongRates',     // Bá»‘c Luá»“ng (kg/h)
+    'x2BoOngRates',       // Bá»• á»ng (kg/h)
+    'x2BaoThoRates',      // Cháº¡y MÃ¡y BÃ o ThÃ´ (thanh/h)
+    'x2ChonNanRates',     // Chá»n Nan ThÃ´ (thanh/h)
+    'x2BaoTinhRates',     // BÃ o Tinh / Háº¡ cáº¥p / BÃ o thanh (thanh/h)
+    'x2BulligRates',      // Bullig Gia cÃ´ng + Chá»n thanh (thanh/h)
+    'x2CatVanRates',      // Cáº¯t VÃ¡n: Cáº¯t vÃ¡n (táº¥m/h) + Xáº» thanh (thanh/h)
+    'x2BaoVanRates',      // BÃ o VÃ¡n: BÃ o + ChÃ  thÃ¹ng (cáº£ 2 táº¥m/h)
+    'x2SayRates',         // Thá»i gian 1 láº§n than hÃ³a (phÃºt/mÂ³)
+    'x2EpVanRates',       // Ã‰p VÃ¡n (mÂ³/h)
+    'sysSettings'         // CÃ€I Äáº¶T Há»† THá»NG â€” chá»‰ admin ghi
+    , 'x1Rates'           // XÆ°á»Ÿng 1: Cáº¯t á»ng Â· Sáº¥y Sinh Â· Bá»‘c (kg/h)
+    , 'x2YieldRates'      // Äá»‹nh má»©c Tá»¶ Lá»† thu há»“i (%) â€” tháº» Phá»¥ Pháº©m & CÃ¢n Äá»‘i
   ]);
 
-  // ─── CỜ "CÓ THAY ĐỔI CỤC BỘ CHƯA LÊN MÂY" (lưu xuống máy) ───────────
-  // Khi NHẬN mây mà cờ này BẬT → máy đang giữ bản mình VỪA SỬA chưa kịp đẩy
-  // (sửa khi offline, đang chờ debounce) → GIỮ giá trị máy, đừng để mây cuốn
-  // mất. Cờ được LƯU localStorage nên TẢI LẠI TRANG vẫn nhớ. Chỉ đặt khi
-  // người dùng CÓ QUYỀN đẩy — máy chỉ-xem không bao giờ đặt → luôn nhận định
-  // mức mới từ mây (đúng vai trò máy xem).
+  // â”€â”€â”€ Cá»œ "CÃ“ THAY Äá»”I Cá»¤C Bá»˜ CHÆ¯A LÃŠN MÃ‚Y" (lÆ°u xuá»‘ng mÃ¡y) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Khi NHáº¬N mÃ¢y mÃ  cá» nÃ y Báº¬T â†’ mÃ¡y Ä‘ang giá»¯ báº£n mÃ¬nh Vá»ªA Sá»¬A chÆ°a ká»‹p Ä‘áº©y
+  // (sá»­a khi offline, Ä‘ang chá» debounce) â†’ GIá»® giÃ¡ trá»‹ mÃ¡y, Ä‘á»«ng Ä‘á»ƒ mÃ¢y cuá»‘n
+  // máº¥t. Cá» Ä‘Æ°á»£c LÆ¯U localStorage nÃªn Táº¢I Láº I TRANG váº«n nhá»›. Chá»‰ Ä‘áº·t khi
+  // ngÆ°á»i dÃ¹ng CÃ“ QUYá»€N Ä‘áº©y â€” mÃ¡y chá»‰-xem khÃ´ng bao giá» Ä‘áº·t â†’ luÃ´n nháº­n Ä‘á»‹nh
+  // má»©c má»›i tá»« mÃ¢y (Ä‘Ãºng vai trÃ² mÃ¡y xem).
   const PENDING_LOCAL_KEY = 'bamboo_tracker_cloud_pending_v1';
   let fbPendingLocal = null;
   let fbPendingStoreWarnAt = 0;
@@ -1937,7 +1983,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     console.error('[FB] ' + message, error);
     if (Date.now() - fbPendingStoreWarnAt < 30000) return;
     fbPendingStoreWarnAt = Date.now();
-    showToast(message + ' Dữ liệu chưa được xác nhận trên mây; hãy giữ thiết bị và thử đồng bộ lại.', 'error');
+    showToast(message + ' Dá»¯ liá»‡u chÆ°a Ä‘Æ°á»£c xÃ¡c nháº­n trÃªn mÃ¢y; hÃ£y giá»¯ thiáº¿t bá»‹ vÃ  thá»­ Ä‘á»“ng bá»™ láº¡i.', 'error');
   }
   function pendingLocalChanges() {
     if (fbPendingLocal === null) {
@@ -1951,27 +1997,27 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     fbPendingLocal = true;
     if (!wasPending) fbPendingCache = null;
     try { localStorage.setItem(PENDING_LOCAL_KEY, '1'); }
-    catch (e) { warnPendingStoreFailure('Không lưu được cờ chờ đồng bộ vào localStorage.', e); }
-    repo.setSyncPending(true).catch(e => warnPendingStoreFailure('Không lưu được hàng chờ đồng bộ vào IndexedDB.', e));
-    // Mốc "bắt đầu có thay đổi chưa đẩy" — banner cảnh báo khi chờ quá lâu
+    catch (e) { warnPendingStoreFailure('KhÃ´ng lÆ°u Ä‘Æ°á»£c cá» chá» Ä‘á»“ng bá»™ vÃ o localStorage.', e); }
+    repo.setSyncPending(true).catch(e => warnPendingStoreFailure('KhÃ´ng lÆ°u Ä‘Æ°á»£c hÃ ng chá» Ä‘á»“ng bá»™ vÃ o IndexedDB.', e));
+    // Má»‘c "báº¯t Ä‘áº§u cÃ³ thay Ä‘á»•i chÆ°a Ä‘áº©y" â€” banner cáº£nh bÃ¡o khi chá» quÃ¡ lÃ¢u
     try {
       const st = loadSyncState();
       if (!Number(st.pendingSince)) { st.pendingSince = Date.now(); saveSyncState(); }
-    } catch (e) { /* bỏ qua */ }
+    } catch (e) { /* bá» qua */ }
   }
   function clearPendingLocal() {
     fbPendingLocal = false;
     fbPendingCache = null;
     try { localStorage.removeItem(PENDING_LOCAL_KEY); }
-    catch (e) { warnPendingStoreFailure('Không xóa được cờ chờ đồng bộ trong localStorage.', e); }
-    repo.setSyncPending(false).catch(e => warnPendingStoreFailure('Không cập nhật được hàng chờ đồng bộ trong IndexedDB.', e));
+    catch (e) { warnPendingStoreFailure('KhÃ´ng xÃ³a Ä‘Æ°á»£c cá» chá» Ä‘á»“ng bá»™ trong localStorage.', e); }
+    repo.setSyncPending(false).catch(e => warnPendingStoreFailure('KhÃ´ng cáº­p nháº­t Ä‘Æ°á»£c hÃ ng chá» Ä‘á»“ng bá»™ trong IndexedDB.', e));
     try {
       const st = loadSyncState();
       if (Number(st.pendingSince)) { st.pendingSince = 0; saveSyncState(); }
-    } catch (e) { /* bỏ qua */ }
+    } catch (e) { /* bá» qua */ }
   }
-  // Gộp 2 danh sách CHUỖI (vị trí sấy, cỡ đầu ra bào thanh…) — không mất cái
-  // nào của 2 phía, bỏ trùng theo chữ thường.
+  // Gá»™p 2 danh sÃ¡ch CHUá»–I (vá»‹ trÃ­ sáº¥y, cá»¡ Ä‘áº§u ra bÃ o thanhâ€¦) â€” khÃ´ng máº¥t cÃ¡i
+  // nÃ o cá»§a 2 phÃ­a, bá» trÃ¹ng theo chá»¯ thÆ°á»ng.
   function unionNamedList(localArr, remoteArr) {
     const out = (Array.isArray(localArr) ? localArr : []).slice();
     const seen = new Set(out.map(v => String(v || '').trim().toLowerCase()));
@@ -1983,13 +2029,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     });
     return out;
   }
-  // Gộp kế hoạch nguyên liệu ({ '2026-W36': { 'lo-hoi': x, ... } }): tuần chỉ có ở
-  // một phía -> giữ lại; trùng tuần -> gộp theo TỪNG vị trí (máy thiếu vị trí nào
-  // thì nhận vị trí đó từ mây, không ghi đè vị trí máy đã nhập).
-  // deletedWeeks: tombstone của materialPlan ({ tuần: thời điểm xóa }) — tuần đã
-  // bị xóa thì KHÔNG nhận lại từ mây (trừ khi mây có bản MỚI HƠN lần xóa ->
-  // hồi sinh: gỡ dấu vết xóa). Máy có bản MỚI HƠN mây -> giữ nguyên bản máy
-  // (không nhận lại vị trí đã bị máy xóa/ghi trống).
+  // Gá»™p káº¿ hoáº¡ch nguyÃªn liá»‡u ({ '2026-W36': { 'lo-hoi': x, ... } }): tuáº§n chá»‰ cÃ³ á»Ÿ
+  // má»™t phÃ­a -> giá»¯ láº¡i; trÃ¹ng tuáº§n -> gá»™p theo Tá»ªNG vá»‹ trÃ­ (mÃ¡y thiáº¿u vá»‹ trÃ­ nÃ o
+  // thÃ¬ nháº­n vá»‹ trÃ­ Ä‘Ã³ tá»« mÃ¢y, khÃ´ng ghi Ä‘Ã¨ vá»‹ trÃ­ mÃ¡y Ä‘Ã£ nháº­p).
+  // deletedWeeks: tombstone cá»§a materialPlan ({ tuáº§n: thá»i Ä‘iá»ƒm xÃ³a }) â€” tuáº§n Ä‘Ã£
+  // bá»‹ xÃ³a thÃ¬ KHÃ”NG nháº­n láº¡i tá»« mÃ¢y (trá»« khi mÃ¢y cÃ³ báº£n Má»šI HÆ N láº§n xÃ³a ->
+  // há»“i sinh: gá»¡ dáº¥u váº¿t xÃ³a). MÃ¡y cÃ³ báº£n Má»šI HÆ N mÃ¢y -> giá»¯ nguyÃªn báº£n mÃ¡y
+  // (khÃ´ng nháº­n láº¡i vá»‹ trÃ­ Ä‘Ã£ bá»‹ mÃ¡y xÃ³a/ghi trá»‘ng).
   function mergeMaterialPlan(localObj, remoteObj, deletedWeeks, changedTomb) {
     const out = Object.assign({}, (localObj && typeof localObj === 'object') ? localObj : {});
     const src = (remoteObj && typeof remoteObj === 'object') ? remoteObj : {};
@@ -1998,48 +2044,48 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       const rStamp = String((rWeek && rWeek.updatedAt) || '');
       const delTs = deletedWeeks ? String(deletedWeeks[wk] || '') : '';
       if (delTs) {
-        if (rStamp > delTs) untrackDeleted('materialPlan', wk); // tạo/sửa lại sau khi xóa -> hồi sinh
-        else continue;                                          // tuần đã bị xóa -> không nhận lại
+        if (rStamp > delTs) untrackDeleted('materialPlan', wk); // táº¡o/sá»­a láº¡i sau khi xÃ³a -> há»“i sinh
+        else continue;                                          // tuáº§n Ä‘Ã£ bá»‹ xÃ³a -> khÃ´ng nháº­n láº¡i
       }
       if (!out[wk] || typeof out[wk] !== 'object') { out[wk] = Object.assign({}, rWeek); continue; }
-      if (String((out[wk] && out[wk].updatedAt) || '') >= rStamp) continue; // máy mới hơn -> giữ máy
+      if (String((out[wk] && out[wk].updatedAt) || '') >= rStamp) continue; // mÃ¡y má»›i hÆ¡n -> giá»¯ mÃ¡y
       for (const k of Object.keys(rWeek)) {
         if (!(k in out[wk]) || out[wk][k] === null || out[wk][k] === undefined) out[wk][k] = rWeek[k];
       }
     }
     return out;
   }
-  // Gộp bản snapshot mây vào state máy.
-  //   onlyAddMissing=true: chỉ bổ sung bản ghi máy thiếu (dùng khi GỘP TRƯỚC KHI ĐẨY
-  //     nếu không muốn nhận bản sửa của mây — nay mặc định dùng mergeById).
-  //   cloudDictWins=true (dùng khi NHẬN mây): miền ĐỊNH MỨC/giờ sự cố lấy theo mây.
-  //   opts.protectDirty=true (đường NHẬN TỰ ĐỘNG): bản ghi máy đang có thay đổi CHƯA
-  //     ĐẨY được GIỮ NGUYÊN + ghi sổ xung đột; mọi bản ghi khác nhận bản MỚI HƠN.
-  //   opts.mergeNewer=true: mảng dùng mergeById (bản SỬA từ máy khác lan sang) thay
-  //     vì chỉ bổ sung bản thiếu.
-  // Trả về true nếu có thay đổi (đã tự lưu localStorage + render lại).
+  // Gá»™p báº£n snapshot mÃ¢y vÃ o state mÃ¡y.
+  //   onlyAddMissing=true: chá»‰ bá»• sung báº£n ghi mÃ¡y thiáº¿u (dÃ¹ng khi Gá»˜P TRÆ¯á»šC KHI Äáº¨Y
+  //     náº¿u khÃ´ng muá»‘n nháº­n báº£n sá»­a cá»§a mÃ¢y â€” nay máº·c Ä‘á»‹nh dÃ¹ng mergeById).
+  //   cloudDictWins=true (dÃ¹ng khi NHáº¬N mÃ¢y): miá»n Äá»ŠNH Má»¨C/giá» sá»± cá»‘ láº¥y theo mÃ¢y.
+  //   opts.protectDirty=true (Ä‘Æ°á»ng NHáº¬N Tá»° Äá»˜NG): báº£n ghi mÃ¡y Ä‘ang cÃ³ thay Ä‘á»•i CHÆ¯A
+  //     Äáº¨Y Ä‘Æ°á»£c GIá»® NGUYÃŠN + ghi sá»• xung Ä‘á»™t; má»i báº£n ghi khÃ¡c nháº­n báº£n Má»šI HÆ N.
+  //   opts.mergeNewer=true: máº£ng dÃ¹ng mergeById (báº£n Sá»¬A tá»« mÃ¡y khÃ¡c lan sang) thay
+  //     vÃ¬ chá»‰ bá»• sung báº£n thiáº¿u.
+  // Tráº£ vá» true náº¿u cÃ³ thay Ä‘á»•i (Ä‘Ã£ tá»± lÆ°u localStorage + render láº¡i).
   function mergeRemoteIntoLocal(remote, onlyAddMissing, cloudDictWins, opts) {
     if (!remote || typeof remote !== 'object') return false;
     const before = cloudCore(collectCloudSnapshot());
     const protectDirty = !!(opts && opts.protectDirty);
     const mergeNewer = !!(opts && opts.mergeNewer);
-    // Chụp dirty TRƯỚC khi gộp (để sau khi gộp vẫn biết bản ghi nào CHƯA đẩy)
+    // Chá»¥p dirty TRÆ¯á»šC khi gá»™p (Ä‘á»ƒ sau khi gá»™p váº«n biáº¿t báº£n ghi nÃ o CHÆ¯A Ä‘áº©y)
     let dirtyMap = null;
     if (protectDirty) {
       try { dirtyMap = dirtyDomains(); } catch (e) { dirtyMap = null; }
       if (dirtyMap) remote = stripDirtyFromRemote(remote, dirtyMap);
     }
-    // Cách gộp dict theo khóa tháng/năm: mây thắng. Khi có sổ dirty theo TỪNG KHÓA
-    // thì không cần chặn toàn bộ nữa (khóa máy đang sửa đã bị bỏ khỏi bản mây).
+    // CÃ¡ch gá»™p dict theo khÃ³a thÃ¡ng/nÄƒm: mÃ¢y tháº¯ng. Khi cÃ³ sá»• dirty theo Tá»ªNG KHÃ“A
+    // thÃ¬ khÃ´ng cáº§n cháº·n toÃ n bá»™ ná»¯a (khÃ³a mÃ¡y Ä‘ang sá»­a Ä‘Ã£ bá»‹ bá» khá»i báº£n mÃ¢y).
     const dictWins = !!cloudDictWins && (dirtyMap ? true : !pendingLocalChanges());
     const dict = (localObj, remoteObj) =>
       (dictWins ? mergeDictRemoteWins(localObj, remoteObj) : mergeKeyedDict(localObj, remoteObj));
-    // Cách gộp MẢNG bản ghi có DẤU THỜI GIAN: khi nhận mây dùng mergeById
-    // (mới hơn thắng) để bản SỬA lan sang máy khác — thay vì chỉ bổ sung bản thiếu.
+    // CÃ¡ch gá»™p Máº¢NG báº£n ghi cÃ³ Dáº¤U THá»œI GIAN: khi nháº­n mÃ¢y dÃ¹ng mergeById
+    // (má»›i hÆ¡n tháº¯ng) Ä‘á»ƒ báº£n Sá»¬A lan sang mÃ¡y khÃ¡c â€” thay vÃ¬ chá»‰ bá»• sung báº£n thiáº¿u.
     const arrWins = !!(cloudDictWins || mergeNewer);
     const rateArrMerge = arrWins ? mergeById : (onlyAddMissing ? mergeAddMissing : mergeById);
-    // Hợp nhất dấu vết xóa (tombstone) từ mây TRƯỚC TIÊN: lần xóa từ máy khác
-    // phải chặn bản ghi cũ — không nhận về máy và gỡ luôn bản cũ còn sót.
+    // Há»£p nháº¥t dáº¥u váº¿t xÃ³a (tombstone) tá»« mÃ¢y TRÆ¯á»šC TIÃŠN: láº§n xÃ³a tá»« mÃ¡y khÃ¡c
+    // pháº£i cháº·n báº£n ghi cÅ© â€” khÃ´ng nháº­n vá» mÃ¡y vÃ  gá»¡ luÃ´n báº£n cÅ© cÃ²n sÃ³t.
     const changedTomb = { flag: false };
     mergeTombstones(remote.deletedIds, changedTomb);
     const m = (mergeNewer || cloudDictWins) ? mergeById : (onlyAddMissing ? mergeAddMissing : mergeById);
@@ -2056,7 +2102,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         return baseMerged && baseMerged.id ? baseMerged : record;
       });
     };
-    // Lọc tombstone cả HAI phía: danh sách mây gửi về & danh sách đang có trên máy
+    // Lá»c tombstone cáº£ HAI phÃ­a: danh sÃ¡ch mÃ¢y gá»­i vá» & danh sÃ¡ch Ä‘ang cÃ³ trÃªn mÃ¡y
     const clean = (colKey, arr) => applyTombstonesToRecordList(colKey, arr, changedTomb);
     if (remote.batches) state.batches = m(clean('batches', state.batches), clean('batches', remote.batches));
     if (remote.pressRecords) state.pressRecords = m(clean('pressRecords', state.pressRecords), clean('pressRecords', remote.pressRecords));
@@ -2067,38 +2113,38 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       );
     }
     if (remote.materialRecords) {
-      const prevRecs = state.materialRecords; // thumb cục bộ — lấy lại sau khi gộp
+      const prevRecs = state.materialRecords; // thumb cá»¥c bá»™ â€” láº¥y láº¡i sau khi gá»™p
       state.materialRecords = clean('materialRecords', state.materialRecords);
       if (arrWins) state.materialRecords = mergeById(state.materialRecords, clean('materialRecords', remote.materialRecords));
       else if (onlyAddMissing) state.materialRecords = mergeAddMissing(state.materialRecords, clean('materialRecords', remote.materialRecords));
-      else restoreMaterialRecords(clean('materialRecords', remote.materialRecords)); // đã có logic gộp theo dấu thời gian riêng
-      // Mây KHÔNG mang ảnh base64 → ghép lại thumb từ bản ghi local trước đó
+      else restoreMaterialRecords(clean('materialRecords', remote.materialRecords)); // Ä‘Ã£ cÃ³ logic gá»™p theo dáº¥u thá»i gian riÃªng
+      // MÃ¢y KHÃ”NG mang áº£nh base64 â†’ ghÃ©p láº¡i thumb tá»« báº£n ghi local trÆ°á»›c Ä‘Ã³
       state.materialRecords = restoreLocalThumbs(prevRecs, state.materialRecords);
     }
     if (remote.planningItems) state.planningItems = m(clean('planningItems', state.planningItems), clean('planningItems', remote.planningItems));
     if (remote.pressNotes) state.pressNotes = m(clean('pressNotes', state.pressNotes || []), clean('pressNotes', remote.pressNotes));
-    // ĐỊNH MỨC NGUYÊN VẬT LIỆU (mảng bản ghi — bản sửa được createdAt MỚI):
+    // Äá»ŠNH Má»¨C NGUYÃŠN Váº¬T LIá»†U (máº£ng báº£n ghi â€” báº£n sá»­a Ä‘Æ°á»£c createdAt Má»šI):
     if (remote.materialRates) state.materialRates = rateArrMerge(clean('materialRates', state.materialRates), clean('materialRates', remote.materialRates));
     if (remote.customCharts) state.customCharts = m(clean('customCharts', state.customCharts), clean('customCharts', remote.customCharts));
     if (remote.qcExports) state.qcExports = m(clean('qcExports', state.qcExports || []), clean('qcExports', remote.qcExports));
     if (remote.mechWorkPlans) state.mechWorkPlans = m(clean('mechWorkPlans', state.mechWorkPlans || []), clean('mechWorkPlans', remote.mechWorkPlans));
-    // ĐỘ ẨM LÒ SẤY (QC nhập hàng ngày) — gộp theo id, mới hơn thắng + tôn trọng tombstone
+    // Äá»˜ áº¨M LÃ’ Sáº¤Y (QC nháº­p hÃ ng ngÃ y) â€” gá»™p theo id, má»›i hÆ¡n tháº¯ng + tÃ´n trá»ng tombstone
     if (remote.qcKilnReadings) state.qcKilnReadings = m(clean('qcKilnReadings', state.qcKilnReadings || []), clean('qcKilnReadings', remote.qcKilnReadings));
-    // KIỂM SAU SẢN XUẤT (tab QC) — gộp theo id, mới hơn thắng + tôn trọng tombstone
+    // KIá»‚M SAU Sáº¢N XUáº¤T (tab QC) â€” gá»™p theo id, má»›i hÆ¡n tháº¯ng + tÃ´n trá»ng tombstone
     if (remote.qcFinalRecords) state.qcFinalRecords = m(clean('qcFinalRecords', state.qcFinalRecords || []), clean('qcFinalRecords', remote.qcFinalRecords));
-    // NHẬT KÝ THEO DÕI ÉP VÁN (tab QC — verdict PASS/Fail) — gộp theo id, mới hơn thắng
+    // NHáº¬T KÃ THEO DÃ•I Ã‰P VÃN (tab QC â€” verdict PASS/Fail) â€” gá»™p theo id, má»›i hÆ¡n tháº¯ng
     if (remote.qcPressLogs) state.qcPressLogs = m(clean('qcPressLogs', state.qcPressLogs || []), clean('qcPressLogs', remote.qcPressLogs));
-    // PHIẾU BÁO CÁO SỰ CỐ — gộp theo id (mới hơn thắng, tôn trọng tombstone)
+    // PHIáº¾U BÃO CÃO Sá»° Cá» â€” gá»™p theo id (má»›i hÆ¡n tháº¯ng, tÃ´n trá»ng tombstone)
     if (remote.x2IncidentReports) state.x2IncidentReports = m(clean('x2IncidentReports', state.x2IncidentReports || []), clean('x2IncidentReports', remote.x2IncidentReports));
-    // PHÊ DUYỆT ĐỊNH MỨC theo (xưởng, tháng) — gộp theo id, mới hơn thắng
+    // PHÃŠ DUYá»†T Äá»ŠNH Má»¨C theo (xÆ°á»Ÿng, thÃ¡ng) â€” gá»™p theo id, má»›i hÆ¡n tháº¯ng
     if (remote.rateApprovals) state.rateApprovals = m(clean('rateApprovals', state.rateApprovals || []), clean('rateApprovals', remote.rateApprovals));
     if (remote.sysSettings) state.sysSettings = mergeSysSettings(state.sysSettings || {}, remote.sysSettings);
-    // PHIẾU KHO (xuất / tiêu hủy / tái chế) — gộp theo id, mới hơn thắng + tôn trọng tombstone
-    // (phiếu do tổ trưởng tạo trên máy này, lãnh đạo duyệt trên máy khác → phải gộp 2 chiều)
+    // PHIáº¾U KHO (xuáº¥t / tiÃªu há»§y / tÃ¡i cháº¿) â€” gá»™p theo id, má»›i hÆ¡n tháº¯ng + tÃ´n trá»ng tombstone
+    // (phiáº¿u do tá»• trÆ°á»Ÿng táº¡o trÃªn mÃ¡y nÃ y, lÃ£nh Ä‘áº¡o duyá»‡t trÃªn mÃ¡y khÃ¡c â†’ pháº£i gá»™p 2 chiá»u)
     if (remote.khoNotes) state.khoNotes = m(clean('khoNotes', state.khoNotes || []), clean('khoNotes', remote.khoNotes));
-    // NGƯỠNG độ ẩm đạt theo công đoạn sấy ({ say1, say2 }) — mây thắng với key có trên mây
+    // NGÆ¯á» NG Ä‘á»™ áº©m Ä‘áº¡t theo cÃ´ng Ä‘oáº¡n sáº¥y ({ say1, say2 }) â€” mÃ¢y tháº¯ng vá»›i key cÃ³ trÃªn mÃ¢y
     if (remote.qcKilnThresholds) state.qcKilnThresholds = Object.assign({}, state.qcKilnThresholds || {}, remote.qcKilnThresholds);
-    // ĐỊNH MỨC kiểm sau sản xuất theo tháng ({ 'YYYY-MM': tấm/h }) — gộp theo key tháng
+    // Äá»ŠNH Má»¨C kiá»ƒm sau sáº£n xuáº¥t theo thÃ¡ng ({ 'YYYY-MM': táº¥m/h }) â€” gá»™p theo key thÃ¡ng
     if (remote.qcFinalRates) state.qcFinalRates = dict(state.qcFinalRates || {}, remote.qcFinalRates);
     if (remote.hrEmployees) state.hrEmployees = m(clean('hrEmployees', state.hrEmployees || []), clean('hrEmployees', remote.hrEmployees));
     if (remote.hrLeaves) state.hrLeaves = m(clean('hrLeaves', state.hrLeaves || []), clean('hrLeaves', remote.hrLeaves));
@@ -2106,21 +2152,21 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (remote.hrAttendance) state.hrAttendance = m(clean('hrAttendance', state.hrAttendance || []), clean('hrAttendance', remote.hrAttendance));
     if (remote.hrCheckins) state.hrCheckins = m(clean('hrCheckins', state.hrCheckins || []), clean('hrCheckins', remote.hrCheckins));
     if (remote.hrCiAcks) state.hrCiAcks = m(clean('hrCiAcks', state.hrCiAcks || []), clean('hrCiAcks', remote.hrCiAcks));
-    // DÒNG CÔNG ĐÃ XỬ LÝ + BẢN CHỐT CÔNG (20/10/2026) — gộp theo id, mới hơn thắng
+    // DÃ’NG CÃ”NG ÄÃƒ Xá»¬ LÃ + Báº¢N CHá»T CÃ”NG (20/10/2026) â€” gá»™p theo id, má»›i hÆ¡n tháº¯ng
     if (remote.hrPayRows) state.hrPayRows = m(clean('hrPayRows', state.hrPayRows || []), clean('hrPayRows', remote.hrPayRows));
     if (remote.hrPayLocks) state.hrPayLocks = m(clean('hrPayLocks', state.hrPayLocks || []), clean('hrPayLocks', remote.hrPayLocks));
     if (remote.hrRecruitment) state.hrRecruitment = m(clean('hrRecruitment', state.hrRecruitment || []), clean('hrRecruitment', remote.hrRecruitment));
     if (remote.hrPositionNeeds) state.hrPositionNeeds = m(clean('hrPositionNeeds', state.hrPositionNeeds || []), clean('hrPositionNeeds', remote.hrPositionNeeds));
-    if (remote.hrShifts) state.hrShifts = m(clean('hrShifts', state.hrShifts || []), clean('hrShifts', remote.hrShifts));
+    if (remote.hrShifts) state.hrShifts = mergeHrShifts(clean('hrShifts', state.hrShifts || []), clean('hrShifts', remote.hrShifts));
     if (remote.hrAssignments) state.hrAssignments = m(clean('hrAssignments', state.hrAssignments || []), clean('hrAssignments', remote.hrAssignments));
     if (remote.hrOvertimes) state.hrOvertimes = m(clean('hrOvertimes', state.hrOvertimes || []), clean('hrOvertimes', remote.hrOvertimes));
     if (remote.hrWorkCalendar) state.hrWorkCalendar = mergeKeyedDict(state.hrWorkCalendar || {}, remote.hrWorkCalendar);
     if (remote.hrWorkerEvaluations) state.hrWorkerEvaluations = m(clean('hrWorkerEvaluations', state.hrWorkerEvaluations || []), clean('hrWorkerEvaluations', remote.hrWorkerEvaluations));
-    // Vị trí công đoạn Xưởng 2 — nhật ký cắt/chọn (thẻ launcher tab Công Đoạn)
+    // Vá»‹ trÃ­ cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 â€” nháº­t kÃ½ cáº¯t/chá»n (tháº» launcher tab CÃ´ng Äoáº¡n)
     if (remote.xuong2CutRecords) state.xuong2CutRecords = m(clean('xuong2CutRecords', state.xuong2CutRecords || []), clean('xuong2CutRecords', remote.xuong2CutRecords));
-    // Vị trí công đoạn Xưởng 2 — nhật ký bốc luồng (thẻ launcher tab Công Đoạn)
+    // Vá»‹ trÃ­ cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 â€” nháº­t kÃ½ bá»‘c luá»“ng (tháº» launcher tab CÃ´ng Äoáº¡n)
     if (remote.xuong2BoluongRecords) state.xuong2BoluongRecords = m(clean('xuong2BoluongRecords', state.xuong2BoluongRecords || []), clean('xuong2BoluongRecords', remote.xuong2BoluongRecords));
-    // XƯỞNG 1 — 3 công đoạn đầu
+    // XÆ¯á»žNG 1 â€” 3 cÃ´ng Ä‘oáº¡n Ä‘áº§u
     if (remote.xuong1CatOngRecords) state.xuong1CatOngRecords = m(clean('xuong1CatOngRecords', state.xuong1CatOngRecords || []), clean('xuong1CatOngRecords', remote.xuong1CatOngRecords));
     if (remote.xuong1SaySinhRecords) state.xuong1SaySinhRecords = m(clean('xuong1SaySinhRecords', state.xuong1SaySinhRecords || []), clean('xuong1SaySinhRecords', remote.xuong1SaySinhRecords));
     if (remote.xuong1BocRecords) state.xuong1BocRecords = mx(clean('xuong1BocRecords', state.xuong1BocRecords || []), clean('xuong1BocRecords', remote.xuong1BocRecords));
@@ -2131,7 +2177,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (remote.xuong1LocThanhRecords) state.xuong1LocThanhRecords = m(clean('xuong1LocThanhRecords', state.xuong1LocThanhRecords || []), clean('xuong1LocThanhRecords', remote.xuong1LocThanhRecords));
     if (remote.x1NanPlans) state.x1NanPlans = m(clean('x1NanPlans', state.x1NanPlans || []), clean('x1NanPlans', remote.x1NanPlans));
     if (remote.x1KhoExports) state.x1KhoExports = m(clean('x1KhoExports', state.x1KhoExports || []), clean('x1KhoExports', remote.x1KhoExports));
-    // Danh mục chiều dài gợi ý thẻ Bổ X1 — mảng số: GỘP hợp nhất 2 chiều
+    // Danh má»¥c chiá»u dÃ i gá»£i Ã½ tháº» Bá»• X1 â€” máº£ng sá»‘: Gá»˜P há»£p nháº¥t 2 chiá»u
     if (remote.x1BoLengthOptions) {
       const uni = [...new Set([...(state.x1BoLengthOptions || []), ...(remote.x1BoLengthOptions || [])]
         .map(Number).filter(Number.isFinite))].sort((a, b) => a - b);
@@ -2142,35 +2188,35 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         .map(Number).filter(n => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
       state.x1BoWidthOptions = uni;
     }
-    // Vị trí công đoạn Xưởng 2 — nhật ký bổ ống (thẻ launcher tab Công Đoạn)
+    // Vá»‹ trÃ­ cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 â€” nháº­t kÃ½ bá»• á»‘ng (tháº» launcher tab CÃ´ng Äoáº¡n)
     if (remote.xuong2BoOngRecords) state.xuong2BoOngRecords = m(clean('xuong2BoOngRecords', state.xuong2BoOngRecords || []), clean('xuong2BoOngRecords', remote.xuong2BoOngRecords));
-    // Vị trí công đoạn Xưởng 2 — nhật ký chạy máy bào thô
+    // Vá»‹ trÃ­ cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 â€” nháº­t kÃ½ cháº¡y mÃ¡y bÃ o thÃ´
     if (remote.xuong2BaoThoRecords) state.xuong2BaoThoRecords = m(clean('xuong2BaoThoRecords', state.xuong2BaoThoRecords || []), clean('xuong2BaoThoRecords', remote.xuong2BaoThoRecords));
-    // Vị trí công đoạn Xưởng 2 — nhật ký chọn nan thô
+    // Vá»‹ trÃ­ cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 â€” nháº­t kÃ½ chá»n nan thÃ´
     if (remote.xuong2ChonNanThoRecords) state.xuong2ChonNanThoRecords = m(clean('xuong2ChonNanThoRecords', state.xuong2ChonNanThoRecords || []), clean('xuong2ChonNanThoRecords', remote.xuong2ChonNanThoRecords));
-    // Vị trí công đoạn Xưởng 2 — nhật ký BÀO TINH (loại bào · nguồn thanh · đạt/lỗi)
+    // Vá»‹ trÃ­ cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 â€” nháº­t kÃ½ BÃ€O TINH (loáº¡i bÃ o Â· nguá»“n thanh Â· Ä‘áº¡t/lá»—i)
     if (remote.xuong2BaoTinhRecords) state.xuong2BaoTinhRecords = m(clean('xuong2BaoTinhRecords', state.xuong2BaoTinhRecords || []), clean('xuong2BaoTinhRecords', remote.xuong2BaoTinhRecords));
     if (remote.xuong2BulligRecords) state.xuong2BulligRecords = m(clean('xuong2BulligRecords', state.xuong2BulligRecords || []), clean('xuong2BulligRecords', remote.xuong2BulligRecords));
     if (remote.xuong2CatVanRecords) state.xuong2CatVanRecords = m(clean('xuong2CatVanRecords', state.xuong2CatVanRecords || []), clean('xuong2CatVanRecords', remote.xuong2CatVanRecords));
     if (remote.xuong2BaoVanRecords) state.xuong2BaoVanRecords = m(clean('xuong2BaoVanRecords', state.xuong2BaoVanRecords || []), clean('xuong2BaoVanRecords', remote.xuong2BaoVanRecords));
-    // Nhật ký HỖ TRỢ + CÔNG ĐOẠN LẺ (Xưởng 2 — công việc phát sinh)
+    // Nháº­t kÃ½ Há»– TRá»¢ + CÃ”NG ÄOáº N Láºº (XÆ°á»Ÿng 2 â€” cÃ´ng viá»‡c phÃ¡t sinh)
     if (remote.xuong2HoTroRecords) state.xuong2HoTroRecords = m(clean('xuong2HoTroRecords', state.xuong2HoTroRecords || []), clean('xuong2HoTroRecords', remote.xuong2HoTroRecords));
-    // Thông Tin Nhà Cung (tab Nguyên Liệu)
+    // ThÃ´ng Tin NhÃ  Cung (tab NguyÃªn Liá»‡u)
     if (remote.suppliers) state.suppliers = m(clean('suppliers', state.suppliers || []), clean('suppliers', remote.suppliers));
-    // ── ĐỊNH MỨC + GIỜ SỰ CỐ + SỐ LẦN THAN HÓA (dict theo tháng/ngày) ──
-    // Dùng dict() — khi NHẬN mây mà máy không có bản sửa chờ đẩy → MÂY THẮNG
-    // (bản cũ "máy thắng" khiến tab Công Đoạn luôn hiển thị số định mức cũ).
-    // Định mức công suất cắt theo tháng (dict theo 'YYYY-MM')
+    // â”€â”€ Äá»ŠNH Má»¨C + GIá»œ Sá»° Cá» + Sá» Láº¦N THAN HÃ“A (dict theo thÃ¡ng/ngÃ y) â”€â”€
+    // DÃ¹ng dict() â€” khi NHáº¬N mÃ¢y mÃ  mÃ¡y khÃ´ng cÃ³ báº£n sá»­a chá» Ä‘áº©y â†’ MÃ‚Y THáº®NG
+    // (báº£n cÅ© "mÃ¡y tháº¯ng" khiáº¿n tab CÃ´ng Äoáº¡n luÃ´n hiá»ƒn thá»‹ sá»‘ Ä‘á»‹nh má»©c cÅ©).
+    // Äá»‹nh má»©c cÃ´ng suáº¥t cáº¯t theo thÃ¡ng (dict theo 'YYYY-MM')
     if (remote.x2CapRates) state.x2CapRates = dict(state.x2CapRates || {}, remote.x2CapRates);
-    // Định mức công suất bốc luồng theo tháng (dict theo 'YYYY-MM')
+    // Äá»‹nh má»©c cÃ´ng suáº¥t bá»‘c luá»“ng theo thÃ¡ng (dict theo 'YYYY-MM')
     if (remote.x2BoluongRates) state.x2BoluongRates = dict(state.x2BoluongRates || {}, remote.x2BoluongRates);
-    // Định mức công suất bổ ống theo tháng (dict theo 'YYYY-MM')
+    // Äá»‹nh má»©c cÃ´ng suáº¥t bá»• á»‘ng theo thÃ¡ng (dict theo 'YYYY-MM')
     if (remote.x2BoOngRates) state.x2BoOngRates = dict(state.x2BoOngRates || {}, remote.x2BoOngRates);
-    // Định mức công suất bào thô theo tháng (thanh/giờ)
+    // Äá»‹nh má»©c cÃ´ng suáº¥t bÃ o thÃ´ theo thÃ¡ng (thanh/giá»)
     if (remote.x2BaoThoRates) state.x2BaoThoRates = dict(state.x2BaoThoRates || {}, remote.x2BaoThoRates);
-    // Định mức công suất chọn nan theo tháng (thanh/giờ)
+    // Äá»‹nh má»©c cÃ´ng suáº¥t chá»n nan theo thÃ¡ng (thanh/giá»)
     if (remote.x2ChonNanRates) state.x2ChonNanRates = dict(state.x2ChonNanRates || {}, remote.x2ChonNanRates);
-    // Định mức công suất bào tinh theo tháng (thanh/giờ)
+    // Äá»‹nh má»©c cÃ´ng suáº¥t bÃ o tinh theo thÃ¡ng (thanh/giá»)
     if (remote.x2BaoTinhRates) state.x2BaoTinhRates = dict(state.x2BaoTinhRates || {}, remote.x2BaoTinhRates);
     if (remote.x2BulligRates) {
       const src = remote.x2BulligRates || {};
@@ -2193,13 +2239,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         if (src[k]) state.x2BaoVanRates[k] = dict(state.x2BaoVanRates[k] || {}, src[k]);
       });
     }
-    // SỐ LẦN THAN HÓA THẬT theo nhóm (ngày + công đoạn sấy) — dict theo key
+    // Sá» Láº¦N THAN HÃ“A THáº¬T theo nhÃ³m (ngÃ y + cÃ´ng Ä‘oáº¡n sáº¥y) â€” dict theo key
     if (remote.x2SayTimes) state.x2SayTimes = dict(state.x2SayTimes || {}, remote.x2SayTimes);
-    // GIỜ SỰ CỐ CHO PHÉP theo ngày (Than Hóa + Sấy) — dict theo 'YYYY-MM-DD'
+    // GIá»œ Sá»° Cá» CHO PHÃ‰P theo ngÃ y (Than HÃ³a + Sáº¥y) â€” dict theo 'YYYY-MM-DD'
     if (remote.x2SayIncidents) state.x2SayIncidents = dict(state.x2SayIncidents || {}, remote.x2SayIncidents);
-    // GIỜ SỰ CỐ CHO PHÉP theo (THẺ CÔNG ĐOẠN, NGÀY) — 7 thẻ Xưởng 2
+    // GIá»œ Sá»° Cá» CHO PHÃ‰P theo (THáºº CÃ”NG ÄOáº N, NGÃ€Y) â€” 7 tháº» XÆ°á»Ÿng 2
     if (remote.x2StageIncidents) state.x2StageIncidents = dict(state.x2StageIncidents || {}, remote.x2StageIncidents);
-    // PHỤ PHẨM & BĂM + KIỂM KÊ BÃI + ĐỊNH MỨC TỶ LỆ (thẻ x2-phu-pham-card)
+    // PHá»¤ PHáº¨M & BÄ‚M + KIá»‚M KÃŠ BÃƒI + Äá»ŠNH Má»¨C Tá»¶ Lá»† (tháº» x2-phu-pham-card)
     if (remote.x2PhuPhamRecords) state.x2PhuPhamRecords = m(clean('x2PhuPhamRecords', state.x2PhuPhamRecords || []), clean('x2PhuPhamRecords', remote.x2PhuPhamRecords));
     if (remote.x2Stocktakes) state.x2Stocktakes = m(clean('x2Stocktakes', state.x2Stocktakes || []), clean('x2Stocktakes', remote.x2Stocktakes));
     if (remote.x2YieldRates) {
@@ -2209,7 +2255,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         if (src[k]) state.x2YieldRates[k] = dict(state.x2YieldRates[k] || {}, src[k]);
       });
     }
-    // Định mức THỜI GIAN THAN HÓA theo tháng + công đoạn sấy (phút/m³)
+    // Äá»‹nh má»©c THá»œI GIAN THAN HÃ“A theo thÃ¡ng + cÃ´ng Ä‘oáº¡n sáº¥y (phÃºt/mÂ³)
     if (remote.x2SayRates) {
       const src = remote.x2SayRates || {};
       state.x2SayRates = state.x2SayRates || { s1: {}, s2: {} };
@@ -2217,7 +2263,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         if (src[k]) state.x2SayRates[k] = dict(state.x2SayRates[k] || {}, src[k]);
       });
     }
-    // Định mức XƯỞNG 1 (dict LỒNG: catOng · saySinh · boc) — mây thắng từng tháng
+    // Äá»‹nh má»©c XÆ¯á»žNG 1 (dict Lá»’NG: catOng Â· saySinh Â· boc) â€” mÃ¢y tháº¯ng tá»«ng thÃ¡ng
     if (remote.x1Rates) {
       const src = remote.x1Rates || {};
       state.x1Rates = state.x1Rates || { catOng: {}, saySinh: {}, boc: {}, locOng: {}, catMat: {}, bo: {}, phoiSay: {}, locThanh: {} };
@@ -2225,9 +2271,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         if (src[k]) state.x1Rates[k] = dict(state.x1Rates[k] || {}, src[k]);
       });
     }
-    // Định mức công suất ÉP VÁN theo tháng (m³/giờ)
+    // Äá»‹nh má»©c cÃ´ng suáº¥t Ã‰P VÃN theo thÃ¡ng (mÂ³/giá»)
     if (remote.x2EpVanRates) state.x2EpVanRates = dict(state.x2EpVanRates || {}, remote.x2EpVanRates);
-    // Vị trí sấy khai báo THÊM (Than Hóa + Sấy) — GỘP 2 chiều, không mất vị trí nào
+    // Vá»‹ trÃ­ sáº¥y khai bÃ¡o THÃŠM (Than HÃ³a + Sáº¥y) â€” Gá»˜P 2 chiá»u, khÃ´ng máº¥t vá»‹ trÃ­ nÃ o
     if (Array.isArray(remote.x2LotLocations) && remote.x2LotLocations.length) {
       const cur = Array.isArray(state.x2LotLocations) ? state.x2LotLocations.slice() : [];
       const seen = new Set(cur.map(v => String(v || '').trim().toLowerCase()));
@@ -2239,7 +2285,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       });
       state.x2LotLocations = cur;
     }
-    // Cỡ ĐẦU RA của Bào thanh khai báo thêm — GỘP 2 chiều, không mất cỡ nào
+    // Cá»¡ Äáº¦U RA cá»§a BÃ o thanh khai bÃ¡o thÃªm â€” Gá»˜P 2 chiá»u, khÃ´ng máº¥t cá»¡ nÃ o
     if (Array.isArray(remote.x2BaoThanhOutSizes) && remote.x2BaoThanhOutSizes.length) {
       const cur = Array.isArray(state.x2BaoThanhOutSizes) ? state.x2BaoThanhOutSizes.slice() : [];
       const seen = new Set(cur.map(v => String(v || '').trim().toLowerCase()));
@@ -2251,41 +2297,41 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       });
       state.x2BaoThanhOutSizes = cur;
     }
-    // Lịch sử sửa đổi: gộp thêm các dòng máy này chưa có (mỗi dòng 1 id riêng)
+    // Lá»‹ch sá»­ sá»­a Ä‘á»•i: gá»™p thÃªm cÃ¡c dÃ²ng mÃ¡y nÃ y chÆ°a cÃ³ (má»—i dÃ²ng 1 id riÃªng)
     if (remote.history) {
       state.history = mergeAddMissing(state.history || [], remote.history || []);
       if (state.history.length > HISTORY_LIMIT) state.history = state.history.slice(-HISTORY_LIMIT);
     }
-    // KẾ HOẠCH: dự báo · tồn kho · kế hoạch nguyên liệu theo tuần.
-    // Trước đây 3 nhánh này nằm trong `if (!onlyAddMissing)` → đường nhận mây
-    // TỰ ĐỘNG không bao giờ cập nhật (tab Kế Hoạch máy khác vẫn số cũ). Nay
-    // gộp ở MỌI đường: dict theo năm dùng dict() (mây thắng khi mình không có
-    // bản sửa chờ đẩy); materialPlan đã có updatedAt từng tuần → mới hơn thắng.
+    // Káº¾ HOáº CH: dá»± bÃ¡o Â· tá»“n kho Â· káº¿ hoáº¡ch nguyÃªn liá»‡u theo tuáº§n.
+    // TrÆ°á»›c Ä‘Ã¢y 3 nhÃ¡nh nÃ y náº±m trong `if (!onlyAddMissing)` â†’ Ä‘Æ°á»ng nháº­n mÃ¢y
+    // Tá»° Äá»˜NG khÃ´ng bao giá» cáº­p nháº­t (tab Káº¿ Hoáº¡ch mÃ¡y khÃ¡c váº«n sá»‘ cÅ©). Nay
+    // gá»™p á»Ÿ Má»ŒI Ä‘Æ°á»ng: dict theo nÄƒm dÃ¹ng dict() (mÃ¢y tháº¯ng khi mÃ¬nh khÃ´ng cÃ³
+    // báº£n sá»­a chá» Ä‘áº©y); materialPlan Ä‘Ã£ cÃ³ updatedAt tá»«ng tuáº§n â†’ má»›i hÆ¡n tháº¯ng.
     if (remote.planningForecast) state.planningForecast = dict(state.planningForecast, remote.planningForecast);
     if (remote.planningStock) state.planningStock = dict(state.planningStock, remote.planningStock);
     if (remote.materialPlan) state.materialPlan = mergeMaterialPlan(state.materialPlan, remote.materialPlan, getDeletedMap('materialPlan'), changedTomb);
-    if (changedTomb.flag) saveDeletedIds(); // tombstone đổi (hợp nhất/hồi sinh) -> lưu ngay
-    // Dữ liệu vừa gộp từ mây (không phải thao tác sửa trên máy này) ->
-    // đặt lại nền so sánh lịch sử để lần lưu sau không ghi log ảo
+    if (changedTomb.flag) saveDeletedIds(); // tombstone Ä‘á»•i (há»£p nháº¥t/há»“i sinh) -> lÆ°u ngay
+    // Dá»¯ liá»‡u vá»«a gá»™p tá»« mÃ¢y (khÃ´ng pháº£i thao tÃ¡c sá»­a trÃªn mÃ¡y nÃ y) ->
+    // Ä‘áº·t láº¡i ná»n so sÃ¡nh lá»‹ch sá»­ Ä‘á»ƒ láº§n lÆ°u sau khÃ´ng ghi log áº£o
     syncHistorySnapshots();
-    // CẬP NHẬT SỔ ĐỒNG BỘ: bản ghi vừa khớp mây = "đã đồng bộ"; các bản ghi máy
-    // đang DIRTY giữ nguyên mục base CŨ để vẫn được đẩy ở lần sau (không mất).
+    // Cáº¬P NHáº¬T Sá»” Äá»’NG Bá»˜: báº£n ghi vá»«a khá»›p mÃ¢y = "Ä‘Ã£ Ä‘á»“ng bá»™"; cÃ¡c báº£n ghi mÃ¡y
+    // Ä‘ang DIRTY giá»¯ nguyÃªn má»¥c base CÅ¨ Ä‘á»ƒ váº«n Ä‘Æ°á»£c Ä‘áº©y á»Ÿ láº§n sau (khÃ´ng máº¥t).
     if (protectDirty || mergeNewer) {
-      try { captureSyncBase(null, dirtyMap || {}); } catch (e) { /* bỏ qua */ }
+      try { captureSyncBase(null, dirtyMap || {}); } catch (e) { /* bá» qua */ }
     }
     const after = cloudCore(collectCloudSnapshot());
     if (after !== before) {
-      fbLocalHashes = null; // dữ liệu cục bộ đổi do gộp mây → băm miền cần tính lại
+      fbLocalHashes = null; // dá»¯ liá»‡u cá»¥c bá»™ Ä‘á»•i do gá»™p mÃ¢y â†’ bÄƒm miá»n cáº§n tÃ­nh láº¡i
       persistAllLocal();
       renderAll();
       return true;
     }
     return false;
   }
-  // Ghi toàn bộ dữ liệu state xuống localStorage (dùng chung cho apply/merge)
-  let persistAllLocalRunning = false; // ngăn gọi lại lồng nhau (re-entrancy guard)
+  // Ghi toÃ n bá»™ dá»¯ liá»‡u state xuá»‘ng localStorage (dÃ¹ng chung cho apply/merge)
+  let persistAllLocalRunning = false; // ngÄƒn gá»i láº¡i lá»“ng nhau (re-entrancy guard)
 
-  // flushPersistAllLocal: ép ghi ngay toàn bộ 45+ key (dùng trước khi tắt tab).
+  // flushPersistAllLocal: Ã©p ghi ngay toÃ n bá»™ 45+ key (dÃ¹ng trÆ°á»›c khi táº¯t tab).
   function flushPersistAllLocal() {
     _persistAllLocalDoWork();
   }
@@ -2329,9 +2375,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     try { localStorage.setItem(STORAGE_KEY_HR_RECRUITMENT, JSON.stringify(state.hrRecruitment || [])); } catch (e) {}
     try { localStorage.setItem(STORAGE_KEY_HR_POSNEEDS, JSON.stringify(state.hrPositionNeeds || [])); } catch (e) {}
     try { localStorage.setItem(STORAGE_KEY_HR_SHIFTS, JSON.stringify(state.hrShifts || [])); } catch (e) {}
-    // 3 miền LỚN của Nhân Sự: localStorage chỉ giữ cache 1 tháng gần nhất,
-    // toàn bộ dữ liệu ghi vào IndexedDB theo tháng (js/repo.js) — tránh đầy
-    // localStorage (5–10 MB) và tránh ghi lại cả mảng mỗi lần nhận dữ liệu mây.
+    // 3 miá»n Lá»šN cá»§a NhÃ¢n Sá»±: localStorage chá»‰ giá»¯ cache 1 thÃ¡ng gáº§n nháº¥t,
+    // toÃ n bá»™ dá»¯ liá»‡u ghi vÃ o IndexedDB theo thÃ¡ng (js/repo.js) â€” trÃ¡nh Ä‘áº§y
+    // localStorage (5â€“10 MB) vÃ  trÃ¡nh ghi láº¡i cáº£ máº£ng má»—i láº§n nháº­n dá»¯ liá»‡u mÃ¢y.
     try { localStorage.setItem(STORAGE_KEY_HR_ASSIGN, JSON.stringify(repo.healthy('hrAssignments') ? repo.cacheSlice(state.hrAssignments || [], repo.CACHE_MONTHS) : (state.hrAssignments || []))); } catch (e) {}
     try { repo.putDomain('hrAssignments', state.hrAssignments || [], { dropMissing: true }); } catch (e) {}
     try { localStorage.setItem(STORAGE_KEY_HR_POSITIONS, JSON.stringify(state.hrPositions || [])); } catch (e) {}
@@ -2368,18 +2414,18 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       state.xuong2ChonNanThoRecords || [],
       { dropMissing: true, cacheMonths: 1 }
     ).then(result => {
-      if (result.indexedError) console.error('[FB] Không ghi được kho IndexedDB Chọn Nan Thô:', result.indexedError);
+      if (result.indexedError) console.error('[FB] KhÃ´ng ghi Ä‘Æ°á»£c kho IndexedDB Chá»n Nan ThÃ´:', result.indexedError);
       if (!result.persisted) {
         showToast(reportStorageFailure(
-          'nhật ký Chọn Nan Thô',
+          'nháº­t kÃ½ Chá»n Nan ThÃ´',
           STORAGE_KEY_XUONG2_CHON_NAN,
           result.localError || result.indexedError
         ), 'error');
       } else if (result.indexedError) {
-        showToast('Kho IndexedDB lỗi; nhật ký Chọn Nan Thô đang được giữ tạm trong localStorage trên thiết bị này.', 'error');
+        showToast('Kho IndexedDB lá»—i; nháº­t kÃ½ Chá»n Nan ThÃ´ Ä‘ang Ä‘Æ°á»£c giá»¯ táº¡m trong localStorage trÃªn thiáº¿t bá»‹ nÃ y.', 'error');
       }
     }).catch(error => {
-      showToast(reportStorageFailure('nhật ký Chọn Nan Thô', STORAGE_KEY_XUONG2_CHON_NAN, error), 'error');
+      showToast(reportStorageFailure('nháº­t kÃ½ Chá»n Nan ThÃ´', STORAGE_KEY_XUONG2_CHON_NAN, error), 'error');
     });
     try { localStorage.setItem(STORAGE_KEY_XUONG2_BAO_TINH, JSON.stringify(state.xuong2BaoTinhRecords || [])); } catch (e) {}
     try { localStorage.setItem(STORAGE_KEY_XUONG2_BULLIG, JSON.stringify(state.xuong2BulligRecords || [])); } catch (e) {}
@@ -2397,13 +2443,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     try { localStorage.setItem(STORAGE_KEY_X2_EP_VAN_RATE, JSON.stringify(state.x2EpVanRates || {})); } catch (e) {}
     try { localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.history || [])); } catch (e) {}
     try { localStorage.setItem(STORAGE_KEY_DELETED_IDS, JSON.stringify(state.deletedIds || {})); } catch (e) {}
-    syncHistorySnapshots(); // thay đổi đến từ mây/nạp file → đặt lại nền so sánh lịch sử
+    syncHistorySnapshots(); // thay Ä‘á»•i Ä‘áº¿n tá»« mÃ¢y/náº¡p file â†’ Ä‘áº·t láº¡i ná»n so sÃ¡nh lá»‹ch sá»­
   }
 
-  // Ghi toàn bộ dữ liệu state xuống localStorage (dùng chung cho apply/merge).
-  // Ghi đồng bộ (chỉ gọi khi đồng bộ mây/xử lý xung đột — không phải nhập liệu
-  // liên tục). Cờ re-entrancy tránh gọi lồng nhau khi renderAll() gọi lại
-  // persistAllLocal() trong khi đang ghi.
+  // Ghi toÃ n bá»™ dá»¯ liá»‡u state xuá»‘ng localStorage (dÃ¹ng chung cho apply/merge).
+  // Ghi Ä‘á»“ng bá»™ (chá»‰ gá»i khi Ä‘á»“ng bá»™ mÃ¢y/xá»­ lÃ½ xung Ä‘á»™t â€” khÃ´ng pháº£i nháº­p liá»‡u
+  // liÃªn tá»¥c). Cá» re-entrancy trÃ¡nh gá»i lá»“ng nhau khi renderAll() gá»i láº¡i
+  // persistAllLocal() trong khi Ä‘ang ghi.
   function persistAllLocal() {
     if (persistAllLocalRunning) return;
     persistAllLocalRunning = true;
@@ -2411,117 +2457,117 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   }
 
   function handleRemoteSnapshot(snap) {
-    const firstLoad = !fbDidLoadRemote;   // lần nạp ĐẦU vẫn đi đường đầy đủ (thiết lập fbLastRemote)
+    const firstLoad = !fbDidLoadRemote;   // láº§n náº¡p Äáº¦U váº«n Ä‘i Ä‘Æ°á»ng Ä‘áº§y Ä‘á»§ (thiáº¿t láº­p fbLastRemote)
     fbDidLoadRemote = true;
     fbRemoteDocExists = snap.exists;
     const meta = snap.exists ? (snap.data() || {}) : {};
-    // Đang TỰ GHI (đẩy/tải) → KHÔNG bỏ nhịp này: đánh dấu để pull lại NGAY sau khi
-    // ghi xong. Trước đây `return` luôn → nếu máy khác vừa sửa đúng lúc này thì
-    // nhịp đó MẤT, phải tải lại trang mới thấy dữ liệu mới.
+    // Äang Tá»° GHI (Ä‘áº©y/táº£i) â†’ KHÃ”NG bá» nhá»‹p nÃ y: Ä‘Ã¡nh dáº¥u Ä‘á»ƒ pull láº¡i NGAY sau khi
+    // ghi xong. TrÆ°á»›c Ä‘Ã¢y `return` luÃ´n â†’ náº¿u mÃ¡y khÃ¡c vá»«a sá»­a Ä‘Ãºng lÃºc nÃ y thÃ¬
+    // nhá»‹p Ä‘Ã³ Máº¤T, pháº£i táº£i láº¡i trang má»›i tháº¥y dá»¯ liá»‡u má»›i.
     if (fbApplying) { fbPendingPull = true; return Promise.resolve(null); }
-    // ─── ĐỊNH DẠNG DELTA (giai đoạn 2): MỤC LỤC apps/main + doc từng miền ──
-    // Chỉ tải doc của miền ĐỔI; __dh giống hệt băm cục bộ → THOÁT NGAY.
+    // â”€â”€â”€ Äá»ŠNH Dáº NG DELTA (giai Ä‘oáº¡n 2): Má»¤C Lá»¤C apps/main + doc tá»«ng miá»n â”€â”€
+    // Chá»‰ táº£i doc cá»§a miá»n Äá»”I; __dh giá»‘ng há»‡t bÄƒm cá»¥c bá»™ â†’ THOÃT NGAY.
     if (snap.exists && meta && meta.__fmt === 'delta-v1' && meta.__dh) {
       fbRemoteIsDelta = true;
       fbRemoteDomainHashes = meta.__dh;
       fbRemoteHasData = Object.keys(meta.__dh).some(k => k !== 'deletedIds');
-      // Băm phải tính LẠI (force): cache có thể cũ nếu có đường ghi quên vô hiệu hóa
-      // → trước đây máy tưởng "đã giống mây" nên KHÔNG tải, mãi hiển thị dữ liệu cũ.
+      // BÄƒm pháº£i tÃ­nh Láº I (force): cache cÃ³ thá»ƒ cÅ© náº¿u cÃ³ Ä‘Æ°á»ng ghi quÃªn vÃ´ hiá»‡u hÃ³a
+      // â†’ trÆ°á»›c Ä‘Ã¢y mÃ¡y tÆ°á»Ÿng "Ä‘Ã£ giá»‘ng mÃ¢y" nÃªn KHÃ”NG táº£i, mÃ£i hiá»ƒn thá»‹ dá»¯ liá»‡u cÅ©.
       if (!firstLoad && sameHashes(meta.__dh, localHashesNow(true))) {
         markSynced(meta);
         return Promise.resolve(true);
       }
       return pullDeltaSnapshot(meta);
     }
-    // Định dạng 1-DOC cũ: ghi nhớ chữ ký miền (nếu có) để lần đẩy sau chuyển dần sang delta
+    // Äá»‹nh dáº¡ng 1-DOC cÅ©: ghi nhá»› chá»¯ kÃ½ miá»n (náº¿u cÃ³) Ä‘á»ƒ láº§n Ä‘áº©y sau chuyá»ƒn dáº§n sang delta
     fbRemoteIsDelta = false;
     if (snap.exists && meta && meta.__dh) fbRemoteDomainHashes = meta.__dh;
-    // ─── THOÁT NHANH NHỜ "CHỮ KÝ MIỀN" (__dh) ──────────────────────────
-    // Mây kèm __dh (băm từng mảng). Nếu __dh GIỐNG HỆT băm cục bộ → hai bên
-    // dữ liệu Y HỆT → khỏi giải nén/so 835KB/gộp. Đây chính là cú "cắt lag"
-    // cho echo bản mình vừa đẩy (nguyên nhân chính web chậm khi online).
-    // Không áp dụng cho lần nạp ĐẦU (để thiết lập fbLastRemote/fbRemoteHasData).
+    // â”€â”€â”€ THOÃT NHANH NHá»œ "CHá»® KÃ MIá»€N" (__dh) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // MÃ¢y kÃ¨m __dh (bÄƒm tá»«ng máº£ng). Náº¿u __dh GIá»NG Há»†T bÄƒm cá»¥c bá»™ â†’ hai bÃªn
+    // dá»¯ liá»‡u Y Há»†T â†’ khá»i giáº£i nÃ©n/so 835KB/gá»™p. ÄÃ¢y chÃ­nh lÃ  cÃº "cáº¯t lag"
+    // cho echo báº£n mÃ¬nh vá»«a Ä‘áº©y (nguyÃªn nhÃ¢n chÃ­nh web cháº­m khi online).
+    // KhÃ´ng Ã¡p dá»¥ng cho láº§n náº¡p Äáº¦U (Ä‘á»ƒ thiáº¿t láº­p fbLastRemote/fbRemoteHasData).
     if (snap.exists && !firstLoad && meta && meta.__dh && sameHashes(meta.__dh, localHashesNow(true))) {
       markSynced(meta);
       return Promise.resolve(true);
     }
-    // Dữ liệu mây có thể ở dạng gzip/shard → phải LẮP RÁP BẤT ĐỒNG BỘ trước khi
-    // gộp về máy. fbRemoteSeq: nếu mục lục đổi giữa chừng (máy khác vừa đẩy) thì
-    // kết quả lắp ráp của bản cũ bị bỏ qua — chỉ áp dụng bản MỚI NHẤT.
-    // Trả về promise để có thể chờ (dùng trong kiểm thử / đồng bộ tuần tự).
+    // Dá»¯ liá»‡u mÃ¢y cÃ³ thá»ƒ á»Ÿ dáº¡ng gzip/shard â†’ pháº£i Láº®P RÃP Báº¤T Äá»’NG Bá»˜ trÆ°á»›c khi
+    // gá»™p vá» mÃ¡y. fbRemoteSeq: náº¿u má»¥c lá»¥c Ä‘á»•i giá»¯a chá»«ng (mÃ¡y khÃ¡c vá»«a Ä‘áº©y) thÃ¬
+    // káº¿t quáº£ láº¯p rÃ¡p cá»§a báº£n cÅ© bá»‹ bá» qua â€” chá»‰ Ã¡p dá»¥ng báº£n Má»šI NHáº¤T.
+    // Tráº£ vá» promise Ä‘á»ƒ cÃ³ thá»ƒ chá» (dÃ¹ng trong kiá»ƒm thá»­ / Ä‘á»“ng bá»™ tuáº§n tá»±).
     const seq = ++fbRemoteSeq;
     return assembleRemoteObject(meta).then((remote) => {
-      if (seq !== fbRemoteSeq) return null; // đã có bản mây mới hơn → bỏ qua
+      if (seq !== fbRemoteSeq) return null; // Ä‘Ã£ cÃ³ báº£n mÃ¢y má»›i hÆ¡n â†’ bá» qua
       fbLastRemote = remote;
       fbRemoteHasData = hasCloudData(remote);
-      if (fbApplying) { fbPendingPull = true; return null; }   // đang ghi → pull lại sau
-      if (!snap.exists) return true;         // mây chưa có dữ liệu -> KHÔNG hỏi, dùng nút thủ công khi cần
-      if (cloudCore(remote) === cloudCore(collectCloudSnapshot())) { markSynced(meta); return true; } // giống nhau
-      // Máy này chưa có dữ liệu thật -> nhận theo mây luôn, KHÔNG hỏi (tránh ghi đè mất dữ liệu)
+      if (fbApplying) { fbPendingPull = true; return null; }   // Ä‘ang ghi â†’ pull láº¡i sau
+      if (!snap.exists) return true;         // mÃ¢y chÆ°a cÃ³ dá»¯ liá»‡u -> KHÃ”NG há»i, dÃ¹ng nÃºt thá»§ cÃ´ng khi cáº§n
+      if (cloudCore(remote) === cloudCore(collectCloudSnapshot())) { markSynced(meta); return true; } // giá»‘ng nhau
+      // MÃ¡y nÃ y chÆ°a cÃ³ dá»¯ liá»‡u tháº­t -> nháº­n theo mÃ¢y luÃ´n, KHÃ”NG há»i (trÃ¡nh ghi Ä‘Ã¨ máº¥t dá»¯ liá»‡u)
       if (!localHasAnyData()) { applyFireSnapshot(remote); markSynced(meta); return true; }
-      // Dữ liệu mây KHÁC máy -> KHÔNG HỎI (tránh bấm nhầm gây ghi đè): nhận bản
-      // MỚI HƠN cho từng bản ghi; bản ghi máy đang có sửa CHƯA ĐẨY thì giữ bản máy
-      // + ghi sổ xung đột (xem mergeRemoteIntoLocal / stripDirtyFromRemote).
+      // Dá»¯ liá»‡u mÃ¢y KHÃC mÃ¡y -> KHÃ”NG Há»ŽI (trÃ¡nh báº¥m nháº§m gÃ¢y ghi Ä‘Ã¨): nháº­n báº£n
+      // Má»šI HÆ N cho tá»«ng báº£n ghi; báº£n ghi mÃ¡y Ä‘ang cÃ³ sá»­a CHÆ¯A Äáº¨Y thÃ¬ giá»¯ báº£n mÃ¡y
+      // + ghi sá»• xung Ä‘á»™t (xem mergeRemoteIntoLocal / stripDirtyFromRemote).
       if (fbRemoteHasData || hasDeletedIds(remote)) {
         mergeRemoteIntoLocal(remote, false, true, { protectDirty: true, mergeNewer: true });
       }
-      if (!hasSyncBase()) { try { captureSyncBase(null, {}); } catch (e) { /* bỏ qua */ } }
+      if (!hasSyncBase()) { try { captureSyncBase(null, {}); } catch (e) { /* bá» qua */ } }
       markSynced(meta);
       return true;
     }).catch((e) => {
-      console.warn('[FB] Lỗi đọc/lắp ráp dữ liệu mây', e);
+      console.warn('[FB] Lá»—i Ä‘á»c/láº¯p rÃ¡p dá»¯ liá»‡u mÃ¢y', e);
       if (Date.now() - fbReadWarnAt > 30000) {
         fbReadWarnAt = Date.now();
-        showToast('Lỗi đọc dữ liệu từ mây: ' + ((e && e.message) || e), 'error');
+        showToast('Lá»—i Ä‘á»c dá»¯ liá»‡u tá»« mÃ¢y: ' + ((e && e.message) || e), 'error');
       }
       return false;
     });
   }
 
-  // ─── SỔ XUNG ĐỘT: giao diện cho Admin xem & chọn ────────────────────
+  // â”€â”€â”€ Sá»” XUNG Äá»˜T: giao diá»‡n cho Admin xem & chá»n â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const SYNC_DOMAIN_LABELS = {
-    batches: 'Lô nan (Than Hóa + Sấy)',
-    pressRecords: 'Lượt Ép Ván',
-    pressNotes: 'Ghi chú giải trình Ép Ván',
-    pressInventoryAdjustments: 'Điều chỉnh tồn Ép Ván',
-    materialRecords: 'Nhập Nguyên Liệu',
-    materialRates: 'Định Mức Nguyên Vật Liệu',
-    planningItems: 'Kế Hoạch Sản Xuất',
-    qcExports: 'Xuất Hàng QC',
-    x1BoLengthOptions: 'Danh mục chiều dài Bổ X1',
-    x1BoWidthOptions: 'Danh mục bản rộng Bổ X1',
-    mechWorkPlans: 'Kế hoạch công việc Cơ điện',
-    qcFinalRecords: 'Kiểm Sau Sản Xuất',
-    qcPressLogs: 'Nhật Ký Ép Ván (QC)',
-    x2IncidentReports: 'Báo Cáo Sự Cố (Công Đoạn SX)',
-    rateApprovals: 'Phê duyệt định mức (theo xưởng + tháng)',
-    sysSettings: 'Cài đặt hệ thống (cờ hiển thị + quyền vùng)',
-    qcKilnReadings: 'Độ Ẩm Lò Sấy',
-    khoNotes: 'Phiếu Kho',
-    x2Stocktakes: 'Kiểm Kê Bãi (Xưởng 2)',
-    suppliers: 'Nhà Cung Cấp',
-    x1NanPlans: 'Kế hoạch xuất nan X1',
-    hrEmployees: 'Nhân Viên',
-    hrWorkerEvaluations: 'Đánh Giá Công Nhân',
-    hrAssignments: 'Bố Trí Nhân Sự',
-    hrAttendance: 'Chấm Công',
-    hrCheckins: 'Giờ Máy Chấm Công',
-    hrCiAcks: 'Xác Nhận Đối Chiếu Chấm Công',
-    hrPayRows: 'Dòng Công Đã Xử Lý (chốt lương)',
-    hrPayLocks: 'Bản Chốt Công Theo Tháng',
-    xuong2CutRecords: 'Cắt Chọn (X2)',
-    xuong2BoluongRecords: 'Bốc Luồng (X2)',
-    xuong2BoOngRecords: 'Bổ Ống (X2)',
-    xuong2BaoThoRecords: 'Bào Thô (X2)',
-    xuong2ChonNanThoRecords: 'Chọn Nan Thô (X2)',
-    xuong2BaoTinhRecords: 'Bào Tinh (X2)',
+    batches: 'LÃ´ nan (Than HÃ³a + Sáº¥y)',
+    pressRecords: 'LÆ°á»£t Ã‰p VÃ¡n',
+    pressNotes: 'Ghi chÃº giáº£i trÃ¬nh Ã‰p VÃ¡n',
+    pressInventoryAdjustments: 'Äiá»u chá»‰nh tá»“n Ã‰p VÃ¡n',
+    materialRecords: 'Nháº­p NguyÃªn Liá»‡u',
+    materialRates: 'Äá»‹nh Má»©c NguyÃªn Váº­t Liá»‡u',
+    planningItems: 'Káº¿ Hoáº¡ch Sáº£n Xuáº¥t',
+    qcExports: 'Xuáº¥t HÃ ng QC',
+    x1BoLengthOptions: 'Danh má»¥c chiá»u dÃ i Bá»• X1',
+    x1BoWidthOptions: 'Danh má»¥c báº£n rá»™ng Bá»• X1',
+    mechWorkPlans: 'Káº¿ hoáº¡ch cÃ´ng viá»‡c CÆ¡ Ä‘iá»‡n',
+    qcFinalRecords: 'Kiá»ƒm Sau Sáº£n Xuáº¥t',
+    qcPressLogs: 'Nháº­t KÃ½ Ã‰p VÃ¡n (QC)',
+    x2IncidentReports: 'BÃ¡o CÃ¡o Sá»± Cá»‘ (CÃ´ng Äoáº¡n SX)',
+    rateApprovals: 'PhÃª duyá»‡t Ä‘á»‹nh má»©c (theo xÆ°á»Ÿng + thÃ¡ng)',
+    sysSettings: 'CÃ i Ä‘áº·t há»‡ thá»‘ng (cá» hiá»ƒn thá»‹ + quyá»n vÃ¹ng)',
+    qcKilnReadings: 'Äá»™ áº¨m LÃ² Sáº¥y',
+    khoNotes: 'Phiáº¿u Kho',
+    x2Stocktakes: 'Kiá»ƒm KÃª BÃ£i (XÆ°á»Ÿng 2)',
+    suppliers: 'NhÃ  Cung Cáº¥p',
+    x1NanPlans: 'Káº¿ hoáº¡ch xuáº¥t nan X1',
+    hrEmployees: 'NhÃ¢n ViÃªn',
+    hrWorkerEvaluations: 'ÄÃ¡nh GiÃ¡ CÃ´ng NhÃ¢n',
+    hrAssignments: 'Bá»‘ TrÃ­ NhÃ¢n Sá»±',
+    hrAttendance: 'Cháº¥m CÃ´ng',
+    hrCheckins: 'Giá» MÃ¡y Cháº¥m CÃ´ng',
+    hrCiAcks: 'XÃ¡c Nháº­n Äá»‘i Chiáº¿u Cháº¥m CÃ´ng',
+    hrPayRows: 'DÃ²ng CÃ´ng ÄÃ£ Xá»­ LÃ½ (chá»‘t lÆ°Æ¡ng)',
+    hrPayLocks: 'Báº£n Chá»‘t CÃ´ng Theo ThÃ¡ng',
+    xuong2CutRecords: 'Cáº¯t Chá»n (X2)',
+    xuong2BoluongRecords: 'Bá»‘c Luá»“ng (X2)',
+    xuong2BoOngRecords: 'Bá»• á»ng (X2)',
+    xuong2BaoThoRecords: 'BÃ o ThÃ´ (X2)',
+    xuong2ChonNanThoRecords: 'Chá»n Nan ThÃ´ (X2)',
+    xuong2BaoTinhRecords: 'BÃ o Tinh (X2)',
     xuong2BulligRecords: 'Bullig (X2)',
-    xuong2CatVanRecords: 'Cắt Ván (X2)',
-    xuong2BaoVanRecords: 'Bào Ván (X2)',
-    xuong2HoTroRecords: 'Hỗ Trợ (X2)',
-    x2PhuPhamRecords: 'Phụ phẩm & Băm (X2)',
-    x2Stocktakes: 'Kiểm kê bãi (X2)',
-    x2YieldRates: 'Định mức tỷ lệ (X2)'
+    xuong2CatVanRecords: 'Cáº¯t VÃ¡n (X2)',
+    xuong2BaoVanRecords: 'BÃ o VÃ¡n (X2)',
+    xuong2HoTroRecords: 'Há»— Trá»£ (X2)',
+    x2PhuPhamRecords: 'Phá»¥ pháº©m & BÄƒm (X2)',
+    x2Stocktakes: 'Kiá»ƒm kÃª bÃ£i (X2)',
+    x2YieldRates: 'Äá»‹nh má»©c tá»· lá»‡ (X2)'
   };
   function syncDomainLabel(k) { return SYNC_DOMAIN_LABELS[k] || k; }
   function renderSyncConflicts() {
@@ -2532,12 +2578,12 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     if (countEl) countEl.textContent = list.length ? ('(' + list.length + ')') : '';
     const headEl = document.getElementById('sync-conflict-count-head');
     if (headEl) headEl.textContent = list.length ? ('(' + list.length + ')') : '';
-    // Nút trong menu ⋮ chỉ hiện khi CÓ xung đột (Admin + Ban Quản Lý — CSS data-manager-only)
+    // NÃºt trong menu â‹® chá»‰ hiá»‡n khi CÃ“ xung Ä‘á»™t (Admin + Ban Quáº£n LÃ½ â€” CSS data-manager-only)
     const menuBtn = document.getElementById('btn-sync-conflicts');
     if (menuBtn) menuBtn.style.display = list.length ? '' : 'none';
     if (!list.length) {
-      body.innerHTML = '<p class="sync-conflict-empty">Không có xung đột nào. '
-        + 'Bản sửa trên máy này và trên mây đang khớp nhau.</p>';
+      body.innerHTML = '<p class="sync-conflict-empty">KhÃ´ng cÃ³ xung Ä‘á»™t nÃ o. '
+        + 'Báº£n sá»­a trÃªn mÃ¡y nÃ y vÃ  trÃªn mÃ¢y Ä‘ang khá»›p nhau.</p>';
       return;
     }
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2545,16 +2591,16 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       const when = c.at ? new Date(c.at).toLocaleString('vi-VN') : '';
       return '<div class="sync-conflict-row">'
         + '<div class="sync-conflict-head"><strong>' + esc(syncDomainLabel(c.domain)) + '</strong>'
-        + ' · <code>' + esc(c.recId) + '</code>'
+        + ' Â· <code>' + esc(c.recId) + '</code>'
         + '<span class="sync-conflict-time">' + esc(when) + '</span></div>'
         + '<div class="sync-conflict-cols">'
-        + '<div><div class="sync-conflict-tag">Bản trên MÁY</div><pre class="sync-conflict-json">' + esc(c.localPreview) + '</pre></div>'
-        + '<div><div class="sync-conflict-tag">Bản trên MÂY</div><pre class="sync-conflict-json">' + esc(c.remotePreview) + '</pre></div>'
+        + '<div><div class="sync-conflict-tag">Báº£n trÃªn MÃY</div><pre class="sync-conflict-json">' + esc(c.localPreview) + '</pre></div>'
+        + '<div><div class="sync-conflict-tag">Báº£n trÃªn MÃ‚Y</div><pre class="sync-conflict-json">' + esc(c.remotePreview) + '</pre></div>'
         + '</div>'
         + '<div class="sync-conflict-acts">'
-        + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="local" data-sync-id="' + esc(c.id) + '">Giữ bản máy</button>'
-        + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="cloud" data-sync-id="' + esc(c.id) + '">Lấy bản mây</button>'
-        + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="ack" data-sync-id="' + esc(c.id) + '">Đã kiểm tra</button>'
+        + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="local" data-sync-id="' + esc(c.id) + '">Giá»¯ báº£n mÃ¡y</button>'
+        + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="cloud" data-sync-id="' + esc(c.id) + '">Láº¥y báº£n mÃ¢y</button>'
+        + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="ack" data-sync-id="' + esc(c.id) + '">ÄÃ£ kiá»ƒm tra</button>'
         + '</div></div>';
     }).join('');
   }
@@ -2566,10 +2612,10 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function closeSyncConflicts() {
     document.getElementById('modal-sync-conflicts')?.classList.remove('show');
   }
-  // Chọn cách xử lý 1 xung đột: máy thắng (đẩy lại) · mây thắng (nhận bản mây) · đã kiểm tra
-  // ⚠ 12/11/2026: "Lấy bản mây" KHÔNG còn dựa bản xem trước JSON (bản xem trước bị
-  // cắt 1500 ký tự nên JSON.parse có thể hỏng → nút bấm không ăn) mà ĐỌC LẠI đúng
-  // miền đó từ mây rồi gộp đúng 1 bản ghi/1 khóa đang lệch.
+  // Chá»n cÃ¡ch xá»­ lÃ½ 1 xung Ä‘á»™t: mÃ¡y tháº¯ng (Ä‘áº©y láº¡i) Â· mÃ¢y tháº¯ng (nháº­n báº£n mÃ¢y) Â· Ä‘Ã£ kiá»ƒm tra
+  // âš  12/11/2026: "Láº¥y báº£n mÃ¢y" KHÃ”NG cÃ²n dá»±a báº£n xem trÆ°á»›c JSON (báº£n xem trÆ°á»›c bá»‹
+  // cáº¯t 1500 kÃ½ tá»± nÃªn JSON.parse cÃ³ thá»ƒ há»ng â†’ nÃºt báº¥m khÃ´ng Äƒn) mÃ  Äá»ŒC Láº I Ä‘Ãºng
+  // miá»n Ä‘Ã³ tá»« mÃ¢y rá»“i gá»™p Ä‘Ãºng 1 báº£n ghi/1 khÃ³a Ä‘ang lá»‡ch.
   async function applySyncConflictChoice(id, choice) {
     const st = loadSyncState();
     const row = (st.conflicts || []).find(c => c && c.id === id && !c.resolved);
@@ -2579,7 +2625,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const arr = isArr ? state[listKey] : null;
     let applied = false;
     if (choice === 'cloud') {
-      // Chờ đọc đúng bản mây — nếu trả về Promise thì applied luôn "thành công" giả
+      // Chá» Ä‘á»c Ä‘Ãºng báº£n mÃ¢y â€” náº¿u tráº£ vá» Promise thÃ¬ applied luÃ´n "thÃ nh cÃ´ng" giáº£
       applied = !!(await adoptCloudRecord(listKey, row.recId));
     } else if (choice === 'local') {
       if (arr) {
@@ -2592,9 +2638,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
           applied = true;
         }
       } else {
-        applied = true;   // miền dict: giữ nguyên số máy → push lại lên mây
+        applied = true;   // miá»n dict: giá»¯ nguyÃªn sá»‘ mÃ¡y â†’ push láº¡i lÃªn mÃ¢y
       }
-    } else { applied = true; }   // 'ack' = chỉ ghi nhận đã xem
+    } else { applied = true; }   // 'ack' = chá»‰ ghi nháº­n Ä‘Ã£ xem
     clearSyncConflict(id);
     if (applied) {
       persistAllLocal();
@@ -2604,13 +2650,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     renderSyncConflicts();
     return applied;
   }
-  // Đọc lại ĐÚNG miền đang lệch từ mây rồi lấy về bản ghi/khóa của dòng xung đột.
-  // Trả về true nếu đã áp được. Dùng cho nút "Lấy bản mây".
+  // Äá»c láº¡i ÄÃšNG miá»n Ä‘ang lá»‡ch tá»« mÃ¢y rá»“i láº¥y vá» báº£n ghi/khÃ³a cá»§a dÃ²ng xung Ä‘á»™t.
+  // Tráº£ vá» true náº¿u Ä‘Ã£ Ã¡p Ä‘Æ°á»£c. DÃ¹ng cho nÃºt "Láº¥y báº£n mÃ¢y".
   async function adoptCloudRecord(domain, recId) {
     let val = null;
     try { val = await readDomainDoc(domain); } catch (e) { val = null; }
     if (val === undefined || val === null) {
-      // Mây đang ở định dạng 1-doc cũ → lấy từ bản đầy đủ đã đọc gần nhất
+      // MÃ¢y Ä‘ang á»Ÿ Ä‘á»‹nh dáº¡ng 1-doc cÅ© â†’ láº¥y tá»« báº£n Ä‘áº§y Ä‘á»§ Ä‘Ã£ Ä‘á»c gáº§n nháº¥t
       try { val = (fbLastRemote && fbLastRemote[domain]) || null; } catch (e) { val = null; }
     }
     if (val === null || val === undefined) return false;
@@ -2628,19 +2674,19 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         state[domain][recId] = val[recId];
         applied = true;
       } else if (!Array.isArray(val) && val && typeof val === 'object') {
-        state[domain] = Object.assign({}, state[domain], val);   // cả dict
+        state[domain] = Object.assign({}, state[domain], val);   // cáº£ dict
         applied = true;
       }
     }
     if (applied) {
       fbLocalHashes = null;
-      try { captureSyncBase(null, {}); } catch (e) { /* lần sau tự đối chiếu */ }
+      try { captureSyncBase(null, {}); } catch (e) { /* láº§n sau tá»± Ä‘á»‘i chiáº¿u */ }
     }
     return applied;
   }
-  const SYNC_RETRY_WAITS = [2000, 5000, 15000];   // đọc lỗi miền → thử lại (tổng 3 lần)
+  const SYNC_RETRY_WAITS = [2000, 5000, 15000];   // Ä‘á»c lá»—i miá»n â†’ thá»­ láº¡i (tá»•ng 3 láº§n)
   function pullDeltaSnapshot(meta, attempt) {
-    if (fbApplying) { fbPendingPull = true; return Promise.resolve(null); }  // đang ghi → pull lại sau
+    if (fbApplying) { fbPendingPull = true; return Promise.resolve(null); }  // Ä‘ang ghi â†’ pull láº¡i sau
     const remoteH = (meta && meta.__dh) || {};
     const pullKey = JSON.stringify(Object.keys(remoteH).sort().map(k => [k, remoteH[k]]));
     const activePull = fbDeltaPulls.get(pullKey);
@@ -2648,28 +2694,28 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     const seq = ++fbRemoteSeq;
     const tryNo = Number(attempt) || 0;
     const pullTask = (async () => {
-      const localH = localHashesNow(true);   // LUÔN tính lại — cache cũ từng làm sót cập nhật
+      const localH = localHashesNow(true);   // LUÃ”N tÃ­nh láº¡i â€” cache cÅ© tá»«ng lÃ m sÃ³t cáº­p nháº­t
       const changed = Object.keys(remoteH).filter(k => k !== 'deletedIds' && localH[k] !== remoteH[k]);
       const partial = {};
       if (meta && meta.deletedIds !== undefined) partial.deletedIds = meta.deletedIds;
       const vals = await Promise.all(changed.map(k => readDomainDoc(k).catch(() => undefined)));
-      if (seq !== fbRemoteSeq) return null;     // đã có mục lục mới hơn → bỏ
-      // Không nuốt im lặng: miền nào đọc lỗi/tồn tại trong mục lục mà doc mất
-      // thì báo + TỰ THỬ LẠI (2s → 5s → 15s). Trước đây chỉ chờ "lần đồng bộ sau"
-      // mà lần sau chỉ xảy ra khi có người ghi lên mây → máy kẹt dữ liệu cũ.
+      if (seq !== fbRemoteSeq) return null;     // Ä‘Ã£ cÃ³ má»¥c lá»¥c má»›i hÆ¡n â†’ bá»
+      // KhÃ´ng nuá»‘t im láº·ng: miá»n nÃ o Ä‘á»c lá»—i/tá»“n táº¡i trong má»¥c lá»¥c mÃ  doc máº¥t
+      // thÃ¬ bÃ¡o + Tá»° THá»¬ Láº I (2s â†’ 5s â†’ 15s). TrÆ°á»›c Ä‘Ã¢y chá»‰ chá» "láº§n Ä‘á»“ng bá»™ sau"
+      // mÃ  láº§n sau chá»‰ xáº£y ra khi cÃ³ ngÆ°á»i ghi lÃªn mÃ¢y â†’ mÃ¡y káº¹t dá»¯ liá»‡u cÅ©.
       const missed = changed.filter((k, i) => vals[i] === undefined);
       if (missed.length) {
-        console.warn('[FB] Nhận mây delta: không đọc được ' + missed.length + ' miền ('
-          + missed.join(', ') + ') — sẽ thử lại');
-        setRemoteDataWarning('Chưa nhận đủ dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+        console.warn('[FB] Nháº­n mÃ¢y delta: khÃ´ng Ä‘á»c Ä‘Æ°á»£c ' + missed.length + ' miá»n ('
+          + missed.join(', ') + ') â€” sáº½ thá»­ láº¡i');
+        setRemoteDataWarning('ChÆ°a nháº­n Ä‘á»§ dá»¯ liá»‡u má»›i tá»« Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
         if (tryNo < SYNC_RETRY_WAITS.length) {
           const wait = SYNC_RETRY_WAITS[tryNo];
           setTimeout(() => { try { if (!fbApplying) pullDeltaSnapshot(meta, tryNo + 1); } catch (e) {} }, wait);
         }
       }
       changed.forEach((k, i) => { if (vals[i] !== undefined) partial[k] = vals[i]; });
-      if (fbApplying) { fbPendingPull = true; return null; }   // đang ghi → pull lại sau
-      // Máy chưa có dữ liệu thật -> nhận thẳng các miền vừa tải (máy mới: tải đủ)
+      if (fbApplying) { fbPendingPull = true; return null; }   // Ä‘ang ghi â†’ pull láº¡i sau
+      // MÃ¡y chÆ°a cÃ³ dá»¯ liá»‡u tháº­t -> nháº­n tháº³ng cÃ¡c miá»n vá»«a táº£i (mÃ¡y má»›i: táº£i Ä‘á»§)
       if (!localHasAnyData()) {
         applyFireSnapshot(partial);
         if (!hasSyncBase()) { try { captureSyncBase(null, {}); } catch (e) {} }
@@ -2682,13 +2728,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
         }
         return !missed.length;
       }
-      // Máy đã có dữ liệu -> TỰ GỘP theo mây: bản MỚI HƠN thắng; bản ghi máy đang
-      // có sửa CHƯA ĐẨY thì giữ bản máy + ghi sổ xung đột (xem mergeRemoteIntoLocal)
+      // MÃ¡y Ä‘Ã£ cÃ³ dá»¯ liá»‡u -> Tá»° Gá»˜P theo mÃ¢y: báº£n Má»šI HÆ N tháº¯ng; báº£n ghi mÃ¡y Ä‘ang
+      // cÃ³ sá»­a CHÆ¯A Äáº¨Y thÃ¬ giá»¯ báº£n mÃ¡y + ghi sá»• xung Ä‘á»™t (xem mergeRemoteIntoLocal)
       if (Object.keys(partial).length) {
         mergeRemoteIntoLocal(partial, false, true, { protectDirty: true, mergeNewer: true });
       }
-      // Khởi tạo sổ đồng bộ nếu chưa có (miền không đổi ⇒ local == mây ⇒ base = local)
-      if (!hasSyncBase()) { try { captureSyncBase(null, {}); } catch (e) { /* bỏ qua */ } }
+      // Khá»Ÿi táº¡o sá»• Ä‘á»“ng bá»™ náº¿u chÆ°a cÃ³ (miá»n khÃ´ng Ä‘á»•i â‡’ local == mÃ¢y â‡’ base = local)
+      if (!hasSyncBase()) { try { captureSyncBase(null, {}); } catch (e) { /* bá» qua */ } }
       if (!missed.length) {
         markSynced(meta);
         if (fbHasServerSnapshot) {
@@ -2698,12 +2744,12 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       }
       return !missed.length;
     })().catch((e) => {
-      console.warn('[FB] Lỗi nhận dữ liệu mây (delta)', e);
+      console.warn('[FB] Lá»—i nháº­n dá»¯ liá»‡u mÃ¢y (delta)', e);
       if (Date.now() - fbReadWarnAt > 30000) {
         fbReadWarnAt = Date.now();
-        showToast('Lỗi nhận dữ liệu mây: ' + ((e && e.message) || e), 'error');
+        showToast('Lá»—i nháº­n dá»¯ liá»‡u mÃ¢y: ' + ((e && e.message) || e), 'error');
       }
-      setRemoteDataWarning('Không thể tải đủ dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+      setRemoteDataWarning('KhÃ´ng thá»ƒ táº£i Ä‘á»§ dá»¯ liá»‡u má»›i tá»« Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
       settleInitialSync(false);
       if (tryNo < SYNC_RETRY_WAITS.length) {
         setTimeout(() => { try { if (!fbApplying) pullDeltaSnapshot(meta, tryNo + 1); } catch (err) {} }, SYNC_RETRY_WAITS[tryNo]);
@@ -2718,8 +2764,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return trackedPull;
   }
 
-  // ─── ĐỒNG BỘ NGAY: đọc mục lục mây 1 lần rồi xử lý như snapshot ──────
-  // Dùng cho nút "Đồng Bộ Ngay"; listener xử lý thay đổi realtime.
+  // â”€â”€â”€ Äá»’NG Bá»˜ NGAY: Ä‘á»c má»¥c lá»¥c mÃ¢y 1 láº§n rá»“i xá»­ lÃ½ nhÆ° snapshot â”€â”€â”€â”€â”€â”€
+  // DÃ¹ng cho nÃºt "Äá»“ng Bá»™ Ngay"; listener xá»­ lÃ½ thay Ä‘á»•i realtime.
   async function syncNow(opts) {
     if (!isFirebaseOnline() || !fbDb) return false;
     if (fbApplying || fbSyncing) { fbPendingPull = true; return false; }
@@ -2737,7 +2783,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       const applied = await handleRemoteSnapshot({ exists: !!(snap && snap.exists), data: () => meta });
       if (applied !== true) {
         if (applied === false) {
-          setRemoteDataWarning('Chưa nhận đủ dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
+          setRemoteDataWarning('ChÆ°a nháº­n Ä‘á»§ dá»¯ liá»‡u má»›i tá»« Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
           settleInitialSync(false);
         }
         return false;
@@ -2747,16 +2793,16 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       if (snap && snap.exists) markSynced(meta);
       return true;
     } catch (e) {
-      console.warn('[FB] syncNow lỗi', e);
+      console.warn('[FB] syncNow lá»—i', e);
       if (Date.now() - fbReadWarnAt > 30000) {
         fbReadWarnAt = Date.now();
-        showToast('Không kiểm tra được dữ liệu mới trên mây: ' + ((e && e.message) || e), 'error');
+        showToast('KhÃ´ng kiá»ƒm tra Ä‘Æ°á»£c dá»¯ liá»‡u má»›i trÃªn mÃ¢y: ' + ((e && e.message) || e), 'error');
       }
-      setRemoteDataWarning('Không kiểm tra được Firebase. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất.');
+      setRemoteDataWarning('KhÃ´ng kiá»ƒm tra Ä‘Æ°á»£c Firebase. Äang hiá»ƒn thá»‹ dá»¯ liá»‡u Ä‘Ã£ lÆ°u trÃªn mÃ¡y; sá»‘ liá»‡u cÃ³ thá»ƒ chÆ°a má»›i nháº¥t.');
       return false;
     } finally { fbSyncing = false; updateSyncBadge(); }
   }
-  // Đánh dấu vừa đồng bộ xong (rev mục lục + thời điểm) → badge hiện giờ
+  // ÄÃ¡nh dáº¥u vá»«a Ä‘á»“ng bá»™ xong (rev má»¥c lá»¥c + thá»i Ä‘iá»ƒm) â†’ badge hiá»‡n giá»
   function markSynced(meta) {
     const st = loadSyncState();
     if (meta && typeof meta.rev === 'number') st.lastRev = meta.rev;
@@ -2765,14 +2811,14 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     fbLastSyncOkAt = Date.now();
     updateSyncBadge();
   }
-  // Có snapshot mây đến TRONG LÚC đang ghi → pull lại ngay sau khi ghi xong.
-  // Trước đây nhịp đó bị bỏ ⇒ máy khác vừa sửa đúng lúc này thì phải tải lại trang.
+  // CÃ³ snapshot mÃ¢y Ä‘áº¿n TRONG LÃšC Ä‘ang ghi â†’ pull láº¡i ngay sau khi ghi xong.
+  // TrÆ°á»›c Ä‘Ã¢y nhá»‹p Ä‘Ã³ bá»‹ bá» â‡’ mÃ¡y khÃ¡c vá»«a sá»­a Ä‘Ãºng lÃºc nÃ y thÃ¬ pháº£i táº£i láº¡i trang.
   function resumePendingPull() {
     if (!fbPendingPull) return;
     fbPendingPull = false;
-    setTimeout(() => { try { syncNow({ force: true }); } catch (e) { /* bỏ qua */ } }, 300);
+    setTimeout(() => { try { syncNow({ force: true }); } catch (e) { /* bá» qua */ } }, 300);
   }
-  // Listener realtime tự cập nhật khi tab hoạt động lại; focus chỉ khôi phục listener nếu bị ngắt.
+  // Listener realtime tá»± cáº­p nháº­t khi tab hoáº¡t Ä‘á»™ng láº¡i; focus chá»‰ khÃ´i phá»¥c listener náº¿u bá»‹ ngáº¯t.
   function scheduleSyncWatch() {
     if (fbSyncWired) return;
     fbSyncWired = true;
@@ -2789,7 +2835,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       window.addEventListener('offline', () => {
         fbNetState = 'dead';
         updateSyncBadge();
-        setRemoteDataWarning('Đang ngoại tuyến. Dashboard dùng dữ liệu trên máy, có thể chưa phải số liệu mới nhất.');
+        setRemoteDataWarning('Äang ngoáº¡i tuyáº¿n. Dashboard dÃ¹ng dá»¯ liá»‡u trÃªn mÃ¡y, cÃ³ thá»ƒ chÆ°a pháº£i sá»‘ liá»‡u má»›i nháº¥t.');
         settleInitialSync(false);
       });
     } catch (e) {}
@@ -2803,20 +2849,20 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function applyFireSnapshot(data) {
     fbApplying = true;
     try {
-      // Hợp nhất dấu vết xóa (tombstone) từ mây TRƯỚC, rồi lọc mọi danh sách:
-      // bản ghi đã bị xóa từ máy khác không được hồi sinh qua "tải từ mây về máy".
+      // Há»£p nháº¥t dáº¥u váº¿t xÃ³a (tombstone) tá»« mÃ¢y TRÆ¯á»šC, rá»“i lá»c má»i danh sÃ¡ch:
+      // báº£n ghi Ä‘Ã£ bá»‹ xÃ³a tá»« mÃ¡y khÃ¡c khÃ´ng Ä‘Æ°á»£c há»“i sinh qua "táº£i tá»« mÃ¢y vá» mÃ¡y".
       const changedTomb = { flag: false };
       mergeTombstones(data.deletedIds, changedTomb);
       const clean = (colKey, arr) => applyTombstonesToRecordList(colKey, arr, changedTomb);
       if (data.batches) state.batches = clean('batches', data.batches);
       if (data.customCharts) state.customCharts = clean('customCharts', data.customCharts);
       if (data.materialRates) state.materialRates = clean('materialRates', data.materialRates);
-      // GỘP theo dấu thời gian (mới hơn thắng) thay vì ghi đè — tránh mất
-      // đơn giá/ảnh của các lần nhập nguyên liệu mới hơn bản trên mây.
+      // Gá»˜P theo dáº¥u thá»i gian (má»›i hÆ¡n tháº¯ng) thay vÃ¬ ghi Ä‘Ã¨ â€” trÃ¡nh máº¥t
+      // Ä‘Æ¡n giÃ¡/áº£nh cá»§a cÃ¡c láº§n nháº­p nguyÃªn liá»‡u má»›i hÆ¡n báº£n trÃªn mÃ¢y.
       if (data.materialRecords) {
         const prevRecs = state.materialRecords;
         restoreMaterialRecords(clean('materialRecords', data.materialRecords));
-        // Ghép lại thumb cục bộ — mây không mang base64 ảnh (đã gỡ khi đẩy)
+        // GhÃ©p láº¡i thumb cá»¥c bá»™ â€” mÃ¢y khÃ´ng mang base64 áº£nh (Ä‘Ã£ gá»¡ khi Ä‘áº©y)
         state.materialRecords = restoreLocalThumbs(prevRecs, state.materialRecords);
       }
       if (data.materialPlan !== undefined) state.materialPlan = stripTombstonedPlanWeeks(data.materialPlan || {}, changedTomb);
@@ -2825,24 +2871,24 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       if (data.planningStock !== undefined) state.planningStock = data.planningStock;
       if (data.qcExports) state.qcExports = clean('qcExports', data.qcExports);
       if (data.mechWorkPlans) state.mechWorkPlans = clean('mechWorkPlans', data.mechWorkPlans);
-      // ĐỘ ẨM LÒ SẤY: số đo gộp theo tombstone; ngưỡng nhận nguyên theo mây (tải về = ghi đè)
+      // Äá»˜ áº¨M LÃ’ Sáº¤Y: sá»‘ Ä‘o gá»™p theo tombstone; ngÆ°á»¡ng nháº­n nguyÃªn theo mÃ¢y (táº£i vá» = ghi Ä‘Ã¨)
       if (data.qcKilnReadings) state.qcKilnReadings = clean('qcKilnReadings', data.qcKilnReadings);
-      // KIỂM SAU SẢN XUẤT: nhận theo mây khi tải về (gộp theo tombstone — không hồi sinh lượt đã xóa)
+      // KIá»‚M SAU Sáº¢N XUáº¤T: nháº­n theo mÃ¢y khi táº£i vá» (gá»™p theo tombstone â€” khÃ´ng há»“i sinh lÆ°á»£t Ä‘Ã£ xÃ³a)
       if (data.qcFinalRecords) state.qcFinalRecords = clean('qcFinalRecords', data.qcFinalRecords);
-      // NHẬT KÝ THEO DÕI ÉP VÁN (verdict PASS/Fail): nhận theo mây khi tải về
+      // NHáº¬T KÃ THEO DÃ•I Ã‰P VÃN (verdict PASS/Fail): nháº­n theo mÃ¢y khi táº£i vá»
       if (data.qcPressLogs) state.qcPressLogs = clean('qcPressLogs', data.qcPressLogs);
       if (data.x2IncidentReports) state.x2IncidentReports = clean('x2IncidentReports', data.x2IncidentReports);
-      // PHÊ DUYỆT ĐỊNH MỨC: nhận theo mây khi tải về (gộp theo id)
+      // PHÃŠ DUYá»†T Äá»ŠNH Má»¨C: nháº­n theo mÃ¢y khi táº£i vá» (gá»™p theo id)
       if (data.rateApprovals) state.rateApprovals = clean('rateApprovals', data.rateApprovals);
       if (data.x1KhoExports) state.x1KhoExports = clean('x1KhoExports', data.x1KhoExports);
       if (data.sysSettings) { state.sysSettings = normalizeSysSettings(data.sysSettings); applySysSettings(); }
-      // ĐỊNH MỨC KIỂM SAU SẢN XUẤT: nhận theo mây khi tải về (ghi đè từng tháng)
+      // Äá»ŠNH Má»¨C KIá»‚M SAU Sáº¢N XUáº¤T: nháº­n theo mÃ¢y khi táº£i vá» (ghi Ä‘Ã¨ tá»«ng thÃ¡ng)
       if (data.qcFinalRates && typeof data.qcFinalRates === 'object' && !Array.isArray(data.qcFinalRates)) {
         state.qcFinalRates = Object.assign({}, state.qcFinalRates || {}, data.qcFinalRates);
       }
-      // PHIẾU KHO: nhận theo mây khi tải về (gộp theo tombstone — không hồi sinh phiếu đã xóa)
+      // PHIáº¾U KHO: nháº­n theo mÃ¢y khi táº£i vá» (gá»™p theo tombstone â€” khÃ´ng há»“i sinh phiáº¿u Ä‘Ã£ xÃ³a)
       if (data.khoNotes) state.khoNotes = clean('khoNotes', data.khoNotes);
-      // PHỤ PHẨM & BĂM + KIỂM KÊ BÃI (gộp theo tombstone) + ĐỊNH MỨC TỶ LỆ (mây thắng từng khóa)
+      // PHá»¤ PHáº¨M & BÄ‚M + KIá»‚M KÃŠ BÃƒI (gá»™p theo tombstone) + Äá»ŠNH Má»¨C Tá»¶ Lá»† (mÃ¢y tháº¯ng tá»«ng khÃ³a)
       if (data.x2PhuPhamRecords) state.x2PhuPhamRecords = clean('x2PhuPhamRecords', data.x2PhuPhamRecords);
       if (data.x2Stocktakes) state.x2Stocktakes = clean('x2Stocktakes', data.x2Stocktakes);
       if (data.x2YieldRates && typeof data.x2YieldRates === 'object' && !Array.isArray(data.x2YieldRates)) {
@@ -2861,13 +2907,13 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       if (data.pressInventoryAdjustments) {
         state.pressInventoryAdjustments = clean('pressInventoryAdjustments', data.pressInventoryAdjustments);
       }
-      // ── NHẬT KÝ XƯỞNG 2 + DANH MỤC NHÀ CUNG (tab Công Đoạn / Nguyên Liệu) ──
-      // TRƯỚC ĐÂY THIẾU TOÀN BỘ NHÓM NÀY → nút "Tải Từ Mây Về Máy" báo thành
-      // công nhưng máy vẫn giữ dữ liệu/định mức CŨ (nguyên nhân chính của lỗi
-      // "máy khác không cập nhật định mức – hiệu suất").
+      // â”€â”€ NHáº¬T KÃ XÆ¯á»žNG 2 + DANH Má»¤C NHÃ€ CUNG (tab CÃ´ng Äoáº¡n / NguyÃªn Liá»‡u) â”€â”€
+      // TRÆ¯á»šC ÄÃ‚Y THIáº¾U TOÃ€N Bá»˜ NHÃ“M NÃ€Y â†’ nÃºt "Táº£i Tá»« MÃ¢y Vá» MÃ¡y" bÃ¡o thÃ nh
+      // cÃ´ng nhÆ°ng mÃ¡y váº«n giá»¯ dá»¯ liá»‡u/Ä‘á»‹nh má»©c CÅ¨ (nguyÃªn nhÃ¢n chÃ­nh cá»§a lá»—i
+      // "mÃ¡y khÃ¡c khÃ´ng cáº­p nháº­t Ä‘á»‹nh má»©c â€“ hiá»‡u suáº¥t").
       if (data.xuong2CutRecords) state.xuong2CutRecords = clean('xuong2CutRecords', data.xuong2CutRecords);
       if (data.xuong2BoluongRecords) state.xuong2BoluongRecords = clean('xuong2BoluongRecords', data.xuong2BoluongRecords);
-      // XƯỞNG 1 — 3 công đoạn đầu
+      // XÆ¯á»žNG 1 â€” 3 cÃ´ng Ä‘oáº¡n Ä‘áº§u
       if (data.xuong1CatOngRecords) state.xuong1CatOngRecords = clean('xuong1CatOngRecords', data.xuong1CatOngRecords);
       if (data.xuong1SaySinhRecords) state.xuong1SaySinhRecords = clean('xuong1SaySinhRecords', data.xuong1SaySinhRecords);
       if (data.xuong1BocRecords) state.xuong1BocRecords = clean('xuong1BocRecords', data.xuong1BocRecords);
@@ -2896,8 +2942,8 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       if (data.xuong2HoTroRecords) state.xuong2HoTroRecords = clean('xuong2HoTroRecords', data.xuong2HoTroRecords);
       if (data.xuong2BaoTinhRecords) state.xuong2BaoTinhRecords = clean('xuong2BaoTinhRecords', data.xuong2BaoTinhRecords);
       if (data.suppliers) state.suppliers = clean('suppliers', data.suppliers);
-      // ĐỊNH MỨC THEO THÁNG (dict phẳng): "tải về" = mây thắng TỪNG KHÓA tháng,
-      // nhưng GIỮ tháng máy đã đặt mà mây chưa khai.
+      // Äá»ŠNH Má»¨C THEO THÃNG (dict pháº³ng): "táº£i vá»" = mÃ¢y tháº¯ng Tá»ªNG KHÃ“A thÃ¡ng,
+      // nhÆ°ng GIá»® thÃ¡ng mÃ¡y Ä‘Ã£ Ä‘áº·t mÃ  mÃ¢y chÆ°a khai.
       ['x2CapRates', 'x2BoluongRates', 'x2BoOngRates', 'x2BaoThoRates', 'x2ChonNanRates',
         'x2BaoTinhRates', 'x2EpVanRates'
       ].forEach((key) => {
@@ -2906,18 +2952,18 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
           state[key] = Object.assign({}, state[key] || {}, v);
         }
       });
-      // 3 KHÓA DỮ LIỆU THẺ THAN HÓA (số lần TH · giờ sự cố theo ngày/công đoạn):
-      // NÚT THỦ CÔNG "Tải Từ Mây Về Máy" = CHẾ ĐỘ GHI ĐỀ → ghi ĐÈ TOÀN BỘ theo
-      // mây. Trước đây gộp kiểu Object.assign (giữ khóa máy có mà mây đã xóa) →
-      // người dùng xóa số ở máy A, máy B tải về vẫn giữ số cũ → 2 máy MÃI KHÁC
-      // số liệu (lỗi đã báo 07/10/2026). Khóa máy có mà mây không có sẽ bị gỡ —
-      // đúng nghĩa "ghi đè dữ liệu máy". (Đồng bộ TỰ ĐỘNG ở mergeRemoteIntoLocal
-      // vẫn gộp như cũ để không cuốn mất bản sửa đang chờ đẩy.)
+      // 3 KHÃ“A Dá»® LIá»†U THáºº THAN HÃ“A (sá»‘ láº§n TH Â· giá» sá»± cá»‘ theo ngÃ y/cÃ´ng Ä‘oáº¡n):
+      // NÃšT THá»¦ CÃ”NG "Táº£i Tá»« MÃ¢y Vá» MÃ¡y" = CHáº¾ Äá»˜ GHI Äá»€ â†’ ghi ÄÃˆ TOÃ€N Bá»˜ theo
+      // mÃ¢y. TrÆ°á»›c Ä‘Ã¢y gá»™p kiá»ƒu Object.assign (giá»¯ khÃ³a mÃ¡y cÃ³ mÃ  mÃ¢y Ä‘Ã£ xÃ³a) â†’
+      // ngÆ°á»i dÃ¹ng xÃ³a sá»‘ á»Ÿ mÃ¡y A, mÃ¡y B táº£i vá» váº«n giá»¯ sá»‘ cÅ© â†’ 2 mÃ¡y MÃƒI KHÃC
+      // sá»‘ liá»‡u (lá»—i Ä‘Ã£ bÃ¡o 07/10/2026). KhÃ³a mÃ¡y cÃ³ mÃ  mÃ¢y khÃ´ng cÃ³ sáº½ bá»‹ gá»¡ â€”
+      // Ä‘Ãºng nghÄ©a "ghi Ä‘Ã¨ dá»¯ liá»‡u mÃ¡y". (Äá»“ng bá»™ Tá»° Äá»˜NG á»Ÿ mergeRemoteIntoLocal
+      // váº«n gá»™p nhÆ° cÅ© Ä‘á»ƒ khÃ´ng cuá»‘n máº¥t báº£n sá»­a Ä‘ang chá» Ä‘áº©y.)
       ['x2SayTimes', 'x2SayIncidents', 'x2StageIncidents'].forEach((key) => {
         const v = data[key];
         if (v && typeof v === 'object' && !Array.isArray(v)) state[key] = Object.assign({}, v);
       });
-      // 2 dict LỒNG: x2SayRates { s1, s2 } · x2BulligRates { gc, ct }
+      // 2 dict Lá»’NG: x2SayRates { s1, s2 } Â· x2BulligRates { gc, ct }
       if (data.x2SayRates && typeof data.x2SayRates === 'object' && !Array.isArray(data.x2SayRates)) {
         const src = data.x2SayRates;
         state.x2SayRates = state.x2SayRates || { s1: {}, s2: {} };
@@ -2925,7 +2971,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
           if (src[k] && typeof src[k] === 'object') state.x2SayRates[k] = Object.assign({}, state.x2SayRates[k] || {}, src[k]);
         });
       }
-      // Định mức XƯỞNG 1 (dict LỒNG 3 khối) — "Tải Mây Về" = mây thắng từng tháng
+      // Äá»‹nh má»©c XÆ¯á»žNG 1 (dict Lá»’NG 3 khá»‘i) â€” "Táº£i MÃ¢y Vá»" = mÃ¢y tháº¯ng tá»«ng thÃ¡ng
       if (data.x1Rates && typeof data.x1Rates === 'object' && !Array.isArray(data.x1Rates)) {
         const src = data.x1Rates;
         state.x1Rates = state.x1Rates || { catOng: {}, saySinh: {}, boc: {}, locOng: {}, catMat: {}, bo: {}, phoiSay: {}, locThanh: {} };
@@ -2954,7 +3000,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
           if (src[k] && typeof src[k] === 'object') state.x2BaoVanRates[k] = Object.assign({}, state.x2BaoVanRates[k] || {}, src[k]);
         });
       }
-      // Vị trí sấy + cỡ đầu ra Bào thanh khai báo thêm — hợp nhất 2 chiều
+      // Vá»‹ trÃ­ sáº¥y + cá»¡ Ä‘áº§u ra BÃ o thanh khai bÃ¡o thÃªm â€” há»£p nháº¥t 2 chiá»u
       if (Array.isArray(data.x2LotLocations) && data.x2LotLocations.length) {
         state.x2LotLocations = unionNamedList(state.x2LotLocations, data.x2LotLocations);
       }
@@ -2977,75 +3023,75 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       if (data.hrWorkCalendar) state.hrWorkCalendar = mergeKeyedDict(state.hrWorkCalendar || {}, data.hrWorkCalendar);
       if (data.hrWorkerEvaluations) state.hrWorkerEvaluations = clean('hrWorkerEvaluations', data.hrWorkerEvaluations);
       if (data.history) {
-        // Lịch sử từ mây: gộp thêm các dòng máy chưa có + giới hạn số dòng
+        // Lá»‹ch sá»­ tá»« mÃ¢y: gá»™p thÃªm cÃ¡c dÃ²ng mÃ¡y chÆ°a cÃ³ + giá»›i háº¡n sá»‘ dÃ²ng
         state.history = mergeAddMissing(state.history || [], data.history || []);
         if (state.history.length > HISTORY_LIMIT) state.history = state.history.slice(-HISTORY_LIMIT);
       }
       if (changedTomb.flag) saveDeletedIds();
       syncHistorySnapshots();
       persistAllLocal();
-      // Máy vừa khớp với mây -> cập nhật mốc "đã đồng bộ" để lần so sánh sau chính xác
+      // MÃ¡y vá»«a khá»›p vá»›i mÃ¢y -> cáº­p nháº­t má»‘c "Ä‘Ã£ Ä‘á»“ng bá»™" Ä‘á»ƒ láº§n so sÃ¡nh sau chÃ­nh xÃ¡c
       try { fbSeedCore = cloudCore(collectCloudSnapshot()); } catch (e) {}
-      fbLocalHashes = null; // vừa áp dữ liệu mây → băm miền cần tính lại
-      clearPendingLocal();  // tải về = ghi đè chủ động → coi như đã đồng bộ với mây
-      // Tải về = máy đã bằng mây → đặt lại sổ đồng bộ (dirty rỗng)
+      fbLocalHashes = null; // vá»«a Ã¡p dá»¯ liá»‡u mÃ¢y â†’ bÄƒm miá»n cáº§n tÃ­nh láº¡i
+      clearPendingLocal();  // táº£i vá» = ghi Ä‘Ã¨ chá»§ Ä‘á»™ng â†’ coi nhÆ° Ä‘Ã£ Ä‘á»“ng bá»™ vá»›i mÃ¢y
+      // Táº£i vá» = mÃ¡y Ä‘Ã£ báº±ng mÃ¢y â†’ Ä‘áº·t láº¡i sá»• Ä‘á»“ng bá»™ (dirty rá»—ng)
       try { loadSyncState(); captureSyncBase(null, {}); if (data && typeof data.rev === 'number') fbSyncState.lastRev = data.rev; markSynced(data); } catch (e) {}
       renderAll();
     } finally { fbApplying = false; updateSyncBadge(); resumePendingPull(); }
   }
 
-  // Có quyền ghi dữ liệu lên mây không? (Quản Trị / Người Chỉnh Sửa / Ban Quản Lý)
-  // Trước đây Ban Quản Lý bị chặn đẩy dữ liệu: lần XÓA của họ không bao giờ lên
-  // mây → dòng đã xóa "sống lại" sau mỗi lần tải lại trang (nguyên nhân chính).
+  // CÃ³ quyá»n ghi dá»¯ liá»‡u lÃªn mÃ¢y khÃ´ng? (Quáº£n Trá»‹ / NgÆ°á»i Chá»‰nh Sá»­a / Ban Quáº£n LÃ½)
+  // TrÆ°á»›c Ä‘Ã¢y Ban Quáº£n LÃ½ bá»‹ cháº·n Ä‘áº©y dá»¯ liá»‡u: láº§n XÃ“A cá»§a há» khÃ´ng bao giá» lÃªn
+  // mÃ¢y â†’ dÃ²ng Ä‘Ã£ xÃ³a "sá»‘ng láº¡i" sau má»—i láº§n táº£i láº¡i trang (nguyÃªn nhÃ¢n chÃ­nh).
   function canPushToCloud() {
     const r = state.currentUser ? state.currentUser.role : null;
     return r === 'admin' || r === 'editor' || r === 'manager';
   }
 
-  // ─── BADGE TRẠNG THÁI ĐỒNG BỘ (header) ────────────────────────
-  // Cho người dùng biết dữ liệu đã lên mây hay chưa mà không phải đoán/bấm nút:
-  //   🟢 Đã đồng bộ · 🟡 Đang chờ đẩy / đang nhận · 🔴 Mất mạng · ⚪ chưa đăng nhập/offline
+  // â”€â”€â”€ BADGE TRáº NG THÃI Äá»’NG Bá»˜ (header) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Cho ngÆ°á»i dÃ¹ng biáº¿t dá»¯ liá»‡u Ä‘Ã£ lÃªn mÃ¢y hay chÆ°a mÃ  khÃ´ng pháº£i Ä‘oÃ¡n/báº¥m nÃºt:
+  //   ðŸŸ¢ ÄÃ£ Ä‘á»“ng bá»™ Â· ðŸŸ¡ Äang chá» Ä‘áº©y / Ä‘ang nháº­n Â· ðŸ”´ Máº¥t máº¡ng Â· âšª chÆ°a Ä‘Äƒng nháº­p/offline
   let fbBadgeWired = false;
   function updateSyncBadge() {
     const el = document.getElementById('sync-status-badge');
     if (!el) return;
     const txt = document.getElementById('sync-status-text');
-    let cls = 'ok', label = 'Đã đồng bộ';
+    let cls = 'ok', label = 'ÄÃ£ Ä‘á»“ng bá»™';
     const hhmmss = (ts) => {
       const d = new Date(ts);
       const p = (n) => String(n).padStart(2, '0');
       return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
     };
-    if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) { cls = 'off'; label = 'Máy cục bộ (offline)'; }
-    else if (!navigator.onLine) { cls = 'err'; label = 'Mất mạng — chờ đồng bộ lại'; }
-    else if (fbNetState === 'dead') { cls = 'err'; label = 'Không kết nối được mây — ghi tạm trên máy'; }
-    else if (!fbAuthLoaded) { cls = 'wait'; label = 'Đang kết nối mây…'; }
-    else if (!state.currentUser) { cls = 'off'; label = 'Chưa đăng nhập — chỉ xem'; }
-    else if (!canPushToCloud()) { cls = 'off'; label = 'Chỉ xem — không đẩy mây'; }
-    else if (fbApplying) { cls = 'wait'; label = 'Đang nhận dữ liệu mây…'; }
-    else if (fbSyncing) { cls = 'wait'; label = 'Đang kiểm tra dữ liệu mới…'; }
-    else if (fbDirty) { cls = 'wait'; label = 'Đang chờ đẩy lên mây…'; }
-    else if (fbLastSyncOkAt) { label = 'Đã đồng bộ ' + hhmmss(fbLastSyncOkAt); }
+    if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) { cls = 'off'; label = 'MÃ¡y cá»¥c bá»™ (offline)'; }
+    else if (!navigator.onLine) { cls = 'err'; label = 'Máº¥t máº¡ng â€” chá» Ä‘á»“ng bá»™ láº¡i'; }
+    else if (fbNetState === 'dead') { cls = 'err'; label = 'KhÃ´ng káº¿t ná»‘i Ä‘Æ°á»£c mÃ¢y â€” ghi táº¡m trÃªn mÃ¡y'; }
+    else if (!fbAuthLoaded) { cls = 'wait'; label = 'Äang káº¿t ná»‘i mÃ¢yâ€¦'; }
+    else if (!state.currentUser) { cls = 'off'; label = 'ChÆ°a Ä‘Äƒng nháº­p â€” chá»‰ xem'; }
+    else if (!canPushToCloud()) { cls = 'off'; label = 'Chá»‰ xem â€” khÃ´ng Ä‘áº©y mÃ¢y'; }
+    else if (fbApplying) { cls = 'wait'; label = 'Äang nháº­n dá»¯ liá»‡u mÃ¢yâ€¦'; }
+    else if (fbSyncing) { cls = 'wait'; label = 'Äang kiá»ƒm tra dá»¯ liá»‡u má»›iâ€¦'; }
+    else if (fbDirty) { cls = 'wait'; label = 'Äang chá» Ä‘áº©y lÃªn mÃ¢yâ€¦'; }
+    else if (fbLastSyncOkAt) { label = 'ÄÃ£ Ä‘á»“ng bá»™ ' + hhmmss(fbLastSyncOkAt); }
     el.className = 'sync-status-badge ' + cls;
     if (txt) txt.textContent = label;
     el.setAttribute('aria-label', label);
     const conflictN = fbSyncState ? (fbSyncState.conflicts || []).filter(c => c && !c.resolved).length : 0;
     const conflictBtn = document.getElementById('btn-sync-conflicts');
-    // Số "việc chưa lên mây" cạnh mục menu ⋮ (cache 20 giây — không quét lại liên tục)
+    // Sá»‘ "viá»‡c chÆ°a lÃªn mÃ¢y" cáº¡nh má»¥c menu â‹® (cache 20 giÃ¢y â€” khÃ´ng quÃ©t láº¡i liÃªn tá»¥c)
     try {
       const cntEl = document.getElementById('pending-count');
       if (cntEl) {
-        // Chỉ quét khi THẬT SỰ có gì chờ (tránh băm toàn bộ dữ liệu mỗi lần cập nhật badge)
+        // Chá»‰ quÃ©t khi THáº¬T Sá»° cÃ³ gÃ¬ chá» (trÃ¡nh bÄƒm toÃ n bá»™ dá»¯ liá»‡u má»—i láº§n cáº­p nháº­t badge)
         const pn = (fbDirty || pendingLocalChanges()) ? pendingRecordsCached().length : 0;
         cntEl.textContent = pn ? '(' + pn + ')' : '';
       }
-    } catch (e) { /* bỏ qua */ }
+    } catch (e) { /* bá» qua */ }
     if (conflictBtn) conflictBtn.style.display = conflictN ? '' : 'none';
-    try { updateSyncPendingBanner(); } catch (e) { /* bỏ qua */ }
-    try { updateSyncFreshBanner(); } catch (e) { /* bỏ qua */ }
-    el.title = 'Trạng thái đồng bộ dữ liệu mây (tự động 2 chiều)'
-      + (fbSyncState && fbSyncState.lastSyncedAt ? '\nLần đồng bộ gần nhất: ' + new Date(fbSyncState.lastSyncedAt).toLocaleString('vi-VN') : '')
-      + (conflictN ? '\n⚠ Có ' + conflictN + ' bản ghi xung đột — mở menu ⋮ → Xung Đột Đồng Bộ' : '');
+    try { updateSyncPendingBanner(); } catch (e) { /* bá» qua */ }
+    try { updateSyncFreshBanner(); } catch (e) { /* bá» qua */ }
+    el.title = 'Tráº¡ng thÃ¡i Ä‘á»“ng bá»™ dá»¯ liá»‡u mÃ¢y (tá»± Ä‘á»™ng 2 chiá»u)'
+      + (fbSyncState && fbSyncState.lastSyncedAt ? '\nLáº§n Ä‘á»“ng bá»™ gáº§n nháº¥t: ' + new Date(fbSyncState.lastSyncedAt).toLocaleString('vi-VN') : '')
+      + (conflictN ? '\nâš  CÃ³ ' + conflictN + ' báº£n ghi xung Ä‘á»™t â€” má»Ÿ menu â‹® â†’ Xung Äá»™t Äá»“ng Bá»™' : '');
   }
   function wireSyncBadgeListeners() {
     if (fbBadgeWired) return;
@@ -3055,10 +3101,10 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     document.addEventListener('visibilitychange', updateSyncBadge);
   }
 
-  // ─── DẢI "ĐANG CẬP NHẬT SỐ LIỆU TỪ MÁY KHÁC" (11/2026 — nạp theo vai trò) ──
-  // Hiện từ lúc mở app tới khi lần đồng bộ ĐẦU hoàn tất (đã nhận dữ liệu mây
-  // ≥ 1 lần) → người dùng biết bảng/công đoạn có thể CHƯA đủ số mới nhất, khỏi
-  // tưởng số liệu sai. Offline / máy cục bộ → ẩn (badge đã báo đỏ/xám).
+  // â”€â”€â”€ Dáº¢I "ÄANG Cáº¬P NHáº¬T Sá» LIá»†U Tá»ª MÃY KHÃC" (11/2026 â€” náº¡p theo vai trÃ²) â”€â”€
+  // Hiá»‡n tá»« lÃºc má»Ÿ app tá»›i khi láº§n Ä‘á»“ng bá»™ Äáº¦U hoÃ n táº¥t (Ä‘Ã£ nháº­n dá»¯ liá»‡u mÃ¢y
+  // â‰¥ 1 láº§n) â†’ ngÆ°á»i dÃ¹ng biáº¿t báº£ng/cÃ´ng Ä‘oáº¡n cÃ³ thá»ƒ CHÆ¯A Ä‘á»§ sá»‘ má»›i nháº¥t, khá»i
+  // tÆ°á»Ÿng sá»‘ liá»‡u sai. Offline / mÃ¡y cá»¥c bá»™ â†’ áº©n (badge Ä‘Ã£ bÃ¡o Ä‘á»/xÃ¡m).
   function cloudInitialSyncPending() {
     return !!window.__BAMBOO_FIREBASE_READY__ && fbEnabled && !fbDidLoadRemote
       && (typeof navigator === 'undefined' || navigator.onLine !== false);
@@ -3069,19 +3115,19 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     el.hidden = !cloudInitialSyncPending();
   }
 
-  // ─── ĐẨY MÂY THEO CHUỖI VIỆC (idle-debounce) ──────────────────
-  // Trước đây debounce 600ms: mỗi lần lưu/xóa (thường cách nhau hơn 600ms vì có
-  // bước confirm()) là 1 lần đẩy FULL payload — serialize ~800KB nhiều lần +
-  // gzip + ghi Firestore + echo nhận/giải nén → chính là nguyên nhân web chậm
-  // khi người dùng làm LIÊN TỤC (xóa từng lô, nhập liên tiếp…).
-  // Nay: chỉ đẩy khi NGƯỜI DÙNG NGỪNG THAO TÁC 5 giây; chuỗi việc kéo dài quá
-  // 30 giây kể từ thay đổi ĐẦU vẫn được đẩy 1 lần (chống để dữ liệu cũ quá lâu).
-  // Vẫn đẩy NGAY khi: ẩn tab / rời trang / online trở lại / vừa đăng nhập
-  // (flushPendingCloudPush giữ nguyên) → không tăng nguy cơ mất dữ liệu.
-  const FB_PUSH_IDLE_MS = 5000;      // đợi "ngừng việc" 5 giây rồi mới đẩy
-  const FB_PUSH_MAX_WAIT_MS = 30000; // chuỗi việc dài quá 30 giây vẫn đẩy 1 lần
+  // â”€â”€â”€ Äáº¨Y MÃ‚Y THEO CHUá»–I VIá»†C (idle-debounce) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // TrÆ°á»›c Ä‘Ã¢y debounce 600ms: má»—i láº§n lÆ°u/xÃ³a (thÆ°á»ng cÃ¡ch nhau hÆ¡n 600ms vÃ¬ cÃ³
+  // bÆ°á»›c confirm()) lÃ  1 láº§n Ä‘áº©y FULL payload â€” serialize ~800KB nhiá»u láº§n +
+  // gzip + ghi Firestore + echo nháº­n/giáº£i nÃ©n â†’ chÃ­nh lÃ  nguyÃªn nhÃ¢n web cháº­m
+  // khi ngÆ°á»i dÃ¹ng lÃ m LIÃŠN Tá»¤C (xÃ³a tá»«ng lÃ´, nháº­p liÃªn tiáº¿pâ€¦).
+  // Nay: chá»‰ Ä‘áº©y khi NGÆ¯á»œI DÃ™NG NGá»ªNG THAO TÃC 5 giÃ¢y; chuá»—i viá»‡c kÃ©o dÃ i quÃ¡
+  // 30 giÃ¢y ká»ƒ tá»« thay Ä‘á»•i Äáº¦U váº«n Ä‘Æ°á»£c Ä‘áº©y 1 láº§n (chá»‘ng Ä‘á»ƒ dá»¯ liá»‡u cÅ© quÃ¡ lÃ¢u).
+  // Váº«n Ä‘áº©y NGAY khi: áº©n tab / rá»i trang / online trá»Ÿ láº¡i / vá»«a Ä‘Äƒng nháº­p
+  // (flushPendingCloudPush giá»¯ nguyÃªn) â†’ khÃ´ng tÄƒng nguy cÆ¡ máº¥t dá»¯ liá»‡u.
+  const FB_PUSH_IDLE_MS = 5000;      // Ä‘á»£i "ngá»«ng viá»‡c" 5 giÃ¢y rá»“i má»›i Ä‘áº©y
+  const FB_PUSH_MAX_WAIT_MS = 30000; // chuá»—i viá»‡c dÃ i quÃ¡ 30 giÃ¢y váº«n Ä‘áº©y 1 láº§n
   const FB_PUSH_RETRY_WAITS = [5000, 15000, 60000];
-  let fbPushFirstAt = 0;             // thời điểm thay đổi ĐẦU TIÊN của chuỗi đang chờ
+  let fbPushFirstAt = 0;             // thá»i Ä‘iá»ƒm thay Ä‘á»•i Äáº¦U TIÃŠN cá»§a chuá»—i Ä‘ang chá»
   let fbPushRetryAttempt = 0;
 
   function isRetryablePushError(err) {
@@ -3099,16 +3145,16 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     }, wait);
   }
 
-  // Đẩy dữ liệu hiện tại lên mây (admin/editor/manager)
+  // Äáº©y dá»¯ liá»‡u hiá»‡n táº¡i lÃªn mÃ¢y (admin/editor/manager)
   function firePushSync() {
-    fbLocalHashes = null; // có thay đổi cục bộ → băm miền cần tính lại
+    fbLocalHashes = null; // cÃ³ thay Ä‘á»•i cá»¥c bá»™ â†’ bÄƒm miá»n cáº§n tÃ­nh láº¡i
     fbChangeVersion++;
-    // Đánh dấu "bản sửa CHƯA lên mây" (lưu xuống máy — vẫn nhớ sau khi tải lại
-    // trang). Chỉ đặt khi người dùng CÓ QUYỀN đẩy: máy chỉ-xem không bao giờ
-    // đẩy nên không đặt → luôn nhận định mức mới từ mây.
+    // ÄÃ¡nh dáº¥u "báº£n sá»­a CHÆ¯A lÃªn mÃ¢y" (lÆ°u xuá»‘ng mÃ¡y â€” váº«n nhá»› sau khi táº£i láº¡i
+    // trang). Chá»‰ Ä‘áº·t khi ngÆ°á»i dÃ¹ng CÃ“ QUYá»€N Ä‘áº©y: mÃ¡y chá»‰-xem khÃ´ng bao giá»
+    // Ä‘áº©y nÃªn khÃ´ng Ä‘áº·t â†’ luÃ´n nháº­n Ä‘á»‹nh má»©c má»›i tá»« mÃ¢y.
     if (state.currentUser && canPushToCloud()) markPendingLocal();
     if (!isFirebaseOnline() || !fbAuthLoaded || !state.currentUser || !canPushToCloud()) {
-      // Có thay đổi nhưng điều kiện đẩy chưa đủ -> đánh dấu "bẩn" và cảnh báo ít thôi
+      // CÃ³ thay Ä‘á»•i nhÆ°ng Ä‘iá»u kiá»‡n Ä‘áº©y chÆ°a Ä‘á»§ -> Ä‘Ã¡nh dáº¥u "báº©n" vÃ  cáº£nh bÃ¡o Ã­t thÃ´i
       fbDirty = true;
       warnSyncBlocked();
       return;
@@ -3116,9 +3162,9 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     fbDirty = true;
     fbPushRetryAttempt = 0;
     const now = Date.now();
-    if (!fbPushFirstAt) fbPushFirstAt = now;          // mở chuỗi mới
+    if (!fbPushFirstAt) fbPushFirstAt = now;          // má»Ÿ chuá»—i má»›i
     clearTimeout(fbPushTimer);
-    // Hẹn lần đẩy: chờ "ngừng việc" 5s, nhưng KHÔNG hoãn quá 30s kể từ thay đổi đầu
+    // Háº¹n láº§n Ä‘áº©y: chá» "ngá»«ng viá»‡c" 5s, nhÆ°ng KHÃ”NG hoÃ£n quÃ¡ 30s ká»ƒ tá»« thay Ä‘á»•i Ä‘áº§u
     const waitMax = FB_PUSH_MAX_WAIT_MS - (now - fbPushFirstAt);
     fbPushTimer = setTimeout(() => {
       fbPushTimer = null;
@@ -3127,20 +3173,20 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     updateSyncBadge();
   }
 
-  // Cảnh báo (tối đa 1 lần/90 giây) vì sao dữ liệu chưa lên mây
+  // Cáº£nh bÃ¡o (tá»‘i Ä‘a 1 láº§n/90 giÃ¢y) vÃ¬ sao dá»¯ liá»‡u chÆ°a lÃªn mÃ¢y
   function warnSyncBlocked() {
     if (Date.now() - fbSyncWarnAt < 90000) return;
     fbSyncWarnAt = Date.now();
     if (!window.__BAMBOO_FIREBASE_READY__ || !navigator.onLine) {
-      showToast('Có thay đổi mới nhưng đang OFFLINE — dữ liệu sẽ nằm trên máy này cho tới khi đồng bộ lên mây.', 'info');
+      showToast('CÃ³ thay Ä‘á»•i má»›i nhÆ°ng Ä‘ang OFFLINE â€” dá»¯ liá»‡u sáº½ náº±m trÃªn mÃ¡y nÃ y cho tá»›i khi Ä‘á»“ng bá»™ lÃªn mÃ¢y.', 'info');
     } else if (!state.currentUser) {
-      showToast('Có thay đổi mới nhưng CHƯA ĐĂNG NHÂP — hãy đăng nhập quyền Sửa/Quản trị để dữ liệu lên mây dùng chung.', 'info');
+      showToast('CÃ³ thay Ä‘á»•i má»›i nhÆ°ng CHÆ¯A ÄÄ‚NG NHÃ‚P â€” hÃ£y Ä‘Äƒng nháº­p quyá»n Sá»­a/Quáº£n trá»‹ Ä‘á»ƒ dá»¯ liá»‡u lÃªn mÃ¢y dÃ¹ng chung.', 'info');
     } else {
-      showToast(`Tài khoản "${state.currentUser.fullname || state.currentUser.email}" chỉ xem — không có quyền ghi dữ liệu lên mây (cần Người Chỉnh Sửa / Ban Quản Lý / Quản Trị).`, 'info');
+      showToast(`TÃ i khoáº£n "${state.currentUser.fullname || state.currentUser.email}" chá»‰ xem â€” khÃ´ng cÃ³ quyá»n ghi dá»¯ liá»‡u lÃªn mÃ¢y (cáº§n NgÆ°á»i Chá»‰nh Sá»­a / Ban Quáº£n LÃ½ / Quáº£n Trá»‹).`, 'info');
     }
   }
 
-  // Đẩy NGAY phần dữ liệu chờ đẩy (dùng khi rời trang / vừa có quyền / vừa online)
+  // Äáº©y NGAY pháº§n dá»¯ liá»‡u chá» Ä‘áº©y (dÃ¹ng khi rá»i trang / vá»«a cÃ³ quyá»n / vá»«a online)
   function flushPendingCloudPush() {
     if (!fbDirty && pendingLocalChanges()) fbDirty = true;
     if (!fbDirty) return Promise.resolve(true);
@@ -3161,7 +3207,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       return false;
     }
     if (!fbDidLoadRemote) {
-      // Chưa nhận dữ liệu mây lần nào -> hẹn thử lại thay vì bỏ im lặng (dữ liệu kẹt trên máy)
+      // ChÆ°a nháº­n dá»¯ liá»‡u mÃ¢y láº§n nÃ o -> háº¹n thá»­ láº¡i thay vÃ¬ bá» im láº·ng (dá»¯ liá»‡u káº¹t trÃªn mÃ¡y)
       if (fbDirty) {
         clearTimeout(fbPushTimer);
         fbPushTimer = setTimeout(() => {
@@ -3171,54 +3217,54 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
       }
       return false;
     }
-    fbPushFirstAt = 0; // chuỗi thay đổi này đã được xử lý — thao tác kế tiếp mở chuỗi mới
+    fbPushFirstAt = 0; // chuá»—i thay Ä‘á»•i nÃ y Ä‘Ã£ Ä‘Æ°á»£c xá»­ lÃ½ â€” thao tÃ¡c káº¿ tiáº¿p má»Ÿ chuá»—i má»›i
     if (fbSeedCore && cloudCore(collectCloudSnapshot()) === fbSeedCore) {
       fbDirty = false;
       fbPushRetryAttempt = 0;
       clearPendingLocal();
       return true;
-    } // chưa có thay đổi thực tế
-    if (!isFirebaseOnline() || !state.currentUser || !canPushToCloud()) return false; // giữ cờ bẩn, chờ lần sau
+    } // chÆ°a cÃ³ thay Ä‘á»•i thá»±c táº¿
+    if (!isFirebaseOnline() || !state.currentUser || !canPushToCloud()) return false; // giá»¯ cá» báº©n, chá» láº§n sau
     const pushVersion = fbChangeVersion;
     fbApplying = true;
     try {
       const t0 = Date.now();
       const res = await writeCloudSnapshot();
-      // Log đo 1 dòng: KB · chế độ (plain/gzip/shard) · thời gian ms — để phân biệt
-      // chậm do MẠNG/host (ms lớn, KB nhỏ) hay do PAYLOAD (KB lớn)
-      console.log('[FB] Đã đẩy: ' + Math.round(((res && res.size) || 0) / 1024) + 'KB'
-        + ' · chế độ ' + ((res && res.mode) || '?')
-        + ' · ' + (Date.now() - t0) + 'ms');
+      // Log Ä‘o 1 dÃ²ng: KB Â· cháº¿ Ä‘á»™ (plain/gzip/shard) Â· thá»i gian ms â€” Ä‘á»ƒ phÃ¢n biá»‡t
+      // cháº­m do Máº NG/host (ms lá»›n, KB nhá») hay do PAYLOAD (KB lá»›n)
+      console.log('[FB] ÄÃ£ Ä‘áº©y: ' + Math.round(((res && res.size) || 0) / 1024) + 'KB'
+        + ' Â· cháº¿ Ä‘á»™ ' + ((res && res.mode) || '?')
+        + ' Â· ' + (Date.now() - t0) + 'ms');
       if (fbChangeVersion === pushVersion) {
         fbDirty = false;
         fbPushRetryAttempt = 0;
-        clearPendingLocal(); // đã lên mây → hết cảnh "bản sửa chưa đồng bộ"
+        clearPendingLocal(); // Ä‘Ã£ lÃªn mÃ¢y â†’ háº¿t cáº£nh "báº£n sá»­a chÆ°a Ä‘á»“ng bá»™"
         try { fbSeedCore = cloudCore(collectCloudSnapshot()); } catch (e) {}
-        // Đẩy xong = các bản ghi dirty đã nằm trên mây → đặt lại sổ đồng bộ (dirty rỗng)
+        // Äáº©y xong = cÃ¡c báº£n ghi dirty Ä‘Ã£ náº±m trÃªn mÃ¢y â†’ Ä‘áº·t láº¡i sá»• Ä‘á»“ng bá»™ (dirty rá»—ng)
         try { captureSyncBase(null, {}); markSynced({ rev: (res && typeof res.rev === 'number') ? res.rev : undefined }); } catch (e) {}
       } else {
         fbDirty = true;
       }
-      // AUTO BACKUP: bản cất cục bộ (throttle 5 phút) + backup mây 1 lần/ngày
-      captureAutoBackup('Sau khi đồng bộ mây', false);
+      // AUTO BACKUP: báº£n cáº¥t cá»¥c bá»™ (throttle 5 phÃºt) + backup mÃ¢y 1 láº§n/ngÃ y
+      captureAutoBackup('Sau khi Ä‘á»“ng bá»™ mÃ¢y', false);
       maybeWriteCloudBackup();
       return true;
     } catch (e) {
-      console.warn('[FB] Lỗi đẩy dữ liệu', e);
-      showToast('Không đồng bộ lên mây: ' + e.message, 'error');
+      console.warn('[FB] Lá»—i Ä‘áº©y dá»¯ liá»‡u', e);
+      showToast('KhÃ´ng Ä‘á»“ng bá»™ lÃªn mÃ¢y: ' + e.message, 'error');
       if (isPermDeniedErr(e)) deepPermissionDiagnosis();
       else if (isRetryablePushError(e)) schedulePushRetry();
       return false;
     } finally {
       fbApplying = false;
       updateSyncBadge();
-      // Có snapshot mây đến trong lúc đang ghi → pull lại NGAY (không bỏ mất nhịp)
+      // CÃ³ snapshot mÃ¢y Ä‘áº¿n trong lÃºc Ä‘ang ghi â†’ pull láº¡i NGAY (khÃ´ng bá» máº¥t nhá»‹p)
       resumePendingPull();
     }
   }
 
-  // Dữ liệu có "thật" trên mây: materialRecords (tab Nguyên Liệu) cũng là dữ liệu thực —
-  // nếu không tính thì mây rỗng + máy có nguyên liệu sẽ bị coi là "máy không có gì".
+  // Dá»¯ liá»‡u cÃ³ "tháº­t" trÃªn mÃ¢y: materialRecords (tab NguyÃªn Liá»‡u) cÅ©ng lÃ  dá»¯ liá»‡u thá»±c â€”
+  // náº¿u khÃ´ng tÃ­nh thÃ¬ mÃ¢y rá»—ng + mÃ¡y cÃ³ nguyÃªn liá»‡u sáº½ bá»‹ coi lÃ  "mÃ¡y khÃ´ng cÃ³ gÃ¬".
   function hasCloudData(data) {
     if (!data) return false;
     const arrFilled = (v) => Array.isArray(v) && v.length > 0;
@@ -3232,7 +3278,7 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return false;
   }
 
-  // Cục bộ (máy này) có dữ liệu nào không
+  // Cá»¥c bá»™ (mÃ¡y nÃ y) cÃ³ dá»¯ liá»‡u nÃ o khÃ´ng
   function localHasAnyData() {
     if (Array.isArray(state.batches) && state.batches.length) return true;
     if (Array.isArray(state.materialRates) && state.materialRates.length) return true;
@@ -3247,110 +3293,110 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
     return false;
   }
 
-  // Đẩy MẠNH toàn bộ dữ liệu hiện tại (local) lên mây - dùng cho nút thủ công
+  // Äáº©y Máº NH toÃ n bá»™ dá»¯ liá»‡u hiá»‡n táº¡i (local) lÃªn mÃ¢y - dÃ¹ng cho nÃºt thá»§ cÃ´ng
   async function uploadLocalDataToCloud() {
-    if (!isFirebaseOnline()) { showToast('Chưa ở chế độ online (cần kết nối mạng + SDK)', 'error'); return; }
-    if (!state.currentUser) { showToast('Chưa đăng nhập', 'error'); return; }
-    if (!canPushToCloud()) { showToast('Bạn không có quyền ghi dữ liệu lên mây (cần Người Chỉnh Sửa / Ban Quản Lý / Quản Trị).', 'error'); return; }
+    if (!isFirebaseOnline()) { showToast('ChÆ°a á»Ÿ cháº¿ Ä‘á»™ online (cáº§n káº¿t ná»‘i máº¡ng + SDK)', 'error'); return; }
+    if (!state.currentUser) { showToast('ChÆ°a Ä‘Äƒng nháº­p', 'error'); return; }
+    if (!canPushToCloud()) { showToast('Báº¡n khÃ´ng cÃ³ quyá»n ghi dá»¯ liá»‡u lÃªn mÃ¢y (cáº§n NgÆ°á»i Chá»‰nh Sá»­a / Ban Quáº£n LÃ½ / Quáº£n Trá»‹).', 'error'); return; }
     if (!fbDidLoadRemote) {
-      showToast('Đang chờ dữ liệu từ mây... Thử lại sau 1 giây', 'info');
+      showToast('Äang chá» dá»¯ liá»‡u tá»« mÃ¢y... Thá»­ láº¡i sau 1 giÃ¢y', 'info');
       setTimeout(uploadLocalDataToCloud, 1200);
       return;
     }
     if (fbApplying) return;
     fbApplying = true;
-    // LOADING "nông dân chặt tre" — CHỈ 2 NÚT THỦ CÔNG (đẩy/tải); auto push
-    // nền giữ nguyên (badge sync đã báo, không che màn hình người dùng).
-    showTreLoading('Đang đẩy dữ liệu lên mây…');
+    // LOADING "nÃ´ng dÃ¢n cháº·t tre" â€” CHá»ˆ 2 NÃšT THá»¦ CÃ”NG (Ä‘áº©y/táº£i); auto push
+    // ná»n giá»¯ nguyÃªn (badge sync Ä‘Ã£ bÃ¡o, khÃ´ng che mÃ n hÃ¬nh ngÆ°á»i dÃ¹ng).
+    showTreLoading('Äang Ä‘áº©y dá»¯ liá»‡u lÃªn mÃ¢yâ€¦');
     let treOk = false;
     try {
-      // GỘP KHÉO trước khi đẩy: bổ sung các bản ghi đang có trên mây mà máy này
-      // CHƯA có -> nút "Đồng Bộ Dữ Liệu Máy Lên Mây" không còn nguy cơ xóa mất
-      // dữ liệu mới vừa được máy khác thêm lên mây (nguyên nhân "thành công
-      // nhưng dữ liệu mới biến mất"). Tombstone từ mây cũng được gộp trước để
-      // bản ghi đã bị máy khác xóa KHÔNG bị đẩy ngược lại lên mây.
+      // Gá»˜P KHÃ‰O trÆ°á»›c khi Ä‘áº©y: bá»• sung cÃ¡c báº£n ghi Ä‘ang cÃ³ trÃªn mÃ¢y mÃ  mÃ¡y nÃ y
+      // CHÆ¯A cÃ³ -> nÃºt "Äá»“ng Bá»™ Dá»¯ Liá»‡u MÃ¡y LÃªn MÃ¢y" khÃ´ng cÃ²n nguy cÆ¡ xÃ³a máº¥t
+      // dá»¯ liá»‡u má»›i vá»«a Ä‘Æ°á»£c mÃ¡y khÃ¡c thÃªm lÃªn mÃ¢y (nguyÃªn nhÃ¢n "thÃ nh cÃ´ng
+      // nhÆ°ng dá»¯ liá»‡u má»›i biáº¿n máº¥t"). Tombstone tá»« mÃ¢y cÅ©ng Ä‘Æ°á»£c gá»™p trÆ°á»›c Ä‘á»ƒ
+      // báº£n ghi Ä‘Ã£ bá»‹ mÃ¡y khÃ¡c xÃ³a KHÃ”NG bá»‹ Ä‘áº©y ngÆ°á»£c láº¡i lÃªn mÃ¢y.
       let mergedFromCloud = false;
-      // Đọc TRỰC TIẾP bản mây MỚI NHẤT (fbLastRemote chỉ có ở định dạng cũ và có
-      // thể ĐÃ CŨ nếu listener bị sót) — vừa để gộp khéo trước khi đẩy, vừa LÀM
-      // MỚI chữ ký miền (fbRemoteDomainHashes) cho lần ghi delta: không thì lần
-      // đẩy so nhầm cache cũ → BỎ GHI doc miền máy khác vừa đổi → máy khác tải
-      // về vẫn khác số liệu (lỗi đã báo 07/10/2026).
+      // Äá»c TRá»°C TIáº¾P báº£n mÃ¢y Má»šI NHáº¤T (fbLastRemote chá»‰ cÃ³ á»Ÿ Ä‘á»‹nh dáº¡ng cÅ© vÃ  cÃ³
+      // thá»ƒ ÄÃƒ CÅ¨ náº¿u listener bá»‹ sÃ³t) â€” vá»«a Ä‘á»ƒ gá»™p khÃ©o trÆ°á»›c khi Ä‘áº©y, vá»«a LÃ€M
+      // Má»šI chá»¯ kÃ½ miá»n (fbRemoteDomainHashes) cho láº§n ghi delta: khÃ´ng thÃ¬ láº§n
+      // Ä‘áº©y so nháº§m cache cÅ© â†’ Bá»Ž GHI doc miá»n mÃ¡y khÃ¡c vá»«a Ä‘á»•i â†’ mÃ¡y khÃ¡c táº£i
+      // vá» váº«n khÃ¡c sá»‘ liá»‡u (lá»—i Ä‘Ã£ bÃ¡o 07/10/2026).
       let full = null;
-      try { full = await readFullCloudObject(); } catch (e) { full = null; } // đọc lỗi → chữ ký vẫn đã làm mới, lần đẩy sau tự chữa
+      try { full = await readFullCloudObject(); } catch (e) { full = null; } // Ä‘á»c lá»—i â†’ chá»¯ kÃ½ váº«n Ä‘Ã£ lÃ m má»›i, láº§n Ä‘áº©y sau tá»± chá»¯a
       if (!full) full = fbLastRemote;
       if (full && (hasCloudData(full) || hasDeletedIds(full)) &&
           cloudCore(full) !== cloudCore(collectCloudSnapshot())) {
         mergedFromCloud = mergeRemoteIntoLocal(full, true);
       }
       const w = await writeCloudSnapshot();
-      treOk = true; // đẩy xong → tre GÃY
+      treOk = true; // Ä‘áº©y xong â†’ tre GÃƒY
       fbDirty = false;
-      clearPendingLocal(); // bản của máy này đã lên mây
+      clearPendingLocal(); // báº£n cá»§a mÃ¡y nÃ y Ä‘Ã£ lÃªn mÃ¢y
       try { fbSeedCore = cloudCore(collectCloudSnapshot()); } catch (e) {}
-      // Nút đẩy thủ công cũng phải cập nhật sổ base; nếu thiếu, dữ liệu cũ sẽ
-      // bị tính lại là dirty sau khi tải lại trang.
+      // NÃºt Ä‘áº©y thá»§ cÃ´ng cÅ©ng pháº£i cáº­p nháº­t sá»• base; náº¿u thiáº¿u, dá»¯ liá»‡u cÅ© sáº½
+      // bá»‹ tÃ­nh láº¡i lÃ  dirty sau khi táº£i láº¡i trang.
       try {
         captureSyncBase(null, {});
         markSynced({ rev: (w && typeof w.rev === 'number') ? w.rev : undefined });
-      } catch (e) { /* lần đồng bộ sau sẽ đối chiếu lại */ }
-      // AUTO BACKUP: bản cất cục bộ (throttle 5 phút) + backup mây 1 lần/ngày
-      captureAutoBackup('Sau khi đồng bộ mây (thủ công)', false);
+      } catch (e) { /* láº§n Ä‘á»“ng bá»™ sau sáº½ Ä‘á»‘i chiáº¿u láº¡i */ }
+      // AUTO BACKUP: báº£n cáº¥t cá»¥c bá»™ (throttle 5 phÃºt) + backup mÃ¢y 1 láº§n/ngÃ y
+      captureAutoBackup('Sau khi Ä‘á»“ng bá»™ mÃ¢y (thá»§ cÃ´ng)', false);
       maybeWriteCloudBackup();
-      const counts = 'lô: ' + ((state.batches || []).length)
-        + ', nguyên liệu: ' + ((state.materialRecords || []).length)
-        + ', ép ván: ' + ((state.pressRecords || []).length);
-      const note = w.mode === 'delta-v1' ? ' — chỉ đẩy ' + w.changed + ' miền đổi (' + Math.round(w.size / 1024) + ' KB)'
-        : (w.mode === 'gzip' ? ' — đã nén gzip (' + Math.round(w.size / 1024) + ' KB trên mây)'
-          : (w.mode === 'shard-gzip' ? ' — đã nén + chia ' + w.parts + ' mảnh'
-            : (w.mode === 'shard-plain' ? ' — chia ' + w.parts + ' mảnh' : '')));
-      // BẢO TRỌNG (07/10/2026): nói rõ khi định mức bị TƯỜNG LƯA bỏ qua — trước đây
-      // toast vẫn "thành công" khiến người dùng tưởng định mức đã lên mây.
-      const shieldNote = w.shielded ? ' · đã bỏ qua ' + w.shielded
-        + ' miền định mức (chỉ Quản Trị được cập nhật định mức)' : '';
-      showToast('Đã đẩy dữ liệu lên mây thành công! (' + counts + note + shieldNote
-        + (mergedFromCloud ? ' — đã gộp thêm bản ghi từ mây' : '') + ')', 'success');
+      const counts = 'lÃ´: ' + ((state.batches || []).length)
+        + ', nguyÃªn liá»‡u: ' + ((state.materialRecords || []).length)
+        + ', Ã©p vÃ¡n: ' + ((state.pressRecords || []).length);
+      const note = w.mode === 'delta-v1' ? ' â€” chá»‰ Ä‘áº©y ' + w.changed + ' miá»n Ä‘á»•i (' + Math.round(w.size / 1024) + ' KB)'
+        : (w.mode === 'gzip' ? ' â€” Ä‘Ã£ nÃ©n gzip (' + Math.round(w.size / 1024) + ' KB trÃªn mÃ¢y)'
+          : (w.mode === 'shard-gzip' ? ' â€” Ä‘Ã£ nÃ©n + chia ' + w.parts + ' máº£nh'
+            : (w.mode === 'shard-plain' ? ' â€” chia ' + w.parts + ' máº£nh' : '')));
+      // Báº¢O TRá»ŒNG (07/10/2026): nÃ³i rÃµ khi Ä‘á»‹nh má»©c bá»‹ TÆ¯á»œNG LÆ¯A bá» qua â€” trÆ°á»›c Ä‘Ã¢y
+      // toast váº«n "thÃ nh cÃ´ng" khiáº¿n ngÆ°á»i dÃ¹ng tÆ°á»Ÿng Ä‘á»‹nh má»©c Ä‘Ã£ lÃªn mÃ¢y.
+      const shieldNote = w.shielded ? ' Â· Ä‘Ã£ bá» qua ' + w.shielded
+        + ' miá»n Ä‘á»‹nh má»©c (chá»‰ Quáº£n Trá»‹ Ä‘Æ°á»£c cáº­p nháº­t Ä‘á»‹nh má»©c)' : '';
+      showToast('ÄÃ£ Ä‘áº©y dá»¯ liá»‡u lÃªn mÃ¢y thÃ nh cÃ´ng! (' + counts + note + shieldNote
+        + (mergedFromCloud ? ' â€” Ä‘Ã£ gá»™p thÃªm báº£n ghi tá»« mÃ¢y' : '') + ')', 'success');
     } catch (e) {
-      console.warn('[FB] Lỗi đẩy dữ liệu lên mây', e);
-      showToast('Lỗi khi đẩy dữ liệu lên mây: ' + e.message
+      console.warn('[FB] Lá»—i Ä‘áº©y dá»¯ liá»‡u lÃªn mÃ¢y', e);
+      showToast('Lá»—i khi Ä‘áº©y dá»¯ liá»‡u lÃªn mÃ¢y: ' + e.message
         + (isPermDeniedErr(e) ? '. ' + fbOwnerHint() : ''), 'error');
       if (isPermDeniedErr(e)) deepPermissionDiagnosis();
     } finally { fbApplying = false; hideTreLoading(treOk); resumePendingPull(); }
   }
 
-  // TẢI dữ liệu từ mây về máy (ghi đè máy) - chiều NGƯỢC LẠI với uploadLocalDataToCloud.
-  // Dùng khi máy này bị "tua ngược"/thiếu dữ liệu và muốn lấy đúng bản mới nhất trên mây.
+  // Táº¢I dá»¯ liá»‡u tá»« mÃ¢y vá» mÃ¡y (ghi Ä‘Ã¨ mÃ¡y) - chiá»u NGÆ¯á»¢C Láº I vá»›i uploadLocalDataToCloud.
+  // DÃ¹ng khi mÃ¡y nÃ y bá»‹ "tua ngÆ°á»£c"/thiáº¿u dá»¯ liá»‡u vÃ  muá»‘n láº¥y Ä‘Ãºng báº£n má»›i nháº¥t trÃªn mÃ¢y.
   async function pullCloudToLocal() {
-    if (!isFirebaseOnline()) { showToast('Chưa ở chế độ online (cần kết nối mạng + SDK)', 'error'); return; }
-    // Đọc TRỰC TIẾP bản mây mới nhất (hỗ trợ cả định dạng 1-doc cũ lẫn delta nhiều miền)
+    if (!isFirebaseOnline()) { showToast('ChÆ°a á»Ÿ cháº¿ Ä‘á»™ online (cáº§n káº¿t ná»‘i máº¡ng + SDK)', 'error'); return; }
+    // Äá»c TRá»°C TIáº¾P báº£n mÃ¢y má»›i nháº¥t (há»— trá»£ cáº£ Ä‘á»‹nh dáº¡ng 1-doc cÅ© láº«n delta nhiá»u miá»n)
     let full = null;
     try { full = await readFullCloudObject(); }
-    catch (e) { showToast('Lỗi đọc dữ liệu mây: ' + e.message, 'error'); return; }
+    catch (e) { showToast('Lá»—i Ä‘á»c dá»¯ liá»‡u mÃ¢y: ' + e.message, 'error'); return; }
     if (!full || !hasCloudData(full)) {
-      showToast('Trên mây chưa có dữ liệu để tải về.', 'error');
+      showToast('TrÃªn mÃ¢y chÆ°a cÃ³ dá»¯ liá»‡u Ä‘á»ƒ táº£i vá».', 'error');
       return;
     }
-    // LOADING "nông dân chặt tre" — tải mây về máy xong → tre GÃY
-    showTreLoading('Đang tải dữ liệu từ mây về máy…');
+    // LOADING "nÃ´ng dÃ¢n cháº·t tre" â€” táº£i mÃ¢y vá» mÃ¡y xong â†’ tre GÃƒY
+    showTreLoading('Äang táº£i dá»¯ liá»‡u tá»« mÃ¢y vá» mÃ¡yâ€¦');
     let treOk = false;
     try {
-      // AUTO BACKUP (lớp 1): chụp dữ liệu máy TRƯỚC khi bị ghi đè theo mây
-      captureAutoBackup('Trước khi tải dữ liệu từ mây về máy', true);
+      // AUTO BACKUP (lá»›p 1): chá»¥p dá»¯ liá»‡u mÃ¡y TRÆ¯á»šC khi bá»‹ ghi Ä‘Ã¨ theo mÃ¢y
+      captureAutoBackup('TrÆ°á»›c khi táº£i dá»¯ liá»‡u tá»« mÃ¢y vá» mÃ¡y', true);
       applyFireSnapshot(full);
       treOk = true;
-      showToast('Đã tải dữ liệu từ mây về máy thành công! (ghi đè dữ liệu máy)', 'success');
+      showToast('ÄÃ£ táº£i dá»¯ liá»‡u tá»« mÃ¢y vá» mÃ¡y thÃ nh cÃ´ng! (ghi Ä‘Ã¨ dá»¯ liá»‡u mÃ¡y)', 'success');
     } finally { hideTreLoading(treOk); }
   }
 
-  // Đăng ký Service Worker - cho phép ứng dụng hoạt động ngoại tuyến hoàn toàn
-  // BOOT NHANH (11/2026): hàm có thể được gọi SAU khi trang đã tải xong (hoãn
-  // tới khi máy rảnh — js/main.js scheduleBootBackgroundTasks) → khi đó đăng ký
-  // NGAY, đừng chờ sự kiện load đã qua (sẽ không bao giờ bắn nữa).
+  // ÄÄƒng kÃ½ Service Worker - cho phÃ©p á»©ng dá»¥ng hoáº¡t Ä‘á»™ng ngoáº¡i tuyáº¿n hoÃ n toÃ n
+  // BOOT NHANH (11/2026): hÃ m cÃ³ thá»ƒ Ä‘Æ°á»£c gá»i SAU khi trang Ä‘Ã£ táº£i xong (hoÃ£n
+  // tá»›i khi mÃ¡y ráº£nh â€” js/main.js scheduleBootBackgroundTasks) â†’ khi Ä‘Ã³ Ä‘Äƒng kÃ½
+  // NGAY, Ä‘á»«ng chá» sá»± kiá»‡n load Ä‘Ã£ qua (sáº½ khÃ´ng bao giá» báº¯n ná»¯a).
   function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
       const doReg = () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-          .then(reg => console.log('[PWA] Service Worker đã đăng ký:', reg.scope))
-          .catch(err => console.warn('[PWA] Lỗi đăng ký Service Worker:', err));
+          .then(reg => console.log('[PWA] Service Worker Ä‘Ã£ Ä‘Äƒng kÃ½:', reg.scope))
+          .catch(err => console.warn('[PWA] Lá»—i Ä‘Äƒng kÃ½ Service Worker:', err));
       };
       if (document.readyState === 'complete') doReg();
       else window.addEventListener('load', doReg);
@@ -3360,12 +3406,12 @@ import * as repo from './repo.js'; // KHO DỮ LIỆU LỚN THEO THÁNG (Indexed
   function initLucide() {
     if (!window.lucide) return;
     window.lucide.createIcons();
-    // TỐI ƯU TỐC ĐỘ (sửa lag khi lưu/xóa lô liên tục): lucide GỮ data-lucide trên
-    // <svg> vừa vẽ, mà createIcons() quét [data-lucide] TOÀN TRANG → MỖI lần gọi
-    // initLucide() là THAY THẾ LẠI mọi icon đã có trong trang (hàng nghìn khi
-    // Kanban nhiều thẻ — và 1 thao tác render gọi initLucide nhiều lần) → nguyên
-    // nhân chính gây giật/chậm. Gỡ attr sau khi vẽ xong → các lần sau CHỈ xử lý
-    // <i data-lucide> MỚI, icon cũ đã vẽ xong thì không đụng lại.
+    // Tá»I Æ¯U Tá»C Äá»˜ (sá»­a lag khi lÆ°u/xÃ³a lÃ´ liÃªn tá»¥c): lucide Gá»® data-lucide trÃªn
+    // <svg> vá»«a váº½, mÃ  createIcons() quÃ©t [data-lucide] TOÃ€N TRANG â†’ Má»–I láº§n gá»i
+    // initLucide() lÃ  THAY THáº¾ Láº I má»i icon Ä‘Ã£ cÃ³ trong trang (hÃ ng nghÃ¬n khi
+    // Kanban nhiá»u tháº» â€” vÃ  1 thao tÃ¡c render gá»i initLucide nhiá»u láº§n) â†’ nguyÃªn
+    // nhÃ¢n chÃ­nh gÃ¢y giáº­t/cháº­m. Gá»¡ attr sau khi váº½ xong â†’ cÃ¡c láº§n sau CHá»ˆ xá»­ lÃ½
+    // <i data-lucide> Má»šI, icon cÅ© Ä‘Ã£ váº½ xong thÃ¬ khÃ´ng Ä‘á»¥ng láº¡i.
     if (typeof document !== 'undefined' && document.querySelectorAll) {
       document.querySelectorAll('svg[data-lucide]').forEach(s => {
         if (s && s.removeAttribute) s.removeAttribute('data-lucide');
@@ -3474,8 +3520,8 @@ export {
   uploadLocalDataToCloud,
   utf8Bytes,
   writeCloudSnapshot,
-  // ─── BỔ SUNG 18/10/2026 (quy tắc 73): trạng thái mạng thật · việc chờ đẩy ·
-  // chính sách ghi 3 tầng · khoá mềm khi sửa · hợp tombstone
+  // â”€â”€â”€ Bá»” SUNG 18/10/2026 (quy táº¯c 73): tráº¡ng thÃ¡i máº¡ng tháº­t Â· viá»‡c chá» Ä‘áº©y Â·
+  // chÃ­nh sÃ¡ch ghi 3 táº§ng Â· khoÃ¡ má»m khi sá»­a Â· há»£p tombstone
   cloudNetState,
   probeCloud,
   pendingRecords,
@@ -3499,3 +3545,4 @@ export {
   renderPendingList,
   flushPersistAllLocal
 };
+

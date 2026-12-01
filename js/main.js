@@ -34,7 +34,7 @@ import { closeMechWorkPlan, loadMechWorkPlans, renderMechCards } from './mech-wo
 import { loadX2IncidentReports, updateIncidentBadge } from './x2-incidents.js'; // BÁO CÁO SỰ CỐ (tab Công Đoạn SX)
 import { loadKilnData } from './kiln.js'; // Độ ẩm lò sấy (QC nhập) + ngưỡng đạt — Bảng Điều Khiển Lò Sấy
 import { hnmSelectDept, hnmBack, hnmTogglePos, hnmSetNeed, hnmToggleMode, hnmOpenBoard, hnmOpenAssign, hnmAddPosition, hnmHotPerson, hnmSetDate, hnmShiftDay, hnmToday } from './hr.js'; // SƠ ĐỒ BONG BÓNG NHÂN SỰ (21/10/2026)
-import { applyCheckinRecord, approveLeave, approveOvertime, approveOvertimeAmendment, cancelOvertime, closeEmployeeModal, closeLeaveModal, closeOvertimeModal, closeOvertimeAmendmentModal, closeRecruitmentModal, deleteCheckin, deleteEmployee, deleteLeave, deletePosition, deleteRecruitment, deletePositionNeed, handleEmployeeSubmit, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleRecruitmentSubmit, loadHrData, openEmployeeModal, openLeaveModal, openPositionModal, openPositionNeedModal, openRecruitmentModal, rejectLeave, rejectOvertime, rejectOvertimeAmendment, renderHrView, renderHrVisible, renderHrAfterBoardChange, hrShowMoreRows, hrOpenCard, hrCloseOpenCard, hrSetPositionNeedQty, hrBoardOpenAssign, hrBoardRemoveAssign, hrBoardDragStart, hrBoardDrop, requestOvertimeAmendment, setShiftTypePreset, setWorkerEvaluationEfficiencyProvider, HR_CARD_DEFS, hrDockClose } from './hr.js';
+import { applyCheckinRecord, applyOvertimeSyncFromModal, approveLeave, approveOvertime, approveOvertimeAmendment, bulkApproveOvertimes, bulkRejectOvertimes, cancelOvertime, closeEmployeeModal, closeLeaveModal, closeOvertimeModal, closeOvertimeAmendmentModal, closeOvertimeSyncModal, closeRecruitmentModal, deleteCheckin, deleteEmployee, deleteLeave, deletePosition, deleteRecruitment, deletePositionNeed, handleEmployeeSubmit, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleRecruitmentSubmit, loadHrData, openEmployeeModal, openLeaveModal, openPositionModal, openPositionNeedModal, openRecruitmentModal, rejectLeave, rejectOvertime, rejectOvertimeAmendment, renderHrView, renderHrVisible, renderHrAfterBoardChange, hrShowMoreRows, hrOpenCard, hrCloseOpenCard, hrSetPositionNeedQty, hrBoardOpenAssign, hrBoardRemoveAssign, hrBoardDragStart, hrBoardDrop, requestOvertimeAmendment, setShiftTypePreset, setWorkerEvaluationEfficiencyProvider, HR_CARD_DEFS, hrDockClose, markOvertimeTimeManual, toggleHrOvertimeDepartmentDetails, updateOvertimeDefaultTimes, updateOvertimeDepartmentButton, selectOvertimeDepartmentEmployees } from './hr.js';
 import { APP_TABS, canViewAdvanced, getEditableTabs } from './permissions.js';
 import { initHistory } from './history.js';
 import { APP_VERSION, state } from './state.js';
@@ -781,11 +781,20 @@ function yieldBootFrame() {
     // Đăng ký tăng ca (mini card tab Nhân Sự — duyệt/hủy chỉ Admin & Ban Quản Lý)
     hrApproveOvertime: approveOvertime,
     hrRejectOvertime: rejectOvertime,
+    hrBulkApproveOvertimes: bulkApproveOvertimes,
+    hrBulkRejectOvertimes: bulkRejectOvertimes,
+    hrToggleOvertimeDepartmentDetails: toggleHrOvertimeDepartmentDetails,
     hrDeleteOvertime: cancelOvertime,
     hrRequestOvertimeAmendment: requestOvertimeAmendment,
     hrApproveOvertimeAmendment: approveOvertimeAmendment,
     hrRejectOvertimeAmendment: rejectOvertimeAmendment,
     hrCancelOvertime: cancelOvertime,
+    hrApplyOvertimeSync: applyOvertimeSyncFromModal,
+    hrCloseOvertimeSync: closeOvertimeSyncModal,
+    hrMarkOvertimeTimeManual: markOvertimeTimeManual,
+    hrUpdateOvertimeDefaultTimes: updateOvertimeDefaultTimes,
+    hrUpdateOvertimeDepartmentButton: updateOvertimeDepartmentButton,
+    hrSelectOvertimeDepartmentEmployees: selectOvertimeDepartmentEmployees,
     hrEditRecruitment: openRecruitmentModal,
     hrDeleteRecruitment: deleteRecruitment,
     // Vị trí làm việc (onclick trong HTML render động)

@@ -1,4 +1,4 @@
-﻿// tests/kho.test.mjs â€” Kiá»ƒm thá»­ THáºº "KHO NAN" (tab CÃ´ng Äoáº¡n):
+// tests/kho.test.mjs â€” Kiá»ƒm thá»­ THáºº "KHO NAN" (tab CÃ´ng Äoáº¡n):
 // 1. Tá»’N KHO THá»°C theo Láº¦N NHáº¬P: tá»“n lÃ´ = (sá»‘ láº§n nháº­p kho Ã— quantity) âˆ’ phiáº¿u xuáº¥t
 //    ÄÃƒ DUYá»†T; 1 lÃ´ ra/vÃ o kho nhiá»u láº§n (quay láº¡i Sáº¥y 2) váº«n chá»‰ 1 dÃ²ng tá»“n.
 // 2. PHIáº¾U KHO: Tá»• trÆ°á»Ÿng gá»­i phiáº¿u xuáº¥t (má»¥c Ä‘Ã­ch Sáº¥y 2 / BÃ o Tinh / Bullig / KhÃ¡c)
@@ -706,6 +706,31 @@ const jsXlsx = fs.readFileSync(new URL('../js/export-xlsx.js', import.meta.url),
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const cssCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+check('Kho outbound table: matching cell classes and responsive scrolling styles', (() => {
+  const source = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+  const row = source.slice(source.indexOf('function khoOutRowHtml'), source.indexOf('function khoDerivedRowHtml'));
+  const card = source.slice(source.indexOf('function khoGroupCardHtml'), source.indexOf('function renderX2KhoLedger'));
+  const headers = card.slice(card.indexOf('kho-zone-out'), card.indexOf('kho-zone-dv'));
+  const widths = { purpose: 110, lots: 250, location: 100, qty: 60, m3: 70, note: 150, actions: 110, date: 85 };
+  const rule = selector => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return Array.from(cssCss.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'g')), match => match[1]).join(';');
+  };
+  return Object.entries(widths).every(([name, width]) =>
+    row.includes(`class="kho-cell-${name}"`) && headers.includes(`class="kho-cell-${name}"`) &&
+    rule(`.kho-zone-out .kho-cell-${name}`).includes(`width: ${width}px`)) &&
+    /overflow-x:\s*auto/.test(rule('.kho-zone-out')) && /max-width:\s*100%/.test(rule('.kho-zone-out')) &&
+    /table-layout:\s*fixed/.test(rule('.kho-zone-out .kho-table')) &&
+    /width:\s*100%/.test(rule('.kho-zone-out .kho-table')) &&
+    /min-width:\s*720px/.test(rule('.kho-zone-out .kho-table')) &&
+    /\.kho-zone-out \.kho-table th,\s*\.kho-zone-out \.kho-table td\s*\{\s*white-space:\s*normal/.test(cssCss) &&
+    /\.kho-zone-out \.kho-cell-lots,\s*\.kho-zone-out \.kho-cell-note\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere/.test(cssCss) &&
+    /white-space:\s*nowrap/.test(rule('.kho-zone-out .kho-table .kho-cell-actions')) &&
+    /position:\s*sticky/.test(rule('.kho-zone-out .kho-cell-actions')) &&
+    /right:\s*0/.test(rule('.kho-zone-out .kho-cell-actions')) &&
+    /background:\s*var\(--surface\)/.test(rule('.kho-zone-out .kho-cell-actions')) &&
+    /z-index:\s*1/.test(rule('.kho-zone-out .kho-cell-actions'));
+})());
 // â”€â”€â”€ F2. TRÃŒNH BÃ€Y Láº I THANH Tá»’N (A) + KHUNG VÃ™NG .x2-zone (B/C) â”€â”€â”€â”€
 check('Tá»’N TOÃ€N NHÃ“M (cÃ´ng thá»©c má»›i): = sá»‘ lÃ´ Ä‘ang sáº¥y + tá»“n kho â†’ KHÃ”NG BAO GIá»œ vá» 0 vÃ´ nghÄ©a', (() => {
   const s = utils.khoStockSummary();
@@ -762,7 +787,7 @@ check('Cáº¤U TRÃšC (export-xlsx.js): cÃ³ nguá»“n xuáº¥t "kho" + d�
 check('NHáº¬P NHANH PHIáº¾U XUáº¤T: cÃ³ báº£ng kÃª nhiá»u dÃ²ng vÃ  Ä‘iá»u khiá»ƒn thÃªm dÃ²ng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v486', /nha-may-ngoc-son-v486/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v489', /nha-may-ngoc-son-v489/.test(swJs));
 check('Cáº¤U TRÃšC (styles.css): cÃ³ khá»‘i KHO NAN (badge Â· chip Â· báº£ng sá»• Â· tháº» lÃ´)',
   cssCss.includes('.kho-type-btn') && cssCss.includes('.kho-day-card') && cssCss.includes('.kho-lot-card'));
 check('Cáº¤U TRÃšC (package.json): tests/kho.test.mjs Ä‘Ã£ vÃ o npm test',

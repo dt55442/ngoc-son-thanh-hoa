@@ -13924,9 +13924,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       ? '<span class="kho-auto-hint" title="Phiếu tự động — hệ thống tự quản lý">Hệ thống</span>'
       : `<span data-admin-only><button type="button" class="btn btn-outline btn-sm" data-kho-reopen="${escapeHTML(r.noteId || '')}" title="Mở lại phiếu đã duyệt về CHỜ DUYỆT để sửa thêm/bớt lô (chỉ Quản Trị / Ban Quản Lý)"><i data-lucide="rotate-ccw"></i> Mở lại</button> <button type="button" class="btn btn-outline btn-icon btn-sm" data-kho-ledger-del="${escapeHTML(r.noteId || '')}" title="Xóa phiếu đã duyệt (tồn lô tự hồi — chỉ Quản Trị / Ban Quản Lý)" style="color:var(--danger);"><i data-lucide="trash-2"></i></button></span>`;
     return `<tr>
-      ${showDate ? `<td>${formatDateDDMMYY(r.date)}</td>` : ''}
-      <td><span class="kho-purpose-chip kho-purpose-${r.purpose}">${KHO_PURPOSE_LABELS[r.purpose] || r.purpose}</span>${autoChip}${r.purposeNote ? ` ${escapeHTML(r.purposeNote)}` : ''}</td>
-      <td>${escapeHTML(lotsTxt)}</td><td title="${escapeHTML(locTitle)}">${escapeHTML(locTxt)}</td><td>${fmtThanh(r.qty)}</td><td>${r.m3 ? Number(r.m3).toFixed(3) : '—'}</td><td>${escapeHTML(r.note || '')}</td><td data-perm="x2">${adminBtns}</td></tr>`;
+      ${showDate ? `<td class="kho-cell-date">${formatDateDDMMYY(r.date)}</td>` : ''}
+      <td class="kho-cell-purpose"><span class="kho-purpose-chip kho-purpose-${r.purpose}">${KHO_PURPOSE_LABELS[r.purpose] || r.purpose}</span>${autoChip}${r.purposeNote ? ` ${escapeHTML(r.purposeNote)}` : ''}</td>
+      <td class="kho-cell-lots">${escapeHTML(lotsTxt)}</td><td class="kho-cell-location" title="${escapeHTML(locTitle)}">${escapeHTML(locTxt)}</td><td class="kho-cell-qty">${fmtThanh(r.qty)}</td><td class="kho-cell-m3">${r.m3 ? Number(r.m3).toFixed(3) : '—'}</td><td class="kho-cell-note">${escapeHTML(r.note || '')}</td><td class="kho-cell-actions" data-perm="x2">${adminBtns}</td></tr>`;
   }
   function khoDerivedRowHtml(r, showDate) {
     const kindLabel = { baotinh: 'Bào Tinh', bullig: 'Bullig (gia công)', say2: 'Quay lại Sấy 2' }[r.kind] || r.kind;
@@ -13949,7 +13949,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         <table class="kho-table"><thead><tr>${showDate ? '<th>Ngày</th>' : ''}<th>Lần</th><th>Mã lô</th><th>K.thước</th><th>Loại</th><th>Dùng cho</th><th>Vị trí</th><th>Thanh</th><th>m³</th></tr></thead>
         <tbody>${inRowsHtml || '<tr><td colspan="9">— Không có lô nhập trong kỳ này —</td></tr>'}</tbody></table></div>
       <div class="kho-zone kho-zone-out"><div class="kho-zone-head">XUẤT KHO (phiếu ĐÃ DUYỆT)</div>
-        <table class="kho-table"><thead><tr>${showDate ? '<th>Ngày</th>' : ''}<th>Mục đích</th><th>Lô gắn</th><th>Vị trí</th><th>Thanh</th><th>m³</th><th>Ghi chú</th><th data-perm="x2"><span data-admin-only>Thao tác</span></th></tr></thead>
+        <table class="kho-table"><thead><tr>${showDate ? '<th class="kho-cell-date">Ngày</th>' : ''}<th class="kho-cell-purpose">Mục đích</th><th class="kho-cell-lots">Lô gắn</th><th class="kho-cell-location">Vị trí</th><th class="kho-cell-qty">Thanh</th><th class="kho-cell-m3">m³</th><th class="kho-cell-note">Ghi chú</th><th class="kho-cell-actions" data-perm="x2"><span data-admin-only>Thao tác</span></th></tr></thead>
         <tbody>${outRowsHtml || '<tr><td colspan="8">— Không có phiếu xuất đã duyệt trong kỳ này —</td></tr>'}</tbody></table></div>
       ${dvRowsHtml ? `<div class="kho-zone kho-zone-dv"><div class="kho-zone-head">ĐỐI CHIẾU — hệ thống suy ra (không trừ tồn)</div>
         <table class="kho-table"><thead><tr>${showDate ? '<th>Ngày</th>' : ''}<th>Nguồn</th><th>Mã lô</th><th>Thanh</th></tr></thead><tbody>${dvRowsHtml}</tbody></table></div>` : ''}

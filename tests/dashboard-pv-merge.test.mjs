@@ -1,16 +1,16 @@
-// tests/dashboard-pv-merge.test.mjs — Kiểm thử THẺ GỘP 2 BIỂU ĐỒ ở tab Tổng Quan:
-// 1. "Kế Hoạch vs Đã Ép (Theo Sản Phẩm)" + "Khả Năng Đáp Ứng Kế Hoạch" nằm trong
-//    MỘT thẻ duy nhất (#plan-vs-press-card) — thẻ #plan-capacity-card cũ đã XÓA.
-// 2. NÚT CHUYỂN ĐỔI = CHÍNH TÊN BIỂU ĐỒ (#pv-mode-toggle): chỉ hiện tên của biểu
-//    đồ đang xem; bấm nút là biểu đồ + tên + thanh công cụ đổi CÙNG NHAU.
-// 3. Hiệu ứng nút: NỔI lên khi xem Kế Hoạch vs Đã Ép (data-pv-mode="plan",
-//    gradient tím→lục), THỤT vào khi xem Khả Năng Đáp Ứng (data-pv-mode="cap",
-//    gradient chàm→lam + bóng inset); khung biểu đồ trồi/lún khi đổi.
-// 4. Chỉ vẽ biểu đồ ĐANG xem; chế độ nhớ theo máy (bamboo_tracker_pv_chart_mode_v1).
+// tests/dashboard-pv-merge.test.mjs â€” Kiá»ƒm thá»­ THáºº Gá»˜P 2 BIá»‚U Äá»’ á»Ÿ tab Tá»•ng Quan:
+// 1. "Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p (Theo Sáº£n Pháº©m)" + "Kháº£ NÄƒng ÄÃ¡p á»¨ng Káº¿ Hoáº¡ch" náº±m trong
+//    Má»˜T tháº» duy nháº¥t (#plan-vs-press-card) â€” tháº» #plan-capacity-card cÅ© Ä‘Ã£ XÃ“A.
+// 2. NÃšT CHUYá»‚N Äá»”I = CHÃNH TÃŠN BIá»‚U Äá»’ (#pv-mode-toggle): chá»‰ hiá»‡n tÃªn cá»§a biá»ƒu
+//    Ä‘á»“ Ä‘ang xem; báº¥m nÃºt lÃ  biá»ƒu Ä‘á»“ + tÃªn + thanh cÃ´ng cá»¥ Ä‘á»•i CÃ™NG NHAU.
+// 3. Hiá»‡u á»©ng nÃºt: Ná»”I lÃªn khi xem Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p (data-pv-mode="plan",
+//    gradient tÃ­mâ†’lá»¥c), THá»¤T vÃ o khi xem Kháº£ NÄƒng ÄÃ¡p á»¨ng (data-pv-mode="cap",
+//    gradient chÃ mâ†’lam + bÃ³ng inset); khung biá»ƒu Ä‘á»“ trá»“i/lÃºn khi Ä‘á»•i.
+// 4. Chá»‰ váº½ biá»ƒu Ä‘á»“ ÄANG xem; cháº¿ Ä‘á»™ nhá»› theo mÃ¡y (bamboo_tracker_pv_chart_mode_v1).
 'use strict';
 import fs from 'node:fs';
 
-// ─── Stubs môi trường (giống than-hoa.test.mjs) ───────────
+// â”€â”€â”€ Stubs mÃ´i trÆ°á»ng (giá»‘ng than-hoa.test.mjs) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function makeEl(id) {
   const el = {
     id: id || '', value: '', checked: false, disabled: false, hidden: false,
@@ -65,7 +65,7 @@ global.cancelAnimationFrame = clearTimeout;
 global.window = global; global.self = global;
 global.alert = () => {}; global.confirm = () => true; global.prompt = () => '';
 global.lucide = { createIcons(){} };
-// Chart stub: đếm số lần tạo instance để kiểm tra "chỉ vẽ biểu đồ đang xem"
+// Chart stub: Ä‘áº¿m sá»‘ láº§n táº¡o instance Ä‘á»ƒ kiá»ƒm tra "chá»‰ váº½ biá»ƒu Ä‘á»“ Ä‘ang xem"
 let chartCreated = 0;
 global.Chart = class { constructor(c, g) { this.ctx = c; this.config = g; this.data = (g && g.data) || { labels: [], datasets: [] }; chartCreated++; } update(){} resize(){} destroy(){} render(){} reset(){} getDatasetMeta(){ return { data: [] }; } };
 Chart.register = () => {};
@@ -88,32 +88,32 @@ const press = await import('../js/press.js');
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
 state.activeView = 'dashboard-view';
 
-// ─── Dữ liệu mẫu: 1 sản phẩm có định mức + kế hoạch tuần hiện tại ───
-// LƯU Ý: planningItems.week dùng định dạng "Tuần N" (getWeekNumber đọc nhãn tiếng Việt)
+// â”€â”€â”€ Dá»¯ liá»‡u máº«u: 1 sáº£n pháº©m cÃ³ Ä‘á»‹nh má»©c + káº¿ hoáº¡ch tuáº§n hiá»‡n táº¡i â”€â”€â”€
+// LÆ¯U Ã: planningItems.week dÃ¹ng Ä‘á»‹nh dáº¡ng "Tuáº§n N" (getWeekNumber Ä‘á»c nhÃ£n tiáº¿ng Viá»‡t)
 const curYear = String(new Date().getFullYear());
-state.materialRates = [{ id: 'p1', product: 'Ván 1200x382x9', nan1: 10 }];
+state.materialRates = [{ id: 'p1', product: 'VÃ¡n 1200x382x9', nan1: 10 }];
 state.planningItems = [
-  { id: 'pl1', productId: 'p1', year: curYear, week: 'Tuần 40', qty: 100 }
+  { id: 'pl1', productId: 'p1', year: curYear, week: 'Tuáº§n 40', qty: 100 }
 ];
 
-check('MẶC ĐỊNH: đơn vị Số lượng + khoảng 2 tuần', state.planVsPressUnit === 'qty' && state.planVsPressSpan === 2);
+check('Máº¶C Äá»ŠNH: Ä‘Æ¡n vá»‹ Sá»‘ lÆ°á»£ng + khoáº£ng 2 tuáº§n', state.planVsPressUnit === 'qty' && state.planVsPressSpan === 2);
 
-// ─── 1. HÀNH VI: mặc định chỉ vẽ biểu đồ KẾ HOẠCH vs ĐÃ ÉP ───
-check('MẶC ĐỊNH: state.pvChartMode = "plan" (không đọc localStorage khi render)', state.pvChartMode === 'plan');
+// â”€â”€â”€ 1. HÃ€NH VI: máº·c Ä‘á»‹nh chá»‰ váº½ biá»ƒu Ä‘á»“ Káº¾ HOáº CH vs ÄÃƒ Ã‰P â”€â”€â”€
+check('Máº¶C Äá»ŠNH: state.pvChartMode = "plan" (khÃ´ng Ä‘á»c localStorage khi render)', state.pvChartMode === 'plan');
 press.renderPlanVsPressChart();
-check('MẶC ĐỊNH: vẽ biểu đồ Kế Hoạch vs Đã Ép (planVsPressInstance được tạo)', !!state.planVsPressInstance);
+check('Máº¶C Äá»ŠNH: váº½ biá»ƒu Ä‘á»“ Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p (planVsPressInstance Ä‘Æ°á»£c táº¡o)', !!state.planVsPressInstance);
 const now = new Date();
 const isoToday = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 const isoDay = isoToday.getUTCDay() || 7;
 isoToday.setUTCDate(isoToday.getUTCDate() + 4 - isoDay);
 const currentIsoWeek = Math.ceil(((isoToday - new Date(Date.UTC(isoToday.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
 const expectedPairStart = currentIsoWeek % 2 === 0 ? currentIsoWeek - 1 : currentIsoWeek;
-check('MẶC ĐỊNH: cặp 2 tuần chứa tuần hiện tại', Number(state.planVsPressWeek) === expectedPairStart);
-check('MẶC ĐỊNH: biểu đồ số lượng ẩn trục Y theo m³', state.planVsPressInstance.config.options.scales.y.display === false);
-check('MẶC ĐỊNH: KHÔNG vẽ biểu đồ Khả Năng Đáp Ứng (planCapacityInstance rỗng)', state.planCapacityInstance == null);
-check('MẶC ĐỊNH: thẻ có data-pv-mode="plan"', document.getElementById('plan-vs-press-card').dataset.pvMode === 'plan');
-check('MẶC ĐỊNH: nút tên hiện đúng TÊN biểu đồ Kế Hoạch vs Đã Ép', document.getElementById('pv-mode-label').textContent === 'Kế Hoạch vs Đã Ép (Theo Sản Phẩm)');
-check('MẶC ĐỊNH: toolbar Kế Hoạch hiện · toolbar Khả Năng + gợi ý + khung Khả Năng ĐANG ẨN',
+check('Máº¶C Äá»ŠNH: cáº·p 2 tuáº§n chá»©a tuáº§n hiá»‡n táº¡i', Number(state.planVsPressWeek) === expectedPairStart);
+check('Máº¶C Äá»ŠNH: biá»ƒu Ä‘á»“ sá»‘ lÆ°á»£ng áº©n trá»¥c Y theo mÂ³', state.planVsPressInstance.config.options.scales.y.display === false);
+check('Máº¶C Äá»ŠNH: KHÃ”NG váº½ biá»ƒu Ä‘á»“ Kháº£ NÄƒng ÄÃ¡p á»¨ng (planCapacityInstance rá»—ng)', state.planCapacityInstance == null);
+check('Máº¶C Äá»ŠNH: tháº» cÃ³ data-pv-mode="plan"', document.getElementById('plan-vs-press-card').dataset.pvMode === 'plan');
+check('Máº¶C Äá»ŠNH: nÃºt tÃªn hiá»‡n Ä‘Ãºng TÃŠN biá»ƒu Ä‘á»“ Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p', document.getElementById('pv-mode-label').textContent === 'Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p (Theo Sáº£n Pháº©m)');
+check('Máº¶C Äá»ŠNH: toolbar Káº¿ Hoáº¡ch hiá»‡n Â· toolbar Kháº£ NÄƒng + gá»£i Ã½ + khung Kháº£ NÄƒng ÄANG áº¨N',
   document.getElementById('pv-toolbar-plan').hidden === false &&
   document.getElementById('pv-toolbar-cap').hidden === true &&
   document.getElementById('pv-cap-hint-row').hidden === true &&
@@ -121,16 +121,16 @@ check('MẶC ĐỊNH: toolbar Kế Hoạch hiện · toolbar Khả Năng + gợi
   document.getElementById('pv-chart-box-cap').hidden === true);
 const planInstanceBefore = state.planVsPressInstance;
 
-// ─── 2. HÀNH VI: setPvChartMode('cap') → đổi biểu đồ + tên + công cụ CÙNG NHAU ───
+// â”€â”€â”€ 2. HÃ€NH VI: setPvChartMode('cap') â†’ Ä‘á»•i biá»ƒu Ä‘á»“ + tÃªn + cÃ´ng cá»¥ CÃ™NG NHAU â”€â”€â”€
 press.setPvChartMode('cap');
-check('CHUYỂN ĐỔI: state.pvChartMode = "cap" + lưu localStorage (nhớ theo máy)',
+check('CHUYá»‚N Äá»”I: state.pvChartMode = "cap" + lÆ°u localStorage (nhá»› theo mÃ¡y)',
   state.pvChartMode === 'cap' && localStorage.getItem(STORAGE_KEY_PV_CHART_MODE) === 'cap');
-check('CHUYỂN ĐỔI: nút tên hiện đúng TÊN biểu đồ Khả Năng Đáp Ứng Kế Hoạch',
-  document.getElementById('pv-mode-label').textContent === 'Khả Năng Đáp Ứng Kế Hoạch');
-check('CHUYỂN ĐỔI: thẻ có data-pv-mode="cap" (CSS nút THỤT vào + đổi icon gauge)',
+check('CHUYá»‚N Äá»”I: nÃºt tÃªn hiá»‡n Ä‘Ãºng TÃŠN biá»ƒu Ä‘á»“ Kháº£ NÄƒng ÄÃ¡p á»¨ng Káº¿ Hoáº¡ch',
+  document.getElementById('pv-mode-label').textContent === 'Kháº£ NÄƒng ÄÃ¡p á»¨ng Káº¿ Hoáº¡ch');
+check('CHUYá»‚N Äá»”I: tháº» cÃ³ data-pv-mode="cap" (CSS nÃºt THá»¤T vÃ o + Ä‘á»•i icon gauge)',
   document.getElementById('plan-vs-press-card').dataset.pvMode === 'cap');
-check('CHUYỂN ĐỔI: vẽ biểu đồ Khả Năng Đáp Ứng (planCapacityInstance được tạo)', !!state.planCapacityInstance);
-check('CHUYỂN ĐỔI: hoán đổi toolbar + gợi ý màu + 2 khung canvas',
+check('CHUYá»‚N Äá»”I: váº½ biá»ƒu Ä‘á»“ Kháº£ NÄƒng ÄÃ¡p á»¨ng (planCapacityInstance Ä‘Æ°á»£c táº¡o)', !!state.planCapacityInstance);
+check('CHUYá»‚N Äá»”I: hoÃ¡n Ä‘á»•i toolbar + gá»£i Ã½ mÃ u + 2 khung canvas',
   document.getElementById('pv-toolbar-plan').hidden === true &&
   document.getElementById('pv-toolbar-cap').hidden === false &&
   document.getElementById('pv-cap-hint-row').hidden === false &&
@@ -138,35 +138,35 @@ check('CHUYỂN ĐỔI: hoán đổi toolbar + gợi ý màu + 2 khung canvas',
   document.getElementById('pv-chart-box-cap').hidden === false);
 const capInstanceAfter = state.planCapacityInstance;
 
-// ─── 3. HÀNH VI: render biểu đồ ĐANG ẨN thì BỎ QUA (không vẽ lại) ───
+// â”€â”€â”€ 3. HÃ€NH VI: render biá»ƒu Ä‘á»“ ÄANG áº¨N thÃ¬ Bá»Ž QUA (khÃ´ng váº½ láº¡i) â”€â”€â”€
 state.planVsPressInstance = planInstanceBefore;
-press.renderPlanVsPressChart(); // đang ở chế độ 'cap' → phải return sớm
-check('GUARD: renderPlanVsPressChart() khi đang xem Khả Năng → KHÔNG dựng lại instance',
+press.renderPlanVsPressChart(); // Ä‘ang á»Ÿ cháº¿ Ä‘á»™ 'cap' â†’ pháº£i return sá»›m
+check('GUARD: renderPlanVsPressChart() khi Ä‘ang xem Kháº£ NÄƒng â†’ KHÃ”NG dá»±ng láº¡i instance',
   state.planVsPressInstance === planInstanceBefore);
-press.togglePlanVsPressMode(); // quay về 'plan'
-check('ĐẢO CHIỀU: togglePlanVsPressMode() quay lại "plan" + dựng lại biểu đồ Kế Hoạch',
+press.togglePlanVsPressMode(); // quay vá» 'plan'
+check('Äáº¢O CHIá»€U: togglePlanVsPressMode() quay láº¡i "plan" + dá»±ng láº¡i biá»ƒu Ä‘á»“ Káº¿ Hoáº¡ch',
   state.pvChartMode === 'plan' && !!state.planVsPressInstance && state.planVsPressInstance !== planInstanceBefore);
-check('ĐẢO CHIỀU: biểu đồ Khả Năng GIỮ nguyên instance (chỉ ẩn, không hủy)',
+check('Äáº¢O CHIá»€U: biá»ƒu Ä‘á»“ Kháº£ NÄƒng GIá»® nguyÃªn instance (chá»‰ áº©n, khÃ´ng há»§y)',
   state.planCapacityInstance === capInstanceAfter);
-press.togglePlanVsPressMode(); // sang 'cap' lần nữa
-check('ĐẢO CHIỀU: toggle lần nữa sang "cap" — biểu đồ Khả Năng được dựng LẠI (canvas đã đổi kích thước)',
+press.togglePlanVsPressMode(); // sang 'cap' láº§n ná»¯a
+check('Äáº¢O CHIá»€U: toggle láº§n ná»¯a sang "cap" â€” biá»ƒu Ä‘á»“ Kháº£ NÄƒng Ä‘Æ°á»£c dá»±ng Láº I (canvas Ä‘Ã£ Ä‘á»•i kÃ­ch thÆ°á»›c)',
   state.pvChartMode === 'cap' && !!state.planCapacityInstance && state.planCapacityInstance !== capInstanceAfter);
-check('HIỆU ỨNG: khung vừa hiện được gắn class trồi/lún (pv-sink-in khi xem Khả Năng)',
+check('HIá»†U á»¨NG: khung vá»«a hiá»‡n Ä‘Æ°á»£c gáº¯n class trá»“i/lÃºn (pv-sink-in khi xem Kháº£ NÄƒng)',
   document.getElementById('pv-chart-box-cap').classList.contains('pv-sink-in'));
 
-// ─── 4. HÀNH VI: loadPvChartMode đọc lại chế độ đã nhớ ───
+// â”€â”€â”€ 4. HÃ€NH VI: loadPvChartMode Ä‘á»c láº¡i cháº¿ Ä‘á»™ Ä‘Ã£ nhá»› â”€â”€â”€
 state.pvChartMode = 'plan';
 localStorage.setItem(STORAGE_KEY_PV_CHART_MODE, 'cap');
-check('NHỚ THEO MÁY: loadPvChartMode() nạp "cap" từ localStorage', press.loadPvChartMode() === 'cap');
-state.pvChartMode = 'plan'; // giả lập máy KHÔNG có chế độ đã lưu
+check('NHá»š THEO MÃY: loadPvChartMode() náº¡p "cap" tá»« localStorage', press.loadPvChartMode() === 'cap');
+state.pvChartMode = 'plan'; // giáº£ láº­p mÃ¡y KHÃ”NG cÃ³ cháº¿ Ä‘á»™ Ä‘Ã£ lÆ°u
 localStorage.setItem(STORAGE_KEY_PV_CHART_MODE, 'trash-value');
-check('NHỚ THEO MÁY: giá trị lạ → bỏ qua, giữ nguyên trạng thái hiện tại ("plan")', press.loadPvChartMode() === 'plan');
+check('NHá»š THEO MÃY: giÃ¡ trá»‹ láº¡ â†’ bá» qua, giá»¯ nguyÃªn tráº¡ng thÃ¡i hiá»‡n táº¡i ("plan")', press.loadPvChartMode() === 'plan');
 press.applyPvChartModeDom();
-check('ĐỒNG BỘ DOM: applyPvChartModeDom() cập nhật nhãn + data-pv-mode theo state',
-  document.getElementById('pv-mode-label').textContent === 'Kế Hoạch vs Đã Ép (Theo Sản Phẩm)' &&
+check('Äá»’NG Bá»˜ DOM: applyPvChartModeDom() cáº­p nháº­t nhÃ£n + data-pv-mode theo state',
+  document.getElementById('pv-mode-label').textContent === 'Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p (Theo Sáº£n Pháº©m)' &&
   document.getElementById('plan-vs-press-card').dataset.pvMode === 'plan');
 
-// ─── 5. CẤU TRÚC: index.html — chỉ còn 1 thẻ, đủ nút/toolbar/khung ───
+// â”€â”€â”€ 5. Cáº¤U TRÃšC: index.html â€” chá»‰ cÃ²n 1 tháº», Ä‘á»§ nÃºt/toolbar/khung â”€â”€â”€
 const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const cssHtml = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const jsPress = fs.readFileSync(new URL('../js/press.js', import.meta.url), 'utf8');
@@ -174,121 +174,121 @@ const jsState = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf
 const jsEvents = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 const jsDash = fs.readFileSync(new URL('../js/dashboard.js', import.meta.url), 'utf8');
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('CẤU TRÚC (index.html): Số lượng + 2 tuần là các lựa chọn ban đầu đang active',
+check('Cáº¤U TRÃšC (index.html): Sá»‘ lÆ°á»£ng + 2 tuáº§n lÃ  cÃ¡c lá»±a chá»n ban Ä‘áº§u Ä‘ang active',
   /class="pv-unit-btn active" id="pv-unit-qty"/.test(idxHtml) &&
   /class="pv-unit-btn active" id="pv-span-2"/.test(idxHtml) &&
   /class="pv-unit-btn" id="pv-unit-vol"/.test(idxHtml) &&
   /class="pv-unit-btn" id="pv-span-1"/.test(idxHtml));
-check('CẤU TRÚC (index.html): 2 biểu đồ nằm trong MỘT thẻ #plan-vs-press-card (có data-pv-mode)',
+check('Cáº¤U TRÃšC (index.html): 2 biá»ƒu Ä‘á»“ náº±m trong Má»˜T tháº» #plan-vs-press-card (cÃ³ data-pv-mode)',
   idxHtml.includes('id="plan-vs-press-card"') && idxHtml.includes('data-pv-mode="plan"'));
-check('CẤU TRÚC (index.html): thẻ cũ #plan-capacity-card đã XÓA HẲN',
+check('Cáº¤U TRÃšC (index.html): tháº» cÅ© #plan-capacity-card Ä‘Ã£ XÃ“A Háº²N',
   !idxHtml.includes('id="plan-capacity-card"'));
-check('CẤU TRÚC (index.html): nút chuyển đổi = TÊN biểu đồ (#pv-mode-toggle + #pv-mode-label + icon ⇄)',
+check('Cáº¤U TRÃšC (index.html): nÃºt chuyá»ƒn Ä‘á»•i = TÃŠN biá»ƒu Ä‘á»“ (#pv-mode-toggle + #pv-mode-label + icon â‡„)',
   idxHtml.includes('id="pv-mode-toggle"') && idxHtml.includes('id="pv-mode-label"') &&
   idxHtml.includes('pv-mode-swap') && idxHtml.includes('pv-mode-ico-plan') && idxHtml.includes('pv-mode-ico-cap'));
-check('CẤU TRÚC (index.html): 2 canvas + 2 toolbar + dòng gợi ý màu đều còn nguyên id cũ',
+check('Cáº¤U TRÃšC (index.html): 2 canvas + 2 toolbar + dÃ²ng gá»£i Ã½ mÃ u Ä‘á»u cÃ²n nguyÃªn id cÅ©',
   idxHtml.includes('id="plan-vs-press-chart"') && idxHtml.includes('id="plan-capacity-chart"') &&
   idxHtml.includes('id="pv-toolbar-plan"') && idxHtml.includes('id="pv-toolbar-cap"') &&
   idxHtml.includes('id="pv-cap-hint-row"') && idxHtml.includes('id="pv-chart-box-plan"') &&
   idxHtml.includes('id="pv-chart-box-cap"') &&
   idxHtml.includes('id="pv-cap-year-filter"') && idxHtml.includes('id="pv-cap-prev"') &&
   idxHtml.includes('id="pv-cap-window-label"') && idxHtml.includes('id="pv-cap-next"'));
-check('CẤU TRÚC (index.html): toolbar Khả Năng + khung Khả Năng + gợi ý màu khởi đầu ở trạng thái hidden',
+check('Cáº¤U TRÃšC (index.html): toolbar Kháº£ NÄƒng + khung Kháº£ NÄƒng + gá»£i Ã½ mÃ u khá»Ÿi Ä‘áº§u á»Ÿ tráº¡ng thÃ¡i hidden',
   /id="pv-toolbar-cap" hidden/.test(idxHtml) &&
   /id="pv-cap-hint-row" hidden/.test(idxHtml) &&
   /id="pv-chart-box-cap" hidden/.test(idxHtml));
 
-// ─── 6. CẤU TRÚC: styles.css — nút NỔI / THỤT + hiệu ứng đổi biểu đồ ───
-check('CẤU TRÚC (styles.css): nút tên biểu đồ .pv-mode-btn + gradient tím→lục (Kế Hoạch vs Đã Ép)',
+// â”€â”€â”€ 6. Cáº¤U TRÃšC: styles.css â€” nÃºt Ná»”I / THá»¤T + hiá»‡u á»©ng Ä‘á»•i biá»ƒu Ä‘á»“ â”€â”€â”€
+check('Cáº¤U TRÃšC (styles.css): nÃºt tÃªn biá»ƒu Ä‘á»“ .pv-mode-btn + gradient tÃ­mâ†’lá»¥c (Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p)',
   cssHtml.includes('.pv-mode-btn') && cssHtml.includes('#7c3aed') && cssHtml.includes('#16a34a') &&
   cssHtml.includes('pvModeShift'));
-check('CẤU TRÚC (styles.css): đang xem Khả Năng → nút THỤT vào (data-pv-mode="cap" + bóng inset + chàm→lam)',
+check('Cáº¤U TRÃšC (styles.css): Ä‘ang xem Kháº£ NÄƒng â†’ nÃºt THá»¤T vÃ o (data-pv-mode="cap" + bÃ³ng inset + chÃ mâ†’lam)',
   cssHtml.includes('#plan-vs-press-card[data-pv-mode="cap"] .pv-mode-btn') &&
   cssHtml.includes('inset 0 4px') && cssHtml.includes('#4338ca') && cssHtml.includes('#0ea5e9'));
-check('CẤU TRÚC (styles.css): hiệu ứng đổi biểu đồ trồi/lún (pvChartRise + pvChartSink + pv-rise-in/pv-sink-in)',
+check('Cáº¤U TRÃšC (styles.css): hiá»‡u á»©ng Ä‘á»•i biá»ƒu Ä‘á»“ trá»“i/lÃºn (pvChartRise + pvChartSink + pv-rise-in/pv-sink-in)',
   cssHtml.includes('@keyframes pvChartRise') && cssHtml.includes('@keyframes pvChartSink') &&
   cssHtml.includes('.pv-rise-in') && cssHtml.includes('.pv-sink-in'));
-check('CẤU TRÚC (styles.css): hidden của toolbar/khung/gợi ý THẮNG display:flex (rule tường minh !important)',
+check('Cáº¤U TRÃšC (styles.css): hidden cá»§a toolbar/khung/gá»£i Ã½ THáº®NG display:flex (rule tÆ°á»ng minh !important)',
   cssHtml.includes('.pv-toolbar[hidden],') && cssHtml.includes('display: none !important'));
-check('CẤU TRÚC (styles.css): tôn trọng chế độ giảm hiệu ứng (data-fx="low")',
+check('Cáº¤U TRÃšC (styles.css): tÃ´n trá»ng cháº¿ Ä‘á»™ giáº£m hiá»‡u á»©ng (data-fx="low")',
   cssHtml.includes('body[data-fx="low"] .pv-mode-btn'));
 
-// ─── 7. CẤU TRÚC: js — guard theo state.pvChartMode + nối sự kiện + resize đúng biểu đồ ───
-check('CẤU TRÚC (press.js): 2 hàm render TỰ BỎ QUA khi không phải chế độ đang xem',
+// â”€â”€â”€ 7. Cáº¤U TRÃšC: js â€” guard theo state.pvChartMode + ná»‘i sá»± kiá»‡n + resize Ä‘Ãºng biá»ƒu Ä‘á»“ â”€â”€â”€
+check('Cáº¤U TRÃšC (press.js): 2 hÃ m render Tá»° Bá»Ž QUA khi khÃ´ng pháº£i cháº¿ Ä‘á»™ Ä‘ang xem',
   jsPress.includes("if (state.pvChartMode !== 'plan') return;") &&
   jsPress.includes("if (state.pvChartMode !== 'cap') return;"));
-check('CẤU TRÚC (press.js): chế độ nhớ theo máy (STORAGE_KEY_PV_CHART_MODE) + hiệu ứng trồi/lún',
+check('Cáº¤U TRÃšC (press.js): cháº¿ Ä‘á»™ nhá»› theo mÃ¡y (STORAGE_KEY_PV_CHART_MODE) + hiá»‡u á»©ng trá»“i/lÃºn',
   jsPress.includes('STORAGE_KEY_PV_CHART_MODE') && jsPress.includes('pv-rise-in') && jsPress.includes('pv-sink-in'));
-check('CẤU TRÚC (state.js): key riêng cho chế độ biểu đồ (bamboo_tracker_pv_chart_mode_v1)',
+check('Cáº¤U TRÃšC (state.js): key riÃªng cho cháº¿ Ä‘á»™ biá»ƒu Ä‘á»“ (bamboo_tracker_pv_chart_mode_v1)',
   jsState.includes('bamboo_tracker_pv_chart_mode_v1'));
-check('CẤU TRÚC (events.js): bấm nút TÊN biểu đồ → togglePlanVsPressMode()',
+check('Cáº¤U TRÃšC (events.js): báº¥m nÃºt TÃŠN biá»ƒu Ä‘á»“ â†’ togglePlanVsPressMode()',
   jsEvents.includes("safeOn('pv-mode-toggle', 'click', () => togglePlanVsPressMode())"));
-check('CẤU TRÚC (dashboard.js): nạp chế độ đã nhớ trước khi vẽ + resize theo CHẾ ĐỘ ĐANG XEM',
+check('Cáº¤U TRÃšC (dashboard.js): náº¡p cháº¿ Ä‘á»™ Ä‘Ã£ nhá»› trÆ°á»›c khi váº½ + resize theo CHáº¾ Äá»˜ ÄANG XEM',
   jsDash.includes('loadPvChartMode();') && jsDash.includes("state.pvChartMode === 'cap'"));
-check('CẤU TRÚC (press.js): hiệu ứng trượt cửa sổ tuần Khả Năng dùng khung MỚI (#pv-chart-box-cap)',
+check('Cáº¤U TRÃšC (press.js): hiá»‡u á»©ng trÆ°á»£t cá»­a sá»• tuáº§n Kháº£ NÄƒng dÃ¹ng khung Má»šI (#pv-chart-box-cap)',
   jsPress.includes("document.getElementById('pv-chart-box-cap')"));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME (PWA không dùng cache cũ)',
-  /nha-may-ngoc-son-v486/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME (PWA khÃ´ng dÃ¹ng cache cÅ©)',
+  /nha-may-ngoc-son-v489/.test(swJs));
 
-// ─── 8. TRỢ GIÚP DASHBOARD: ẩn ghi chú + tooltip + nút "?" + modal ───
-console.log('--- 8. TRỢ GIÚP DASHBOARD ---');
+// â”€â”€â”€ 8. TRá»¢ GIÃšP DASHBOARD: áº©n ghi chÃº + tooltip + nÃºt "?" + modal â”€â”€â”€
+console.log('--- 8. TRá»¢ GIÃšP DASHBOARD ---');
 const jsMain = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-check('CẤU TRÚC (index.html): 4 nút "?" theo vùng + modal dùng chung #modal-dash-help',
+check('Cáº¤U TRÃšC (index.html): 4 nÃºt "?" theo vÃ¹ng + modal dÃ¹ng chung #modal-dash-help',
   ['btn-help-capacity', 'btn-help-pv', 'btn-help-material', 'btn-help-zone-advanced']
     .every(id => idxHtml.includes(`id="${id}"`)) &&
   idxHtml.includes('id="modal-dash-help"') && idxHtml.includes('id="dash-help-body"') &&
   idxHtml.includes('id="dash-help-title"') && idxHtml.includes('id="btn-close-dash-help"') &&
   idxHtml.includes('id="btn-dash-help-ok"'));
-check('CẤU TRÚC (index.html): ghi chú cũ VẪN CÒN trong HTML (ẩn bằng CSS) + tooltip title thay thế',
+check('Cáº¤U TRÃšC (index.html): ghi chÃº cÅ© VáºªN CÃ’N trong HTML (áº©n báº±ng CSS) + tooltip title thay tháº¿',
   idxHtml.includes('class="cap-note"') && idxHtml.includes('id="pv-cap-hint-row"') &&
   /id="pv-chart-box-plan"\s+title="/.test(idxHtml) &&
   /id="pv-chart-box-cap" hidden\s+title="/.test(idxHtml) &&
   /id="cap-table-wrap"\s+title="/.test(idxHtml) &&
-  idxHtml.includes('Vỏ cột (khung rỗng)'));
-check('CẤU TRÚC (styles.css): khối TRỢ GIÚP DASHBOARD — ẩn 4 ghi chú + kiểu nút "?" + modal',
-  cssHtml.includes('TRỢ GIÚP DASHBOARD') && cssHtml.includes('#pv-cap-hint-row,') &&
+  idxHtml.includes('Vá» cá»™t (khung rá»—ng)'));
+check('Cáº¤U TRÃšC (styles.css): khá»‘i TRá»¢ GIÃšP DASHBOARD â€” áº©n 4 ghi chÃº + kiá»ƒu nÃºt "?" + modal',
+  cssHtml.includes('TRá»¢ GIÃšP DASHBOARD') && cssHtml.includes('#pv-cap-hint-row,') &&
   cssHtml.includes('.custom-chart-card .custom-card-subtitle') &&
   cssHtml.includes('.btn-dash-help') && cssHtml.includes('.dash-help-sec') &&
   cssHtml.includes('.dash-help-card'));
-check('CẤU TRÚC (dashboard.js): DASH_HELP 6 mục + open/closeDashHelp + chartSubtitleOf + nút ? trên thẻ biểu đồ',
+check('Cáº¤U TRÃšC (dashboard.js): DASH_HELP 6 má»¥c + open/closeDashHelp + chartSubtitleOf + nÃºt ? trÃªn tháº» biá»ƒu Ä‘á»“',
   jsDash.includes('const DASH_HELP = {') && jsDash.includes("'pv-cap':") &&
   jsDash.includes('function openDashHelp(') && jsDash.includes('function closeDashHelp(') &&
   jsDash.includes('function chartSubtitleOf(') &&
   jsDash.includes("app.openDashHelp('chart', '${chartDef.id}')") &&
   jsDash.includes('title="${escapeHTML(subtitle)}"'));
-check('CẤU TRÚC (events.js): wire 4 nút ? + đóng bằng nút ✕ / Đã Hiểu / nền mờ / Esc',
+check('Cáº¤U TRÃšC (events.js): wire 4 nÃºt ? + Ä‘Ã³ng báº±ng nÃºt âœ• / ÄÃ£ Hiá»ƒu / ná»n má» / Esc',
   ['btn-help-capacity', 'btn-help-pv', 'btn-help-material', 'btn-help-zone-advanced', 'btn-close-dash-help', 'btn-dash-help-ok']
     .every(id => jsEvents.includes(`safeOn('${id}'`)) &&
   jsEvents.includes('if (e.target === dashHelpOv) closeDashHelp();') &&
   jsEvents.includes("if (e.key === 'Escape')") &&
   jsEvents.includes("if (e.key !== 'Tab') return;") &&
   jsEvents.includes('last.focus();') && jsEvents.includes('first.focus();'));
-check('CẤU TRÚC (main.js): window.app.openDashHelp cho onclick của thẻ biểu đồ tùy chỉnh',
+check('Cáº¤U TRÃšC (main.js): window.app.openDashHelp cho onclick cá»§a tháº» biá»ƒu Ä‘á»“ tÃ¹y chá»‰nh',
   jsMain.includes('openDashHelp,') && jsMain.includes('import { deleteCustomChart, openChartBuilderModal, openDashHelp,'));
 
 const dashMod = await import('../js/dashboard.js');
-check('HÀNH VI: openDashHelp("capacity") mở modal + đổ tiêu đề/nội dung, closeDashHelp() đóng lại', (() => {
+check('HÃ€NH VI: openDashHelp("capacity") má»Ÿ modal + Ä‘á»• tiÃªu Ä‘á»/ná»™i dung, closeDashHelp() Ä‘Ã³ng láº¡i', (() => {
   dashMod.openDashHelp('capacity');
   const on = document.getElementById('modal-dash-help').classList.contains('show') &&
-    document.getElementById('dash-help-title').textContent.includes('Công Suất') &&
-    document.getElementById('dash-help-body').innerHTML.includes('Công suất thực');
+    document.getElementById('dash-help-title').textContent.includes('CÃ´ng Suáº¥t') &&
+    document.getElementById('dash-help-body').innerHTML.includes('CÃ´ng suáº¥t thá»±c');
   dashMod.closeDashHelp();
   return on && !document.getElementById('modal-dash-help').classList.contains('show');
 })());
-check('HÀNH VI: openDashHelp("pv-cap") chứa nội dung màu xanh/vàng của Khả Năng Đáp Ứng', (() => {
+check('HÃ€NH VI: openDashHelp("pv-cap") chá»©a ná»™i dung mÃ u xanh/vÃ ng cá»§a Kháº£ NÄƒng ÄÃ¡p á»¨ng', (() => {
   dashMod.openDashHelp('pv-cap');
-  const ok = document.getElementById('dash-help-body').innerHTML.includes('Vàng') &&
-    document.getElementById('dash-help-body').innerHTML.includes('nguyên nhân');
+  const ok = document.getElementById('dash-help-body').innerHTML.includes('VÃ ng') &&
+    document.getElementById('dash-help-body').innerHTML.includes('nguyÃªn nhÃ¢n');
   dashMod.closeDashHelp();
   return ok;
 })());
-check('HÀNH VI: key lạ / thẻ biểu đồ không tồn tại → KHÔNG mở modal (không crash)', (() => {
+check('HÃ€NH VI: key láº¡ / tháº» biá»ƒu Ä‘á»“ khÃ´ng tá»“n táº¡i â†’ KHÃ”NG má»Ÿ modal (khÃ´ng crash)', (() => {
   dashMod.openDashHelp('chart', 'id-khong-ton-tai');
   const a = !document.getElementById('modal-dash-help').classList.contains('show');
   dashMod.openDashHelp('khu-vuc-an');
   return a && !document.getElementById('modal-dash-help').classList.contains('show');
 })());
 
-console.log(`\nKẾT QUẢ: ${pass} pass, ${fail} fail`);
+console.log(`\nKáº¾T QUáº¢: ${pass} pass, ${fail} fail`);
 if (fail > 0) process.exit(1);
 

@@ -1,4 +1,4 @@
-﻿// tests/hr-payroll-lock.test.mjs â€” QUYá»€N CHá»T CÃ”NG & THAO TÃC HÃ€NG LOáº T THEO Ká»²
+// tests/hr-payroll-lock.test.mjs â€” QUYá»€N CHá»T CÃ”NG & THAO TÃC HÃ€NG LOáº T THEO Ká»²
 // Giai Ä‘oáº¡n 1 (20/10/2026):
 //  â€¢ 2 quyá»n RIÃŠNG do Admin cáº¥p: payApply (Ã¡p dá»¥ng/xÃ³a giá» mÃ¡y) Â· payLock (xá»­ lÃ½/chá»‘t)
 //  â€¢ Ãp dá»¥ng / XÃ³a CHá»ˆ trong THÃNG Ä‘ang xem (trÆ°á»›c Ä‘Ã¢y Ã¡p cho má»i thÃ¡ng)
@@ -232,8 +232,8 @@ check('C12. events.js ná»‘i modal bulk (form/Ä‘Ã³ng/má»Ÿ)',
 check('C13. CSS áº©n nÃºt theo data-pay-perms',
   cssSrc.includes('body:not([data-pay-perms~="apply"]) [data-pay="apply"]') &&
   cssSrc.includes('body:not([data-pay-perms~="lock"]) [data-pay="lock"]'));
-check('C14. Cache + APP_VERSION = v486',
-  swSrc.includes("nha-may-ngoc-son-v486") && stateSrc.includes("'v486'"));
+check('C14. Cache + APP_VERSION = v489',
+  swSrc.includes("nha-may-ngoc-son-v489") && stateSrc.includes("'v489'"));
 check('C15. hr.js xuáº¥t cÃ¡c hÃ m bulk/phá»¥ trá»£ cho test',
   hrSrc.includes('openCiBulkModal,') && hrSrc.includes('closeCiBulkModal,') &&
   hrSrc.includes('ciBulkSubmit,') && hrSrc.includes('ciPayLockOfMonth,'));
@@ -418,7 +418,7 @@ check('E6. Báº£n chá»‘t lÆ°u Ä‘Ãºng sá»‘: HC 9h Â· TC 2h Â�
   (() => { const r = lock1.rows[0]; const t = lock1.totals[0];
     return r.hc === 540 && r.tc === 120 && r.otAcceptedMin === 120 && t.hcMin === 540 && t.tcMin === 120 && t.otMin === 120; })());
 check('E7. Báº£n chá»‘t ghi ngÆ°á»i trÃ¬nh + phiÃªn báº£n app',
-  lock1.preparedByName === 'NgÆ°á»i Nháº­p Liá»‡u' && lock1.appVersion === 'v486');
+  lock1.preparedByName === 'NgÆ°á»i Nháº­p Liá»‡u' && lock1.appVersion === 'v489');
 check('E8. BÄƒm táº¥t Ä‘á»‹nh (cÃ¹ng dá»¯ liá»‡u â†’ cÃ¹ng mÃ£)', hr.payHashStr('abc') === hr.payHashStr('abc') && hr.payHashStr('abc') !== hr.payHashStr('abd'));
 
 check('E9. Editor KHÃ”NG duyá»‡t Ä‘Æ°á»£c chá»‘t cÃ´ng',

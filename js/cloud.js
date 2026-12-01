@@ -1086,7 +1086,7 @@ import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃ�
   // Cháº¥m vÃ ng "chÆ°a lÃªn mÃ¢y" cáº¡nh 1 báº£n ghi (dÃ¹ng á»Ÿ báº£ng: phiáº¿u kho, tháº» lÃ´â€¦)
   function pendingMarkHtml(domain, id) {
     return isRecordPending(domain, id)
-      ? '<span class="sync-rec-pending" title="CHÆ¯A lÃªn mÃ¢y â€” thay Ä‘á»•i má»›i chá»‰ náº±m trÃªn mÃ¡y nÃ y">â—</span>'
+      ? '<span class="sync-rec-pending" title="CHƯA lên mây — thay đổi mới chỉ nằm trên máy này">●</span>'
       : '';
   }
   function pendingSinceOf() {
@@ -1120,8 +1120,8 @@ import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃ�
     if (txt) {
       const mins = Math.max(1, Math.round(wait / 60000));
       txt.textContent = core > 0
-        ? ('ðŸ”´ ' + core + ' phiáº¿u Sá»” CÃI (phiáº¿u kho / kiá»ƒm kÃª) CHÆ¯A lÃªn mÃ¢y â€” mÃ¡y khÃ¡c CHÆ¯A tháº¥y, Äá»ªNG duyá»‡t trÃ¹ng trÃªn mÃ¡y khÃ¡c!')
-        : ('âš  ' + n + ' thay Ä‘á»•i CHÆ¯A lÃªn mÃ¢y (chá» ' + mins + ' phÃºt) â€” mÃ¡y khÃ¡c CHÆ¯A tháº¥y sá»‘ liá»‡u nÃ y.');
+        ? ('🔴 ' + core + ' phiếu SỔ CÁI (phiếu kho / kiểm kê) CHƯA lên mây — máy khác CHƯA thấy, ĐỪNG duyệt trùng trên máy khác!')
+        : ('⚠ ' + n + ' thay đổi CHƯA lên mây (chờ ' + mins + ' phút) — máy khác CHƯA thấy số liệu này.');
     }
   }
 
@@ -1158,7 +1158,7 @@ import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃ�
     if (cnt) cnt.textContent = list.length ? '(' + list.length + ')' : '';
     if (!body) return;
     if (!list.length) {
-      body.innerHTML = '<div class="pending-empty">âœ“ Táº¥t cáº£ thay Ä‘á»•i trÃªn mÃ¡y nÃ y Ä‘Ã£ lÃªn mÃ¢y.</div>';
+      body.innerHTML = '<div class="pending-empty">✓ Tất cả thay đổi trên máy này đã lên mây.</div>';
       return;
     }
     const byDomain = {};
@@ -1166,16 +1166,16 @@ import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃ�
     const rows = Object.keys(byDomain).map((k) => {
       const ids = byDomain[k];
       const core = CORE_LEDGER_DOMAINS.indexOf(k) >= 0;
-      const shown = ids.slice(0, 8).join(' Â· ') + (ids.length > 8 ? ' â€¦' : '');
+      const shown = ids.slice(0, 8).join(' · ') + (ids.length > 8 ? ' …' : '');
       return '<div class="pending-row' + (core ? ' is-core' : '') + '">'
         + '<div class="pending-row-main"><strong>' + escTx(syncDomainLabel(k) || k) + '</strong>'
         + '<span class="pending-count-chip">' + ids.length + '</span>'
-        + (core ? '<span class="pending-count-chip" style="background:#dc2626">Sá»” CÃI</span>' : '') + '</div>'
+        + (core ? '<span class="pending-count-chip" style="background:#dc2626">SỔ CÁI</span>' : '') + '</div>'
         + '<div class="pending-row-ids">' + escTx(shown) + '</div></div>';
     }).join('');
-    body.innerHTML = '<p class="pending-intro">Báº£n ghi <strong>Ä‘Ã£ thay Ä‘á»•i trÃªn MÃY NÃ€Y nhÆ°ng CHÆ¯A lÃªn mÃ¢y</strong>. '
-      + 'DÃ²ng Ä‘á» = Sá»” CÃI (phiáº¿u kho / kiá»ƒm kÃª): <strong>Ä‘á»«ng duyá»‡t trÃ¹ng trÃªn mÃ¡y khÃ¡c</strong>. '
-      + 'MÃ¡y sáº½ tá»± Ä‘áº©y khi cÃ³ máº¡ng â€” hoáº·c báº¥m â€œÄá»“ng Bá»™ Ngayâ€.</p>'
+    body.innerHTML = '<p class="pending-intro">Bản ghi <strong>đã thay đổi trên MÁY NÀY nhưng CHƯA lên mây</strong>. '
+      + 'Dòng đỏ = SỔ CÁI (phiếu kho / kiểm kê): <strong>đừng duyệt trùng trên máy khác</strong>. '
+      + 'Máy sẽ tự đẩy khi có mạng — hoặc bấm “Đồng Bộ Ngay”.</p>'
       + '<div class="pending-list">' + rows + '</div>';
   }
 
@@ -3049,39 +3049,39 @@ function mergeHrShifts(localArr, remoteArr) {
   }
 
   // â”€â”€â”€ BADGE TRáº NG THÃI Äá»’NG Bá»˜ (header) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Cho ngÆ°á»i dÃ¹ng biáº¿t dá»¯ liá»‡u Ä‘Ã£ lÃªn mÃ¢y hay chÆ°a mÃ  khÃ´ng pháº£i Ä‘oÃ¡n/báº¥m nÃºt:
-  //   ðŸŸ¢ ÄÃ£ Ä‘á»“ng bá»™ Â· ðŸŸ¡ Äang chá» Ä‘áº©y / Ä‘ang nháº­n Â· ðŸ”´ Máº¥t máº¡ng Â· âšª chÆ°a Ä‘Äƒng nháº­p/offline
+  // Cho người dùng biết dữ liệu đã lên mây hay chưa mà không phải đoán/bấm nút:
+  //   🟢 Đã đồng bộ · 🟡 Đang chờ đẩy / đang nhận · 🔴 Mất mạng · ⚪ chưa đăng nhập/offline
   let fbBadgeWired = false;
   function updateSyncBadge() {
     const el = document.getElementById('sync-status-badge');
     if (!el) return;
     const txt = document.getElementById('sync-status-text');
-    let cls = 'ok', label = 'ÄÃ£ Ä‘á»“ng bá»™';
+    let cls = 'ok', label = 'Đã đồng bộ';
     const hhmmss = (ts) => {
       const d = new Date(ts);
       const p = (n) => String(n).padStart(2, '0');
       return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
     };
-    if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) { cls = 'off'; label = 'MÃ¡y cá»¥c bá»™ (offline)'; }
-    else if (!navigator.onLine) { cls = 'err'; label = 'Máº¥t máº¡ng â€” chá» Ä‘á»“ng bá»™ láº¡i'; }
-    else if (fbNetState === 'dead') { cls = 'err'; label = 'KhÃ´ng káº¿t ná»‘i Ä‘Æ°á»£c mÃ¢y â€” ghi táº¡m trÃªn mÃ¡y'; }
-    else if (!fbAuthLoaded) { cls = 'wait'; label = 'Äang káº¿t ná»‘i mÃ¢yâ€¦'; }
-    else if (!state.currentUser) { cls = 'off'; label = 'ChÆ°a Ä‘Äƒng nháº­p â€” chá»‰ xem'; }
-    else if (!canPushToCloud()) { cls = 'off'; label = 'Chá»‰ xem â€” khÃ´ng Ä‘áº©y mÃ¢y'; }
-    else if (fbApplying) { cls = 'wait'; label = 'Äang nháº­n dá»¯ liá»‡u mÃ¢yâ€¦'; }
-    else if (fbSyncing) { cls = 'wait'; label = 'Äang kiá»ƒm tra dá»¯ liá»‡u má»›iâ€¦'; }
-    else if (fbDirty) { cls = 'wait'; label = 'Äang chá» Ä‘áº©y lÃªn mÃ¢yâ€¦'; }
-    else if (fbLastSyncOkAt) { label = 'ÄÃ£ Ä‘á»“ng bá»™ ' + hhmmss(fbLastSyncOkAt); }
+    if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) { cls = 'off'; label = 'Máy cục bộ (offline)'; }
+    else if (!navigator.onLine) { cls = 'err'; label = 'Mất mạng — chờ đồng bộ lại'; }
+    else if (fbNetState === 'dead') { cls = 'err'; label = 'Không kết nối được mây — ghi tạm trên máy'; }
+    else if (!fbAuthLoaded) { cls = 'wait'; label = 'Đang kết nối mây…'; }
+    else if (!state.currentUser) { cls = 'off'; label = 'Chưa đăng nhập — chỉ xem'; }
+    else if (!canPushToCloud()) { cls = 'off'; label = 'Chỉ xem — không đẩy mây'; }
+    else if (fbApplying) { cls = 'wait'; label = 'Đang nhận dữ liệu mây…'; }
+    else if (fbSyncing) { cls = 'wait'; label = 'Đang kiểm tra dữ liệu mới…'; }
+    else if (fbDirty) { cls = 'wait'; label = 'Đang chờ đẩy lên mây…'; }
+    else if (fbLastSyncOkAt) { label = 'Đã đồng bộ ' + hhmmss(fbLastSyncOkAt); }
     el.className = 'sync-status-badge ' + cls;
     if (txt) txt.textContent = label;
     el.setAttribute('aria-label', label);
     const conflictN = fbSyncState ? (fbSyncState.conflicts || []).filter(c => c && !c.resolved).length : 0;
     const conflictBtn = document.getElementById('btn-sync-conflicts');
-    // Sá»‘ "viá»‡c chÆ°a lÃªn mÃ¢y" cáº¡nh má»¥c menu â‹® (cache 20 giÃ¢y â€” khÃ´ng quÃ©t láº¡i liÃªn tá»¥c)
+    // Số "việc chưa lên mây" cạnh mục menu ⋮ (cache 20 giây — không quét lại liên tục)
     try {
       const cntEl = document.getElementById('pending-count');
       if (cntEl) {
-        // Chá»‰ quÃ©t khi THáº¬T Sá»° cÃ³ gÃ¬ chá» (trÃ¡nh bÄƒm toÃ n bá»™ dá»¯ liá»‡u má»—i láº§n cáº­p nháº­t badge)
+        // Chỉ quét khi THẬT SỰ có gì chờ (tránh băm toàn bộ dữ liệu mỗi lần cập nhật badge)
         const pn = (fbDirty || pendingLocalChanges()) ? pendingRecordsCached().length : 0;
         cntEl.textContent = pn ? '(' + pn + ')' : '';
       }
@@ -3089,9 +3089,9 @@ function mergeHrShifts(localArr, remoteArr) {
     if (conflictBtn) conflictBtn.style.display = conflictN ? '' : 'none';
     try { updateSyncPendingBanner(); } catch (e) { /* bá» qua */ }
     try { updateSyncFreshBanner(); } catch (e) { /* bá» qua */ }
-    el.title = 'Tráº¡ng thÃ¡i Ä‘á»“ng bá»™ dá»¯ liá»‡u mÃ¢y (tá»± Ä‘á»™ng 2 chiá»u)'
-      + (fbSyncState && fbSyncState.lastSyncedAt ? '\nLáº§n Ä‘á»“ng bá»™ gáº§n nháº¥t: ' + new Date(fbSyncState.lastSyncedAt).toLocaleString('vi-VN') : '')
-      + (conflictN ? '\nâš  CÃ³ ' + conflictN + ' báº£n ghi xung Ä‘á»™t â€” má»Ÿ menu â‹® â†’ Xung Äá»™t Äá»“ng Bá»™' : '');
+    el.title = 'Trạng thái đồng bộ dữ liệu mây (tự động 2 chiều)'
+      + (fbSyncState && fbSyncState.lastSyncedAt ? '\nLần đồng bộ gần nhất: ' + new Date(fbSyncState.lastSyncedAt).toLocaleString('vi-VN') : '')
+      + (conflictN ? '\n⚠ Có ' + conflictN + ' bản ghi xung đột — mở menu ⋮ → Xung Đột Đồng Bộ' : '');
   }
   function wireSyncBadgeListeners() {
     if (fbBadgeWired) return;
@@ -3178,11 +3178,11 @@ function mergeHrShifts(localArr, remoteArr) {
     if (Date.now() - fbSyncWarnAt < 90000) return;
     fbSyncWarnAt = Date.now();
     if (!window.__BAMBOO_FIREBASE_READY__ || !navigator.onLine) {
-      showToast('CÃ³ thay Ä‘á»•i má»›i nhÆ°ng Ä‘ang OFFLINE â€” dá»¯ liá»‡u sáº½ náº±m trÃªn mÃ¡y nÃ y cho tá»›i khi Ä‘á»“ng bá»™ lÃªn mÃ¢y.', 'info');
+      showToast('Có thay đổi mới nhưng đang OFFLINE — dữ liệu sẽ nằm trên máy này cho tới khi đồng bộ lên mây.', 'info');
     } else if (!state.currentUser) {
-      showToast('CÃ³ thay Ä‘á»•i má»›i nhÆ°ng CHÆ¯A ÄÄ‚NG NHÃ‚P â€” hÃ£y Ä‘Äƒng nháº­p quyá»n Sá»­a/Quáº£n trá»‹ Ä‘á»ƒ dá»¯ liá»‡u lÃªn mÃ¢y dÃ¹ng chung.', 'info');
+      showToast('Có thay đổi mới nhưng CHƯA ĐĂNG NHẬP — hãy đăng nhập với quyền Sửa/Quản trị để dữ liệu lên mây dùng chung.', 'info');
     } else {
-      showToast(`TÃ i khoáº£n "${state.currentUser.fullname || state.currentUser.email}" chá»‰ xem â€” khÃ´ng cÃ³ quyá»n ghi dá»¯ liá»‡u lÃªn mÃ¢y (cáº§n NgÆ°á»i Chá»‰nh Sá»­a / Ban Quáº£n LÃ½ / Quáº£n Trá»‹).`, 'info');
+      showToast(`Tài khoản "${state.currentUser.fullname || state.currentUser.email}" chỉ xem — không có quyền ghi dữ liệu lên mây (cần Người Chỉnh Sửa / Ban Quản Lý / Quản Trị).`, 'info');
     }
   }
 
@@ -3295,11 +3295,11 @@ function mergeHrShifts(localArr, remoteArr) {
 
   // Äáº©y Máº NH toÃ n bá»™ dá»¯ liá»‡u hiá»‡n táº¡i (local) lÃªn mÃ¢y - dÃ¹ng cho nÃºt thá»§ cÃ´ng
   async function uploadLocalDataToCloud() {
-    if (!isFirebaseOnline()) { showToast('ChÆ°a á»Ÿ cháº¿ Ä‘á»™ online (cáº§n káº¿t ná»‘i máº¡ng + SDK)', 'error'); return; }
-    if (!state.currentUser) { showToast('ChÆ°a Ä‘Äƒng nháº­p', 'error'); return; }
+    if (!isFirebaseOnline()) { showToast('Chưa ở chế độ online (cần kết nối mạng + SDK)', 'error'); return; }
+    if (!state.currentUser) { showToast('Chưa đăng nhập', 'error'); return; }
     if (!canPushToCloud()) { showToast('Báº¡n khÃ´ng cÃ³ quyá»n ghi dá»¯ liá»‡u lÃªn mÃ¢y (cáº§n NgÆ°á»i Chá»‰nh Sá»­a / Ban Quáº£n LÃ½ / Quáº£n Trá»‹).', 'error'); return; }
     if (!fbDidLoadRemote) {
-      showToast('Äang chá» dá»¯ liá»‡u tá»« mÃ¢y... Thá»­ láº¡i sau 1 giÃ¢y', 'info');
+      showToast('Đang chờ dữ liệu từ mây... Thử lại sau 1 giây', 'info');
       setTimeout(uploadLocalDataToCloud, 1200);
       return;
     }

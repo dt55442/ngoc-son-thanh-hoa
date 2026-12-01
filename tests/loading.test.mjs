@@ -1,4 +1,4 @@
-﻿// tests/loading.test.mjs â€” Kiá»ƒm thá»­ ICON LOADING "ANH NÃ”NG DÃ‚N CHáº¶T TRE" (js/loading.js)
+// tests/loading.test.mjs â€” Kiá»ƒm thá»­ ICON LOADING "ANH NÃ”NG DÃ‚N CHáº¶T TRE" (js/loading.js)
 // Bao phá»§: cáº¥u trÃºc overlay (div .tre-scene SPRITE 18 FRAME + THANH TIáº¾N
 // Äá»˜ #tre-progress + nÃºt CHáº¶T #tre-hit-btn + NÃšT Bá»Ž QUA #tre-skip-btn,
 // <div> cÃ¢n báº±ng, khÃ´ng cÃ²n SVG),
@@ -120,8 +120,8 @@ check('B11: boot yield giá»¯a cÃ¡c nhÃ³m khá»Ÿi táº¡o Ä‘á»ƒ o
 
 // â•â•â• C. SW.JS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 console.log('--- C. SW.JS ---');
-check('C1: CACHE_NAME v486 (PWA khÃ´ng dÃ¹ng cache cÅ©) + loading.js & sprite vÃ o APP_SHELL',
-  /nha-may-ngoc-son-v486/.test(swJs) && swJs.includes("'./js/loading.js'") &&
+check('C1: CACHE_NAME v489 (PWA khÃ´ng dÃ¹ng cache cÅ©) + loading.js & sprite vÃ o APP_SHELL',
+  /nha-may-ngoc-son-v489/.test(swJs) && swJs.includes("'./js/loading.js'") &&
   swJs.includes("'./icons/loading/tre-sprite.png'"));
 
 // â•â•â• D. HÃ€NH VI (stub DOM) â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•

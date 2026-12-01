@@ -1,4 +1,4 @@
-﻿// tests/xuong1.test.mjs â€” Kiá»ƒm thá»­ TAB "CÃ”NG ÄOáº N SX" vá»›i 2 XÆ¯á»žNG RIÃŠNG BIá»†T:
+// tests/xuong1.test.mjs â€” Kiá»ƒm thá»­ TAB "CÃ”NG ÄOáº N SX" vá»›i 2 XÆ¯á»žNG RIÃŠNG BIá»†T:
 // â‘  CÃ”NG Táº®C chuyá»ƒn XÆ°á»Ÿng 1 â‡„ XÆ°á»Ÿng 2 (nhá»› theo mÃ¡y)
 // â‘¡ TÃCH QUYá»€N x1 / x2 (migrate user cÅ© chá»‰ cÃ³ 'kanban')
 // 8 tháº» launcher XÆ°á»Ÿng 1; PhÆ¡i Sáº¥y lÃ  tá»“n trung gian áº©n, giá»¯ schema lá»‹ch sá»­.
@@ -467,7 +467,7 @@ check('F7: capacity.js cÃ³ 3 dÃ²ng CAP_STAGES ws:"x1" + 3 sparkline + khÃ³
 
 // â”€â”€â”€ G. Cáº¤U TRÃšC SW + TIÃŠU Äá»€ TAB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 console.log('--- G. Cáº¤U TRÃšC SW + TAB ---');
-check('G1: sw.js Ä‘Ã£ tÄƒng CACHE_NAME cho giao diá»‡n má»›i', /nha-may-ngoc-son-v486/.test(swJs));
+check('G1: sw.js Ä‘Ã£ tÄƒng CACHE_NAME cho giao diá»‡n má»›i', /nha-may-ngoc-son-v489/.test(swJs));
 check('G2: nav desktop + mobile Ä‘á»•i nhÃ£n "CÃ´ng Äoáº¡n SX"',
   idxHtml.includes('<span>CÃ´ng Ä‘oáº¡n</span>') &&
   idxHtml.includes('title="CÃ´ng Äoáº¡n SX"'));
@@ -1555,10 +1555,10 @@ check('L12: storage/cloud/history/main ná»‘i x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khá»›p v486',
-  APP_VERSION === 'v486' &&
-  swJs.includes('nha-may-ngoc-son-v486') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v486'"));
+check('L13: PWA/cache + APP_VERSION khá»›p v489',
+  APP_VERSION === 'v489' &&
+  swJs.includes('nha-may-ngoc-son-v489') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v489'"));
 check('L14: quyá»n + mapping export + bÃ¡o cÃ¡o káº¿ hoáº¡ch X1 Ä‘Ãºng',
   (() => {
     state.x1NanPlans = [

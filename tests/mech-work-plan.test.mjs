@@ -1,4 +1,4 @@
-﻿// tests/mech-work-plan.test.mjs â€” Káº¿ hoáº¡ch cÃ´ng viá»‡c CÆ¡ Ä‘iá»‡n vÃ  liÃªn káº¿t HR/sá»± cá»‘.
+// tests/mech-work-plan.test.mjs â€” Káº¿ hoáº¡ch cÃ´ng viá»‡c CÆ¡ Ä‘iá»‡n vÃ  liÃªn káº¿t HR/sá»± cá»‘.
 'use strict';
 import fs from 'node:fs';
 
@@ -190,8 +190,8 @@ check('UI: hai mÃ n hÃ¬nh CÆ¡ Ä‘iá»‡n dÃ¹ng lá»›p phá»§ to
 check('Sá»± cá»‘: tháº» CÆ¡ Ä‘iá»‡n má»Ÿ cháº¿ Ä‘á»™ riÃªng, váº«n nhÃ³m phiáº¿u theo ngÃ y vÃ  giá»¯ Ä‘iá»ƒm má»Ÿ cÅ©',
   incidentSource.includes('function openMechanicalIncidentCenter()') && incidentSource.includes('function incidentDayCardHtml') &&
   incidentSource.includes('byDate.get(dt)') && events.includes("safeOn('btn-incident-reports', 'click', () => openIncidentReports())"));
-check('PWA: cache v486 Ä‘á»“ng bá»™ APP_VERSION vÃ  Ä‘Æ°a module CÆ¡ Ä‘iá»‡n vÃ o shell', sw.includes('nha-may-ngoc-son-v486') &&
-  sw.includes("'./js/mech-work.js'") && stateSource.includes("APP_VERSION = 'v486'"));
+check('PWA: cache v489 Ä‘á»“ng bá»™ APP_VERSION vÃ  Ä‘Æ°a module CÆ¡ Ä‘iá»‡n vÃ o shell', sw.includes('nha-may-ngoc-son-v489') &&
+  sw.includes("'./js/mech-work.js'") && stateSource.includes("APP_VERSION = 'v489'"));
 
 console.log(`MECH-WORK-PLAN: ${passed} PASS, ${failed} FAIL`);
 if (failed) process.exitCode = 1;

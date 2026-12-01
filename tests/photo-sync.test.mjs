@@ -1,4 +1,4 @@
-﻿// tests/photo-sync.test.mjs â€” Kiá»ƒm thá»­ KÃŠNH áº¢NH THUMB (js/photo-sync.js)
+// tests/photo-sync.test.mjs â€” Kiá»ƒm thá»­ KÃŠNH áº¢NH THUMB (js/photo-sync.js)
 // Thumb bá»‹ rÃºt khá»i báº£n ghi (nháº¹ localStorage + payload mÃ¢y), Ä‘i KÃŠNH RIÃŠNG:
 //   apps/main/photos/<photoId> = { thumb, ts, by }  â€” Ä‘áº©y Dáº¦N, chá»‰ khi online + cÃ³ quyá»n.
 //   A. HÃ ng Ä‘á»£i thuáº§n (thÃªm/xÃ³a/Æ°u tiÃªn/thá»© tá»±).
@@ -290,8 +290,8 @@ function makeFakeFirestore() {
     /PHOTO_BATCH_LIMIT = 200/.test(src) && /PHOTO_GAP_MS = 120/.test(src));
   check('G3: chá»‰ cháº¡y khi ONLINE + cÃ³ quyá»n (canPushToCloud) + cÃ²n viá»‡c',
     /if \(!isFirebaseOnline\(\) \|\| !canPushToCloud\(\)\)/.test(src));
-  check('G4: sw.js thÃªm js/photo-sync.js vÃ o APP_SHELL + tÄƒng CACHE_NAME v486',
-    swSrc.includes("'./js/photo-sync.js'") && /nha-may-ngoc-son-v486/.test(swSrc));
+  check('G4: sw.js thÃªm js/photo-sync.js vÃ o APP_SHELL + tÄƒng CACHE_NAME v489',
+    swSrc.includes("'./js/photo-sync.js'") && /nha-may-ngoc-son-v489/.test(swSrc));
   check('G5: index.html cÃ³ nÃºt "Äá»“ng Bá»™ áº¢nh Ngay" + span tráº¡ng thÃ¡i',
     idxSrc.includes('id="btn-sync-photos"') && idxSrc.includes('id="photo-sync-status"'));
   check('G6: materials.js LÆ¯U thumb vÃ o kho riÃªng + enqueue (khÃ´ng nhÃºng thumb vÃ o báº£n ghi)',

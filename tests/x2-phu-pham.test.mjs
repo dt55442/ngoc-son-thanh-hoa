@@ -1,4 +1,4 @@
-﻿// tests/x2-phu-pham.test.mjs â€” THáºº PHá»¤ PHáº¨M & BÄ‚M + CÃ‚N Äá»I + KIá»‚M KÃŠ (18/10/2026)
+// tests/x2-phu-pham.test.mjs â€” THáºº PHá»¤ PHáº¨M & BÄ‚M + CÃ‚N Äá»I + KIá»‚M KÃŠ (18/10/2026)
 // Kiá»ƒm thá»­: NHáº¬P tá»± suy ra (ngá»n/máº¯t/á»‘ng lá»—i bÄƒm) Â· Tá»’N Â· doanh thu Â·
 // GIÃ THÃ€NH 1 KG á»NG Äáº T Â· giáº£m trá»« NCC Â· CÃ‚N Äá»I khá»‘i lÆ°á»£ng Â· KIá»‚M KÃŠ bÃ£i
 // (Ä‘iá»u chá»‰nh tá»“n) Â· Äá»ŠNH Má»¨C Tá»¶ Lá»† Â· render tháº» + ná»‘i state/storage/cloud/
@@ -358,8 +358,8 @@ check('J6: events.js ná»‘i form + kiá»ƒm kÃª + Ä‘á»‹nh má»©c 
   evSrc.includes("'x2-pp-scale-in'") && evSrc.includes("'x2-pp-scale-out'") &&
   evSrc.includes('handleX2YieldRateSave') && evSrc.includes("'x2-pp-month'") &&
   evSrc.includes('data-x2-pp-edit') && evSrc.includes('data-x2-pp-st-del'));
-check('J7: sw.js cache v486 + náº¡p js/x2-phu-pham.js',
-  /nha-may-ngoc-son-v486/.test(sw) && sw.includes("./js/x2-phu-pham.js"));
+check('J7: sw.js cache v489 + náº¡p js/x2-phu-pham.js',
+  /nha-may-ngoc-son-v489/.test(sw) && sw.includes("./js/x2-phu-pham.js"));
 check('J8: styles.css cÃ³ khá»‘i .x2-pp-* + báº£ng supplier thÃªm cá»™t Giáº£m Trá»«',
   css.includes('.x2-pp-chip') && css.includes('.x2-pp-yield-chip') &&
   idx.includes('Giáº£m Trá»« (Ä‘)') && supSrc.includes('x2SupplierCreditRows'));

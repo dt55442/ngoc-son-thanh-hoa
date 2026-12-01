@@ -1,4 +1,4 @@
-﻿// tests/planning-rates.test.mjs â€” Äá»‹nh má»©c nguyÃªn váº­t liá»‡u: "Sá»­ Dá»¥ng Nan" +
+// tests/planning-rates.test.mjs â€” Äá»‹nh má»©c nguyÃªn váº­t liá»‡u: "Sá»­ Dá»¥ng Nan" +
 // "ÄVT" + nhÃ£n sáº£n pháº©m trÃªn biá»ƒu Ä‘á»“ Káº¿ Hoáº¡ch vs ÄÃ£ Ã‰p (tab Dashboard).
 // Bao phá»§: helpers (rateNanUse/rateUnit/rateDisplayLabel/normalizeMaterialRate),
 // form lÆ°u 2 trÆ°á»ng má»›i (tÃªn SP chá»‰ cÃ²n kÃ­ch thÆ°á»›c), báº£ng cÃ³ 2 cá»™t má»›i, nguá»“n
@@ -246,7 +246,7 @@ check('js/press.js: nhÃ£n dÃ¹ng rateDisplayLabel + nhÃ³m Total dÃ¹ng rat
   jsPress.includes('rateDisplayLabel(rate)') && jsPress.includes("rateNanUse(rate) === 'Bullig'") && jsPress.includes("rateUnit(rate) === 'Thanh'"));
 check("js/press.js: ÄÃƒ Bá»Ž cÃ¡ch gá»™p Total theo tÃªn (nm.includes('bullig'))",
   !jsPress.includes("nm.includes('bullig')"));
-check('sw.js: Ä‘Ã£ tÄƒng CACHE_NAME v486', /nha-may-ngoc-son-v486/.test(swSrc));
+check('sw.js: Ä‘Ã£ tÄƒng CACHE_NAME v489', /nha-may-ngoc-son-v489/.test(swSrc));
 
 // â”€â”€â”€ H. NHáº¬N DIá»†N BULLIG THEO "Sá»­ Dá»¥ng Nan" (tÃªn chá»‰ cÃ²n kÃ­ch thÆ°á»›c) â”€â”€â”€â”€â”€â”€
 console.log('--- H. NHáº¬N DIá»†N BULLIG KHÃ”NG DÃ™NG TÃŠN ---');

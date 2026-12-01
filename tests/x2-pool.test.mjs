@@ -1,4 +1,4 @@
-﻿// tests/x2-pool.test.mjs â€” Sá»” NHÃ“M KHá»I LÆ¯á»¢NG XÆ¯á»žNG 2 (Giai Ä‘oáº¡n 1 â€” 18/10/2026)
+// tests/x2-pool.test.mjs â€” Sá»” NHÃ“M KHá»I LÆ¯á»¢NG XÆ¯á»žNG 2 (Giai Ä‘oáº¡n 1 â€” 18/10/2026)
 // Kiá»ƒm thá»­: phÃ¢n loáº¡i nguá»“n Â· pháº§n cÃ²n láº¡i cá»§a phiáº¿u cÃ¢n Â· nhÃ³m XE Bá»C Â·
 // nhÃ³m á»NG Äáº T CHá»œ Bá»” Â· (hÃ m) cÃ¢n máº«u CÅ¨ chá»‰ Ä‘á»ƒ Ä‘á»c dá»¯ liá»‡u Â· nhÃ£n nhÃ  cung cáº¥p nhiá»u phiáº¿u Â·
 // 3 luá»“ng nháº­p má»›i (Bá»‘c luá»“ng â†’ Cáº¯t chá»n â†’ Bá»• á»‘ng) + cháº·n vÆ°á»£t tá»“n +
@@ -320,7 +320,7 @@ check('H7: CSS cÃ³ khá»‘i sá»• nhÃ³m (cÃ´ng táº¯c Â· phiáº�
   css.includes('.x2-kind-switch') && css.includes('.x2-ticket-picker') &&
   css.includes('.x2-pool-calc') && css.includes('.x2-pool-note'));
 check('H8: sw.js cache v278 + náº¡p js/x2-pool.js vÃ o APP_SHELL',
-  /nha-may-ngoc-son-v486/.test(sw) && sw.includes("./js/x2-pool.js"));
+  /nha-may-ngoc-son-v489/.test(sw) && sw.includes("./js/x2-pool.js"));
 
 // â•â•â• J. UI ÄIá»†N THOáº I: SHEET CHá»ŒN PHIáº¾U + Ã” Sá» 6 CHá»® Sá» + KHÃ”NG CÃ’N KHOáº¢NG TRáº®NG â•â•â•
 // (1) Sheet chá»n phiáº¿u cÃ¢n: nÃºt "N phiáº¿u Â· X kg" â†’ má»Ÿ panel â†’ chá»n nhiá»u phiáº¿u â†’
@@ -451,8 +451,8 @@ check('K5: Ã´ tá»± tÃ­nh form cÃ³ nhÃ¡nh "Sá»• Ã¢m" (nguá»“
   /restAm \? 'Sá»” Ã‚M: tá»•ng KL Ä‘em bá»•/.test(jsX2));
 state.xuong2BoOngRecords = state.xuong2BoOngRecords.filter(r => r.id !== 'bo-am-test');
 check('K6: bá» lÆ°á»£t bá»• vÆ°á»£t â†’ sá»• vá» Ä‘Ãºng dÆ° cÅ©', pool.x2OngDatRawOf() === rawBefore);
-check('K7: CSS cáº£nh bÃ¡o sá»• Ã¢m + sw.js v486',
-  css.includes('.x2-stock-title.x2-stock-warn') && /nha-may-ngoc-son-v486/.test(sw));
+check('K7: CSS cáº£nh bÃ¡o sá»• Ã¢m + sw.js v489',
+  css.includes('.x2-stock-title.x2-stock-warn') && /nha-may-ngoc-son-v489/.test(sw));
 
 // â•â•â• L. CHáº¶N XÃ“A/GIáº¢M LÆ¯á»¢T Cáº®T KHI Sá»” á»NG Äáº T Sáº¼ Ã‚M (13/11/2026) â•â•â•â•â•â•â•
 // NguyÃªn táº¯c: tá»“n cÃ´ng Ä‘oáº¡n sau â‰¥ 0 so vá»›i cÃ´ng Ä‘oáº¡n trÆ°á»›c. XÃ³a/GIáº¢M

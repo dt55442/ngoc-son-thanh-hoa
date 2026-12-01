@@ -1,4 +1,4 @@
-﻿// tests/materials.test.mjs â€” Kiá»ƒm thá»­ tab NHáº¬P NGUYÃŠN LIá»†U (materials)
+// tests/materials.test.mjs â€” Kiá»ƒm thá»­ tab NHáº¬P NGUYÃŠN LIá»†U (materials)
 // Bao phá»§: tuáº§n ISO, nhÃ£n vá»‹ trÃ­, nÃ©n áº£nh, lÆ°u form (trá»ng lÆ°á»£ng = Ä‘áº§u vÃ o âˆ’ Ä‘áº§u ra),
 // cháº·n dá»¯ liá»‡u khÃ´ng há»£p lá»‡, sá»­a/xÃ³a, lÆ°u/náº¡p localStorage, engine biá»ƒu Ä‘á»“ nguá»“n 'materials',
 // cháº¿ Ä‘á»™ Tá»•ng Nháº­p Mua chia theo vá»‹ trÃ­ nháº­p (Tuáº§n/ThÃ¡ng/NÄƒm).
@@ -555,7 +555,7 @@ check('LÃ´ X2 cÃ³ lÆ°á»£t cáº¯t KIá»‚U CÅ¨ â†’ chip xÃ¡
 check('LÃ´ X1 (Cáº¯t á»ng 2.000 + Sáº¥y tháº³ng 1.000) â†’ chip "ÄÃ£ dÃ¹ng 3.000/6.000 kg"', tblChip.includes('ÄÃ£ dÃ¹ng 3.000/6.000 kg'));
 const rowLh = (tblChip.split('data-mat-row="mlh"')[1] || '').split('</tr>')[0] || '';
 check('LÃ´ LÃ² hÆ¡i â†’ KHÃ”NG gáº¯n nhÃ£n (chÆ°a cÃ³ sá»• dÃ¹ng)', rowLh.includes('Váº§u khÃ´') && !rowLh.includes('mat-use-chip'));
-check('CSS nhÃ£n + sw.js v486', matCssHtml.includes('.mat-use-chip') && /nha-may-ngoc-son-v486/.test(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8')));
+check('CSS nhÃ£n + sw.js v489', matCssHtml.includes('.mat-use-chip') && /nha-may-ngoc-son-v489/.test(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8')));
 console.log(`\n=== Káº¾T QUáº¢: ${passed} PASS / ${failed} FAIL ===`);
 process.exit(failed ? 1 : 0);
 

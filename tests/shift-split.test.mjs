@@ -1,4 +1,4 @@
-﻿// tests/shift-split.test.mjs â€” TÃCH Dá»® LIá»†U THEO CA (2 CA) CHO CÃC THáºº CÃ”NG ÄOáº N
+// tests/shift-split.test.mjs â€” TÃCH Dá»® LIá»†U THEO CA (2 CA) CHO CÃC THáºº CÃ”NG ÄOáº N
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Bá»‘i cáº£nh: tab NhÃ¢n Sá»± cÃ³ nÃºt "Ca LÃ m Viá»‡c" â€” bá»™ pháº­n Ä‘á»ƒ cháº¿ Ä‘á»™ "LÃ m ca" thÃ¬
 // Báº£ng bá»‘ trÃ­ tÃ¡ch 2 cá»™t ca (Ca ngÃ y / Ca Ä‘Ãªm) vÃ  má»—i lÆ°á»£t bá»‘ trÃ­ lÆ°u shiftIdx.
@@ -311,7 +311,7 @@ check('I3: 4 tháº» ngÃ y 1 cÃ´ng Ä‘oáº¡n + 3 tháº» ÄÃƒ TÃ�
 check('I4: press.js + qc-final.js dÃ¹ng CHUNG helper (khÃ´ng copy HTML/CSS)',
   pSrc.includes('shiftBreakdownHtml') && pSrc.includes('epVanShiftGroups') &&
   qSrc.includes('shiftBreakdownHtml') && qSrc.includes('qcShiftGroups'));
-check('I5: sw.js Ä‘Ã£ tÄƒng cache (v486) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©', swSrc.includes('nha-may-ngoc-son-v486'));
+check('I5: sw.js Ä‘Ã£ tÄƒng cache (v489) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©', swSrc.includes('nha-may-ngoc-son-v489'));
 
 // â•â•â• J. GIAI ÄOáº N 2 â€” NHáº¬P Sáº¢N LÆ¯á»¢NG RIÃŠNG THEO CA â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // (Bá»• á»ng Â· Cháº¡y MÃ¡y BÃ o ThÃ´ Â· Chá»n Nan ThÃ´ Â· Than HÃ³a + Sáº¥y)

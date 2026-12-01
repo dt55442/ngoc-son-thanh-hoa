@@ -1,4 +1,4 @@
-﻿// tests/planning-sync-stamp.test.mjs â€” Káº¾ HOáº CH SX: Báº¢N Sá»¬A PHáº¢I THáº®NG KHI Äá»’NG Bá»˜
+// tests/planning-sync-stamp.test.mjs â€” Káº¾ HOáº CH SX: Báº¢N Sá»¬A PHáº¢I THáº®NG KHI Äá»’NG Bá»˜
 // Sá»­a lá»—i ngÆ°á»i dÃ¹ng bÃ¡o: "tháº» káº¿ hoáº¡ch sx tá»± há»“i sinh sá»‘ ban Ä‘áº§u sau khi sá»­a".
 // NGUYÃŠN NHÃ‚N: js/planning.js trÆ°á»›c Ä‘Ã¢y KHÃ”NG ghi `updatedAt` á»Ÿ báº¥t ká»³ Ä‘Æ°á»ng ghi
 // nÃ o. NhÃ¡nh sá»­a tháº» chá»‰ Ä‘á»•i item.qty táº¡i chá»—, giá»¯ nguyÃªn createdAt cÅ© â†’ khi Ä‘á»“ng
@@ -171,7 +171,7 @@ function check(name, cond) {
   check('E4: cloud.js so sÃ¡nh báº£n ghi Ä‘Ã£ chuáº©n hÃ³a thá»© tá»± khÃ³a (recSame/canonicalJson)',
     /function canonicalJson/.test(SRC('js/cloud.js')) && /function recSame/.test(SRC('js/cloud.js')));
   check('E5: sw.js + APP_VERSION Ä‘Ã£ tÄƒng cache',
-    /nha-may-ngoc-son-v486/.test(SRC('sw.js')) && /v486/.test(SRC('js/state.js')));
+    /nha-may-ngoc-son-v489/.test(SRC('sw.js')) && /v489/.test(SRC('js/state.js')));
 }
 
 console.log('\nKáº¿t quáº£: ' + pass + ' pass, ' + fail + ' fail');

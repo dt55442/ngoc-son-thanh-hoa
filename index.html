@@ -5875,10 +5875,11 @@
   <div class="modal-overlay" id="modal-overtime">
     <div class="modal-card modal-sm hr-overtime-modal">
       <div class="modal-header">
-        <h3><i data-lucide="clock-plus"></i> Đăng Ký Tăng Ca</h3>
+        <h3 id="ot-modal-title"><i data-lucide="clock-plus"></i> Đăng Ký Tăng Ca</h3>
         <button class="modal-close-btn" id="btn-close-overtime"><i data-lucide="x"></i></button>
       </div>
       <form id="ot-form" class="hr-overtime-form">
+        <input type="hidden" id="ot-edit-id">
         <div id="ot-ci-banner" class="ot-ci-banner" hidden></div>
         <div class="form-group">
           <label for="ot-employee">Nhân Viên <span class="required">*</span></label>
@@ -5928,7 +5929,7 @@
         </div>
         <div class="modal-footer" style="padding-left:0; padding-right:0; margin-top:16px;">
           <button type="button" class="btn btn-outline" id="btn-cancel-overtime">Hủy Bỏ</button>
-          <button type="submit" class="btn btn-primary"><i data-lucide="send"></i> Gửi Đăng Ký</button>
+          <button type="submit" class="btn btn-primary" id="ot-submit-label"><i data-lucide="send"></i> Gửi Đăng Ký</button>
         </div>
       </form>
     </div>

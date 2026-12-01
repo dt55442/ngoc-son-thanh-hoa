@@ -1,4 +1,4 @@
-﻿// tests/auth-ui.test.mjs â€” ÄÄ‚NG NHáº¬P: TRáº NG THÃI CHá»œ + QUÃŠN Máº¬T KHáº¨U (P3 â€” 20/10/2026)
+// tests/auth-ui.test.mjs â€” ÄÄ‚NG NHáº¬P: TRáº NG THÃI CHá»œ + QUÃŠN Máº¬T KHáº¨U (P3 â€” 20/10/2026)
 // Bao phá»§: báº£ng dá»‹ch lá»—i Firebase Â· chá»‘ng báº¥m nhiá»u láº§n (setAuthBusy/isAuthBusy) Â·
 // khÃ´i phá»¥c nÃºt/Ã´ nháº­p Â· timeout tá»± nháº£ khoÃ¡ Â· cáº¥u trÃºc 2 panel (login â‡„ reset,
 // KHÃ”NG cÃ²n form Ä‘Äƒng kÃ½) Â· Admin táº¡o tÃ i khoáº£n báº±ng APP PHá»¤ Â· ná»‘i events/cloud/sw.
@@ -207,10 +207,10 @@ check('E19: CSS cÃ³ spinner + thanh cháº¡y + áº©n panel báº±ng [hidde
   css.includes('body[data-fx="low"] .btn-spinner') && css.includes('prefers-reduced-motion: reduce'));
 check('E20: ngoáº·c CSS cÃ¢n báº±ng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
-check('E21: sw.js v486 + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v486'") && swJs.includes("'./js/auth-ui.js'"));
-check('E22: APP_VERSION = v486 (khá»›p CACHE_NAME â€” quy táº¯c 73)',
-  rd('js/state.js').includes("APP_VERSION = 'v486'"));
+check('E21: sw.js v489 + ./js/auth-ui.js trong APP_SHELL',
+  swJs.includes("'nha-may-ngoc-son-v489'") && swJs.includes("'./js/auth-ui.js'"));
+check('E22: APP_VERSION = v489 (khá»›p CACHE_NAME â€” quy táº¯c 73)',
+  rd('js/state.js').includes("APP_VERSION = 'v489'"));
 check('E23: tests/auth-ui.test.mjs Ä‘Ã£ náº±m trong chuá»—i npm test',
   rd('package.json').includes('tests/auth-ui.test.mjs'));
 

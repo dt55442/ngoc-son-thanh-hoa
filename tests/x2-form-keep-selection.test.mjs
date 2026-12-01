@@ -1,4 +1,4 @@
-﻿// tests/x2-form-keep-selection.test.mjs â€” GIá»® Lá»°A CHá»ŒN Cá»¦A Ã” CHá»ŒN NGUá»’N
+// tests/x2-form-keep-selection.test.mjs â€” GIá»® Lá»°A CHá»ŒN Cá»¦A Ã” CHá»ŒN NGUá»’N
 // (18/10/2026) Â· Lá»—i thá»±c táº¿: Ä‘ang Ä‘iá»n form thÃ¬ tháº» chi tiáº¿t Ä‘Æ°á»£c Váº¼ Láº I
 // (renderAll khi Ä‘á»“ng bá»™ mÃ¢y / chuyá»ƒn tab / báº¥m Äá»“ng Bá»™ Ngayâ€¦) â†’ cÃ¡c hÃ m
 // fill*Options dá»±ng láº¡i <option> â†’ trÃ¬nh duyá»‡t Ä‘áº·t selectedIndex = 0 â‡’ Ã´ chá»n
@@ -375,7 +375,7 @@ check('F4: X1 chá»‰ tá»± Ä‘iá»n Ã´ sá»‘ lÆ°á»£ng khi Ä
   xuong2Src.includes('current.has(id) ? current.get(id)') &&
   xuong2Src.includes("x1BocSyncLinked(!qtyEl") &&
   xuong2Src.includes("x1ChainSyncLinked(spec, !inEl"));
-check('F5: sw.js Ä‘Ã£ tÄƒng cache cho giao diá»‡n má»›i', /nha-may-ngoc-son-v486/.test(swSrc));
+check('F5: sw.js Ä‘Ã£ tÄƒng cache cho giao diá»‡n má»›i', /nha-may-ngoc-son-v489/.test(swSrc));
 check('F6: 8 tháº» XÆ°á»Ÿng 1 â€” 4 hÃ m reset dÃ¹ng helper giá»¯ nguá»“n qua form.reset()',
   xuong2Src.includes('function x1ResetKeepingSelect(formEl, selId)') &&
   (xuong2Src.match(/x1ResetKeepingSelect\(f, /g) || []).length === 4);

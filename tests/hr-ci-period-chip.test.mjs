@@ -1,4 +1,4 @@
-﻿// tests/hr-ci-period-chip.test.mjs â€” Ká»² NGÃ€Y/TUáº¦N/THÃNG + CHÃP Lá»ŒC + NHáº¢Y DÃ’NG
+// tests/hr-ci-period-chip.test.mjs â€” Ká»² NGÃ€Y/TUáº¦N/THÃNG + CHÃP Lá»ŒC + NHáº¢Y DÃ’NG
 // (21/10/2026): 2 yÃªu cáº§u cá»§a ngÆ°á»i dÃ¹ng cho tháº» "Äá»‘i Chiáº¿u Bá»‘ TrÃ­ â†” MÃ¡y Cháº¥m CÃ´ng":
 //  â‘  Chá»n ká»³ theo NGÃ€Y / TUáº¦N (ISO: Thá»© 2 â†’ Chá»§ nháº­t) / THÃNG
 //  â‘¡ Báº¥m CHÃP thÃ´ng tin = lá»c nhÃ³m + nháº£y tá»›i dÃ²ng Ä‘áº§u tiÃªn + TÃ” SÃNG
@@ -313,8 +313,8 @@ check('F8. DÃ²ng cÃ³ data-ci-row + Ã´ NgÃ y/TÃªn báº¥m Ä‘Æ°á�
   hrSrc.includes('data-ci-open-pay="1"'));
 check('F9. Chip lÃ  BUTTON (khÃ´ng cÃ²n span tÄ©nh) + cÃ³ aria-pressed',
   hrSrc.includes('data-ci-chip="${d.key}"') && hrSrc.includes('aria-pressed='));
-check('F10. Cache + APP_VERSION = v486',
-  swSrc.includes("nha-may-ngoc-son-v486") && stateSrc.includes("'v486'"));
+check('F10. Cache + APP_VERSION = v489',
+  swSrc.includes("nha-may-ngoc-son-v489") && stateSrc.includes("'v489'"));
 check('F11. Modal bulk ghi rÃµ Ká»² (ngÃ y/tuáº§n/thÃ¡ng) chá»© khÃ´ng chá»‰ thÃ¡ng',
   idxHtml.includes('Ká»² Ä‘ang xem') && hrSrc.includes('plan.range && plan.range.label'));
 

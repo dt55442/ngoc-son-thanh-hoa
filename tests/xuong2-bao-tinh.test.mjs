@@ -1,4 +1,4 @@
-﻿// tests/xuong2-bao-tinh.test.mjs â€” Kiá»ƒm thá»­ Vá»Š TRÃ "BÃ€O TINH" (XÆ°á»Ÿng 2):
+// tests/xuong2-bao-tinh.test.mjs â€” Kiá»ƒm thá»­ Vá»Š TRÃ "BÃ€O TINH" (XÆ°á»Ÿng 2):
 // form gá»n (NgÃ y BÃ o Â· Loáº¡i BÃ o: BÃ o tinh / BÃ o tinh háº¡ cáº¥p / BÃ o thanh Â·
 // NÃšT "Chá»n thanh" má»Ÿ DANH SÃCH THáºº â€” báº¥m tháº» Ä‘á»ƒ chá»n/bá» chá»n, tháº» 2 DÃ’NG
 // CHUáº¨N nhÆ° thanh thÃ´ cá»§a tháº» Bullig (dÃ²ng 1 = mÃ£ Â· vá»‹ trÃ­ Â· k.thÆ°á»›c Â· loáº¡i Â·
@@ -1032,7 +1032,7 @@ check('Cáº¤U TRÃšC (events.js + xuong2.js): ná»‘i 2 Ã´ sá»‘ lÆ°
   jsX2.includes('function baoTinhQtyQuery') && jsX2.includes('function baoTinhListMatch') &&
   jsX2.includes('baoTinhQtyMatchVals([it.remaining, it.total], qQty)') && jsX2.includes('plainTxt'));
 check('Cáº¤U TRÃšC (styles.css): Ã´ tÃ¬m sá»‘ lÆ°á»£ng .al-search-qty dÃ¹ng chung', cssHtml.includes('.al-search-qty {'));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v486', /nha-may-ngoc-son-v486/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v489', /nha-may-ngoc-son-v489/.test(swJs));
 console.log(`\nKáº¾T QUáº¢: ${pass} pass, ${fail} fail`);
 if (fail > 0) process.exit(1);
 

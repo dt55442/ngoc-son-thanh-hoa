@@ -1,4 +1,4 @@
-﻿// tests/hr-shift-schedule.test.mjs â€” CÃ€I Äáº¶T CA THEO Má»C HIá»†U Lá»°C (11/2026)
+// tests/hr-shift-schedule.test.mjs â€” CÃ€I Äáº¶T CA THEO Má»C HIá»†U Lá»°C (11/2026)
 // Xá»­ lÃ½ tÃ¬nh huá»‘ng "lÃ£nh Ä‘áº¡o Ä‘á»•i giá» lÃ m viá»‡c giá»¯a ká»³":
 //  â€¢ hrShiftCfg(dept, date) chá»n cáº¥u hÃ¬nh cÃ³ hiá»‡u lá»±c táº¡i ngÃ y â€” quÃ¡ khá»© giá»¯
 //    nguyÃªn sá»‘ liá»‡u, hÃ´m nay/tÆ°Æ¡ng lai dÃ¹ng báº£n má»›i.
@@ -278,7 +278,7 @@ check('H3: CSS khá»‘i má»›i á»Ÿ cáº¥p cao nháº¥t (depth = 0)', 
   return depth('.shift-card {') === 0 && depth('.shift-history-box {') === 0;
 })());
 check('H4: history.js cÃ³ vÃ¹ng hrShifts (nháº­t kÃ½ Ä‘á»•i ca)', histSrc.includes('hrShifts:') && histSrc.includes('Cáº¥u hÃ¬nh ca lÃ m viá»‡c'));
-check('H5: sw.js v486', /nha-may-ngoc-son-v486/.test(swSrc));
+check('H5: sw.js v489', /nha-may-ngoc-son-v489/.test(swSrc));
 check('H6: parse/submit/version/migrate Ä‘Ã£ export',
   typeof hr.hrShiftRowsFromDom === 'function' && typeof hr.hrShiftApplyVersion === 'function' && typeof hr.migrateShiftEffectiveDates === 'function' && typeof hr.renderShiftHistory === 'function');
 

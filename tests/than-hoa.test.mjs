@@ -1,4 +1,4 @@
-﻿// tests/than-hoa.test.mjs â€” Kiá»ƒm thá»­ cÃ´ng Ä‘oáº¡n THAN HÃ“A + Sáº¤Y (XÆ°á»Ÿng 2):
+// tests/than-hoa.test.mjs â€” Kiá»ƒm thá»­ cÃ´ng Ä‘oáº¡n THAN HÃ“A + Sáº¤Y (XÆ°á»Ÿng 2):
 // 1. "ThÃªm LÃ´ Sáº¥y Má»›i": nÃºt "Chá»n LÃ´ Nan" má»Ÿ danh sÃ¡ch THáºº nguá»“n â€” CHá»ŒN ÄÆ¯á»¢C
 //    NHIá»€U nguá»“n cÃ¹ng lÃºc (Sáº¥y 1: tháº» nan Chá»n Nan ThÃ´ Â· Sáº¥y 2: lÃ´ Ä‘ang á»Ÿ Kho);
 //    KHÃ”NG cÃ²n Ã´ nháº­p Sá»‘ lÆ°á»£ng (sá»‘ lÆ°á»£ng láº¥y nguyÃªn theo nguá»“n).
@@ -626,7 +626,7 @@ check('Cáº¤U TRÃšC (js): vá»‹ trÃ­ sáº¥y khai bÃ¡o thÃªm cÃ³
   jsHistory.includes('x2LotLocations') &&
   jsMain.includes('loadX2LotLocations'));
 check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME (PWA khÃ´ng dÃ¹ng cache cÅ©)',
-  /nha-may-ngoc-son-v486/.test(swJs));
+  /nha-may-ngoc-son-v489/.test(swJs));
 const jsDash = fs.readFileSync(new URL('../js/dashboard.js', import.meta.url), 'utf8');
 check('Cáº¤U TRÃšC (index.html): 3 tháº» KPI cuá»‘i tab CÃ´ng Äoáº¡n Ä‘Ã£ gá»¡ sáº¡ch (Sáº¥y+Kho Â· BÃ o Tinh Â· PhÃ¢n bá»•)',
   !idxHtml.includes('quick-stats-bar') && !idxHtml.includes('quick-bao-') &&

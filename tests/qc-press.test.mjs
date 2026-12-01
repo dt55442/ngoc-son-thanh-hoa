@@ -1,4 +1,4 @@
-﻿// tests/qc-press.test.mjs â€” THáºº "NHáº¬T KÃ THEO DÃ•I Ã‰P VÃN" (tab QC â€” js/qc-press.js).
+// tests/qc-press.test.mjs â€” THáºº "NHáº¬T KÃ THEO DÃ•I Ã‰P VÃN" (tab QC â€” js/qc-press.js).
 // Bao phá»§: tÃªn/sá»‘ lÆ°á»£ng Æ¯U TIÃŠN Ã´ VÃ¡n ThÃ´ â†’ fallback Ã´ ThÃ nh Pháº©m Â· Ä‘á»•i keo/phá»¥
 // gia KG â†’ GAM Â· tá»· lá»‡ trong tháº» chuáº©n hÃ³a theo 100g keo Â· Ä‘á»™ phá»§ = (keo + phá»¥ gia) Ã· SL Â·
 // verdict PASS/Fail 1-1 (ghi Ä‘Ã¨) + lÆ°u localStorage Â· lá»c PASS/Fail/chÆ°a kiá»ƒm Â·
@@ -271,8 +271,8 @@ check('cloud.js: snapshot + cloudCore + gá»™p khi nháº­n + persistAllLoca
 check('history.js: miá»n qcPressLogs thuá»™c tab qc',
   hiJs.includes('qcPressLogs:') && hiJs.includes("label: 'Nháº­t kÃ½ Ã©p vÃ¡n (QC kiá»ƒm)'"));
 check('main.js: loadQcPressLogs lÃºc boot', mnJs.includes('loadQcPressLogs'));
-check('sw.js: CACHE_NAME v486 + js/qc-press.js vÃ o APP_SHELL',
-  /nha-may-ngoc-son-v486/.test(swJs) && swJs.includes("'./js/qc-press.js'"));
+check('sw.js: CACHE_NAME v489 + js/qc-press.js vÃ o APP_SHELL',
+  /nha-may-ngoc-son-v489/.test(swJs) && swJs.includes("'./js/qc-press.js'"));
 check('styles.css: launcher há»“ng + stamp PASS NGHIÃŠNG (font-style: italic) + nÃºt âœ…/âŒ',
   cssHtml.includes('qc-press-card') && cssHtml.includes('.qcp-stamp-pass') &&
   cssHtml.includes('font-style: italic') && cssHtml.includes('.qcp-check-pass') &&

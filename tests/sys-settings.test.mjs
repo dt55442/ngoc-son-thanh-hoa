@@ -1,4 +1,4 @@
-﻿// tests/sys-settings.test.mjs â€” CÃ€I Äáº¶T Há»† THá»NG (22/10/2026)
+// tests/sys-settings.test.mjs â€” CÃ€I Äáº¶T Há»† THá»NG (22/10/2026)
 // Cá» hiá»ƒn thá»‹ (admin báº­t/táº¯t chá»§ Ä‘á»™ng) Â· 37 vÃ¹ng quyá»n Ã— 4 vai trÃ² Ã— 4 má»©c
 // Â· áº©n nÃºt theo vÃ¹ng Â· Ã´ Sá»± cá»‘ chá»‰ Ä‘á»c Â· báº£ng vÃ  tháº» cuá»™n Ä‘á»™c láº­p.
 'use strict';
@@ -339,9 +339,9 @@ check('I6b: tay náº¯m cuá»™n dá»c báº£ng QC rÃµ, tÆ°Æ¡ng ph�
   && cssSrc.includes('#qc-detail-content .table-responsive::-webkit-scrollbar-thumb')
   && cssSrc.includes('min-height: 64px')
   && !fs.readFileSync('js/utils.js', 'utf8').includes('setupVScrollControls'));
-check('I7: sw.js cÃ³ js/sys-settings.js + cache v486', swSrc.includes("'./js/sys-settings.js'") && swSrc.includes('nha-may-ngoc-son-v486'));
-check('I8: state.js cÃ³ key riÃªng + APP_VERSION v486',
-  stSrc.includes('bamboo_tracker_sys_settings_v1') && stSrc.includes("APP_VERSION = 'v486'"));
+check('I7: sw.js cÃ³ js/sys-settings.js + cache v489', swSrc.includes("'./js/sys-settings.js'") && swSrc.includes('nha-may-ngoc-son-v489'));
+check('I8: state.js cÃ³ key riÃªng + APP_VERSION v489',
+  stSrc.includes('bamboo_tracker_sys_settings_v1') && stSrc.includes("APP_VERSION = 'v489'"));
 check('I9: ná»‘i Ä‘á»§ cloud / storage / history / main',
   cloudSrc.includes('sysSettings') && cloudSrc.includes("'sysSettings'")
   && storageSrc.includes('restoreSysSettings') && histSrc.includes('sysSettings') && mainSrc.includes('loadSysSettings'));

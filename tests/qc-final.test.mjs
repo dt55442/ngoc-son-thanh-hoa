@@ -1,4 +1,4 @@
-﻿// tests/qc-final.test.mjs â€” THáºº "KIá»‚M SAU Sáº¢N XUáº¤T" (tab QC â€” js/qc-final.js).
+// tests/qc-final.test.mjs â€” THáºº "KIá»‚M SAU Sáº¢N XUáº¤T" (tab QC â€” js/qc-final.js).
 // Bao phá»§: cáº·p 2 tuáº§n xuáº¥t hÃ ng (tuáº§n láº» + tuáº§n káº¿ â€” kiá»ƒm tuáº§n 39 hay 40 Ä‘á»u
 // láº¥y cáº·p 39â€“40) Â· danh sÃ¡ch nguá»“n Kiá»ƒm VÃ¡n = 2 nhÃ³m (VÃN THÃ” BTP cá»§a lÆ°á»£t Ã©p
 // chÆ°a Ä‘iá»n thÃ nh pháº©m + ThÃ nh pháº©m Ã‰p VÃ¡n â€” LOáº I má»¥c ÄVT = Thanh theo Ä‘á»‹nh má»©c)
@@ -579,8 +579,8 @@ check('Cáº¤U TRÃšC (4 nÆ¡i): storage (restore) Â· cloud (snapshot/core)
   stoJs.includes('restoreQcFinal') && stoJs.includes('qcFinalRecords') &&
   clJs.includes('qcFinalRecords') && clJs.includes('qcFinalRates') &&
   hiJs.includes('qcFinalRecords') && mnJs.includes('loadQcFinal'));
-check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v486 + js/qc-final.js vÃ o APP_SHELL',
-  /nha-may-ngoc-son-v486/.test(swJs) && swJs.includes("'./js/qc-final.js'"));
+check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v489 + js/qc-final.js vÃ o APP_SHELL',
+  /nha-may-ngoc-son-v489/.test(swJs) && swJs.includes("'./js/qc-final.js'"));
 check('Cáº¤U TRÃšC (styles.css): khá»‘i CSS riÃªng cá»§a tháº» (form gá»n + dropdown ná»•i position:absolute + dÃ²ng lÆ°á»£t kiá»ƒm + popup ÄM)',
   cssHtml.includes('.qcf-picker') && cssHtml.includes('.qcf-row-main') && cssHtml.includes('.qcf-ws-chip') &&
   cssHtml.includes('.qcf-kind-chip') && cssHtml.includes('.qcf-product-meta') &&

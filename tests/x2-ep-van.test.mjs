@@ -1,4 +1,4 @@
-﻿// tests/x2-ep-van.test.mjs â€” Kiá»ƒm thá»­ THáºº "Ã‰P VÃN" (launcher tab CÃ´ng Äoáº¡n) sau khi
+// tests/x2-ep-van.test.mjs â€” Kiá»ƒm thá»­ THáºº "Ã‰P VÃN" (launcher tab CÃ´ng Äoáº¡n) sau khi
 // Dá»œI module Sáº£n LÆ°á»£ng Ã‰p VÃ¡n tá»« tab riÃªng vÃ o tháº»:
 //   â€¢ Tab Ã‰p VÃ¡n Ä‘Ã£ bá»‹ XÃ“A (nav desktop + nav Ä‘iá»‡n thoáº¡i + section press-view).
 //   â€¢ Tháº» Ã‰p VÃ¡n cÃ³ 2 KHUNG: "LÆ°á»£t Ã‰p" (tháº» NGÃ€Y: NgÃ y Â· NgÆ°á»i Ã©p tá»± Ä‘á»™ng Â·
@@ -281,7 +281,7 @@ check('Cáº¤U TRÃšC: Ä‘á»‹nh má»©c Ã©p vÃ¡n ná»‘i storage/
       hi.includes('x2EpVanRates');
   })());
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v486', /nha-may-ngoc-son-v486/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v489', /nha-may-ngoc-son-v489/.test(swJs));
 
 // â•â•â• E2. MÅ¨I Táº¦N â€¹ â€º Cáº NH Ã” TUáº¦N â€” nháº£y nhanh cáº£ tuáº§n (bao vÃ²ng) â•â•â•
 state.pressRecords.push({
@@ -807,7 +807,7 @@ check('R14: CSS cÃ³ khá»‘i 3 dÃ²ng Ä‘áº§u vÃ o + tá»•ng thá
   cssHtml.includes('.ps-bt-line') && cssHtml.includes('.press-input-vol-total') &&
   cssHtml.includes('.press-vol-basis'));
 check('R15: sw.js Ä‘Ã£ tÄƒng cache (v265) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©',
-  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v486'));
+  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v489'));
 check('R16: Ã´ nhiá»u cá»¡ cÃ³ khung .ps-qty-list + N Ã´ .ps-size-qty (hÃ m Ä‘á»“ng bá»™ riÃªng)',
   pressSrc.includes('ps-qty-list') && pressSrc.includes('ps-size-qty') &&
   pressSrc.includes('function syncPressStickQtyInputs') && pressSrc.includes('function readPressSizeQtys'));

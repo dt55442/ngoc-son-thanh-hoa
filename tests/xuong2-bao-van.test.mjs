@@ -1,4 +1,4 @@
-﻿// tests/xuong2-bao-van.test.mjs â€” Kiá»ƒm thá»­ THáºº "BÃ€O VÃN" (XÆ°á»Ÿng 2) â€” 2 cÃ´ng Ä‘oáº¡n
+// tests/xuong2-bao-van.test.mjs â€” Kiá»ƒm thá»­ THáºº "BÃ€O VÃN" (XÆ°á»Ÿng 2) â€” 2 cÃ´ng Ä‘oáº¡n
 // nhá» trong 1 tháº»: BÃ€O + CHÃ€ THÃ™NG â€” form CHá»ˆ cÃ³ Äáº¦U VÃ€O + Sá» LÆ¯á»¢NG (nhÆ° tháº» Cáº¯t
 // vÃ¡n, KHÃ”NG cÃ³ Ã´ Äáº§u ra). Nguá»“n = vÃ¡n Ã‰p VÃ¡n theo ká»³ 1/2 tuáº§n, Tá»’N TRá»ª THEO Ká»²
 // nhÆ°ng Sá»” RIÃŠNG (khÃ´ng trá»« chÃ©o vá»›i tháº» Cáº¯t VÃ¡n). Äá»‹nh má»©c Cáº¢ 2 = táº¥m/h â†’
@@ -310,8 +310,8 @@ check('Ná»I (main): load 3 khoÃ¡ lÃºc boot',
   jsMain.includes('loadX2BaoVanSpan()'));
 check('Ná»I (export-xlsx): nguá»“n xuáº¥t "baovan" + cá»™t 2 cÃ´ng Ä‘oáº¡n',
   jsExport.includes("id: 'baovan'") && jsExport.includes("source === 'baovan'"));
-check('Cáº¤U TRÃšC (styles + sw): dÃ¹ng láº¡i khá»‘i nÃºt ká»³ + CACHE_NAME v486',
-  stylesCss.includes('.x2-cv-span-btn.active') && /nha-may-ngoc-son-v486/.test(swJs));
+check('Cáº¤U TRÃšC (styles + sw): dÃ¹ng láº¡i khá»‘i nÃºt ká»³ + CACHE_NAME v489',
+  stylesCss.includes('.x2-cv-span-btn.active') && /nha-may-ngoc-son-v489/.test(swJs));
 
 // â”€â”€â”€ K. XOÃ LÆ¯á»¢T (tombstone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 {

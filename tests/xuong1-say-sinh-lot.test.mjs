@@ -1,4 +1,4 @@
-﻿// tests/xuong1-say-sinh-lot.test.mjs â€” MÃƒ LÃ” Â· CHU Ká»² Â· QC Â· NHáº®C LÃ” CÅ¨
+// tests/xuong1-say-sinh-lot.test.mjs â€” MÃƒ LÃ” Â· CHU Ká»² Â· QC Â· NHáº®C LÃ” CÅ¨
 import fs from 'node:fs';
 
 function makeEl(id) {
@@ -335,7 +335,7 @@ check('F4: export Excel cÃ³ chu ká»³, lÆ°u huá»³nh vÃ  Ä‘Ã¡nh g
   expSrc.includes("'Sá»‘ Láº§n Sáº¥y'") && expSrc.includes("'KL LÆ°u Huá»³nh (kg)'") &&
   expSrc.includes("'ÄÃ¡nh GiÃ¡ QC'") && expSrc.includes("'Phiáº¿u Äáº§u VÃ o / PhÃ¢n Bá»•'") &&
   !expSrc.includes("'NgÃ y Äáº¡t'"));
-check('F5: sw.js cache version bumped', /nha-may-ngoc-son-v486/.test(swSrc));
+check('F5: sw.js cache version bumped', /nha-may-ngoc-son-v489/.test(swSrc));
 check('F6: file test nÃ y Ä‘Ã£ náº±m trong chuá»—i npm test', (pkg.scripts.test || '').includes('xuong1-say-sinh-lot.test.mjs'));
 check('F7: KPI VÃ¹ng â‘¡ Thá»‘ng KÃª ÄÃƒ Gá»  khá»i tháº» Sáº¥y Sinh (tá»•ng há»£p á»Ÿ báº£ng toÃ n xÆ°á»Ÿng sau)',
   !idxHtml.includes('id="x1-say-sinh-stats"') && !xuong2Src.includes('renderX1SaySinhStats') &&

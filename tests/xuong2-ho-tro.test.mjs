@@ -1,4 +1,4 @@
-﻿// tests/xuong2-ho-tro.test.mjs â€” Kiá»ƒm thá»­ THáºº "Há»– TRá»¢ + CÃ”NG ÄOáº N Láºº" (tab CÃ´ng Äoáº¡n, XÆ°á»Ÿng 2):
+// tests/xuong2-ho-tro.test.mjs â€” Kiá»ƒm thá»­ THáºº "Há»– TRá»¢ + CÃ”NG ÄOáº N Láºº" (tab CÃ´ng Äoáº¡n, XÆ°á»Ÿng 2):
 // tháº» CHá»ˆ CÃ“ 2 VÃ™NG (â‘  nháº­p liá»‡u Â· â‘¡ báº£ng lá»‹ch sá»­ theo ngÃ y) â€” cÃ´ng viá»‡c PHÃT SINH nÃªn
 // KHÃ”NG thanh tá»“n / thá»‘ng kÃª / Ä‘á»‹nh má»©c (KHÃ”NG cÃ´ng suáº¥t Â· KHÃ”NG hiá»‡u suáº¥t).
 //   â€¢ form: NgÃ y Â· Ná»™i dung cÃ´ng viá»‡c (Ä‘iá»n tay) Â· NgÆ°á»i thá»±c hiá»‡n (CHá»ŒN Tá»ªNG NGÆ¯á»œI â€”
@@ -354,7 +354,7 @@ check('K9 (styles.css): khá»‘i CSS riÃªng (.x2-ht-worker-tools + #x2-ht-wo
 check('K10 (export-xlsx): nguá»“n "hotro" + nhÃ¡nh cá»™t NgÃ y/Ná»™i dung/NgÆ°á»i/MÃ´ táº£/Giá»',
   jsXlsx.includes("id: 'hotro'") && jsXlsx.includes('state.xuong2HoTroRecords') &&
   jsXlsx.includes("source === 'hotro'"));
-check('K11 (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v486', /nha-may-ngoc-son-v486/.test(swJs));
+check('K11 (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v489', /nha-may-ngoc-son-v489/.test(swJs));
 check('K12 (index.html): gá»£i Ã½ Ã´ ngÆ°á»i nÃªu rÃµ CHá»ˆ vá»‹ trÃ­ "Há»— Trá»£ + CÃ´ng Äoáº¡n Láº»" (XÆ°á»Ÿng 2)',
   idxHtml.includes('Chá»‰ hiá»‡n ngÆ°á»i Ä‘ang bá»‘ trÃ­ vá»‹ trÃ­ <b>"Há»— Trá»£ + CÃ´ng Äoáº¡n Láº»"</b>'));
 

@@ -1,4 +1,4 @@
-﻿// tests/hr-checkin-compare.test.mjs â€” Äá»I CHIáº¾U Báº¢NG Bá» TRÃ â†” MÃY CHáº¤M CÃ”NG
+// tests/hr-checkin-compare.test.mjs â€” Äá»I CHIáº¾U Báº¢NG Bá» TRÃ â†” MÃY CHáº¤M CÃ”NG
 // Quy táº¯c chá»‘t 19/10/2026:
 //  â€¢ Cháº¥m sá»›m tá»‘i Ä‘a < 30 phÃºt: tÃ­nh giá» lÃ m Tá»ª GIá»œ Báº®T Äáº¦U CA, khÃ´ng sinh TC.
 //  â€¢ TÄƒng ca sau háº¿t ca: má»—i 30 phÃºt má»›i tÃ­nh â†’ LÃ€M TRÃ’N XUá»NG
@@ -401,7 +401,7 @@ check('L5 hr.js cÃ³ engine + hÃ m chia giá» theo phÃºt',
   hrSrc.includes('CI_OT_BLOCK_MIN'));
 check('L6 styles.css cÃ³ khá»‘i .ci-*',
   /\.ci-row-review\s*>\s*td\s*\{/.test(cssSrc) && /\.ci-ack-chip\s*\{/.test(cssSrc));
-check('L7 sw.js cache v486', swSrc.includes('nha-may-ngoc-son-v486'));
+check('L7 sw.js cache v489', swSrc.includes('nha-may-ngoc-son-v489'));
 const specsSrc = fs.readFileSync(new URL('../js/report-specs.js', import.meta.url), 'utf8');
 const rcSrc = fs.readFileSync(new URL('../js/report-center.js', import.meta.url), 'utf8');
 check('L8 bÃ¡o cÃ¡o "Äá»‘i Chiáº¿u Bá»‘ TrÃ­ â†” MÃ¡y" cÃ³ trong Trung tÃ¢m Xuáº¥t Excel',

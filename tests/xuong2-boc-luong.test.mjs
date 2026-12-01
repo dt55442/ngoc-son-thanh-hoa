@@ -1,4 +1,4 @@
-﻿// tests/xuong2-boc-luong.test.mjs â€” Kiá»ƒm thá»­ THáºº "Bá»C LUá»’NG" (tab CÃ´ng Äoáº¡n, XÆ°á»Ÿng 2):
+// tests/xuong2-boc-luong.test.mjs â€” Kiá»ƒm thá»­ THáºº "Bá»C LUá»’NG" (tab CÃ´ng Äoáº¡n, XÆ°á»Ÿng 2):
 // chá»n lÃ´ "Luá»“ng cÃ¢y..." lÃ m Äáº§u vÃ o (lÃ´ bá»‘c Háº¾T khá»‘i lÆ°á»£ng tá»± áº©n), Khá»‘i lÆ°á»£ng thá»±c
 // táº¿ (kg), popup Äá»‹nh má»©c kg/h, tháº» ngÃ y láº¥y NGÆ¯á»œI + GIá»œ vá»‹ trÃ­ "Bá»‘c Luá»“ng" tá»« tab
 // NhÃ¢n Sá»± â†’ CÃ´ng suáº¥t + Hiá»‡u suáº¥t, lÆ°u/sá»­a/xÃ³a (tombstone), ná»‘i state/storage/cloud/
@@ -337,7 +337,7 @@ check('Ná»I (export): nguá»“n "boluong" + cá»™t + nhÃ¡nh dá»±ng
   jsXlsx.includes("id: 'boluong'") && jsXlsx.includes("source === 'boluong'") &&
   jsXlsx.includes('boluongDisplay'));
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('Cáº¤U TRÃšC (sw.js): CACHE_NAME Ä‘Ã£ tÄƒng v486', /nha-may-ngoc-son-v486/.test(swSrc));
+check('Cáº¤U TRÃšC (sw.js): CACHE_NAME Ä‘Ã£ tÄƒng v489', /nha-may-ngoc-son-v489/.test(swSrc));
 
 // â”€â”€â”€ M. Báº¢NG Tá»”NG Há»¢P CÃ”NG SUáº¤T Äá»ŒC ÄÃšC Dá»® LIá»†U THáºº â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const cap = await import('../js/capacity.js');

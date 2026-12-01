@@ -64,9 +64,9 @@ check('B2: boot initializes and restores core storage',
 check('B3: PWA precaches the storage adapter',
   swSrc.includes("'./js/storage-adapter.js'"));
 check('B4: PWA cache and app version stay synchronized',
-  swSrc.includes('nha-may-ngoc-son-v486')
-  && stateSrc.includes("APP_VERSION = 'v486'")
-  && /nha-may-ngoc-son-v(\d+)/.exec(swSrc)[1] === '486');
+  swSrc.includes('nha-may-ngoc-son-v489')
+  && stateSrc.includes("APP_VERSION = 'v489'")
+  && /nha-may-ngoc-son-v(\d+)/.exec(swSrc)[1] === '489');
 
 console.log(`\nSTORAGE-ADAPTER: ${pass} PASS, ${fail} FAIL`);
 if (fail) process.exit(1);

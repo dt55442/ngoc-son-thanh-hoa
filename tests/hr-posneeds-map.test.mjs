@@ -1,4 +1,4 @@
-﻿// tests/hr-posneeds-map.test.mjs â€” SÆ  Äá»’ BONG BÃ“NG NHÃ‚N Sá»° 3 Cáº¤P (21/10/2026)
+// tests/hr-posneeds-map.test.mjs â€” SÆ  Äá»’ BONG BÃ“NG NHÃ‚N Sá»° 3 Cáº¤P (21/10/2026)
 // Kiá»ƒm thá»­: chia nhu cáº§u theo ca Â· sá»‘ liá»‡u LIVE tá»« Báº£ng bá»‘ trÃ­ (Ä‘ang bá»‘ trÃ­ /
 // ká»¹ nÄƒng / dÃ¹ng chung / trÃ¹ng giá» / ngoÃ i ká»¹ nÄƒng / dá»± bá»‹) Â· ngÃ y chÆ°a cÃ³ bá»‘
 // trÃ­ (no-data) Â· markup bong bÃ³ng â†’ pill â†’ chip Â· Báº£ng bá»‘ trÃ­ chia ca Â·
@@ -239,7 +239,7 @@ check('CSS: khá»‘i .hnm-* á»Ÿ cáº¥p cao nháº¥t (khÃ´ng lá»t v
   return d === 0;
 })());
 check('CSS: ngoáº·c { } cÃ¢n báº±ng + cÃ³ keyframes', (cssSrc.match(/{/g) || []).length === (cssSrc.match(/}/g) || []).length && cssSrc.includes('@keyframes hnmFloat'));
-check('CACHE: sw.js v486 khá»›p APP_VERSION', /nha-may-ngoc-son-v486/.test(swSrc) && /APP_VERSION = 'v486'/.test(stateSrc));
+check('CACHE: sw.js v489 khá»›p APP_VERSION', /nha-may-ngoc-son-v489/.test(swSrc) && /APP_VERSION = 'v489'/.test(stateSrc));
 
 // â”€â”€â”€ H. Má»ž THáºº THáº¬T â€” CHá»NG Lá»–I "THáºº TRá»NG" (map tháº» â†” pháº§n váº½) â”€
 check('THáºº: map cÃ³ Ä‘Ãºng id tháº­t "hr-posneed-card" -> posneeds', hr.hrCardRenderParts('hr-posneed-card').includes('posneeds'));

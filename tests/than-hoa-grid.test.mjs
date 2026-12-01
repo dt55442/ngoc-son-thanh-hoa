@@ -1,4 +1,4 @@
-﻿// tests/than-hoa-grid.test.mjs â€” Báº¢NG NHáº¬P NHANH THEO PHIáº¾U (17/10/2026)
+// tests/than-hoa-grid.test.mjs â€” Báº¢NG NHáº¬P NHANH THEO PHIáº¾U (17/10/2026)
 // Kiá»ƒm tra yÃªu cáº§u cá»‘t lÃµi:
 //   â€¢ Má»—i dÃ²ng = 1 THáºº nguá»“n tháº­t, GIá»® NGUYÃŠN NGÃ€Y CHá»ŒN NAN (Ä‘á»ƒ Ä‘á»‘i chiáº¿u Ä‘á»™ tÆ°Æ¡i
 //     vÃ  phÃ¡t hiá»‡n bÃ¡o cÃ¡o sai cá»§a cÃ´ng Ä‘oáº¡n Chá»n Nan ThÃ´).
@@ -477,7 +477,7 @@ check('HIá»†U NÄ‚NG: bá»™ chá»n nguá»“n vÃ  nháº­p SL d�
   sourceListBlock.includes('alCandidatesOf(stage, alloc, usedByNan)') &&
   setLineBlock.includes('const usedByNan = nanCardUsageMap();') &&
   setLineBlock.includes('alGridApplyGroupLines(key, inputEl, usedByNan)'));
-check('Cáº¤U TRÃšC (sw.js): cache Ä‘Ã£ tÄƒng lÃªn v486', swHtml.includes('nha-may-ngoc-son-v486'));
+check('Cáº¤U TRÃšC (sw.js): cache Ä‘Ã£ tÄƒng lÃªn v489', swHtml.includes('nha-may-ngoc-son-v489'));
 check('Cáº¤U TRÃšC (package.json): bá»™ kiá»ƒm thá»­ nÃ y náº±m trong chuá»—i npm test',
   pkg.includes('tests/than-hoa-grid.test.mjs'));
 

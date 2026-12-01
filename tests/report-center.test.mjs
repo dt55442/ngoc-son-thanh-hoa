@@ -1,4 +1,4 @@
-﻿// tests/report-center.test.mjs â€” TRUNG TÃ‚M XUáº¤T EXCEL (17/10/2026)
+// tests/report-center.test.mjs â€” TRUNG TÃ‚M XUáº¤T EXCEL (17/10/2026)
 //   â€¢ 1 modal dÃ¹ng chung thay 6 modal cÅ©: Tab â†’ BÃ¡o cÃ¡o â†’ Bá»™ lá»c â†’ Xem TrÆ°á»›c/Xuáº¥t
 //   â€¢ Má»i bÃ¡o cÃ¡o Ä‘i qua engine chuáº©n hoÃ¡: Ã´ Sá» = number, dÃ²ng Tá»”NG Cá»˜NG,
 //     AutoFilter trÃªn vÃ¹ng dá»¯ liá»‡u, ngÃ y giá» theo GIá»œ MÃY VN
@@ -264,7 +264,7 @@ check('F3. events.js ná»‘i center: má»Ÿ theo tháº»/tab + 4 nÃºt + l�
   evSrc.includes("openReportCenter('plan-items')") && evSrc.includes("openReportCenter('qc-export')") &&
   evSrc.includes("safeOn('report-center-filters',      'change', onReportFilterChange)"));
 check('F4. sw.js: cache v275 + náº¡p report-specs.js/report-center.js vÃ o APP_SHELL',
-  swSrc.includes("nha-may-ngoc-son-v486") && swSrc.includes("./js/report-specs.js") &&
+  swSrc.includes("nha-may-ngoc-son-v489") && swSrc.includes("./js/report-specs.js") &&
   swSrc.includes("./js/report-center.js"));
 check('F5. CSS cÃ³ khá»‘i .rc-* + in láº·p tiÃªu Ä‘á» + JS ghi rÃµ giá»›i háº¡n viá»n/mÃ u',
   cssSrc.includes('.rc-card') && cssSrc.includes('.rc-filter-grid') &&

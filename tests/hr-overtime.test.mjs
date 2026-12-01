@@ -52,7 +52,8 @@ global.alert = () => {};
 let confirmMessages = [];
 global.confirm = (message) => { confirmMessages.push(String(message || '')); return true; };
 let promptResult = '';
-global.prompt = () => promptResult;
+const promptCalls = [];
+global.prompt = (message) => { promptCalls.push(String(message || '')); return promptResult; };
 global.lucide = { createIcons(){} };
 global.Chart = class {
   constructor(ctx, cfg) { this.ctx = ctx; this.config = cfg; this.data = (cfg && cfg.data) || { labels: [], datasets: [] }; }
@@ -185,6 +186,10 @@ hr.approveOvertime(ot.id);
 check('OT: editor duyệt -> bị chặn (vẫn pending)', ot.status === 'pending');
 hr.deleteOvertime(ot.id);
 check('OT: editor xóa -> bị chặn (còn 1 đơn)', state.hrOvertimes.length === 1);
+hr.renderHrView();
+check('OT: editor thấy Yêu cầu sửa thay vì Sửa đơn',
+  document.getElementById('hr-ot-body').innerHTML.includes('Yêu cầu sửa')
+  && !document.getElementById('hr-ot-body').innerHTML.includes('Sửa đơn'));
 // Manager duyệt được
 state.currentUser = { username: 'ql', role: 'manager', fullname: 'Ban Quản Lý', editTabs: [], allowAdvanced: true };
 const stalePendingOt = { ...ot, updatedAt: '2024-01-01T00:00:00.000Z' };
@@ -195,6 +200,10 @@ check('OT: manager duyệt -> bản chờ cũ đồng bộ không ghi đè',
   && cloud.recCompare(ot, stalePendingOt) > 0);
 check('OT: submit và duyệt có người thực hiện trong nhật ký', ot.auditTrail.length === 2
   && ot.auditTrail[0].action === 'submitted' && ot.auditTrail[1].action === 'approved');
+hr.renderHrView();
+check('OT: approver thấy Sửa đơn thay vì Yêu cầu sửa',
+  document.getElementById('hr-ot-body').innerHTML.includes('Sửa đơn')
+  && !document.getElementById('hr-ot-body').innerHTML.includes('Yêu cầu sửa'));
 
 // ─── G. ĐỒNG BỘ GIỜ KẾT THÚC & QUYỀN SỞ HỮU DUY NHẤT ──────────
 const syncAssignmentsBefore = state.hrAssignments.slice();
@@ -320,6 +329,7 @@ check('OT: khôi phục bỏ owner và metadata gốc',
 state.hrAssignments = syncAssignmentsBefore;
 
 // ─── E. ĐIỀU CHỈNH CÓ LÝ DO, CHỜ NGƯỜI KHÁC DUYỆT ────────────────
+state.currentUser = { username: 'ed', role: 'editor', fullname: 'Kế Toán', editTabs: ['hr'], allowAdvanced: false };
 hr.requestOvertimeAmendment(ot.id);
 setField('ot-amend-date', '2024-06-07');
 setField('ot-amend-start', '17:00'); setField('ot-amend-end', '20:00');
@@ -328,7 +338,7 @@ setField('ot-amend-why', 'Điều chỉnh theo phiếu xác nhận của quản 
 hr.handleOvertimeAmendmentSubmit({ preventDefault(){} });
 const amendment = ot.amendments[0];
 check('OT: yêu cầu điều chỉnh có người gửi/lý do, đơn gốc chưa đổi',
-  amendment.status === 'pending' && amendment.requestedBy.name === 'Ban Quản Lý'
+  amendment.status === 'pending' && amendment.requestedBy.name === 'Kế Toán'
   && amendment.reason.length > 0 && ot.date === '2024-06-06');
 hr.approveOvertimeAmendment(ot.id, amendment.id);
 check('OT: người yêu cầu không tự duyệt được điều chỉnh', amendment.status === 'pending');
@@ -348,6 +358,51 @@ check('OT: duyệt điều chỉnh khôi phục owner ở ngày gốc trước m
   && state.hrAssignments[0].endSource === 'manual'
   && !state.hrAssignments[0].overtimeId);
 
+// ─── E2. ADMIN SỬA TRỰC TIẾP TRÊN MODAL EXISTING ────────────────
+state.hrAssignments = [{
+  id: 'a-direct-approved', date: '2024-06-07', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '19:30', endSource: 'manual'
+}];
+const directCreator = ot.createdBy ? JSON.parse(JSON.stringify(ot.createdBy)) : null;
+hr.requestOvertimeAmendment(ot.id);
+check('OT: approver mở modal sửa trực tiếp thay vì modal yêu cầu',
+  document.getElementById('modal-overtime').classList.contains('show')
+  && document.getElementById('ot-edit-id').value === ot.id
+  && !document.getElementById('modal-overtime-amendment').classList.contains('show'));
+setField('ot-date', '2024-06-07');
+setField('ot-start', '17:30'); setField('ot-end', '21:00');
+setField('ot-reason', 'Sửa trực tiếp theo quyết định Ban lãnh đạo');
+hr.handleOvertimeSubmit({ preventDefault(){} });
+check('OT: admin sửa trực tiếp đơn đã duyệt, giữ status/employee/creator',
+  ot.status === 'approved'
+  && ot.employeeId === 'empA'
+  && JSON.stringify(ot.createdBy) === JSON.stringify(directCreator)
+  && ot.start === '17:30' && ot.end === '21:00'
+  && ot.reason === 'Sửa trực tiếp theo quyết định Ban lãnh đạo'
+  && ot.auditTrail.some(e => e.action === 'amendment_direct'));
+check('OT: sửa trực tiếp đơn đã duyệt đồng bộ phân công',
+  state.hrAssignments[0].end === '21:00'
+  && state.hrAssignments[0].endSource === 'overtime'
+  && state.hrAssignments[0].overtimeId === ot.id);
+
+const pendingDirect = {
+  id: 'ot-direct-pending', employeeId: 'empB', date: '2024-06-11',
+  start: '17:00', end: '19:00', plannedMin: 120, reason: 'Đơn chờ duyệt',
+  status: 'pending', createdAt: '2024-06-10T00:00:00.000Z', updatedAt: '2024-06-10T00:00:00.000Z',
+  createdBy: { name: 'Kế Toán', email: 'ed' }, auditTrail: []
+};
+state.hrOvertimes.push(pendingDirect);
+hr.requestOvertimeAmendment(pendingDirect.id);
+setField('ot-date', '2024-06-11');
+setField('ot-start', '18:00'); setField('ot-end', '20:30');
+setField('ot-reason', 'Admin sửa đơn chờ duyệt');
+hr.handleOvertimeSubmit({ preventDefault(){} });
+check('OT: admin sửa trực tiếp đơn chờ duyệt mà không tạo yêu cầu',
+  pendingDirect.status === 'pending'
+  && pendingDirect.start === '18:00' && pendingDirect.end === '20:30'
+  && pendingDirect.auditTrail.some(e => e.action === 'amendment_direct')
+  && pendingDirect.createdBy.email === 'ed');
+
 // Hủy thay cho xóa cứng, bắt buộc lý do và giữ bản ghi.
 state.currentUser = { username: 'ql', role: 'manager', fullname: 'Ban Quản Lý', editTabs: [], allowAdvanced: true };
 promptResult = 'Đơn được thay bằng phiếu mới';
@@ -358,7 +413,7 @@ state.hrAssignments = [{
 }];
 hr.deleteOvertime(ot.id);
 check('OT: hủy có lý do giữ bản ghi và lịch sử, không tạo tombstone',
-  state.hrOvertimes.length === 1 && ot.status === 'cancelled'
+  state.hrOvertimes.some(o => o && o.id === ot.id && o.status === 'cancelled')
   && ot.auditTrail.at(-1).action === 'cancelled'
   && ot.auditTrail.at(-1).reason === promptResult
   && !(state.deletedIds.hrOvertimes || {})[ot.id]);
@@ -698,6 +753,85 @@ const restCardHtml = document.getElementById('hr-ot-group-view').innerHTML;
 check('OT: card ngày/bộ phận hiển thị tổng hiệu lực 9h thay vì plannedMin 10h',
   restCardHtml.includes('09/06/2024')
   && restCardHtml.includes('9h'));
+
+// ─── J. WHITELIST TRẠNG THÁI — UNKNOWN/CANCELLED KHÔNG ĐƯỢC SỬA/HỦY ─
+check('OT: whitelist chỉ nhận pending/approved/rejected, khóa cancelled/unknown',
+  hr.overtimeIsEditableStatus({ status: 'pending' })
+  && hr.overtimeIsEditableStatus({ status: 'approved' })
+  && hr.overtimeIsEditableStatus({ status: 'rejected' })
+  && !hr.overtimeIsEditableStatus({ status: 'cancelled' })
+  && !hr.overtimeIsEditableStatus({ status: 'weird-status' })
+  && !hr.overtimeIsEditableStatus({ status: '' }));
+check('OT: yêu cầu điều chỉnh false cho cancelled/unknown',
+  !hr.overtimeCanRequestAmendment({ status: 'cancelled' })
+  && !hr.overtimeCanRequestAmendment({ status: 'mystery' }));
+
+state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: [], allowAdvanced: true };
+const unknownOt = {
+  id: 'ot-status-unknown',
+  employeeId: 'empA',
+  date: '2024-12-12',
+  start: '17:00',
+  end: '19:00',
+  plannedMin: 120,
+  reason: 'Trạng thái không hợp lệ',
+  status: 'mystery',
+  createdAt: '2024-12-01T00:00:00.000Z',
+  auditTrail: []
+};
+state.hrOvertimes = [unknownOt];
+hr.renderHrOvertimesTable();
+hr.toggleHrOvertimeDepartmentDetails(encodeURIComponent(unknownOt.date), encodeURIComponent('Xưởng 1'));
+hr.renderHrOvertimesTable();
+const unknownTableHtml = document.getElementById('hr-ot-body').innerHTML;
+const unknownCompactHtml = document.getElementById('hr-ot-group-view').innerHTML;
+check('OT: approver không thấy thao tác Sửa/Yêu cầu/Hủy cho unknown ở table',
+  unknownTableHtml.includes('Không rõ')
+  && !unknownTableHtml.includes('Sửa đơn')
+  && !unknownTableHtml.includes('Yêu cầu sửa')
+  && !unknownTableHtml.includes('Hủy đơn'));
+check('OT: approver không thấy thao tác Sửa/Yêu cầu/Hủy cho unknown ở compact',
+  unknownCompactHtml.includes('Không rõ')
+  && !unknownCompactHtml.includes('Sửa đơn')
+  && !unknownCompactHtml.includes('Yêu cầu sửa')
+  && !unknownCompactHtml.includes('Hủy đơn'));
+
+const unknownBeforeRequest = JSON.stringify(unknownOt);
+document.getElementById('modal-overtime').classList.remove('show');
+document.getElementById('modal-overtime-amendment').classList.remove('show');
+document.getElementById('ot-edit-id').value = '';
+hr.requestOvertimeAmendment(unknownOt.id);
+check('OT: request unknown bị block không mở modal hoặc đổi dữ liệu',
+  !document.getElementById('modal-overtime').classList.contains('show')
+  && !document.getElementById('modal-overtime-amendment').classList.contains('show')
+  && JSON.stringify(unknownOt) === unknownBeforeRequest);
+
+hr.openOvertimeModal({ editId: unknownOt.id });
+check('OT: open direct-edit unknown bị block không mở modal',
+  !document.getElementById('modal-overtime').classList.contains('show')
+  && document.getElementById('ot-edit-id').value === ''
+  && JSON.stringify(unknownOt) === unknownBeforeRequest);
+
+document.getElementById('ot-edit-id').value = unknownOt.id;
+setField('ot-date', '2024-12-13');
+setField('ot-start', '18:00');
+setField('ot-end', '20:00');
+setField('ot-reason', 'Thử sửa đơn unknown');
+const unknownBeforeSubmit = JSON.stringify(unknownOt);
+hr.handleOvertimeSubmit({ preventDefault(){} });
+check('OT: submit direct unknown bị block không đổi dữ liệu',
+  JSON.stringify(unknownOt) === unknownBeforeSubmit
+  && unknownOt.status === 'mystery'
+  && unknownOt.start === '17:00'
+  && unknownOt.end === '19:00');
+
+const unknownBeforeCancel = JSON.stringify(unknownOt);
+promptCalls.length = 0;
+hr.cancelOvertime(unknownOt.id);
+check('OT: cancel unknown bị block không prompt hoặc đổi dữ liệu',
+  promptCalls.length === 0
+  && JSON.stringify(unknownOt) === unknownBeforeCancel
+  && unknownOt.status === 'mystery');
 
 console.log(`KẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

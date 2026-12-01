@@ -1186,7 +1186,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       end: ot.end || '',
       plannedMin: Number(ot.plannedMin) || 0,
       reason: ot.reason || '',
-      status: ot.status || 'pending'
+      status: overtimeNormalizedStatus(ot)
     };
   }
   function appendOvertimeAudit(ot, action, before, after, reason) {
@@ -1202,7 +1202,18 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       after: after ? JSON.parse(JSON.stringify(after)) : null
     });
   }
+  function overtimeNormalizedStatus(ot) {
+    const raw = String(ot && ot.status != null ? ot.status : '').trim().toLowerCase();
+    if (raw === 'pending' || raw === 'approved' || raw === 'rejected') return raw;
+    if (raw === 'cancelled' || raw === 'canceled') return 'cancelled';
+    return 'unknown';
+  }
+  function overtimeIsEditableStatus(ot) {
+    const status = overtimeNormalizedStatus(ot);
+    return status === 'pending' || status === 'approved' || status === 'rejected';
+  }
   function overtimeCanRequestAmendment(ot) {
+    if (!overtimeIsEditableStatus(ot)) return false;
     const actor = overtimeActor();
     const creator = ot && ot.createdBy ? ot.createdBy : {};
     if (canArea('ap.ot', 'approve')) return true;
@@ -1216,6 +1227,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       submitted: 'Đã gửi đơn',
       approved: 'Đã duyệt',
       rejected: 'Đã từ chối',
+      amendment_direct: 'Sửa trực tiếp',
+      edited: 'Đã sửa',
       amendment_requested: 'Đã yêu cầu điều chỉnh',
       amendment_approved: 'Đã duyệt điều chỉnh',
       amendment_rejected: 'Đã từ chối điều chỉnh',
@@ -1449,14 +1462,14 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function overtimeCardStatusCounts(list) {
     const counts = { pending: 0, approved: 0, rejected: 0, cancelled: 0 };
     (list || []).forEach(o => {
-      const st = o?.status || 'pending';
+      const st = overtimeNormalizedStatus(o);
       if (Object.prototype.hasOwnProperty.call(counts, st)) counts[st]++;
-      else counts.pending++;
     });
     return counts;
   }
   function overtimeCompactDetailRow(o, approver) {
-    const st = o?.status || 'pending';
+    const st = overtimeNormalizedStatus(o);
+    const editable = overtimeIsEditableStatus(o);
     const stCls = st === 'approved' ? 'ok' : (st === 'rejected' || st === 'cancelled' ? 'off' : 'warn');
     const stLabel = ({ pending: 'Chờ duyệt', approved: 'Đồng ý', rejected: 'Không đồng ý', cancelled: 'Đã hủy' })[st] || 'Không rõ';
     const actMin = overtimeActualMin(o);
@@ -1465,10 +1478,10 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       actions.push(`<button type="button" class="btn btn-success btn-sm" onclick="app.hrApproveOvertime('${escapeHTML(o.id)}')">Đồng Ý</button>`);
       actions.push(`<button type="button" class="btn btn-outline btn-sm" onclick="app.hrRejectOvertime('${escapeHTML(o.id)}')" style="color:var(--danger);">Không Đồng Ý</button>`);
     }
-    if (st !== 'cancelled' && overtimeCanRequestAmendment(o)) {
-      actions.push(`<button type="button" class="btn btn-outline btn-sm" onclick="app.hrRequestOvertimeAmendment('${escapeHTML(o.id)}')">Yêu cầu sửa</button>`);
+    if (editable && overtimeCanRequestAmendment(o)) {
+      actions.push(`<button type="button" class="btn btn-outline btn-sm" onclick="app.hrRequestOvertimeAmendment('${escapeHTML(o.id)}')">${approver ? 'Sửa đơn' : 'Yêu cầu sửa'}</button>`);
     }
-    if (approver && st !== 'cancelled') {
+    if (approver && editable) {
       actions.push(`<button type="button" class="btn btn-outline btn-sm danger" onclick="app.hrCancelOvertime('${escapeHTML(o.id)}')">Hủy đơn</button>`);
     }
     return `<tr>
@@ -1515,8 +1528,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         deptMap.get(department).push(o);
       });
       const departmentCards = [...deptMap.entries()].map(([department, rows]) => {
-        const pendingCount = rows.filter(o => (o.status || 'pending') === 'pending').length;
-        const eligiblePendingCount = rows.filter(o => (o.status || 'pending') === 'pending'
+        const pendingCount = rows.filter(o => overtimeNormalizedStatus(o) === 'pending').length;
+        const eligiblePendingCount = rows.filter(o => overtimeNormalizedStatus(o) === 'pending'
           && !sameOvertimeActor(o.createdBy, overtimeActor())).length;
         const departmentPlannedMin = rows.reduce((sum, o) => sum + overtimeEffectivePlannedMin(o), 0);
         const departmentActualMin = rows.reduce((sum, o) => sum + (overtimeActualMin(o) || 0), 0);
@@ -1584,11 +1597,12 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const list = state.hrOvertimes || [];
     const counts = {
       all: list.length,
-      pending: list.filter(o => (o.status || 'pending') === 'pending').length,
-      approved: list.filter(o => o.status === 'approved').length,
-      rejected: list.filter(o => o.status === 'rejected').length,
-      amendment: list.filter(o => Array.isArray(o.amendments) && o.amendments.some(a => a && a.status === 'pending')).length,
-      cancelled: list.filter(o => o.status === 'cancelled').length
+      pending: list.filter(o => overtimeNormalizedStatus(o) === 'pending').length,
+      approved: list.filter(o => overtimeNormalizedStatus(o) === 'approved').length,
+      rejected: list.filter(o => overtimeNormalizedStatus(o) === 'rejected').length,
+      amendment: list.filter(o => overtimeIsEditableStatus(o)
+        && Array.isArray(o.amendments) && o.amendments.some(a => a && a.status === 'pending')).length,
+      cancelled: list.filter(o => overtimeNormalizedStatus(o) === 'cancelled').length
     };
     document.querySelectorAll('[data-hr-ot-count-status]').forEach(el => {
       const key = el.getAttribute ? el.getAttribute('data-hr-ot-count-status') : '';
@@ -1605,7 +1619,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const search = hrStripDiacritics(document.getElementById('hr-ot-search')?.value || '').trim();
     const sortMode = document.getElementById('hr-ot-sort')?.value || 'date-desc';
     let filtered = list.filter(o => {
-      const st = o.status || 'pending';
+      const st = overtimeNormalizedStatus(o);
       if (activeStatus === 'pending' && st !== 'pending') return false;
       if (activeStatus === 'approved' && st !== 'approved') return false;
       if (activeStatus === 'rejected' && st !== 'rejected') return false;
@@ -1623,7 +1637,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const sorted = [...filtered].sort((a, b) => {
       if (sortMode === 'date-asc') return String(a.date || '').localeCompare(String(b.date || '')) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
       if (sortMode === 'employee') return hrEmpName(a.employeeId).localeCompare(hrEmpName(b.employeeId), 'vi');
-      if (sortMode === 'status') return String(a.status || 'pending').localeCompare(String(b.status || 'pending'));
+      if (sortMode === 'status') return overtimeNormalizedStatus(a).localeCompare(overtimeNormalizedStatus(b));
       return String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
     });
     renderHrOvertimeGroupCards(sorted, filtered, approver);
@@ -1635,7 +1649,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       return;
     }
     tbody.innerHTML = sorted.map(o => {
-      const st = o.status || 'pending';
+      const st = overtimeNormalizedStatus(o);
+      const editable = overtimeIsEditableStatus(o);
       const stCls = st === 'approved' ? 'ok' : (st === 'rejected' || st === 'cancelled' ? 'off' : 'warn');
       const stLabel = ({ pending: 'Chờ duyệt', approved: 'Đồng ý', rejected: 'Không đồng ý', cancelled: 'Đã hủy' })[st] || 'Không rõ';
       const actMin = overtimeActualMin(o);
@@ -1648,10 +1663,10 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         actions.push(`<button class="btn btn-outline btn-sm" onclick="app.hrRejectOvertime('${o.id}')" title="Không duyệt" style="color:var(--danger);"><i data-lucide="x"></i> Không Đồng Ý</button>`);
       }
       const menuActions = [];
-      if (st !== 'cancelled' && overtimeCanRequestAmendment(o)) {
-        menuActions.push(`<button type="button" class="hr-overtime-menu-action" onclick="app.hrRequestOvertimeAmendment('${o.id}')"><i data-lucide="file-pen-line"></i> Yêu cầu sửa</button>`);
+      if (editable && overtimeCanRequestAmendment(o)) {
+        menuActions.push(`<button type="button" class="hr-overtime-menu-action" onclick="app.hrRequestOvertimeAmendment('${o.id}')"><i data-lucide="file-pen-line"></i> ${approver ? 'Sửa đơn' : 'Yêu cầu sửa'}</button>`);
       }
-      if (approver && st !== 'cancelled') {
+      if (approver && editable) {
         menuActions.push(`<button type="button" class="hr-overtime-menu-action danger" onclick="app.hrCancelOvertime('${o.id}')"><i data-lucide="ban"></i> Hủy đơn</button>`);
       }
       const creator = o.createdBy || {};
@@ -1659,7 +1674,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       const amendmentHtml = amendments.map(a => {
         const aLabel = ({ pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Không đồng ý' })[a.status] || 'Không rõ';
         const changes = a.proposed || {};
-        const amendActions = a.status === 'pending' && approver
+        const amendActions = editable && a.status === 'pending' && approver
           ? `<button class="btn btn-success btn-sm" onclick="app.hrApproveOvertimeAmendment('${o.id}','${a.id}')">Duyệt sửa</button> <button class="btn btn-outline btn-sm" onclick="app.hrRejectOvertimeAmendment('${o.id}','${a.id}')">Từ chối sửa</button>`
           : '';
         return `<div class="hr-overtime-amendment"><strong>Yêu cầu sửa · ${escapeHTML(aLabel)}</strong>`
@@ -1686,6 +1701,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   let overtimeSelectedIds = [];
   let overtimeSubmitInFlight = false;
   let overtimeTimeManuallyChanged = false;
+  let overtimeDirectEditId = '';
 
   function overtimeSelectedEmployeeIds() {
     return overtimeSelectedIds.slice();
@@ -1697,6 +1713,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     box.innerHTML = overtimeSelectedIds.map(id => {
       const e = hrEmpById(id);
       if (!e) return '';
+      if (overtimeDirectEditId) {
+        return `<span class="hr-overtime-selected-chip" title="Nhân viên của đơn gốc">${escapeHTML(e.name)} <span aria-hidden="true">đơn gốc</span></span>`;
+      }
       return `<button type="button" class="hr-overtime-selected-chip" data-ot-remove-employee="${escapeHTML(id)}" title="Bỏ ${escapeHTML(e.name)}">${escapeHTML(e.name)} <span aria-hidden="true">×</span></button>`;
     }).join('');
   }
@@ -1981,13 +2000,32 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function openOvertimeModal(preset) {
     // Người được Admin cấp quyền CHỐT CÔNG cũng gửi được đơn bổ sung (không cần
     // quyền sửa tab Nhân sự) — quyết định 20/10/2026.
-    if (!canPayLock() && !requireEditPermission()) return;
+    const directEditId = preset && (preset.editId || '') ? String(preset.editId) : '';
+    if (directEditId) {
+      if (!canArea('ap.ot', 'approve')) {
+        showToast('Chỉ Admin & Ban Quản Lý mới được sửa trực tiếp đơn tăng ca.', 'error');
+        return;
+      }
+      const directOt = (state.hrOvertimes || []).find(x => x && x.id === directEditId);
+      if (!directOt || !overtimeIsEditableStatus(directOt)) {
+        overtimeDirectEditId = '';
+        const editIdInput = document.getElementById('ot-edit-id');
+        if (editIdInput) editIdInput.value = '';
+        showToast(overtimeNormalizedStatus(directOt) === 'cancelled'
+          ? 'Không thể sửa đơn đã hủy.'
+          : 'Trạng thái đơn không hợp lệ; không thể sửa trực tiếp.', 'error');
+        return;
+      }
+    } else if (!canPayLock() && !requireEditPermission()) return;
     const modal = document.getElementById('modal-overtime');
     const form = document.getElementById('ot-form');
     if (!modal || !form) return;
     form.reset();
     overtimeSelectedIds = [];
     overtimeTimeManuallyChanged = false;
+    overtimeDirectEditId = directEditId;
+    const editIdInput = document.getElementById('ot-edit-id');
+    if (editIdInput) editIdInput.value = directEditId;
     renderOvertimeSelectedChips();
     if (!(state.hrEmployees || []).length) {
       showToast('Chưa có nhân viên nào — thêm nhân viên trước khi đăng ký tăng ca!', 'error');
@@ -2012,8 +2050,64 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const banner = document.getElementById('ot-ci-banner');
     if (banner) { banner.hidden = true; banner.textContent = ''; }
     syncOvertimeDurationUI();
+    const modalTitle = document.getElementById('ot-modal-title');
+    const submitLabel = document.getElementById('ot-submit-label');
+    const deptSel = document.getElementById('ot-department');
+    const selectDeptBtn = document.getElementById('ot-select-department');
+
+    if (!directEditId) {
+      if (empInput) empInput.disabled = false;
+      if (empHidden) empHidden.disabled = false;
+      if (deptSel) deptSel.disabled = false;
+      if (selectDeptBtn) selectDeptBtn.disabled = false;
+      if (modalTitle) modalTitle.innerHTML = '<i data-lucide="clock-plus"></i> Đăng Ký Tăng Ca';
+      if (submitLabel) submitLabel.innerHTML = '<i data-lucide="send"></i> Gửi Đăng Ký';
+    }
+
+    if (directEditId) {
+      const ot = (state.hrOvertimes || []).find(x => x && x.id === directEditId);
+      if (!ot || !overtimeIsEditableStatus(ot)) {
+        overtimeDirectEditId = '';
+        if (editIdInput) editIdInput.value = '';
+        showToast(overtimeNormalizedStatus(ot) === 'cancelled'
+          ? 'Không thể sửa đơn đã hủy.'
+          : 'Trạng thái đơn không hợp lệ; không thể sửa trực tiếp.', 'error');
+        return;
+      }
+      overtimeSelectedIds = [ot.employeeId];
+      overtimeTimeManuallyChanged = true;
+      ciPayPendingOt = null;
+      renderOvertimeSelectedChips();
+      if (empInput) {
+        empInput.value = hrEmpName(ot.employeeId);
+        empInput.disabled = true;
+      }
+      if (empHidden) {
+        empHidden.value = ot.employeeId || '';
+        empHidden.disabled = true;
+      }
+      if (deptSel) deptSel.disabled = true;
+      if (selectDeptBtn) selectDeptBtn.disabled = true;
+      const dateEl = document.getElementById('ot-date');
+      if (dateEl) dateEl.value = ot.date || today;
+      if (startSel) {
+        const presetOpts = overtimeTimeOptions([ot.start, ot.end]);
+        startSel.innerHTML = presetOpts;
+        endSel.innerHTML = presetOpts;
+        startSel.value = ot.start || '';
+        endSel.value = ot.end || '';
+      }
+      const rs = document.getElementById('ot-reason');
+      if (rs) rs.value = ot.reason || '';
+      if (banner) {
+        banner.hidden = false;
+        banner.textContent = `Sửa trực tiếp cho ${hrEmpName(ot.employeeId)} · ${fmtDateDMY(ot.date)} — không cần yêu cầu điều chỉnh`;
+      }
+      if (modalTitle) modalTitle.innerHTML = '<i data-lucide="file-pen-line"></i> Sửa Đơn Tăng Ca';
+      if (submitLabel) submitLabel.innerHTML = '<i data-lucide="save"></i> Lưu Sửa Đơn';
+    }
     // ĐIỀN SẴN từ dòng công đang xử lý (bổ sung đơn TC — không giới hạn ngày)
-    if (preset && preset.employeeId) {
+    if (!directEditId && preset && preset.employeeId) {
       pickOvertimeEmployee(preset.employeeId);
       const dateEl = document.getElementById('ot-date');
       if (dateEl) dateEl.value = preset.date || today;
@@ -2043,11 +2137,18 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
   function closeOvertimeModal() {
     document.getElementById('modal-overtime')?.classList.remove('show');
+    overtimeDirectEditId = '';
+    const editIdInput = document.getElementById('ot-edit-id');
+    if (editIdInput) editIdInput.value = '';
   }
 
   function requestOvertimeAmendment(id) {
     const ot = (state.hrOvertimes || []).find(x => x && x.id === id);
-    if (!ot || ot.status === 'cancelled') return;
+    if (!ot || !overtimeIsEditableStatus(ot)) return;
+    if (canArea('ap.ot', 'approve')) {
+      openOvertimeModal({ editId: ot.id });
+      return;
+    }
     if (!overtimeCanRequestAmendment(ot)) {
       showToast('Chỉ người gửi đơn hoặc người có quyền duyệt mới được yêu cầu điều chỉnh.', 'error');
       return;
@@ -2082,7 +2183,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     e.preventDefault();
     const id = document.getElementById('ot-amend-request-id')?.value || '';
     const ot = (state.hrOvertimes || []).find(x => x && x.id === id);
-    if (!ot || ot.status === 'cancelled') return;
+    if (!ot || !overtimeIsEditableStatus(ot)) return;
     if (!overtimeCanRequestAmendment(ot)) {
       showToast('Chỉ người gửi đơn hoặc người có quyền duyệt mới được yêu cầu điều chỉnh.', 'error');
       return;
@@ -2154,6 +2255,143 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
   function handleOvertimeSubmit(e) {
     e.preventDefault();
+    const directEditId = overtimeDirectEditId || document.getElementById('ot-edit-id')?.value || '';
+    if (directEditId) {
+      if (!canArea('ap.ot', 'approve')) {
+        showToast('Chỉ Admin & Ban Quản Lý mới được sửa trực tiếp đơn tăng ca.', 'error');
+        return;
+      }
+      const ot = (state.hrOvertimes || []).find(x => x && x.id === directEditId);
+      if (!ot || !overtimeIsEditableStatus(ot)) {
+        overtimeDirectEditId = '';
+        const editIdInput = document.getElementById('ot-edit-id');
+        if (editIdInput) editIdInput.value = '';
+        showToast(overtimeNormalizedStatus(ot) === 'cancelled'
+          ? 'Không thể sửa đơn đã hủy.'
+          : 'Trạng thái đơn không hợp lệ; không thể sửa trực tiếp.', 'error');
+        return;
+      }
+      if (overtimeSubmitInFlight) return;
+
+      const date = document.getElementById('ot-date')?.value || '';
+      const start = document.getElementById('ot-start')?.value || '';
+      const end = document.getElementById('ot-end')?.value || '';
+      const reason = (document.getElementById('ot-reason')?.value || '').trim();
+      if (!date) { showToast('Vui lòng chọn ngày tăng ca!', 'error'); return; }
+      if (!start || !end) { showToast('Vui lòng chọn giờ tăng ca dự kiến (từ → đến)!', 'error'); return; }
+
+      let plannedMin = toMinT(end) - toMinT(start);
+      if (plannedMin < 0) plannedMin += 1440;
+      if (plannedMin === 0) { showToast('Giờ kết thúc phải khác giờ bắt đầu!', 'error'); return; }
+      const employeeId = ot.employeeId || '';
+      plannedMin = overtimeEffectivePlannedMin({
+        employeeId,
+        date,
+        start,
+        end,
+        department: overtimeDepartmentOf(ot)
+      });
+      if (!plannedMin) {
+        showToast('Cấu hình ca không tạo ra giờ tăng ca hiệu lực.', 'error');
+        return;
+      }
+
+      const before = overtimeSnapshot(ot);
+      const afterFields = { date, start, end, plannedMin, reason };
+      const after = Object.assign({}, before, afterFields);
+      if (JSON.stringify(before) === JSON.stringify(after)) {
+        showToast('Nội dung đơn không có thay đổi.', 'info');
+        return;
+      }
+
+      overtimeSubmitInFlight = true;
+      try {
+        const oldEmployeeId = before.employeeId || ot.employeeId || '';
+        const oldDate = before.date || ot.date || '';
+        const status = overtimeNormalizedStatus(ot);
+        let restored = 0;
+        let assignmentChanged = false;
+
+        Object.assign(ot, afterFields);
+        const editedAt = new Date().toISOString();
+        ot.updatedAt = editedAt;
+        const actor = overtimeActor();
+        (ot.amendments || []).filter(a => a && a.status === 'pending').forEach(a => {
+          a.status = 'rejected';
+          a.reviewedBy = actor;
+          a.reviewedAt = editedAt;
+          a.reviewReason = 'Đơn tăng ca đã được Ban lãnh đạo sửa trực tiếp.';
+        });
+        appendOvertimeAudit(ot, 'amendment_direct', before, overtimeSnapshot(ot),
+          'Admin/Ban lãnh đạo sửa trực tiếp đơn tăng ca.');
+
+        let payChanged = false;
+        if (status === 'approved') {
+          restored = overtimeRestoreAssignment({
+            id: ot.id,
+            employeeId: oldEmployeeId,
+            date: oldDate
+          });
+          const proposal = overtimeAssignmentProposal(ot);
+          if (proposal && proposal.type === 'update') {
+            const applied = applyOvertimeAssignmentSync(ot);
+            assignmentChanged = applied.ok;
+            if (!applied.ok && applied.reason === 'conflict') {
+              openOvertimeSyncModal(ot, applied.proposal || proposal);
+            }
+          } else if (proposal && proposal.type === 'conflict') {
+            openOvertimeSyncModal(ot, proposal);
+          } else if (proposal && proposal.type === 'none') {
+            openOvertimeSyncModal(ot, proposal);
+          }
+        }
+
+        const oldPayOt = {
+          id: ot.id,
+          employeeId: oldEmployeeId,
+          date: oldDate
+        };
+        if (oldDate !== date) {
+          if (status === 'approved' || status === 'pending') {
+            paySyncOtRejected(oldPayOt, 'Đơn tăng ca đã được sửa sang ngày khác.', true);
+            payChanged = true;
+          }
+        }
+        let payRow = payRowOf(employeeId, date);
+        if (status === 'approved') {
+          if (!payRow || payRow.action !== 'add_ot' || payRow.otId !== ot.id) {
+            payChanged = payMarkAddOt(employeeId, date, ot.id, reason) || payChanged;
+            payRow = payRowOf(employeeId, date);
+          }
+          paySyncOtApproved(ot, true);
+          payChanged = !!payRow || payChanged;
+        } else if (status === 'pending') {
+          if (oldDate !== date) {
+            payChanged = payMarkAddOt(employeeId, date, ot.id, reason) || payChanged;
+            payRow = payRowOf(employeeId, date);
+          }
+          if (payRow && payRow.action === 'add_ot' && payRow.otId === ot.id) {
+            payRow.reason = reason;
+            payRow.note = reason;
+            payRow.updatedAt = editedAt;
+            payRow.version = (Number(payRow.version) || 0) + 1;
+            payChanged = true;
+          }
+        }
+
+        const saveDomains = ['hrOvertimes'];
+        if (restored > 0 || assignmentChanged) saveDomains.push('hrAssignments');
+        if (payChanged) saveDomains.push('hrPayRows');
+        saveHrData(saveDomains);
+        closeOvertimeModal();
+        renderHrView();
+        showToast(`Đã lưu sửa đơn trực tiếp cho ${hrEmpName(employeeId)} (${fmtHour(start)} → ${fmtHour(end)} · ${fmtHm(plannedMin)}).`, 'success');
+      } finally {
+        overtimeSubmitInFlight = false;
+      }
+      return;
+    }
+
     // Người có quyền CHỐT CÔNG được gửi đơn bổ sung dù không có quyền sửa tab NS
     if (!canPayLock() && !requireEditPermission()) return;
     if (overtimeSubmitInFlight) return;
@@ -2258,7 +2496,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       return;
     }
     const o = (state.hrOvertimes || []).find(x => x.id === id);
-    if (!o || (o.status || 'pending') !== 'pending') return;
+    if (!o || overtimeNormalizedStatus(o) !== 'pending') return;
     const actor = overtimeActor();
     if (sameOvertimeActor(o.createdBy, actor)) {
       showToast('Người tạo đơn không được tự duyệt đơn của mình.', 'error');
@@ -2291,7 +2529,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       return;
     }
     const o = (state.hrOvertimes || []).find(x => x.id === id);
-    if (!o || (o.status || 'pending') !== 'pending') return;
+    if (!o || overtimeNormalizedStatus(o) !== 'pending') return;
     const actor = overtimeActor();
     if (sameOvertimeActor(o.createdBy, actor)) {
       showToast('Người tạo đơn không được tự từ chối đơn của mình.', 'error');
@@ -2335,7 +2573,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       pendingInGroup: (state.hrOvertimes || []).filter(o => o
         && String(o.date || '') === targetDate
         && overtimeDepartmentOf(o) === targetDepartment
-        && (o.status || 'pending') === 'pending'
+        && overtimeNormalizedStatus(o) === 'pending'
         && (!targetIds || targetIds.has(String(o.id || ''))))
     };
   }
@@ -2416,7 +2654,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       return;
     }
     const o = (state.hrOvertimes || []).find(x => x.id === id);
-    if (!o || o.status === 'cancelled') return;
+    if (!o || !overtimeIsEditableStatus(o)) return;
     const reason = String(window.prompt('Nhập lý do hủy đơn tăng ca (bản ghi sẽ được giữ lại):') || '').trim();
     if (!reason) {
       showToast('Cần ghi lý do hủy; đơn chưa bị thay đổi.', 'error');
@@ -2455,7 +2693,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     }
     const ot = (state.hrOvertimes || []).find(x => x && x.id === id);
     const amendment = ot && (ot.amendments || []).find(a => a && a.id === amendmentId);
-    if (!ot || ot.status === 'cancelled' || !amendment || amendment.status !== 'pending') return;
+    if (!ot || !overtimeIsEditableStatus(ot) || !amendment || amendment.status !== 'pending') return;
     const actor = overtimeActor();
     if (sameOvertimeActor(amendment.requestedBy, actor)) {
       showToast('Người yêu cầu điều chỉnh không được tự duyệt yêu cầu của mình.', 'error');
@@ -2494,7 +2732,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     }
     const ot = (state.hrOvertimes || []).find(x => x && x.id === id);
     const amendment = ot && (ot.amendments || []).find(a => a && a.id === amendmentId);
-    if (!ot || ot.status === 'cancelled' || !amendment || amendment.status !== 'pending') return;
+    if (!ot || !overtimeIsEditableStatus(ot) || !amendment || amendment.status !== 'pending') return;
     const actor = overtimeActor();
     if (sameOvertimeActor(amendment.requestedBy, actor)) {
       showToast('Người yêu cầu điều chỉnh không được tự xử lý yêu cầu của mình.', 'error');
@@ -10039,6 +10277,9 @@ export {
   overtimeActualMin,
   overtimeEffectivePlannedMin,
   overtimePlannedText,
+  overtimeNormalizedStatus,
+  overtimeIsEditableStatus,
+  overtimeCanRequestAmendment,
   overtimeAssignmentProposal,
   overtimeRestoreAssignment,
   applyOvertimeAssignmentSync,

@@ -1,4 +1,4 @@
-﻿// tests/hr-dock.test.mjs â€” DOCK 3 Cáº¤P TAB NHÃ‚N Sá»° (19/10/2026)
+// tests/hr-dock.test.mjs â€” DOCK 3 Cáº¤P TAB NHÃ‚N Sá»° (19/10/2026)
 // Cáº¥p 1: nÃºt HOME ná»•i giá»¯a dÆ°á»›i â†’ Cáº¥p 2: 4 nhÃ³m (Há»“ sÆ¡ Â· NgÃ y cÃ´ng Â·
 // Thá»‘ng kÃª Â· Tuyá»ƒn dá»¥ng) â†’ Cáº¥p 3: dáº£i tháº» cá»§a nhÃ³m (má»Ÿ pop-up chi tiáº¿t).
 // Báº£ng bá»‘ trÃ­ vá»‹ trÃ­ lÃ  ná»™i dung Máº¶C Äá»ŠNH cá»§a tab.
@@ -216,7 +216,7 @@ check('E2. events cÃ³ Esc Ä‘Ã³ng dock (Æ°u tiÃªn Ä‘Ã³ng pop-up c
   /hrDockState\(\)\.level === 0[\s\S]{0,400}?hrDockClose\(\)/.test(evSrc));
 check('E3. rá»i tab NhÃ¢n Sá»± tá»± Ä‘Ã³ng dock (main.js)',
   mainSrc.includes('hrDockClose') && /closeViewScopedModals[\s\S]{0,900}?hrDockClose/.test(mainSrc));
-check('E4. sw.js cache v486', swSrc.includes('nha-may-ngoc-son-v486'));
+check('E4. sw.js cache v489', swSrc.includes('nha-may-ngoc-son-v489'));
 
 console.log(`\nHR-DOCK: ${pass} PASS, ${fail} FAIL`);
 if (fail > 0) process.exit(1);

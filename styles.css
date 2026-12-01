@@ -11477,6 +11477,7 @@ body.kanban-pick-mode .kb-pick-inline { display: inline-flex; flex-wrap: wrap; }
 .kho-note-wait { font-size: 0.72rem; color: var(--text-muted); }
 .kho-pending-wrap { margin-top: 10px; }
 .kho-pending-rows { padding: 8px 2px; }
+#x2-kho-card, #x2-kho-card .kho-note-row, #x2-kho-card .kho-note-line1, #x2-kho-card .kho-note-line2, #x2-kho-card .kho-badge, #modal-login, #modal-login .login-modal-banner p, #modal-login .login-help-row, #modal-login .login-offline-hint, #toast-container, #toast-container .toast { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 .kho-day-card { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
 .kho-sum { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .kho-sum-in { color: #15803d; }
@@ -11489,6 +11490,19 @@ body.kanban-pick-mode .kb-pick-inline { display: inline-flex; flex-wrap: wrap; }
 .kho-zone-dv .kho-zone-head { color: #64748b; }
 .kho-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
 .kho-table th, .kho-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; white-space: nowrap; }
+.kho-zone-out { overflow-x: auto; max-width: 100%; box-sizing: border-box; }
+.kho-zone-out .kho-table { table-layout: fixed; width: 100%; min-width: 720px; }
+.kho-zone-out .kho-table th, .kho-zone-out .kho-table td { white-space: normal; }
+.kho-zone-out .kho-cell-lots, .kho-zone-out .kho-cell-note { white-space: normal; overflow-wrap: anywhere; }
+.kho-zone-out .kho-purpose-chip, .kho-zone-out .kho-auto-chip, .kho-zone-out .kho-table .kho-cell-actions { white-space: nowrap; }
+.kho-zone-out .kho-cell-actions { position: sticky; right: 0; background: var(--surface); z-index: 1; width: 110px; }
+.kho-zone-out .kho-cell-date { width: 85px; }
+.kho-zone-out .kho-cell-purpose { width: 110px; }
+.kho-zone-out .kho-cell-lots { width: 250px; }
+.kho-zone-out .kho-cell-location { width: 100px; }
+.kho-zone-out .kho-cell-qty { width: 60px; }
+.kho-zone-out .kho-cell-m3 { width: 70px; }
+.kho-zone-out .kho-cell-note { width: 150px; }
 .kho-purpose-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: #e2e8f0; color: #334155; }
 .kho-purpose-say2 { background: #dbeafe; color: #1d4ed8; }
 .kho-purpose-baotinh { background: #e0f2fe; color: #0369a1; }

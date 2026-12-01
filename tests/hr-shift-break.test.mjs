@@ -1,4 +1,4 @@
-﻿// tests/hr-shift-break.test.mjs â€” GIá»œ NGHá»ˆ Cá»¦A CA (cháº¿ Ä‘á»™ "LÃ m ca") + Lá»–I GIá»œ ÄÃƒ Sá»¬A
+// tests/hr-shift-break.test.mjs â€” GIá»œ NGHá»ˆ Cá»¦A CA (cháº¿ Ä‘á»™ "LÃ m ca") + Lá»–I GIá»œ ÄÃƒ Sá»¬A
 // Quy táº¯c chá»‘t vá»›i ngÆ°á»i dÃ¹ng 16/10/2026 (phÆ°Æ¡ng Ã¡n B â€” xem .clinerules quy táº¯c 58/59):
 //  â€¢ CÃ i Äáº·t Ca cÃ³ Ã´ "Nghá»‰ (giá»)" cho Tá»ªNG CA (chá»‰ cháº¿ Ä‘á»™ LÃ m ca).
 //  â€¢ Giá» nghá»‰ bá»‹ TRá»ª VÃ€O CUá»I CA: giá» lÃ m hiá»‡u dá»¥ng = [vÃ o â†’ ra âˆ’ nghá»‰].
@@ -178,7 +178,7 @@ check('I3: hrShiftBrkH + hrShiftRange + renderShiftRows Ä‘Ã£ export',
 check('I4: index.html modal CÃ i Äáº·t Ca ghi rÃµ "giá» nghá»‰"', idxSrc.includes('Thá»i Gian Ca (tÃªn ca / báº¯t Ä‘áº§u / káº¿t thÃºc / giá» nghá»‰)'));
 check('I5: styles.css cÃ³ báº£ng 4 cá»™t ca (.shift-row / -head / -na)',
   cssSrc.includes('.shift-row-head, .shift-row') && cssSrc.includes('.shift-row-na'));
-check('I6: sw.js Ä‘Ã£ bump cache v486', /nha-may-ngoc-son-v486/.test(swSrc));
+check('I6: sw.js Ä‘Ã£ bump cache v489', /nha-may-ngoc-son-v489/.test(swSrc));
 
 // â•â•â• J. Má»C HIá»†U Lá»°C â€” Ä‘á»•i ca giá»¯a ká»³ KHÃ”NG tÃ­nh láº¡i lá»‹ch sá»­ (11/2026) â•â•â•
 const D_MOI = '2026-11-05';
@@ -260,7 +260,7 @@ check('L6: CSS cÃ³ khá»‘i má»›i + á»Ÿ cáº¥p cao nháº¥t (depth
 })());
 check('L7: history.js ghi nháº­t kÃ½ vÃ¹ng hrShifts', histSrc.includes('hrShifts:') && histSrc.includes('Cáº¥u hÃ¬nh ca lÃ m viá»‡c'));
 check('L8: export hÃ m má»›i', typeof hr.hrShiftBrkWin === 'function' && typeof hr.hrShiftApplyVersion === 'function' && typeof hr.migrateShiftEffectiveDates === 'function' && typeof hr.renderShiftHistory === 'function' && typeof hr.hrShiftRowsFromDom === 'function');
-check('L9: sw.js Ä‘Ã£ bump cache v486', /nha-may-ngoc-son-v486/.test(swSrc));
+check('L9: sw.js Ä‘Ã£ bump cache v489', /nha-may-ngoc-son-v489/.test(swSrc));
 check('L10: hr.js cÃ³ hÃ m Ä‘iá»n sáºµn giá» nghá»‰ cá»¥ thá»ƒ (hrFillExactBreakDefault) + cfgIn xem trÆ°á»›c',
   hrSrc.includes('function hrFillExactBreakDefault') && hrSrc.includes('cfgIn || hrShiftCfg(dept, date)'));
 

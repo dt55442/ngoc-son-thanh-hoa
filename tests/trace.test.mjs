@@ -1,4 +1,4 @@
-﻿// tests/trace.test.mjs â€” Kiá»ƒm thá»­ THáºº "TRUY XUáº¤T Äáº¦U VÃ€O â†’ Äáº¦U RA"
+// tests/trace.test.mjs â€” Kiá»ƒm thá»­ THáºº "TRUY XUáº¤T Äáº¦U VÃ€O â†’ Äáº¦U RA"
 // (VÃ¹ng NÃ¢ng Cao tab Tá»•ng Quan â€” js/trace.js):
 //   â‘  Chuá»—i giÃ¡ trá»‹ ÄO TRá»°C TIáº¾P: luá»“ng tÆ°Æ¡i â†’ á»‘ng luá»“ng â†’ á»‘ng bá»• Ä‘áº¡t â†’
 //      bÃ o thÃ´ â†’ chá»n nan â†’ bÃ o tinh â†’ mÂ³ vÃ¡n (kÃ¨m hao há»¥t tá»«ng cháº·ng).
@@ -534,7 +534,7 @@ check('H8: dashboard.js gá»i renderTraceCard trong renderDashboardCharts (ch
   dashSrc.includes("from './trace.js'") && dashSrc.includes('if (canViewAdvanced()) renderTraceCard();'));
 
 check('H9: sw.js cÃ³ ./js/trace.js trong APP_SHELL', swJs.includes("'./js/trace.js'"));
-check('H10: sw.js Ä‘Ã£ tÄƒng cache lÃªn v486', /nha-may-ngoc-son-v486/.test(swJs));
+check('H10: sw.js Ä‘Ã£ tÄƒng cache lÃªn v489', /nha-may-ngoc-son-v489/.test(swJs));
 
 check('H11: styles.css cÃ³ khá»‘i THáºº TRUY XUáº¤T (.trace-card/.trace-kpi/.trace-table)',
   cssSrc.includes('THáºº TRUY XUáº¤T Äáº¦U VÃ€O â†’ Äáº¦U RA') &&

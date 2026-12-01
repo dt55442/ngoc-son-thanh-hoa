@@ -1,4 +1,4 @@
-﻿// tests/rate-center.test.mjs â€” Báº¢NG Äá»ŠNH Má»¨C Tá»”NG Há»¢P + PHÃŠ DUYá»†T (js/rate-center.js)
+// tests/rate-center.test.mjs â€” Báº¢NG Äá»ŠNH Má»¨C Tá»”NG Há»¢P + PHÃŠ DUYá»†T (js/rate-center.js)
 // 1. Registry: XÆ°á»Ÿng 2 = 14 cÃ´ng Ä‘oáº¡n (19 cá»™t â€” Than HÃ³a + Sáº¥y 6 cá»™t),
 //    XÆ°á»Ÿng 1 = 8 cÃ´ng Ä‘oáº¡n.
 // 2. ThÃ¡ng: gom tá»« Ä‘á»‹nh má»©c Ä‘Ã£ cÃ³ + dá»¯ liá»‡u sáº£n xuáº¥t + thÃ¡ng hiá»‡n táº¡i.
@@ -321,11 +321,11 @@ check('H3: Ä‘Ã£ áº©n 19 nÃºt Ä‘á»‹nh má»©c cÅ© trong cÃ¡
 check('H4: events.js ná»‘i má»Ÿ/Ä‘Ã³ng + uá»· nhiá»‡m click trong #rc-body',
   ev.includes("safeOn('btn-rate-center'") && ev.includes("safeOn('rc-body'") &&
   ev.includes('onRateCenterClick') && ev.includes("safeOn('btn-rc-close'"));
-check('H5: sw.js CACHE_NAME v486 + js/rate-center.js trong APP_SHELL',
-  sw.includes('nha-may-ngoc-son-v486') && sw.includes("'./js/rate-center.js'"));
-check('H6: state.js cÃ³ key + máº£ng rateApprovals + APP_VERSION v486',
+check('H5: sw.js CACHE_NAME v489 + js/rate-center.js trong APP_SHELL',
+  sw.includes('nha-may-ngoc-son-v489') && sw.includes("'./js/rate-center.js'"));
+check('H6: state.js cÃ³ key + máº£ng rateApprovals + APP_VERSION v489',
   stSrc.includes('bamboo_tracker_rate_approvals_v1') &&
-  stSrc.includes('rateApprovals: []') && stSrc.includes("APP_VERSION = 'v486'"));
+  stSrc.includes('rateApprovals: []') && stSrc.includes("APP_VERSION = 'v489'"));
 check('H7: storage.js ná»‘i restore + ghi vÃ o 2 file snapshot',
   stg.includes('function restoreRateApprovals') &&
   (stg.match(/rateApprovals: state\.rateApprovals \|\| \[\]/g) || []).length >= 2);

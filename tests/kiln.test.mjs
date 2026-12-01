@@ -1,4 +1,4 @@
-﻿// tests/kiln.test.mjs â€” Báº¢NG ÄIá»€U KHIá»‚N LÃ’ Sáº¤Y (tháº» Than HÃ³a + Sáº¥y) + THáºº
+// tests/kiln.test.mjs â€” Báº¢NG ÄIá»€U KHIá»‚N LÃ’ Sáº¤Y (tháº» Than HÃ³a + Sáº¥y) + THáºº
 // "Äá»˜ áº¨M LÃ’ Sáº¤Y" (tab QC). Bao phá»§: suy loáº¡i sáº¥y tá»± Ä‘á»™ng Â· thá»ƒ tÃ­ch/ngÃ y sáº¥y Â·
 // 3 mÃ u tráº¡ng thÃ¡i (xanh/vÃ ng/xÃ¡m) Â· ngÆ°á»¡ng Ä‘á»™ áº©m Ä‘áº¡t Â· load/save + mÃ¢y +
 // tombstone Â· váº½ báº£ng 2 hÃ ng Â· khung Äiá»u Khiá»ƒn â†” Dá»¯ Liá»‡u (máº·c Ä‘á»‹nh Äiá»u Khiá»ƒn)
@@ -539,8 +539,8 @@ check('Cáº¤U TRÃšC (styles.css): pop Ná»”I TRÃŠN CÃ™NG (hover cÃ�
   /\.kiln-row\.kiln-row-2\s*\{[^}]*justify-content: flex-end|\.kiln-row:last-child \{ justify-content: flex-end; \}/.test(cssHtml) &&
   cssHtml.includes('calc((100% - 11 * 8px) / 6 + 8px)') &&
   cssHtml.includes('.kiln-tile.kiln-todo'));
-check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v486 + js/kiln.js trong APP_SHELL',
-  /nha-may-ngoc-son-v486/.test(swJs) && swJs.includes("'./js/kiln.js'"));
+check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v489 + js/kiln.js trong APP_SHELL',
+  /nha-may-ngoc-son-v489/.test(swJs) && swJs.includes("'./js/kiln.js'"));
 check('Cáº¤U TRÃšC (js): key riÃªng + ná»‘i Ä‘á»§ state/storage/cloud/history/main/events',
   jsState.includes('bamboo_tracker_qc_kiln_humidity_v1') && jsState.includes('bamboo_tracker_qc_kiln_threshold_v1') &&
   jsState.includes('bamboo_tracker_x2_say_frame_v1') && jsStorage.includes('restoreQcKilnReadings') &&

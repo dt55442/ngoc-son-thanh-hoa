@@ -1,4 +1,4 @@
-﻿// tests/xuong2-cat-van.test.mjs â€” Kiá»ƒm thá»­ THáºº "Cáº®T VÃN" (XÆ°á»Ÿng 2) â€” 2 cÃ´ng Ä‘oáº¡n
+// tests/xuong2-cat-van.test.mjs â€” Kiá»ƒm thá»­ THáºº "Cáº®T VÃN" (XÆ°á»Ÿng 2) â€” 2 cÃ´ng Ä‘oáº¡n
 // nhá» trong 1 tháº»: Cáº®T VÃN (Ä‘áº§u vÃ o = vÃ¡n á»Ÿ Ã‰p VÃ¡n â†’ sá»‘ táº¥m cáº¯t) + Xáºº THANH (Ä‘áº§u vÃ o
 // = vÃ¡n Ã‰p VÃ¡n â†’ kÃ­ch thÆ°á»›c Ä‘áº§u ra â†’ sá»‘ thanh) + nÃºt "ThÃªm" cho TÆ¯Æ NG LAI.
 // Tá»’N Äáº¦U VÃ€O TRá»ª THEO Ká»²: nÃºt 1 tuáº§n / 2 tuáº§n (cáº·p láº»â€“cháºµn VD 41â€“42) â€” má»—i lÆ°á»£t
@@ -345,8 +345,8 @@ check('Ná»I (main): load 3 khoÃ¡ lÃºc boot',
   jsMain.includes('loadX2CatVanSpan()'));
 check('Ná»I (export-xlsx): nguá»“n xuáº¥t "catvan" + cá»™t 2 cÃ´ng Ä‘oáº¡n',
   jsExport.includes("id: 'catvan'") && jsExport.includes('source === \'catvan\''));
-check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v486 (PWA khÃ´ng dÃ¹ng cache cÅ©)',
-  /nha-may-ngoc-son-v486/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v489 (PWA khÃ´ng dÃ¹ng cache cÅ©)',
+  /nha-may-ngoc-son-v489/.test(swJs));
 
 // â”€â”€â”€ M. XOÃ LÆ¯á»¢T (tombstone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 {

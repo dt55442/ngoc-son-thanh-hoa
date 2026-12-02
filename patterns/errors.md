@@ -30,11 +30,11 @@
 - **Cách sửa:** Chuẩn hóa nhãn cùng comment/title trong updateSyncBadge sang UTF-8 tiếng Việt, giữ nguyên luồng auth/quyền, và chạy lại sync-conflict đạt 57/57.
 - **Retrospective:** Với test quét cả hàm runtime, dọn sạch marker mojibake trong chính hàm thay vì chỉ sửa literal nhánh.
 
-- **Mojibake tr?ng th�i d?ng b?:** Banner/toast ho?c tr?ng th�i sync hi?n th? chu?i sai m� h�a nhu Đang chờ đẩy lên mây… trong Playwright 1440x900.
-- **V? tr�:** DOM #sync-status-text v� chu?i runtime trong js/cloud.js; x�c nh?n qua Playwright reload v?i session admin hi?n c�.
-- **Nguy�n nh�n:** Chu?i runtime ho?c d? li?u ngu?n v?n ch?a UTF-8 du?c gi?i m� sai (mojibake) ? nh�nh tr?ng th�i ch? d?y l�n m�y; marker �, � xu?t hi?n trong van b?n, c�n toast dang nh?p s?ch.
-- **C�ch s?a:** Chu?n h�a m� ngu?n/runtime sang Unicode UTF-8 s?ch cho chu?i sync pending, ki?m tra l?i #sync-status-text v� banner sau reload/sync; tr�nh vi?t chu?i b?ng encoding legacy.
-- **Retrospective:** Khi ki?m tra mojibake, so ri�ng t?ng DOM runtime thay v� qu�t to�n body, v� body c� th? ch?a marker k? th?a t? nhi?u v�ng v� che marker th?c tr�n banner/status.
+- **Mô tả lỗi:** Trạng thái đồng bộ hiển thị chuỗi sai mã hóa, khiến banner, toast và nội dung đồng bộ hiển thị sai ký tự trong Playwright 1440×900.
+- **Vị trí:** DOM `#sync-status-text` và chuỗi runtime trong `js/cloud.js`; xác nhận qua Playwright reload với phiên quản trị hiện có.
+- **Nguyên nhân:** Chuỗi runtime hoặc dữ liệu nguồn vẫn chứa byte không hợp lệ hoặc bị giải mã bằng encoding sai, tạo marker mojibake tại nhánh trạng thái chờ đẩy lên mây.
+- **Cách sửa:** Chuẩn hóa mã nguồn và dữ liệu runtime sang Unicode UTF-8 sạch cho chuỗi đồng bộ đang chờ, kiểm tra lại `#sync-status-text` và banner sau reload/sync, và không viết chuỗi bằng encoding legacy.
+- **Retrospective:** Khi kiểm tra mojibake, so riêng từng phần tử DOM runtime thay vì quét toàn body, vì marker kế thừa ở nhiều vùng có thể che marker thực tế trên banner/trạng thái.
 
 - **Mô tả lỗi:** Trạng thái overtime ngoài whitelist trước đây vẫn được xem là đơn có thể sửa/yêu cầu/hủy hoặc rơi vào nhánh direct edit.
 - **Vị trí:** `js/hr.js` helpers/render/request/open/submit/cancel overtime.
@@ -82,3 +82,9 @@
 - **Nguyên nhân:** equalsOtEnd được xem là quyền ghi đè ngay cả khi assignment đã thuộc overtimeId khác; chỉ end khác/trùng start mới không ghi đè.**
 - **Cách sửa:** Nếu last.overtimeId tồn tại và khác ot.id thì trả conflict trước các nhánh ghi đè, trừ khi đang cập nhật chủ đơn hiện tại qua rule owner-chung.**
 - **Retrospective:** Thêm fixture hai OT cùng end và assert OT mới không thay overtimeId của OT cũ; bulk approve cũng cần chạy fixture này.**
+
+- **Mô tả lỗi:** Triển khai GitHub Pages/Jekyll có thể hiển thị văn bản sai hoặc làm thất bại xử lý trang Markdown khi một tệp chứa byte không hợp lệ.
+- **Vị trí:** `patterns/errors.md` và các tệp Markdown trong repository được GitHub Pages/Jekyll xử lý.
+- **Nguyên nhân:** Tệp được lưu hoặc truyền với encoding không đúng hoặc là byte không hợp lệ UTF-8; Jekyll cố xử lý nội dung theo UTF-8 nên chuỗi/luồng giải mã có thể bị hỏng hoặc báo lỗi.
+- **Cách sửa:** Lưu lại tệp bằng UTF-8 sạch, quét nghiêm ngặt toàn bộ `.md` bằng Python phát hiện lỗi giải mã UTF-8 và marker mojibake, thay chỉ các block sai có xác nhận, rồi xem lại `git diff` trước khi commit.
+- **Retrospective:** Với tài liệu và trang Jekyll, quy ước UTF-8 phải được kiểm tra ở mọi lần thay đổi Markdown; giữ một bước quét strict độc lập để phát hiện byte hỏng trước khi deploy.

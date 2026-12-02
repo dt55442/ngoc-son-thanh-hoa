@@ -1999,9 +1999,10 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       button.disabled = true;
       return;
     }
+    const deptAlias = hrDeptAliasOf(dept);
     const count = (state.hrEmployees || []).filter(employee =>
       (employee.status || 'active') === 'active'
-      && hrDeptAliasOf(employee.department) === dept).length;
+      && hrDeptAliasOf(employee.department) === deptAlias).length;
     button.textContent = `Chọn cả ${dept}${count ? ` (${count})` : ''}`;
     button.disabled = count === 0;
   }
@@ -2031,19 +2032,32 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function selectOvertimeDepartmentEmployees() {
     const dept = document.getElementById('ot-department')?.value || '';
     if (!dept) return;
+    const deptAlias = hrDeptAliasOf(dept);
     const employees = (state.hrEmployees || []).filter(employee =>
       (employee.status || 'active') === 'active'
-      && hrDeptAliasOf(employee.department) === dept);
+      && hrDeptAliasOf(employee.department) === deptAlias);
     employees.forEach(employee => addOvertimeSelectedEmployee(employee.id));
     updateOvertimeDepartmentButton();
     updateOvertimeDefaultTimes();
     if (!employees.length) showToast(`Không có nhân viên đang làm việc tại ${dept}.`, 'info');
   }
 
+  function overtimeDepartmentEmployeeSuggestions(q) {
+    const dept = document.getElementById('ot-department')?.value || '';
+    const deptAlias = hrDeptAliasOf(dept);
+    if (!deptAlias) return [];
+    const key = hrStripDiacritics(q);
+    return (state.hrEmployees || [])
+      .filter(e => (e.status || 'active') !== 'quit')
+      .filter(e => hrDeptAliasOf(e.department) === deptAlias)
+      .filter(e => !key || hrStripDiacritics(`${e.name} ${e.code} ${e.phone} ${e.department} ${e.position}`).includes(key))
+      .slice(0, 30);
+  }
+
   function renderOvertimeEmployeeSuggestions() {
     const box = document.getElementById('ot-employee-suggest');
     if (!box) return;
-    const list = leaveEmployeeSuggestions(document.getElementById('ot-employee')?.value || '');
+    const list = overtimeDepartmentEmployeeSuggestions(document.getElementById('ot-employee')?.value || '');
     if (!list.length) {
       box.innerHTML = '<div class="hr-combobox-empty">Không tìm thấy nhân viên nào</div>';
       box.style.display = 'block';
@@ -10664,6 +10678,7 @@ export {
   requestOvertimeAmendment,
   approveOvertimeAmendment,
   rejectOvertimeAmendment,
+  overtimeDepartmentEmployeeSuggestions,
   renderOvertimeEmployeeSuggestions,
   pickOvertimeEmployee,
   handleOvertimeEmployeeKeydown,

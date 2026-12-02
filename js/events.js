@@ -1479,8 +1479,11 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('ot-end', 'change', markOvertimeTimeManual);
     safeOn('ot-date', 'change', updateOvertimeDefaultTimes);
     safeOn('ot-department', 'change', () => {
+      const otEmpInput = document.getElementById('ot-employee');
+      if (otEmpInput) otEmpInput.value = '';
       updateOvertimeDepartmentButton();
       updateOvertimeDefaultTimes();
+      renderOvertimeEmployeeSuggestions();
     });
     safeOn('ot-select-department', 'click', selectOvertimeDepartmentEmployees);
     document.querySelectorAll('[data-ot-preset]').forEach(btn => {

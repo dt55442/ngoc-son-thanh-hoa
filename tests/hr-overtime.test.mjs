@@ -656,6 +656,40 @@ hr.removeOvertimeSelectedEmployee('empA');
 check('OT: xóa chip bộ phận riêng không giữ nhân viên',
   hr.overtimeSelectedEmployeeIds().length === 0);
 
+state.hrEmployees.push({
+  id: 'empQC',
+  code: 'NVQC',
+  name: 'Lê Thị QC',
+  department: 'QC',
+  status: 'active',
+  position: 'Kiểm tra',
+  phone: '0909000003'
+});
+setField('ot-department', 'QC');
+setField('ot-employee', '');
+hr.renderOvertimeEmployeeSuggestions();
+const overtimeQcSuggestionHtml = document.getElementById('ot-employee-suggest').innerHTML;
+const overtimeQcOnly = hr.overtimeDepartmentEmployeeSuggestions('');
+check('OT: gợi ý tăng ca chỉ lấy nhân viên QC theo bộ phận',
+  typeof hr.overtimeDepartmentEmployeeSuggestions === 'function'
+  && overtimeQcOnly.some(e => e.id === 'empQC')
+  && overtimeQcOnly.every(e => hr.hrDeptAliasOf ? hr.hrDeptAliasOf(e.department) === 'QC' : e.department === 'QC')
+  && overtimeQcSuggestionHtml.includes('Lê Thị QC')
+  && overtimeQcSuggestionHtml.includes('QC')
+  && !overtimeQcSuggestionHtml.includes('Nguyễn Văn A')
+  && !overtimeQcSuggestionHtml.includes('Trần Thị B')
+  && !overtimeQcSuggestionHtml.includes('Xưởng 2'));
+
+setField('ot-department', 'Xưởng 2');
+setField('ot-employee', '');
+hr.renderOvertimeEmployeeSuggestions();
+const overtimeX2SuggestionHtml = document.getElementById('ot-employee-suggest').innerHTML;
+check('OT: đổi bộ phận không trộn gợi ý nhân viên sang bộ phận cũ',
+  overtimeX2SuggestionHtml.includes('Trần Thị B')
+  && overtimeX2SuggestionHtml.includes('Xưởng 2')
+  && !overtimeX2SuggestionHtml.includes('Lê Thị QC')
+  && !overtimeX2SuggestionHtml.includes('NVQC'));
+
 state.hrShifts = [{
   id: 'Xưởng 1',
   type: 'hanhchinh',
@@ -1225,6 +1259,14 @@ check('OT: Enter giữ popup, Escape đóng popup, Arrow và mousedown giữ com
   && overtimeComboboxEventsJs.includes("e.preventDefault(); pickOvertimeEmployee")
   && overtimeComboboxEventsJs.includes("if (!(e.target && e.target.closest && e.target.closest('.hr-combobox'))")
   && overtimeComboboxEventsJs.includes('hideOvertimeEmployeeSuggestions();'));
+check('OT: đổi bộ phận xóa text nhân viên cũ và render lại gợi ý',
+  overtimeComboboxEventsJs.includes("const otEmpInput = document.getElementById('ot-employee');")
+  && overtimeComboboxEventsJs.includes("if (otEmpInput) otEmpInput.value = '';")
+  && overtimeComboboxEventsJs.includes('updateOvertimeDepartmentButton();')
+  && overtimeComboboxEventsJs.includes('updateOvertimeDefaultTimes();')
+  && overtimeComboboxEventsJs.includes('renderOvertimeEmployeeSuggestions();')
+  && overtimeComboboxHrJs.includes('overtimeDepartmentEmployeeSuggestions(document.getElementById(\'ot-employee\')?.value || \'\')')
+  && overtimeComboboxHrJs.includes('overtimeDepartmentEmployeeSuggestions,'));
 
 console.log(`KẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

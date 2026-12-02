@@ -1183,12 +1183,19 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     if (role === 'admin') return true;
     if (!['manager', 'viewer', 'editor'].includes(role)) return false;
     if (!owner) return false;
-    const hasOwnerIdentity = ['uid', 'email', 'username', 'name', 'fullname'].some(key =>
-      String(owner[key] || '').trim().length > 0
-    );
-    const hasActorIdentity = ['uid', 'email', 'username', 'name', 'fullname'].some(key =>
-      String(actor[key] || '').trim().length > 0
-    );
+    const overtimeIdentityOf = person => {
+      const accountIdentity = ['uid', 'email', 'username'].some(key =>
+        String(person[key] || '').trim().length > 0
+      );
+      if (accountIdentity) return true;
+      return ['name', 'fullname'].some(key => {
+        const name = hrStripForMatch(person[key]);
+        return name.length >= 2
+          && !['khong ro', 'khong biet', 'unknown', 'n/a', 'na', '-'].includes(name);
+      });
+    };
+    const hasOwnerIdentity = overtimeIdentityOf(owner);
+    const hasActorIdentity = overtimeIdentityOf(actor);
     if (!hasOwnerIdentity || !hasActorIdentity) return false;
     return !sameOvertimeActor(owner, actor);
   }

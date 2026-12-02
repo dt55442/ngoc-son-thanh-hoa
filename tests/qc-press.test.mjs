@@ -271,8 +271,8 @@ check('cloud.js: snapshot + cloudCore + gá»™p khi nháº­n + persistAllLoca
 check('history.js: miá»n qcPressLogs thuá»™c tab qc',
   hiJs.includes('qcPressLogs:') && hiJs.includes("label: 'Nháº­t kÃ½ Ã©p vÃ¡n (QC kiá»ƒm)'"));
 check('main.js: loadQcPressLogs lÃºc boot', mnJs.includes('loadQcPressLogs'));
-check('sw.js: CACHE_NAME v489 + js/qc-press.js vÃ o APP_SHELL',
-  /nha-may-ngoc-son-v489/.test(swJs) && swJs.includes("'./js/qc-press.js'"));
+check('sw.js: CACHE_NAME v490 + js/qc-press.js vÃ o APP_SHELL',
+  /nha-may-ngoc-son-v496/.test(swJs) && swJs.includes("'./js/qc-press.js'"));
 check('styles.css: launcher há»“ng + stamp PASS NGHIÃŠNG (font-style: italic) + nÃºt âœ…/âŒ',
   cssHtml.includes('qc-press-card') && cssHtml.includes('.qcp-stamp-pass') &&
   cssHtml.includes('font-style: italic') && cssHtml.includes('.qcp-check-pass') &&

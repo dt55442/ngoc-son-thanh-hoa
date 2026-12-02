@@ -345,8 +345,8 @@ check('Ná»I (main): load 3 khoÃ¡ lÃºc boot',
   jsMain.includes('loadX2CatVanSpan()'));
 check('Ná»I (export-xlsx): nguá»“n xuáº¥t "catvan" + cá»™t 2 cÃ´ng Ä‘oáº¡n',
   jsExport.includes("id: 'catvan'") && jsExport.includes('source === \'catvan\''));
-check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v489 (PWA khÃ´ng dÃ¹ng cache cÅ©)',
-  /nha-may-ngoc-son-v489/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v490 (PWA khÃ´ng dÃ¹ng cache cÅ©)',
+  /nha-may-ngoc-son-v496/.test(swJs));
 
 // â”€â”€â”€ M. XOÃ LÆ¯á»¢T (tombstone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 {

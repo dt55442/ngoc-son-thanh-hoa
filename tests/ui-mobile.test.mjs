@@ -95,8 +95,8 @@ check('D5. tÃ´n trá»ng giáº£m hiá»‡u á»©ng + áº©n khi in',
 // â”€â”€â”€ E. WIRING + PHIÃŠN Báº¢N â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 check('E1. events giá»¯ menu má»Ÿ khi báº¥m vÃ¹ng trá»‘ng/nhÃ£n nhÃ³m (chá»‰ item má»›i Ä‘Ã³ng)',
   /dropdown\.addEventListener\('click'[\s\S]{0,220}?closest\('\.dropdown-item'\)[\s\S]{0,80}?stopPropagation\(\)/.test(evSrc));
-check('E2. sw.js cache v489', swSrc.includes('nha-may-ngoc-son-v489'));
-check('E3. APP_VERSION v489', stateSrc.includes("APP_VERSION = 'v489'"));
+check('E2. sw.js cache v490', swSrc.includes('nha-may-ngoc-son-v496'));
+check('E3. APP_VERSION v490', stateSrc.includes("APP_VERSION = 'v496'"));
 check('E4. thanh Ä‘iá»u khiá»ƒn: tÃªn tab cho phÃ©p xuá»‘ng dÃ²ng, Header dÃ¹ng grid tÃ¡ch 3 vÃ¹ng',
   css.includes('grid-template-columns: auto minmax(0, 1fr) auto') &&
   css.includes('.nav-btn span') && css.includes('white-space: normal') &&

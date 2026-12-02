@@ -5279,8 +5279,8 @@
         </div>
         <div class="hr-overtime-toolbar" aria-label="Bộ lọc tăng ca">
           <div class="hr-overtime-tabs" role="tablist" aria-label="Lọc trạng thái">
-            <button type="button" class="hr-overtime-tab active" data-hr-ot-status="all">Tất cả <span data-hr-ot-count-status="all">0</span></button>
-            <button type="button" class="hr-overtime-tab" data-hr-ot-status="pending">Chờ duyệt <span data-hr-ot-count-status="pending">0</span></button>
+            <button type="button" class="hr-overtime-tab" data-hr-ot-status="all">Tất cả <span data-hr-ot-count-status="all">0</span></button>
+            <button type="button" class="hr-overtime-tab active" data-hr-ot-status="pending">Chờ duyệt <span data-hr-ot-count-status="pending">0</span></button>
             <button type="button" class="hr-overtime-tab" data-hr-ot-status="approved">Đồng ý <span data-hr-ot-count-status="approved">0</span></button>
             <button type="button" class="hr-overtime-tab" data-hr-ot-status="rejected">Không đồng ý <span data-hr-ot-count-status="rejected">0</span></button>
             <button type="button" class="hr-overtime-tab" data-hr-ot-status="amendment">Điều chỉnh <span data-hr-ot-count-status="amendment">0</span></button>
@@ -5289,7 +5289,7 @@
           <div class="hr-overtime-filter-row">
             <label> Từ <input type="date" id="hr-ot-date-from" aria-label="Ngày tăng ca từ"></label>
             <label> Đến <input type="date" id="hr-ot-date-to" aria-label="Ngày tăng ca đến"></label>
-            <input type="search" id="hr-ot-search" placeholder="Tìm nhân viên / lý do" aria-label="Tìm nhân viên hoặc lý do">
+            <input type="search" id="hr-ot-search" placeholder="Tìm nhân viên / vị trí / lý do" aria-label="Tìm nhân viên, vị trí hoặc lý do">
             <select id="hr-ot-sort" aria-label="Sắp xếp tăng ca">
               <option value="date-desc">Ngày mới nhất</option>
               <option value="date-asc">Ngày cũ nhất</option>
@@ -5307,6 +5307,7 @@
                 <th>Ngày</th>
                 <th>Giờ Dự Kiến</th>
                 <th>TC Thực Tế</th>
+                <th>Vị trí tăng ca</th>
                 <th>Trạng Thái</th>
                 <th>Lý Do</th>
                 <th class="text-right">Thao Tác</th>
@@ -5916,6 +5917,13 @@
           <button type="button" class="hr-overtime-chip" data-ot-preset="1.5">+1.5h</button>
           <button type="button" class="hr-overtime-chip" data-ot-preset="2">+2h</button>
           <button type="button" class="hr-overtime-chip" data-ot-preset="17-19">17:00–19:00</button>
+        </div>
+        <div class="form-group">
+          <label for="ot-overtime-position">Vị trí tăng ca</label>
+          <select id="ot-overtime-position" aria-describedby="ot-overtime-position-help">
+            <option value="">Giữ theo phân công hiện tại</option>
+          </select>
+          <small id="ot-overtime-position-help" style="color:var(--text-muted);">Để trống để giữ theo phân công hiện tại.</small>
         </div>
         <div class="form-group">
           <label for="ot-reason">Lý Do</label>

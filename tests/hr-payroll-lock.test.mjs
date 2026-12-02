@@ -232,8 +232,8 @@ check('C12. events.js ná»‘i modal bulk (form/Ä‘Ã³ng/má»Ÿ)',
 check('C13. CSS áº©n nÃºt theo data-pay-perms',
   cssSrc.includes('body:not([data-pay-perms~="apply"]) [data-pay="apply"]') &&
   cssSrc.includes('body:not([data-pay-perms~="lock"]) [data-pay="lock"]'));
-check('C14. Cache + APP_VERSION = v489',
-  swSrc.includes("nha-may-ngoc-son-v489") && stateSrc.includes("'v489'"));
+check('C14. Cache + APP_VERSION = v490',
+  swSrc.includes("nha-may-ngoc-son-v496") && stateSrc.includes("'v496'"));
 check('C15. hr.js xuáº¥t cÃ¡c hÃ m bulk/phá»¥ trá»£ cho test',
   hrSrc.includes('openCiBulkModal,') && hrSrc.includes('closeCiBulkModal,') &&
   hrSrc.includes('ciBulkSubmit,') && hrSrc.includes('ciPayLockOfMonth,'));
@@ -418,7 +418,7 @@ check('E6. Báº£n chá»‘t lÆ°u Ä‘Ãºng sá»‘: HC 9h Â· TC 2h Â�
   (() => { const r = lock1.rows[0]; const t = lock1.totals[0];
     return r.hc === 540 && r.tc === 120 && r.otAcceptedMin === 120 && t.hcMin === 540 && t.tcMin === 120 && t.otMin === 120; })());
 check('E7. Báº£n chá»‘t ghi ngÆ°á»i trÃ¬nh + phiÃªn báº£n app',
-  lock1.preparedByName === 'NgÆ°á»i Nháº­p Liá»‡u' && lock1.appVersion === 'v489');
+  lock1.preparedByName === 'NgÆ°á»i Nháº­p Liá»‡u' && lock1.appVersion === 'v496');
 check('E8. BÄƒm táº¥t Ä‘á»‹nh (cÃ¹ng dá»¯ liá»‡u â†’ cÃ¹ng mÃ£)', hr.payHashStr('abc') === hr.payHashStr('abc') && hr.payHashStr('abc') !== hr.payHashStr('abd'));
 
 check('E9. Editor KHÃ”NG duyá»‡t Ä‘Æ°á»£c chá»‘t cÃ´ng',

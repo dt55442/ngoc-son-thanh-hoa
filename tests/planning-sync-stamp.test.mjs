@@ -171,7 +171,7 @@ function check(name, cond) {
   check('E4: cloud.js so sÃ¡nh báº£n ghi Ä‘Ã£ chuáº©n hÃ³a thá»© tá»± khÃ³a (recSame/canonicalJson)',
     /function canonicalJson/.test(SRC('js/cloud.js')) && /function recSame/.test(SRC('js/cloud.js')));
   check('E5: sw.js + APP_VERSION Ä‘Ã£ tÄƒng cache',
-    /nha-may-ngoc-son-v489/.test(SRC('sw.js')) && /v489/.test(SRC('js/state.js')));
+    /nha-may-ngoc-son-v496/.test(SRC('sw.js')) && /v496/.test(SRC('js/state.js')));
 }
 
 console.log('\nKáº¿t quáº£: ' + pass + ' pass, ' + fail + ' fail');

@@ -21,3 +21,38 @@
 - [x] Chuẩn hóa runtime đồng bộ chưa lên mây trong cloud.js/events.js sang tiếng Việt; bump PWA v487→v488 và test exact.
 - [x] Thêm H9 kiểm tra mojibake runtime trong sync-conflict.test.mjs; sync-conflict 57/57 pass.
 - [x] [CORRECTED] Whitelist trạng thái overtime pending/approved/rejected; cancelled/unknown khóa render/action/direct submit/cancel.
+
+## Capacity v490
+- [x] Đổi delegated workshop 3 nút sang setCapacityWorkshop, bỏ duplicate handler.
+- [x] Loại Chủ nhật/ngày nghỉ khỏi mẫu số và đi làm; export capLaborPeriodMetrics.
+- [x] Đổi chart lao động thành combo bar + line hai trục.
+- [x] Bump v490 và cập nhật assertion cache/version exact.
+- [x] Chạy git diff và node --test tests/capacity.test.mjs.
+
+## Handoff capacity v490
+- Đã sửa: delegated workshop, mẫu số chuyên cần theo effective workday, combo chart, version.
+- Validation: node --check capacity/events pass; capacity suite dừng ở straddle test cũ (straddle null).
+- File chính: js/events.js, js/capacity.js, js/state.js, sw.js, tests/capacity.test.mjs.
+
+- [x] QC dashboard v491
+- [x] Weighted QC efficiency theo loại/ngày và giờ QC đếm duy nhất theo effective range.
+- [x] QC hours v493 dùng bố trí nhân sự QC, dedupe employee/start/end/shift và hrSplitHoursHCDate.
+- [x] Bump PWA v492→v493 và đồng bộ literal test.
+
+- [x] Đối soát giờ QC theo đúng hrTimesheetDayHours (bố trí theo employeeId; fallback CI; 3 QC; 108h).
+- [x] Bump PWA v493→v494 và đồng bộ exact literals test.
+
+## QC workforce & PWA v495
+- [x] Sửa capQcHoursValues dùng trực tiếp danh sách nhân viên QC active và quit có quitDate trong effective range.
+- [x] Giữ công thức assignment + hrSplitHoursHCDate + ciTimesheetHours; tôn trọng joinDate/quitDate theo từng ngày.
+- [x] Bổ sung fixture active/join/quit và assert source/static trong capacity-qc.
+- [x] Bump PWA v494→v495 và đồng bộ literal cache/APP_VERSION/test.
+
+## Handoff kiểm thử tăng ca — 2026-12-02
+- Tác vụ: kiểm tra soft-cancel, endSource/overtimeId, proposal positionId/positionName, bulk approve owner, layout department 1 cột mà không sửa code/test.**
+- Kết quả: 
+ode --test tests/hr-overtime.test.mjs đạt 100 pass, 0 fail.**
+- File đã kiểm tra: js/hr.js, styles.css, 	ests/hr-overtime.test.mjs. Không có file production/test nào được sửa.**
+- Lỗ hổng còn lại: 2 edge-case về record legacy thiếu metadata gốc và owner takeover khi end trùng; đã ghi vào patterns/errors.md.**
+- Bước tiếp theo: thêm fixture guard cho hai edge-case trước khi sửa implementation.**
+

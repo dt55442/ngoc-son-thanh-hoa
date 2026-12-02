@@ -626,7 +626,7 @@ check('Cáº¤U TRÃšC (js): vá»‹ trÃ­ sáº¥y khai bÃ¡o thÃªm cÃ³
   jsHistory.includes('x2LotLocations') &&
   jsMain.includes('loadX2LotLocations'));
 check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME (PWA khÃ´ng dÃ¹ng cache cÅ©)',
-  /nha-may-ngoc-son-v489/.test(swJs));
+  /nha-may-ngoc-son-v496/.test(swJs));
 const jsDash = fs.readFileSync(new URL('../js/dashboard.js', import.meta.url), 'utf8');
 check('Cáº¤U TRÃšC (index.html): 3 tháº» KPI cuá»‘i tab CÃ´ng Äoáº¡n Ä‘Ã£ gá»¡ sáº¡ch (Sáº¥y+Kho Â· BÃ o Tinh Â· PhÃ¢n bá»•)',
   !idxHtml.includes('quick-stats-bar') && !idxHtml.includes('quick-bao-') &&

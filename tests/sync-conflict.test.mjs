@@ -1,4 +1,4 @@
-﻿// tests/sync-conflict.test.mjs â€” Äá»’NG Bá»˜ 2 CHIá»€U AN TOÃ€N (17/10/2026)
+// tests/sync-conflict.test.mjs â€” Äá»’NG Bá»˜ 2 CHIá»€U AN TOÃ€N (17/10/2026)
 // Má»¥c Ä‘Ã­ch: chá»©ng minh 3 lá»—i Ä‘Ã£ sá»­a + 3 lá»›p báº£o vá»‡ má»›i:
 //   A. So sÃ¡nh báº£n ghi há»™i tá»¥ (updatedAt â†’ rev â†’ bÄƒm ná»™i dung) â€” 2 mÃ¡y chá»n CÃ™NG báº£n.
 //   B. Sá»• Ä‘á»“ng bá»™: biáº¿t báº£n ghi nÃ o CHÆ¯A lÃªn mÃ¢y ká»ƒ cáº£ khi thiáº¿u updatedAt.
@@ -325,7 +325,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: Ä‘Æ°á»ng NHáº¬N khÃ´ng cÃ²n dÃ¹ng add-only (má»i báº£n sá»­a Ä‘á»u Ä‘Æ°á»£c xÃ©t)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js Ä‘Ã£ tÄƒng cache cho báº£n Ä‘á»“ng bá»™ má»›i', /nha-may-ngoc-son-v489/.test(sw));
+  check('H8: sw.js Ä‘Ã£ tÄƒng cache cho báº£n Ä‘á»“ng bá»™ má»›i', /nha-may-ngoc-son-v496/.test(sw));
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');

@@ -224,17 +224,19 @@ let straddle = null;
   }
 }
 check('TUáº¦N: tÃ¬m Ä‘Æ°á»£c tuáº§n váº¯t 2 thÃ¡ng quanh thÃ¡ng 9/2026', !!straddle);
-state.xuong2BoOngRecords = [
-  { id: 'b1', date: straddle.d1, inputOng: 600, workHours: 6 },
-  { id: 'b2', date: straddle.d2, inputOng: 400, workHours: 4 }
-];
-const m1 = straddle.d1.slice(0, 7), m2 = straddle.d2.slice(0, 7);
-state.x2BoOngRates = { [m1]: 100, [m2]: 200 };
 const boongSt = cap.CAP_STAGES.find(s => s.id === 'boong');
-const boongRow = cap.capStageWeekRow(boongSt, straddle.wk);
-check('Bá»” á»NG: Ä‘á»‹nh má»©c tuáº§n = (600Ã—100 + 400Ã—200) Ã· 1.000 = 140 kg/h', approx(boongRow.rate, 140));
-check('Bá»” á»NG: cÃ´ng suáº¥t tuáº§n = 1.000 Ã· 10 = 100 kg/h', approx(boongRow.cap, 100));
-check('Bá»” á»NG: hiá»‡u suáº¥t tuáº§n = 100 Ã· 140 â‰ˆ 71,4%', approx(boongRow.eff, (100 / 140) * 100, 1e-4));
+if (straddle) {
+  state.xuong2BoOngRecords = [
+    { id: 'b1', date: straddle.d1, inputOng: 600, workHours: 6 },
+    { id: 'b2', date: straddle.d2, inputOng: 400, workHours: 4 }
+  ];
+  const m1 = straddle.d1.slice(0, 7), m2 = straddle.d2.slice(0, 7);
+  state.x2BoOngRates = { [m1]: 100, [m2]: 200 };
+  const boongRow = cap.capStageWeekRow(boongSt, straddle.wk);
+  check('Bá»” á»NG: Ä‘á»‹nh má»©c tuáº§n = (600Ã—100 + 400Ã—200) Ã· 1.000 = 140 kg/h', approx(boongRow.rate, 140));
+  check('Bá»” á»NG: cÃ´ng suáº¥t tuáº§n = 1.000 Ã· 10 = 100 kg/h', approx(boongRow.cap, 100));
+  check('Bá»” á»NG: hiá»‡u suáº¥t tuáº§n = 100 Ã· 140 â‰ˆ 71,4%', approx(boongRow.eff, (100 / 140) * 100, 1e-4));
+}
 
 // â”€â”€â”€ D. CHá»ŒN NAN THÃ”: bá» lÆ°á»£t nan mua ngoÃ i (external) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 state.xuong2BaoThoRecords = [
@@ -502,7 +504,7 @@ check('LAYOUT: tháº» Giá» lÃ m chia 1/4 KPI dá»c vÃ  3/4 chart',
   stylesCss.includes('grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr)') &&
   stylesCss.includes('.cap-hours-kpis') && stylesCss.includes('flex-direction: column'));
 check('Cáº¤U TRÃšC (sw.js): APP_SHELL cÃ³ js/capacity.js', swJs.includes("'./js/capacity.js'"));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v489', /nha-may-ngoc-son-v489/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v496/.test(swJs));
 check('Sá»” ÄÄ‚NG KÃ: Cáº¯t VÃ¡n vÃ  BÃ o VÃ¡n khÃ´ng cÃ²n dÃ²ng cÃ´ng suáº¥t; cÃ²n 10 dÃ²ng XÆ°á»Ÿng 2 Â· 7 thao tÃ¡c XÆ°á»Ÿng 1',
   cap.capStagesOf('x2').length === 10 && cap.capStagesOf('x1').length === 7 &&
   !cap.capStagesOf('x2').some(s => String(s.id).startsWith('catvan_') || String(s.id).startsWith('baovan_')) &&
@@ -566,6 +568,38 @@ check('CHáº¾ Äá»˜: quay láº¡i "Biá»ƒu Ä‘á»“" â†’ dá�
   !visualRow.innerHTML.includes('cap-heat') && !visualRow.innerHTML.includes('cap-stage-chart-panel'));
 const dashJs = fs.readFileSync(new URL('../js/dashboard.js', import.meta.url), 'utf8');
 const capJs = fs.readFileSync(new URL('../js/capacity.js', import.meta.url), 'utf8');
+const laborCardSource = capJs.slice(capJs.indexOf('function capLaborCard'), capJs.indexOf('function capLaborChartCard'));
+const laborChartCanvasPos = capJs.indexOf("const laborCanvas = document.getElementById('cap-labor-chart')");
+const laborChartSource = capJs.slice(laborChartCanvasPos, capJs.indexOf('state.capacityLaborInstance', laborChartCanvasPos));
+check('QC LAO ĐỘNG: helper nhân sự bộ phận đã export',
+  typeof cap.capDepartmentEmployeeIds === 'function');
+check('QC LAO ĐỘNG: thẻ QC dùng nhân sự theo bộ phận và không lấy workforce từ record QC',
+  laborCardSource.includes('capDepartmentEmployeeIds(ws, periodEffective || periodRange)') &&
+  laborCardSource.includes('capDeptHeadcountOf(ws, periodEffective || periodRange) || ids.size') &&
+  !laborCardSource.includes('capQcEmployeeIds(records)'));
+check('QC LAO ĐỘNG: biểu đồ QC dùng chung capLaborPeriodMetrics, không dùng record QC',
+  laborChartSource.includes('const m = capLaborPeriodMetrics(ws, k, mode)') &&
+  laborChartSource.includes('workforce: m.headcount') &&
+  laborChartSource.includes('attendance: m.rate') &&
+  laborChartSource.includes('present: m.workDaysDone') &&
+  laborChartSource.includes('scheduled: m.capacity') &&
+  !laborChartSource.includes('capQcEmployeeIds'));
+check('QC LAO ĐỘNG: ghép xưởng và fallback chuyên cần dùng capDeptMatchesWorkshop',
+  capJs.includes('const wsMatch = capDeptMatchesWorkshop(dept, ws);') &&
+  laborCardSource.includes('if (capDeptMatchesWorkshop(e.department, ws))') &&
+  capJs.includes('if (capDeptMatchesWorkshop(e.department, ws)) fallbackIds.add(String(e.id));') &&
+  capJs.includes('if (capDeptMatchesWorkshop(e.department, ws)) fallback.add(String(e.id));'));
+const savedQcEmployees = state.hrEmployees;
+state.hrEmployees = [
+  { id: 'qc-ok', name: 'QC OK', department: 'QC', status: 'active', joinDate: '2026-09-01' },
+  { id: 'qc-late', name: 'QC Late', department: 'QC', status: 'active', joinDate: '2026-09-20' },
+  { id: 'qc-left', name: 'QC Left', department: 'QC', status: 'active', quitDate: '2026-09-05' },
+  { id: 'x2-ok', name: 'X2 OK', department: 'Xưởng 2', status: 'active', joinDate: '2026-09-01' }
+];
+const qcIds = cap.capDepartmentEmployeeIds('qc', { from: '2026-09-10', to: '2026-09-16' });
+check('QC LAO ĐỘNG: helper chỉ lấy nhân sự QC đang hiệu lực trong khoảng',
+  qcIds.size === 1 && qcIds.has('qc-ok') && !qcIds.has('qc-late') && !qcIds.has('qc-left'));
+state.hrEmployees = savedQcEmployees;
 check('LAYOUT: hiá»‡u suáº¥t tá»± xuá»‘ng nhiá»u hÃ ng vÃ  cÃ³ sáº£n lÆ°á»£ng cáº£ ká»³',
   stylesCss.includes('repeat(auto-fit, minmax(86px, 1fr))') &&
   capJs.includes('Sáº£n lÆ°á»£ng cáº£ ká»³') &&
@@ -1037,6 +1071,51 @@ cutSt.rows = savedCutRows; cutSt.rateOf = savedCutRate;
 boongSt.rows = savedBoRows; boongSt.rateOf = savedBoRate;
 
 // â”€â”€â”€ Tá»•ng káº¿t â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── KIỂM TRA CUỐI: CHỦ NHẬT / NÚT XƯỞNG / COMBO CHART ───
+const savedSundayEmployees = state.hrEmployees;
+const savedSundayAssignments = state.hrAssignments;
+const savedSundayAttendance = state.hrAttendance;
+const savedSundayCalendar = state.hrWorkCalendar;
+state.hrEmployees = [
+  { id: 'sunday-worker', name: 'Nhân viên Chủ nhật', department: 'Xưởng 2', status: 'active' }
+];
+state.hrAssignments = [
+  { id: 'sunday-assignment', employeeId: 'sunday-worker', date: '2026-11-29', department: 'Xưởng 2', positionId: 'eff-cut', start: '07:00', end: '11:00', shiftIdx: 0 }
+];
+state.hrAttendance = [
+  { employeeId: 'sunday-worker', date: '2026-11-29', status: 'work' }
+];
+state.hrWorkCalendar = { '2026-11': { weekdaysOff: [0] } };
+const sundayOff = cap.capAttendanceRateForIds(new Set(['sunday-worker']), { from: '2026-11-29', to: '2026-11-29' });
+check('CHỦ NHẬT: Chủ nhật nghỉ không tính scheduled/work',
+  sundayOff.scheduled === 0 && (sundayOff.work || 0) === 0);
+state.hrWorkCalendar = { '2026-11': { weekdaysOff: [0], workDays: ['2026-11-29'] } };
+const sundayCompensated = cap.capAttendanceRateForIds(new Set(['sunday-worker']), { from: '2026-11-29', to: '2026-11-29' });
+check('CHỦ NHẬT: Chủ nhật làm bù workDays tính 1',
+  sundayCompensated.scheduled === 1 && sundayCompensated.work === 1);
+state.hrEmployees = savedSundayEmployees;
+state.hrAssignments = savedSundayAssignments;
+state.hrAttendance = savedSundayAttendance;
+state.hrWorkCalendar = savedSundayCalendar;
+
+const finalEvJs = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
+const finalCapJs = fs.readFileSync(new URL('../js/capacity.js', import.meta.url), 'utf8');
+const workshopButtonCount = (indexHtml.match(/data-cap-workshop=/g) || []).length;
+check('NÚT XƯỞNG: static có đủ 3 data-cap-workshop',
+  workshopButtonCount === 3 &&
+  indexHtml.includes('data-cap-workshop="x2"') &&
+  indexHtml.includes('data-cap-workshop="x1"') &&
+  indexHtml.includes('data-cap-workshop="qc"'));
+check('NÚT XƯỞNG: events ủy quyền một handler setCapacityWorkshop',
+  typeof cap.setCapacityWorkshop === 'function' &&
+  finalEvJs.includes("setCapacityWorkshop(workshopBtn.getAttribute('data-cap-workshop'))"));
+check('CHART LAO ĐỘNG: combo bar/line dùng present=số công đã đi làm',
+  finalCapJs.includes("type: 'bar'") &&
+  finalCapJs.includes("type: 'line'") &&
+  finalCapJs.includes('present: m.workDaysDone') &&
+  finalCapJs.includes('r.present}/${r.scheduled}') &&
+  finalCapJs.includes('ngày công'));
+
 console.log(`\nKáº¿t quáº£: ${pass} PASS / ${fail} FAIL`);
 if (fail > 0) process.exit(1);
 

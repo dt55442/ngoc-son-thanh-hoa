@@ -264,7 +264,7 @@ check('F3. events.js ná»‘i center: má»Ÿ theo tháº»/tab + 4 nÃºt + l�
   evSrc.includes("openReportCenter('plan-items')") && evSrc.includes("openReportCenter('qc-export')") &&
   evSrc.includes("safeOn('report-center-filters',      'change', onReportFilterChange)"));
 check('F4. sw.js: cache v275 + náº¡p report-specs.js/report-center.js vÃ o APP_SHELL',
-  swSrc.includes("nha-may-ngoc-son-v489") && swSrc.includes("./js/report-specs.js") &&
+  swSrc.includes("nha-may-ngoc-son-v496") && swSrc.includes("./js/report-specs.js") &&
   swSrc.includes("./js/report-center.js"));
 check('F5. CSS cÃ³ khá»‘i .rc-* + in láº·p tiÃªu Ä‘á» + JS ghi rÃµ giá»›i háº¡n viá»n/mÃ u',
   cssSrc.includes('.rc-card') && cssSrc.includes('.rc-filter-grid') &&

@@ -207,10 +207,10 @@ check('E19: CSS cÃ³ spinner + thanh cháº¡y + áº©n panel báº±ng [hidde
   css.includes('body[data-fx="low"] .btn-spinner') && css.includes('prefers-reduced-motion: reduce'));
 check('E20: ngoáº·c CSS cÃ¢n báº±ng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
-check('E21: sw.js v489 + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v489'") && swJs.includes("'./js/auth-ui.js'"));
-check('E22: APP_VERSION = v489 (khá»›p CACHE_NAME â€” quy táº¯c 73)',
-  rd('js/state.js').includes("APP_VERSION = 'v489'"));
+check('E21: sw.js v490 + ./js/auth-ui.js trong APP_SHELL',
+  swJs.includes("'nha-may-ngoc-son-v496'") && swJs.includes("'./js/auth-ui.js'"));
+check('E22: APP_VERSION = v490 (khá»›p CACHE_NAME â€” quy táº¯c 73)',
+  rd('js/state.js').includes("APP_VERSION = 'v496'"));
 check('E23: tests/auth-ui.test.mjs Ä‘Ã£ náº±m trong chuá»—i npm test',
   rd('package.json').includes('tests/auth-ui.test.mjs'));
 

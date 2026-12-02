@@ -55,8 +55,8 @@ import { initLucide } from './cloud.js';
 import { friendlyMaterialWeek, materialWeekLabel } from './materials.js';
 import { epVanRateOf, epVanSnapshotOf, pressRecordVolumeOf } from './press.js';
 import { STORAGE_KEY_CAPACITY_UI, state } from './state.js';
-import { attStatusOf, computeAttendanceStats, hrAssignmentsOf, pendingLeaveOn } from './hr.js';
-import { qcFinalDisplay } from './qc-final.js';
+import { attStatusOf, computeAttendanceStats, ciTimesheetHours, hrAssignmentsOf, hrSplitHoursHCDate, pendingLeaveOn } from './hr.js';
+import { qcFinalDayHoursOf, qcFinalDisplay } from './qc-final.js';
 import {
   baoThoDisplay, baoTinhDisplay, boOngDisplay, boluongDisplay, bulligDisplay, chonNanDisplay, cutDisplay,
   baoThoRateOf, baoTinhRateOf, boOngRateOf, boluongRateOf, bulligRateOf, capRateOf, chonNanRateOf,
@@ -1208,11 +1208,28 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
         if (!a) return;
         const employee = employeeById.get(String(a.employeeId || ''));
         const dept = String(a.department || employee?.department || '').toLowerCase();
-        const wsMatch = ws === 'x1' ? dept.includes('xưởng 1') || dept.includes('x1') : dept.includes('xưởng 2') || dept.includes('x2');
+        const wsMatch = capDeptMatchesWorkshop(dept, ws);
         const eid = String(a.employeeId || '');
         if (wsMatch && active.has(eid)) ids.add(eid);
       });
     }
+    return ids;
+  }
+  function capDepartmentEmployeeIds(ws, range) {
+    const ids = new Set();
+    if (!range) return ids;
+    const from = String(range.from || '');
+    const to = String(range.to || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) return ids;
+    (state.hrEmployees || []).forEach(e => {
+      if (!e || (e.status || 'active') !== 'active') return;
+      if (!capDeptMatchesWorkshop(e.department, ws)) return;
+      const join = String(e.joinDate || '');
+      const quit = String(e.quitDate || '');
+      if (join && join > to) return;
+      if (quit && quit < from) return;
+      ids.add(String(e.id));
+    });
     return ids;
   }
   function hrShiftDateISOCompat(dateStr, delta) {
@@ -1289,7 +1306,9 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       });
     }
     const workDays = effective ? capWorkDaysInRange(effective.from, effective.to) : 0;
-    const ids = capActiveEmployeeIdsForWorkshop(ws, effective || range);
+    const ids = ws === 'qc'
+      ? capDepartmentEmployeeIds(ws, effective || range)
+      : capActiveEmployeeIdsForWorkshop(ws, effective || range);
     const att = (ids.size && effective)
       ? capAttendanceRateForIds(ids, effective)
       : { work: 0, leave: 0, absent: 0, unmarked: 0 };
@@ -1350,8 +1369,9 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     employees.forEach(e => {
       if ((e.status || 'active') !== 'active') return;
       if (allowed && !allowed.has(String(e.id))) return;
-      if (e.quitDate && range.from > e.quitDate) return;
-      for (let d = range.from; d <= range.to; d = hrShiftDateISOCompat(d, 1)) {
+      if (e.quitDate && effectiveRange.from > e.quitDate) return;
+      for (let d = effectiveRange.from; d <= effectiveRange.to; d = hrShiftDateISOCompat(d, 1)) {
+        if (!capIsWorkDay(d)) continue;
         if (e.joinDate && d < e.joinDate) continue;
         if (e.quitDate && d > e.quitDate) continue;
         const scheduledToday = typeof hrAssignmentsOf === 'function'
@@ -1398,11 +1418,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     const fallbackIds = new Set();
     (state.hrEmployees || []).forEach(e => {
       if (!e || (e.status || 'active') !== 'active') return;
-      const dept = String(e.department || '').toLowerCase();
-      const match = ws === 'x1'
-        ? dept.includes('xưởng 1') || dept.includes('x1')
-        : dept.includes('xưởng 2') || dept.includes('x2');
-      if (match) fallbackIds.add(String(e.id));
+      if (capDeptMatchesWorkshop(e.department, ws)) fallbackIds.add(String(e.id));
     });
     return fallbackIds.size
       ? capAttendanceRateForIds(fallbackIds, range)
@@ -1435,8 +1451,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     const fallback = new Set();
     (state.hrEmployees || []).forEach(e => {
       if (!e || (e.status || 'active') !== 'active') return;
-      const dept = String(e.department || '').toLowerCase();
-      if (ws === 'x1' ? dept.includes('xưởng 1') || dept.includes('x1') : dept.includes('xưởng 2') || dept.includes('x2')) fallback.add(String(e.id));
+      if (capDeptMatchesWorkshop(e.department, ws)) fallback.add(String(e.id));
     });
     return fallback.size ? capAttendanceTodayForIds(fallback) : { rate: null, work: 0, scheduled: 0 };
   }
@@ -1785,24 +1800,52 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       { kind: 'thanh', label: 'Thanh' },
       { kind: 'van', label: 'Ván' }
     ];
+    const periodRecords = capQcRecordsForPeriod(key, mode);
     return kinds.map(k => {
-      const records = capQcRecordsForPeriod(key, mode).filter(r => String(r.kind || 'van') === k.kind);
-      const rows = records.map(r => qcFinalDisplay(r)).filter(Boolean);
-      const weighted = rows.reduce((sum, d) => sum + (d.eff != null && d.workHours > 0 ? d.eff * d.workHours : 0), 0);
-      const hours = rows.reduce((sum, d) => sum + (d.eff != null && d.workHours > 0 ? d.workHours : 0), 0);
-      let eff = hours > 0 ? weighted / hours : null;
-      if (eff == null) {
-        const values = rows.map(d => d.eff).filter(v => v != null);
-        if (values.length) eff = values.reduce((sum, v) => sum + v, 0) / values.length;
-      }
-      return { ...k, eff, turns: rows.length };
+      const records = periodRecords.filter(r => String(r.kind || 'van') === k.kind);
+      const dates = [...new Set(records.map(r => String(r.date || '')).filter(Boolean))].sort();
+      let weightedEff = 0, effHours = 0, hours = 0;
+
+      dates.forEach(date => {
+        const kindDisplays = records
+          .filter(r => String(r.date || '') === date)
+          .map(r => qcFinalDisplay(r))
+          .filter(Boolean);
+        const qtyChecked = kindDisplays.reduce((sum, d) => sum + (d.qtyChecked > 0 ? d.qtyChecked : 0), 0);
+        const dayDisplays = periodRecords
+          .filter(r => String(r.date || '') === date)
+          .map(r => qcFinalDisplay(r))
+          .filter(Boolean);
+        const dayHours = qcFinalDayHoursOf(date, dayDisplays);
+        const uniqueHours = dayHours.hours > 0 ? dayHours.hours : (dayHours.hc + dayHours.tc);
+        if (uniqueHours > 0) hours += uniqueHours;
+
+        let weightedRateQty = 0, ratedQty = 0;
+        kindDisplays.forEach(d => {
+          const rate = Number(d.rate) || 0;
+          if (rate > 0 && d.qtyChecked > 0) {
+            weightedRateQty += d.qtyChecked * rate;
+            ratedQty += d.qtyChecked;
+          }
+        });
+        const rate = ratedQty > 0 ? weightedRateQty / ratedQty : null;
+        if (qtyChecked > 0 && uniqueHours > 0 && rate > 0) {
+          const eff = (qtyChecked / uniqueHours / rate) * 100;
+          weightedEff += eff * uniqueHours;
+          effHours += uniqueHours;
+        }
+      });
+
+      const eff = effHours > 0 ? weightedEff / effHours : null;
+      return { ...k, eff, hours: hours > 0 ? hours : 0, turns: records.length };
     });
   }
   function capQcEfficiencyCard(key, mode) {
     const kinds = capQcKindRowsForPeriod(key, mode);
     const withEff = kinds.filter(k => k.eff != null);
-    const weighted = kinds.reduce((sum, k) => sum + (k.eff != null ? k.eff : 0), 0);
-    const overall = withEff.length ? weighted / withEff.length : null;
+    const weightedHours = withEff.reduce((sum, k) => sum + (k.hours > 0 ? k.hours : 0), 0);
+    const weightedEff = withEff.reduce((sum, k) => sum + (k.hours > 0 ? k.eff * k.hours : 0), 0);
+    const overall = weightedHours > 0 ? weightedEff / weightedHours : null;
     const bottleneck = withEff.length
       ? [...withEff].sort((a, b) => a.eff - b.eff)[0]
       : null;
@@ -1843,12 +1886,64 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       </div>
     </section>`;
   }
-  function capQcHoursValues(key, mode) {
-    const rows = capQcRecordsForPeriod(key, mode).map(r => qcFinalDisplay(r)).filter(Boolean);
+  function capDepartmentHoursValues(ws, key, mode) {
+    const range = capPeriodRangeOf(key, mode);
+    if (!range) return { weekKey: key, hc: null, tc: null, hours: 0 };
+    const effective = capEffectiveRangeForAttendance(range);
+    if (!effective) return { weekKey: key, hc: null, tc: null, hours: 0 };
+    const departmentEmployees = (state.hrEmployees || []).filter(e => {
+      if (!e || !capDeptMatchesWorkshop(e.department, ws)) return false;
+      const status = String(e.status || 'active').toLowerCase();
+      const join = String(e.joinDate || '');
+      const quit = String(e.quitDate || '');
+      if (join && join > effective.to) return false;
+      if (quit && quit < effective.from) return false;
+      if (status === 'active') return true;
+      if (status === 'quit') {
+        return /^\d{4}-\d{2}-\d{2}$/.test(quit)
+          && quit >= effective.from
+          && quit <= effective.to;
+      }
+      return false;
+    });
     let hc = 0, tc = 0;
-    rows.forEach(d => { hc += d.workHoursHC != null ? Number(d.workHoursHC) || 0 : 0; tc += d.workHoursTC != null ? Number(d.workHoursTC) || 0 : 0; });
-    const hours = hc + tc || rows.reduce((sum, d) => sum + (d.workHours > 0 ? d.workHours : 0), 0);
+    let hours = 0;
+    const cur = new Date(`${effective.from}T00:00:00`);
+    const to = new Date(`${effective.to}T00:00:00`);
+    while (cur <= to) {
+      const date = capISOOfLocal(cur);
+      const dayAssignments = typeof hrAssignmentsOf === 'function' ? hrAssignmentsOf(date) : [];
+      departmentEmployees.forEach(e => {
+        const join = String(e.joinDate || '');
+        const quit = String(e.quitDate || '');
+        if (join && join > date) return;
+        if (quit && quit < date) return;
+        const asg = dayAssignments.filter(a => a && String(a.employeeId) === String(e.id));
+        let dayHc = 0, dayTc = 0;
+        if (asg.length) {
+          asg.forEach(a => {
+            const dept = String(a.department || e.department || ws).trim();
+            const r = hrSplitHoursHCDate(dept, date, a.start, a.end, a.shiftIdx || 0);
+            dayHc += Number(r && r.hc) || 0;
+            dayTc += Number(r && r.tc) || 0;
+          });
+        } else {
+          const dept = String(e.department || ws).trim();
+          const r = ciTimesheetHours(e, dept, date);
+          dayHc = Number(r && r.hc) || 0;
+          dayTc = Number(r && r.tc) || 0;
+        }
+        hc += dayHc / 60;
+        tc += dayTc / 60;
+        hours += (dayHc + dayTc) / 60;
+      });
+      cur.setDate(cur.getDate() + 1);
+    }
     return { weekKey: key, hc: hc > 0 ? hc : null, tc: tc > 0 ? tc : null, hours: hours > 0 ? hours : 0 };
+  }
+
+  function capQcHoursValues(key, mode) {
+    return capDepartmentHoursValues('qc', key, mode);
   }
 
   function capQcEmployeeIds(records) {
@@ -1871,26 +1966,26 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
   function capLaborCard(ws, w, key, mode) {
     let workforce = null, attendance = null;
     let ids = null;
+    const periodRange = capPeriodRangeOf(key, mode);
+    const periodEffective = capEffectiveRangeForAttendance(periodRange);
     if (ws === 'qc') {
-      const records = capQcRecordsForPeriod(key, mode);
-      ids = capQcEmployeeIds(records);
-      workforce = ids.size ? ids.size : null;
-      attendance = ids.size ? capAttendanceRateForIds(ids, capPeriodRangeOf(key, mode)) : { rate: null, coverage: 0, scheduled: 0, marked: 0 };
+      ids = capDepartmentEmployeeIds(ws, periodEffective || periodRange);
+      workforce = capDeptHeadcountOf(ws, periodEffective || periodRange) || ids.size || null;
+      attendance = ids.size
+        ? capAttendanceRateForIds(ids, periodEffective || periodRange)
+        : { rate: null, coverage: 0, scheduled: 0, marked: 0 };
     } else {
       workforce = capWorkshopWorkforceOf(ws, key, mode);
       attendance = capAttendanceRateOf(ws, key, mode);
-      ids = capActiveEmployeeIdsForWorkshop(ws, capPeriodRangeOf(key, mode));
+      ids = capActiveEmployeeIdsForWorkshop(ws, periodRange);
       if (!ids.size) {
         ids = new Set();
         (state.hrEmployees || []).forEach(e => {
           if (!e || (e.status || 'active') !== 'active') return;
-          const dept = String(e.department || '').toLowerCase();
-          if (ws === 'x1' ? dept.includes('xưởng 1') || dept.includes('x1') : dept.includes('xưởng 2') || dept.includes('x2')) ids.add(String(e.id));
+          if (capDeptMatchesWorkshop(e.department, ws)) ids.add(String(e.id));
         });
       }
     }
-    const periodRange = capPeriodRangeOf(key, mode);
-    const periodEffective = capEffectiveRangeForAttendance(periodRange);
     const approvals = capApprovalTilesForPeriod(periodEffective, ws);
     const shipped = ws === 'qc' ? capQcShippedQtyOf(ws, key, mode) : null;
     // ── TỶ LỆ ĐI LÀM THEO NGÀY CÔNG — DÙNG CHUNG capLaborPeriodMetrics với biểu đồ ──
@@ -2003,7 +2098,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     const efficiency = ws === 'qc'
       ? capQcEfficiencyCard(w.weekKey, mode)
       : capNormalEfficiencyCard(w, ws);
-    const hoursW = ws === 'qc' ? capQcHoursValues(w.weekKey, mode) : w;
+    const hoursW = capDepartmentHoursValues(ws, w.weekKey, mode);
     const hours = capHoursCard(hoursW, ws);
     const labor = capLaborCard(ws, w, w.weekKey, mode);
     const laborChart = capLaborChartCard();
@@ -2075,9 +2170,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     // ① GIỜ HC / TC
     const hoursCanvas = document.getElementById('cap-hours-chart');
     if (hoursCanvas) {
-      const rows = keys.map(k => ws === 'qc'
-        ? capQcHoursValues(k, mode)
-        : capWorkshopPeriodRowFromMap(ws, k, capPeriodAggregates(ws, mode), mode));
+      const rows = keys.map(k => capDepartmentHoursValues(ws, k, mode));
       state.capacityHoursInstance = new window.Chart(hoursCanvas.getContext('2d'), {
         type: 'line',
         data: {
@@ -2111,28 +2204,21 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     const laborCanvas = document.getElementById('cap-labor-chart');
     if (laborCanvas) {
       const rows = keys.map(k => {
-        if (ws === 'qc') {
-          const ids = capQcEmployeeIds(capQcRecordsForPeriod(k, mode));
-          const att = ids.size ? capAttendanceRateForIds(ids, capPeriodRangeOf(k, mode)) : { rate: null, work: 0, scheduled: 0 };
-          return { workforce: ids.size || null, attendance: att.rate, present: att.work || 0, scheduled: att.scheduled || 0 };
-        }
-        // DÙNG CHUNG công thức với thẻ KPI: ngày công ÷ (nhân sự × ngày làm),
-        // chỉ tính đến HÔM NAY (không tính trước phần còn lại của kỳ).
         const m = capLaborPeriodMetrics(ws, k, mode);
         return {
           workforce: m.headcount || null,
           attendance: m.rate,
-          present: m.workDays,
+          present: m.workDaysDone,
           scheduled: m.capacity
         };
       });
       state.capacityLaborInstance = new window.Chart(laborCanvas.getContext('2d'), {
-        type: 'line',
+        type: 'bar',
         data: {
           labels,
           datasets: [
-            { label: 'Số người', data: rows.map(r => r.workforce), borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.12)', borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.32, yAxisID: 'y' },
-            { label: 'Đi làm (%)', data: rows.map(r => r.attendance), borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.08)', borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.32, yAxisID: 'y1' }
+            { type: 'bar', label: 'Số người', data: rows.map(r => r.workforce), borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.72)', borderWidth: 1, borderRadius: 4, maxBarThickness: 26, yAxisID: 'y' },
+            { type: 'line', label: 'Đi làm (%)', data: rows.map(r => r.attendance), borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.08)', borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.32, yAxisID: 'y1' }
           ]
         },
         options: Object.assign(capChartCommonOptions(compact), {
@@ -2213,8 +2299,8 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
   function capIsWorkDay(iso) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return false;
     const cfg = capCalCfgOf(String(iso).slice(0, 7));
-    if (cfg && Array.isArray(cfg.restDays) && cfg.restDays.includes(iso)) return false;
     if (cfg && Array.isArray(cfg.workDays) && cfg.workDays.includes(iso)) return true; // ngày làm bù
+    if (cfg && Array.isArray(cfg.restDays) && cfg.restDays.includes(iso)) return false;
     const off = (cfg && Array.isArray(cfg.weekdaysOff)) ? cfg.weekdaysOff : [0];
     let dow = -1;
     try { dow = new Date(iso + 'T00:00:00').getDay(); } catch (e) { dow = -1; }
@@ -2956,10 +3042,16 @@ export {
   capPeriodRangeOf,
   capPreviousPeriodKey,
   capWorkshopWorkforceOf,
+  capDepartmentEmployeeIds,
+  capLaborPeriodMetrics,
   capAttendanceRateForIds,
   capAttendanceRateOf,
+  capApprovalTilesForPeriod,
   capQcShippedQtyOf,
   capQcOverviewHtml,
+  capQcKindRowsForPeriod,
+  capDepartmentHoursValues,
+  capQcHoursValues,
   // Sổ đăng ký + tính toán (dùng cho test và mở rộng Xưởng 1)
   capStagesOf,
   capStageDayRows,

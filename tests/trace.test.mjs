@@ -534,7 +534,7 @@ check('H8: dashboard.js gá»i renderTraceCard trong renderDashboardCharts (ch
   dashSrc.includes("from './trace.js'") && dashSrc.includes('if (canViewAdvanced()) renderTraceCard();'));
 
 check('H9: sw.js cÃ³ ./js/trace.js trong APP_SHELL', swJs.includes("'./js/trace.js'"));
-check('H10: sw.js Ä‘Ã£ tÄƒng cache lÃªn v489', /nha-may-ngoc-son-v489/.test(swJs));
+check('H10: sw.js Ä‘Ã£ tÄƒng cache lÃªn v490', /nha-may-ngoc-son-v496/.test(swJs));
 
 check('H11: styles.css cÃ³ khá»‘i THáºº TRUY XUáº¤T (.trace-card/.trace-kpi/.trace-table)',
   cssSrc.includes('THáºº TRUY XUáº¤T Äáº¦U VÃ€O â†’ Äáº¦U RA') &&

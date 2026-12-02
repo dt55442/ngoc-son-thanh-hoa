@@ -313,8 +313,8 @@ check('F8. DÃ²ng cÃ³ data-ci-row + Ã´ NgÃ y/TÃªn báº¥m Ä‘Æ°á�
   hrSrc.includes('data-ci-open-pay="1"'));
 check('F9. Chip lÃ  BUTTON (khÃ´ng cÃ²n span tÄ©nh) + cÃ³ aria-pressed',
   hrSrc.includes('data-ci-chip="${d.key}"') && hrSrc.includes('aria-pressed='));
-check('F10. Cache + APP_VERSION = v489',
-  swSrc.includes("nha-may-ngoc-son-v489") && stateSrc.includes("'v489'"));
+check('F10. Cache + APP_VERSION = v490',
+  swSrc.includes("nha-may-ngoc-son-v496") && stateSrc.includes("'v496'"));
 check('F11. Modal bulk ghi rÃµ Ká»² (ngÃ y/tuáº§n/thÃ¡ng) chá»© khÃ´ng chá»‰ thÃ¡ng',
   idxHtml.includes('Ká»² Ä‘ang xem') && hrSrc.includes('plan.range && plan.range.label'));
 

@@ -521,9 +521,9 @@ try {
   assert.ok(moduleSource.includes('x2YardStockAsOf') && moduleSource.includes('x2OngChuaBoAsOf'));
   assert.ok(styles.includes('.leadership-consumption-grid'));
   assert.ok(!styles.includes('.leadership-data-notes'));
-  assert.ok(sw.includes("'nha-may-ngoc-son-v489'"));
+  assert.ok(sw.includes("'nha-may-ngoc-son-v496'"));
   assert.ok(sw.includes("'./js/leadership-dashboard.js'"));
-  assert.ok(fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v489'"));
+  assert.ok(fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v496'"));
 
   // â”€â”€ Tuáº§n 46 trá»Ÿ Ä‘i má»›i Ä‘Æ°á»£c so sÃ¡nh â–²/â–¼ â”€â”€
   assert.equal(weekCompareEligible('week', '2026-W44'), false, 'Tuáº§n 44 khÃ´ng Ä‘Æ°á»£c so sÃ¡nh');

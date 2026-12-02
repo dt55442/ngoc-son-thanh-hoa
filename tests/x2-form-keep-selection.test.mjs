@@ -375,7 +375,7 @@ check('F4: X1 chá»‰ tá»± Ä‘iá»n Ã´ sá»‘ lÆ°á»£ng khi Ä
   xuong2Src.includes('current.has(id) ? current.get(id)') &&
   xuong2Src.includes("x1BocSyncLinked(!qtyEl") &&
   xuong2Src.includes("x1ChainSyncLinked(spec, !inEl"));
-check('F5: sw.js Ä‘Ã£ tÄƒng cache cho giao diá»‡n má»›i', /nha-may-ngoc-son-v489/.test(swSrc));
+check('F5: sw.js Ä‘Ã£ tÄƒng cache cho giao diá»‡n má»›i', /nha-may-ngoc-son-v496/.test(swSrc));
 check('F6: 8 tháº» XÆ°á»Ÿng 1 â€” 4 hÃ m reset dÃ¹ng helper giá»¯ nguá»“n qua form.reset()',
   xuong2Src.includes('function x1ResetKeepingSelect(formEl, selId)') &&
   (xuong2Src.match(/x1ResetKeepingSelect\(f, /g) || []).length === 4);

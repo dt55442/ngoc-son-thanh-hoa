@@ -1,5 +1,11 @@
 # HR overtime rest-day effective minutes
 
+- **Mô tả lỗi:** Đổi giờ QC sang bố trí nhân sự nhưng giữ source giờ từ QC final, khiến giờ cột QC không khớp nhân sự/ca thực tế.
+- **Vị trí:** `js/capacity.js` hàm `capQcHoursValues`.
+- **Nguyên nhân:** Bản cũ lặp record QC final và cộng `qcFinalDayHoursOf`, không phải giờ nhân sự theo effective range.
+- **Cách sửa:** Lặp effective range, lọc `hrAssignmentsOf(date)` theo QC, dedupe employee/start/end/shift, nối end bằng `hrAssignmentScheduleOf`, cộng phút HC/TC qua `hrSplitHoursHCDate` rồi đổi sang giờ. Giữ `qcFinalDayHoursOf` chỉ trong `capQcKindRowsForPeriod`.
+- **Retrospective:** Tách riêng nguồn giờ nhân lực khỏi nguồn hiệu suất QC; kiểm tra bằng source assertion và fixture dedupe.
+
 - **Mô tả lỗi:** Test gọi `hr.overtimePlannedText(restOtLegacy)` nhưng hàm trong ES module không được export.
 - **Vị trí:** `js/hr.js` export block; test `tests/hr-overtime.test.mjs`.
 - **Nguyên nhân:** Thêm hàm hiệu lực nhưng quên export hàm nhãn giờ tăng ca đã tồn tại để test và app có thể truy cập trực tiếp.
@@ -35,3 +41,44 @@
 - **Nguyên nhân:** Các nhánh kiểm tra chỉ loại `cancelled` hoặc dùng fallback `pending`, chưa có whitelist trạng thái normalized tập trung.
 - **Cách sửa:** Thêm `overtimeNormalizedStatus`, `overtimeIsEditableStatus` và khóa `overtimeCanRequestAmendment` theo whitelist pending/approved/rejected; cancelled/canceled và unknown đều không có action sửa/yêu cầu/hủy.
 - **Retrospective:** Mọi action overtime thay đổi dữ liệu hoặc mở direct edit phải kiểm tra helper whitelist trước khi render hoặc mutate.
+
+- **Mô tả lỗi:** Suite `node --test tests/capacity.test.mjs` dừng khi test `TUẦN: tìm được tuần vắt 2 tháng` không tìm được `straddle`, rồi truy cập `straddle.d1` gây TypeError.
+- **Vị trí:** `tests/capacity.test.mjs` block C, hàm/label tuần vắt 2 tháng; không nằm trong patch capacity v490.
+- **Nguyên nhân:** Bộ test cũ không tạo được cặp ngày thuộc 2 tháng quanh 2026-09 từ dữ liệu/range hiện tại, nên fixture `straddle` giữ `null` và crash thay vì dừng assertion an toàn.
+- **Cách sửa:** Chưa sửa ngoài scope; có thể thêm guard/assert chạy sớm trước truy cập fixture trong lần sửa test capacity kế tiếp.
+- **Retrospective:** Khi suite cũ có fixture phụ thuộc ngày/range, guard fixture trước khi truy cập và tách riêng lỗi data fixture khỏi assertion nghiệp vụ.
+
+- **Mô tả lỗi:** QC workforce chart
+- **Vị trí:** Dashboard QC v491; biểu đồ nhân lực/chấm công (chưa xác định test suite cụ thể).
+- **Nguyên nhân:** Chưa ghi nhận dữ liệu nguyên nhân cụ thể trong handoff tối thiểu; không áp dụng mẫu dữ liệu/suite mới vào code.
+- **Cách sửa:** Khôi phục/kiểm tra mục chart từ fixture/dashboard thực tế và đóng guard dữ liệu trước lần sửa kế tiếp; không thay đổi app trong handoff này.
+- **Retrospective:** Ghi nhận nguyên nhân và vị trí test cụ thể ngay khi phát hiện chart lỗi để tránh handoff mang tính giả định.
+
+- **Mô tả lỗi:** Khi bump PWA v491→v492 còn sót assertion cache dạng số thuần `'491'` trong `boot-lazy-load.test.mjs`, `storage-adapter.test.mjs`, `storage-audit.test.mjs`.
+- **Vị trí:** Hai test PWA/cache và đoạn assertion kiểm tra version.
+- **Nguyên nhân:** Một số test dùng số cache riêng `'491'` thay vì literal `v491`/`nha-may-ngoc-son-v491`, nên thay chuỗi trực tiếp không bắt được.
+- **Cách sửa:** Đồng bộ các literal PWA/cache sang v492 và cập nhật assertion `'491'` thành `'492'`; chạy `node --check` cho `js/state.js`/`sw.js` và `node --test tests/storage-adapter.test.mjs` đạt 9/9 pass.
+- **Retrospective:** Khi bump PWA, quét cả exact literal `v\d+`, tên cache, và assertion số thuần ngoài prefix `v`; giữ test PWA/cache trong nhóm kiểm tra riêng.
+
+- **Mô tả lỗi:** Giờ QC có thể bị thiếu nhân viên quit trong effective range hoặc cộng nhầm nhân viên join sau ngày/kỳ.
+- **Vị trí:** `js/capacity.js` hàm `capQcHoursValues`.
+- **Nguyên nhân:** Hàm chỉ lấy id từ `capDepartmentEmployeeIds` (active-only), rồi suy ra danh sách nhân sự cố định thay vì lọc trực tiếp theo status và effective dates.
+- **Cách sửa:** Lọc trực tiếp employee QC: active hoặc quit có quitDate trong effective range; loại employee theo joinDate/quitDate cả ở phạm vi kỳ và từng ngày; giữ assignment + `hrSplitHoursHCDate`, fallback `ciTimesheetHours`.
+- **Retrospective:** Với giờ theo nhân sự, test cả active/join/quit/future và kiểm tra cả runtime lẫn source static; không đổi export hoặc công thức QC final.
+
+- **Mô tả lỗi:** Bump PWA v494→v495 còn sót assertion static ở nhiều test.
+- **Vị trí:** `sw.js`, `js/state.js`, các test PWA/cache.
+- **Nguyên nhân:** Literal cache `nha-may-ngoc-son-v494`, APP_VERSION `v494` và số assertion `494` nằm rải rác trong nhiều suite.
+- **Cách sửa:** Đồng bộ cache/API version sang v495 và thay toàn bộ exact `v494` trong test static; cập nhật storage-adapter, boot-lazy-load, storage-audit và test liên quan.
+- **Retrospective:** Khi bump PWA, quét đồng thời cache name, APP_VERSION, regex số thuần và tất cả test static trước khi chạy suite.
+
+- **Mô tả lỗi:** Soft-cancel không khôi phục/chuẩn hóa endSource khi assignment sở hữu overtimeId thiếu metadata gốc.**
+- **Vị trí:** js/hr.js overtimeRestoreAssignment dòng 1328-1343.**
+- **Nguyên nhân:** Hàm chỉ đặt lại end/endSource nếu các trường overtimeEndOriginal/overtimeEndSourceOriginal tồn tại; nếu thiếu metadata thì xóa overtimeId nhưng để end và endSource='overtime'.**
+- **Cách sửa:** Với record legacy, fallback source='manual' khi không còn metadata nguồn tin cậy và migration/guard chặn chu kỳ hủy lặp; không bao giờ để endSource='overtime' sau khi bỏ owner.**
+- **Retrospective:** Thêm fixture không có metadata gốc và assert endSource, overtimeId cùng audit; test soft-cancel không chỉ phủ bản ghi có đủ metadata.**
+- **Mô tả lỗi:** Proposal có thể chiếm ownership của đơn tăng ca khác khi giờ kết thúc mới bằng giờ kết thúc hiện tại.**
+- **Vị trí:** js/hr.js overtimeAssignmentProposal dòng 1310-1317.**
+- **Nguyên nhân:** equalsOtEnd được xem là quyền ghi đè ngay cả khi assignment đã thuộc overtimeId khác; chỉ end khác/trùng start mới không ghi đè.**
+- **Cách sửa:** Nếu last.overtimeId tồn tại và khác ot.id thì trả conflict trước các nhánh ghi đè, trừ khi đang cập nhật chủ đơn hiện tại qua rule owner-chung.**
+- **Retrospective:** Thêm fixture hai OT cùng end và assert OT mới không thay overtimeId của OT cũ; bulk approve cũng cần chạy fixture này.**

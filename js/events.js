@@ -57,7 +57,7 @@ import {
 import { closeKilnMenus, closeKilnQuickTransferModal, handleKilnQuickTransferSubmit, handleKilnThresholdSave, kilnTileDragStart, onKilnBoardClick, onKilnKhoDragLeave, onKilnKhoDragOver, onKilnKhoDrop, onKilnMatrixClick, saveKilnHumidityForm } from './kiln.js'; // Bảng điều khiển lò sấy + Ma trận độ ẩm lò sấy
 import { closeSupplierModal, deleteSupplier, handleSupplierSubmit, normalizeSupplierNames, openSupplierModal } from './suppliers.js';
 // Bảng TỔNG HỢP CÔNG SUẤT & HIỆU SUẤT (thẻ #capacity-card — đầu tab Tổng Quan)
-import { printCapacityReport, selectCapacityStage, setCapacityMode, setCapacityMonth, setCapacityView, setCapacityWeek, shiftCapacityWeek, toggleCapStale, toggleCapacityCollapse, toggleCapacityStageDays, toggleCapacityWeekOpen, toggleCapacityWorkshop } from './capacity.js';
+import { printCapacityReport, selectCapacityStage, setCapacityMode, setCapacityMonth, setCapacityView, setCapacityWeek, shiftCapacityWeek, toggleCapStale, toggleCapacityCollapse, toggleCapacityStageDays, toggleCapacityWeekOpen, setCapacityWorkshop } from './capacity.js';
 // Thẻ TRUY XUẤT ĐẦU VÀO → ĐẦU RA (Vùng Nâng Cao — js/trace.js)
 import { closeTraceSizePanel, positionTraceSizePanel, setTraceMode, setTraceProduct, setTraceSizeQuery, shiftTracePeriod, toggleTraceDetail, toggleTraceSizePanel, traceSizePanelOpen, TRACE_SIZE_BTN_ID, TRACE_SIZE_PANEL_ID } from './trace.js';
 import { closeQcExportModal, deleteQcExport, handleQcExportSubmit, hideQcCustomName, onQcProductChange, openQcExportModal, qcCloseOpenCard, qcImpAddCustom, qcImpFooterInfo, qcImpLoadPlan, qcImpOnWeeksChange, qcImpRemoveRow, qcImpSetChecked, qcImpSetQty, qcOpenCard, qcPositionDetailOverlay, renderQcImpRows, renderQcSearch, renderQcSummary, renderQcTable, showQcCustomName, updateQcCardGrid, updateQcExportRow } from './qc.js';
@@ -1521,7 +1521,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     }
     const otSuggestBox = document.getElementById('ot-employee-suggest');
     if (otSuggestBox) {
-      // mousedown để chọn TRƯỚC khi input mất focus
+      // mousedown để chọn TRƯỚC khi input mất focus; pick giữ popup mở để cập nhật dòng đã chọn
       otSuggestBox.addEventListener('mousedown', (e) => {
         const item = e.target && e.target.closest ? e.target.closest('[data-emp-id]') : null;
         if (item) { e.preventDefault(); pickOvertimeEmployee(item.getAttribute('data-emp-id')); }
@@ -2050,7 +2050,6 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // ‹ › = nhảy 1 kỳ (tự xổ tầng công đoạn) · In báo cáo (thông tin chung mọi
     // bộ phận) · nút Thu gọn · click ủy quyền: dòng kỳ → xổ công đoạn, dòng
     // công đoạn → xổ từng ngày, nút "Mở thẻ" → sang tab Công Đoạn + mở thẻ.
-    safeOn('capacity-mode-toggle', 'click', toggleCapacityWorkshop);
     safeOn('cap-mode-week',        'click', () => setCapacityMode('week'));
     safeOn('cap-mode-month',       'click', () => setCapacityMode('month'));
     safeOn('cap-month',            'change', () => {
@@ -2065,6 +2064,11 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     if (capCard) {
       capCard.addEventListener('click', (e) => {
         const t = e.target;
+        const workshopBtn = t && t.closest ? t.closest('[data-cap-workshop]') : null;
+        if (workshopBtn) {
+          setCapacityWorkshop(workshopBtn.getAttribute('data-cap-workshop'));
+          return;
+        }
         // Nút chuyển CHẾ ĐỘ xem: "Biểu đồ" (trực quan) ⇄ "Bảng dữ liệu" (3 tầng)
         const viewBtn = t && t.closest ? t.closest('[data-cap-view]') : null;
         if (viewBtn) { setCapacityView(viewBtn.getAttribute('data-cap-view')); return; }

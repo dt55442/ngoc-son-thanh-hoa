@@ -8,11 +8,11 @@ import fs from 'node:fs';
 function makeEl(id) {
   const el = {
     id: id || '', value: '', checked: false, disabled: false, hidden: false,
-    open: true, textContent: '', innerHTML: '', style: {}, dataset: {}, _h: {},
+    open: true, textContent: '', innerHTML: '', style: {}, dataset: {}, _h: {}, children: [],
     offsetWidth: 800, offsetHeight: 500,
     classList: { _s: new Set(), add(c){ this._s.add(c); }, remove(c){ this._s.delete(c); }, toggle(c, f){ if (f === undefined) f = !this._s.has(c); if (f) this._s.add(c); else this._s.delete(c); return f; }, contains(c){ return this._s.has(c); } },
     addEventListener(t, f) { (el._h[t] = el._h[t] || []).push(f); },
-    appendChild(c) { return c; }, removeChild(c) { return c; },
+    appendChild(c) { el.children.push(c); return c; }, removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); return c; },
     remove(){}, setAttribute(){}, removeAttribute(){}, getAttribute: () => null,
     querySelector: () => makeEl(), querySelectorAll: () => [],
     closest: () => null, matches: () => false,
@@ -237,6 +237,33 @@ check('OT: không có phân công thì không tạo dòng mới',
   !syncNoAssignment.ok && syncNoAssignment.reason === 'no_assignment'
   && state.hrAssignments.length === 0);
 
+const ownerConflictEnd = {
+  id: 'a-owner-conflict-end', date: '2024-07-02', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '19:00', endSource: 'manual', overtimeId: 'ot-owner-a'
+};
+state.hrAssignments = [ownerConflictEnd];
+const ownerConflictOtEnd = { id: 'ot-owner-b', employeeId: 'empA', date: '2024-07-02', start: '17:00', end: '19:00', status: 'approved' };
+check('OT: owner khác luôn conflict dù end trùng otEnd',
+  hr.overtimeAssignmentProposal(ownerConflictOtEnd).type === 'conflict');
+
+const ownerConflictManual = {
+  id: 'a-owner-conflict-manual', date: '2024-07-02', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '18:00', endSource: 'manual', overtimeId: 'ot-owner-a'
+};
+state.hrAssignments = [ownerConflictManual];
+const ownerConflictManualOt = { id: 'ot-owner-b', employeeId: 'empA', date: '2024-07-02', start: '17:00', end: '19:00', status: 'approved' };
+check('OT: owner khác luôn conflict dù end thủ công',
+  hr.overtimeAssignmentProposal(ownerConflictManualOt).type === 'conflict');
+
+const ownerSameUpdate = {
+  id: 'a-owner-same', date: '2024-07-02', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '18:00', endSource: 'overtime', overtimeId: 'ot-owner-a'
+};
+state.hrAssignments = [ownerSameUpdate];
+const ownerSameOt = { id: 'ot-owner-a', employeeId: 'empA', date: '2024-07-02', start: '17:00', end: '20:00', status: 'approved' };
+check('OT: owner trùng được phép update',
+  hr.overtimeAssignmentProposal(ownerSameOt).type === 'update');
+
 const manualEndAtStart = {
   id: 'a-manual-start', date: '2024-07-04', department: 'Xưởng 1', positionId: 'px1',
   employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
@@ -314,6 +341,25 @@ check('OT: conflict end máy không được apply',
   && machineEndMismatch.endSource === 'machine'
   && !machineEndMismatch.overtimeId);
 
+state.hrPositions = [
+  { id: 'px1', name: 'Ép ván', department: 'Xưởng 1', note: '' },
+  { id: 'px2', name: 'Bào ván', department: 'Xưởng 1', note: '' }
+];
+state.hrAssignments = [
+  { id: 'a-pos-px1', date: '2024-07-09', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual' },
+  { id: 'a-pos-px2-last', date: '2024-07-09', department: 'Xưởng 1', positionId: 'px2', employeeId: 'empA', start: '15:00', end: '18:00', endSource: 'manual' }
+];
+const otPositionId = { id: 'ot-position-id', employeeId: 'empA', date: '2024-07-09', start: '17:00', end: '19:00', status: 'approved', overtimePositionId: 'px1', overtimePositionName: 'Ép ván' };
+const proposalPositionId = hr.overtimeAssignmentProposal(otPositionId);
+check('OT: positionId khớp phân công Ép ván thay vì phân công dòng cuối',
+  proposalPositionId.type === 'update' && proposalPositionId.assignmentId === 'a-pos-px1');
+const otPositionName = { id: 'ot-position-name', employeeId: 'empA', date: '2024-07-09', start: '17:00', end: '19:00', status: 'approved', overtimePositionName: 'Ép ván' };
+check('OT: khi không có positionId thì khớp tên vị trí',
+  hr.overtimeAssignmentProposal(otPositionName).assignmentId === 'a-pos-px1');
+const otPositionMissing = { id: 'ot-position-missing', employeeId: 'empA', date: '2024-07-09', start: '17:00', end: '19:00', status: 'approved', overtimePositionId: 'px-missing', overtimePositionName: 'Vị trí không tồn tại' };
+check('OT: vị trí tăng ca không khớp phân công thì trả none, không đổi dòng cuối',
+  hr.overtimeAssignmentProposal(otPositionMissing).type === 'none');
+
 state.hrAssignments = [{
   id: 'a-restore', date: '2024-07-03', employeeId: 'empA', start: '07:00', end: '19:30',
   endSource: 'overtime', overtimeId: 'ot-sync-1',
@@ -326,6 +372,61 @@ check('OT: khôi phục bỏ owner và metadata gốc',
   && !state.hrAssignments[0].overtimeId
   && state.hrAssignments[0].overtimeEndOriginal === undefined
   && state.hrAssignments[0].overtimeEndSourceOriginal === undefined);
+
+const restoreMissingSource = [{
+  id: 'a-restore-missing-source', date: '2024-07-03', employeeId: 'empA', start: '07:00', end: '19:30',
+  endSource: 'overtime', overtimeId: 'ot-restore-missing-source',
+  overtimeEndOriginal: '18:00'
+}];
+state.hrAssignments = restoreMissingSource;
+const restoredMissingSource = hr.overtimeRestoreAssignment({
+  id: 'ot-restore-missing-source', employeeId: 'empA', date: '2024-07-03'
+});
+check('OT: restore thiếu source gốc giữ end exact và chuyển source manual',
+  restoredMissingSource === 1
+  && restoreMissingSource[0].end === '18:00'
+  && restoreMissingSource[0].endSource === 'manual'
+  && !restoreMissingSource[0].overtimeId
+  && restoreMissingSource[0].overtimeEndOriginal === undefined
+  && restoreMissingSource[0].overtimeEndSourceOriginal === undefined);
+
+const restoreMissingEnd = [{
+  id: 'a-restore-missing-end', date: '2024-07-03', employeeId: 'empA', start: '07:00', end: '19:30',
+  endSource: 'overtime', overtimeId: 'ot-restore-missing-end',
+  overtimeEndSourceOriginal: 'machine'
+}];
+state.hrAssignments = restoreMissingEnd;
+const restoredMissingEnd = hr.overtimeRestoreAssignment({
+  id: 'ot-restore-missing-end', employeeId: 'empA', date: '2024-07-03'
+});
+check('OT: restore thiếu end gốc giữ end hiện tại và đổi manual, không đoán giờ',
+  restoredMissingEnd === 1
+  && restoreMissingEnd[0].end === '19:30'
+  && restoreMissingEnd[0].endSource === 'manual'
+  && !restoreMissingEnd[0].overtimeId
+  && restoreMissingEnd[0].overtimeEndOriginal === undefined
+  && restoreMissingEnd[0].overtimeEndSourceOriginal === undefined);
+
+const restoreMissingBoth = [{
+  id: 'a-restore-missing-both', date: '2024-07-03', employeeId: 'empA', start: '07:00', end: '19:30',
+  endSource: 'overtime', overtimeId: 'ot-restore-missing-both'
+}];
+state.hrAssignments = restoreMissingBoth;
+const restoredMissingBoth = hr.overtimeRestoreAssignment({
+  id: 'ot-restore-missing-both', employeeId: 'empA', date: '2024-07-03'
+});
+const restoredMissingBothAgain = hr.overtimeRestoreAssignment({
+  id: 'ot-restore-missing-both', employeeId: 'empA', date: '2024-07-03'
+});
+check('OT: restore legacy thiếu cả metadata giữ end, manual, bỏ owner và guard repeat',
+  restoredMissingBoth === 1
+  && restoredMissingBothAgain === 0
+  && restoreMissingBoth[0].end === '19:30'
+  && restoreMissingBoth[0].endSource === 'manual'
+  && !restoreMissingBoth[0].overtimeId
+  && restoreMissingBoth[0].overtimeEndOriginal === undefined
+  && restoreMissingBoth[0].overtimeEndSourceOriginal === undefined);
+
 state.hrAssignments = syncAssignmentsBefore;
 
 // ─── E. ĐIỀU CHỈNH CÓ LÝ DO, CHỜ NGƯỜI KHÁC DUYỆT ────────────────
@@ -372,6 +473,7 @@ check('OT: approver mở modal sửa trực tiếp thay vì modal yêu cầu',
 setField('ot-date', '2024-06-07');
 setField('ot-start', '17:30'); setField('ot-end', '21:00');
 setField('ot-reason', 'Sửa trực tiếp theo quyết định Ban lãnh đạo');
+setField('ot-overtime-position', 'px1');
 hr.handleOvertimeSubmit({ preventDefault(){} });
 check('OT: admin sửa trực tiếp đơn đã duyệt, giữ status/employee/creator',
   ot.status === 'approved'
@@ -379,6 +481,7 @@ check('OT: admin sửa trực tiếp đơn đã duyệt, giữ status/employee/c
   && JSON.stringify(ot.createdBy) === JSON.stringify(directCreator)
   && ot.start === '17:30' && ot.end === '21:00'
   && ot.reason === 'Sửa trực tiếp theo quyết định Ban lãnh đạo'
+  && ot.overtimePositionId === 'px1' && ot.overtimePositionName === 'Ép ván'
   && ot.auditTrail.some(e => e.action === 'amendment_direct'));
 check('OT: sửa trực tiếp đơn đã duyệt đồng bộ phân công',
   state.hrAssignments[0].end === '21:00'
@@ -425,6 +528,31 @@ check('OT: hủy đơn khôi phục giờ/nguồn phân công và bỏ owner',
 check('OT: trạng thái hủy và audit được lưu cục bộ',
   JSON.parse(storeBacking.get(STORAGE_KEY_HR_OVERTIMES) || '[]')[0].auditTrail.at(-1).action === 'cancelled');
 
+const adminCancelOt = {
+  id: 'ot-admin-cancel', employeeId: 'empA', date: '2024-06-12',
+  start: '17:00', end: '19:00', plannedMin: 120, reason: 'Đơn admin hủy trực tiếp',
+  status: 'pending', createdAt: '2024-06-12T00:00:00.000Z',
+  updatedAt: '2024-06-12T00:00:00.000Z', createdBy: { name: 'Kế Toán', email: 'ed' }, auditTrail: []
+};
+state.hrOvertimes.push(adminCancelOt);
+state.hrAssignments = [{
+  id: 'a-admin-cancel-owned', date: '2024-06-12', employeeId: 'empA', start: '07:00', end: '20:00',
+  endSource: 'overtime', overtimeId: adminCancelOt.id,
+  overtimeEndOriginal: '18:00', overtimeEndSourceOriginal: 'manual'
+}];
+state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản trị viên', editTabs: [], allowAdvanced: true };
+promptCalls.length = 0;
+hr.deleteOvertime(adminCancelOt.id);
+check('OT: admin hủy/xóa đơn editable không gọi prompt, chuyển cancelled và khôi phục overtime owner',
+  promptCalls.length === 0
+  && adminCancelOt.status === 'cancelled'
+  && adminCancelOt.auditTrail.at(-1).action === 'cancelled'
+  && adminCancelOt.auditTrail.at(-1).reason === 'Hủy trực tiếp bởi Quản trị viên'
+  && state.hrAssignments[0].end === '18:00'
+  && state.hrAssignments[0].endSource === 'manual'
+  && !state.hrAssignments[0].overtimeId
+  && state.hrAssignments[0].overtimeEndOriginal === undefined);
+
 const rejected = {
   id: 'ot-reject', employeeId: 'empB', date: '2024-06-08', start: '17:30',
   end: '19:00', plannedMin: 90, reason: 'Gấp hàng', status: 'pending',
@@ -464,6 +592,11 @@ check('OT: toolbar có đủ tab trạng thái và bộ lọc ngày/tìm kiếm'
   && overtimeCompactHtml.includes('id="hr-ot-date-from"')
   && overtimeCompactHtml.includes('id="hr-ot-date-to"')
   && overtimeCompactHtml.includes('id="hr-ot-search"'));
+const overtimeAllTab = overtimeCompactHtml.match(/<button\b[^>]*\bdata-hr-ot-status="all"[^>]*>/)?.[0] || '';
+const overtimePendingTab = overtimeCompactHtml.match(/<button\b[^>]*\bdata-hr-ot-status="pending"[^>]*>/)?.[0] || '';
+check('OT: Chờ duyệt là tab active mặc định và Tất cả không active',
+  /\bclass="[^"]*\bactive\b[^"]*"/.test(overtimePendingTab)
+  && !/\bactive\b/.test(overtimeAllTab));
 check('OT: modal desktop rộng hơn và chip nhân viên hiển thị đầy đủ không cuộn',
   /\.modal-card\.modal-sm\.hr-overtime-modal\s*\{[^}]*max-width:\s*760px/.test(overtimeCompactCss)
   && /\.hr-overtime-selected\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/.test(overtimeCompactCss)
@@ -575,12 +708,14 @@ setField('ot-date', '2024-06-15');
 setField('ot-start', '17:30');
 setField('ot-end', '19:30');
 setField('ot-reason', 'Gấp đơn hàng');
+setField('ot-overtime-position', 'px1');
 setField('ot-employee', '');
 setField('ot-employee-id', '');
 hr.handleOvertimeSubmit({ preventDefault(){} });
 check('OT: submit tạo đúng một hrOvertimes cho mỗi nhân viên đã chọn',
   state.hrOvertimes.length === 2
   && state.hrOvertimes.every(o => o.status === 'pending')
+  && state.hrOvertimes.every(o => o.overtimePositionId === 'px1' && o.overtimePositionName === 'Ép ván')
   && new Set(state.hrOvertimes.map(o => o.employeeId)).size === 2);
 const compactTable = hr.renderHrOvertimesTable();
 check('OT: bảng render có cột nhật ký badge và menu thao tác',
@@ -611,7 +746,19 @@ check('OT: card view có CSS scoped và bố cục 390px',
   && overtimeCardCss.includes('.hr-overtime-date-card')
   && overtimeCardCss.includes('.hr-overtime-department-card')
   && /@media\s*\(max-width:\s*390px\)/.test(overtimeCardCss)
-  && overtimeCardCss.includes('.hr-overtime-department-list'));
+  && overtimeCardCss.includes('.hr-overtime-department-list')
+  && /\.hr-overtime-department-list\s*\{[^}]*grid-template-columns:\s*1fr\s*;/.test(overtimeCardCss));
+check('OT: modal, card và tìm kiếm hỗ trợ vị trí tăng ca',
+  overtimeCardHtml.includes('id="ot-overtime-position"')
+  && overtimeCardHtml.includes('Giữ theo phân công hiện tại')
+  && overtimeCardHrJs.includes('overtimePositionLabel')
+  && overtimeCardHrJs.includes('overtimePositionName')
+  && overtimeCardHrJs.includes('Vị trí tăng ca')
+  && overtimeCardHrJs.includes('overtimePositionName ||'));
+check('OT: thao tác hủy hiển thị rõ là Xóa / hủy đơn và vẫn dùng soft-cancel',
+  overtimeCardHrJs.includes('Xóa / hủy đơn')
+  && overtimeCardHrJs.includes('o.status = \'cancelled\'')
+  && overtimeCardHrJs.includes('overtimeRestoreAssignment(o)'));
 check('OT: hr.js và app/main.js export nhóm, mở xem và bulk actions',
   overtimeCardHrJs.includes('bulkApproveOvertimes')
   && overtimeCardHrJs.includes('bulkRejectOvertimes')
@@ -697,6 +844,113 @@ check('OT: bulk action với encodedIds chỉ xử lý id thuộc thẻ đang l�
   confirmMessages.some(m => m.includes('1 đơn tăng ca chờ duyệt'))
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'pending'
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').status === 'approved');
+
+// ─── K. BULK APPROVAL: ĐỒNG BỘ GIỜ KẾT THÚC PHÂN CÔNG ─────────
+state.currentUser = { uid: 'admin-1', username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: [], allowAdvanced: true };
+state.hrEmployees[0].department = 'Xưởng 1';
+state.hrAssignments = [{
+  id: 'a-bulk-manual',
+  date: '2024-08-01',
+  department: 'Xưởng 1',
+  positionId: 'px1',
+  employeeId: 'empA',
+  start: '07:00',
+  end: '18:00',
+  endSource: 'manual'
+}];
+state.hrOvertimes = [{
+  id: 'ot-bulk-manual',
+  employeeId: 'empA',
+  date: '2024-08-01',
+  start: '17:00',
+  end: '20:00',
+  status: 'pending',
+  createdBy: { uid: 'employee-a', email: 'a@test.local', name: 'Nhân viên A' },
+  auditTrail: []
+}];
+confirmMessages = [];
+const bulkManualResult = hr.bulkApproveOvertimes('2024-08-01', 'Xưởng 1');
+check('OT: bulk eligible cập nhật giờ phân công thủ công thành end OT mới nhất',
+  state.hrAssignments[0].end === '20:00'
+  && state.hrAssignments[0].endSource === 'overtime'
+  && state.hrAssignments[0].overtimeId === 'ot-bulk-manual'
+  && state.hrAssignments[0].overtimeEndOriginal === '18:00'
+  && state.hrAssignments[0].overtimeEndSourceOriginal === 'manual'
+  && bulkManualResult.assignmentAppliedCount === 1);
+
+state.hrAssignments = [{
+  id: 'a-bulk-two',
+  date: '2024-08-02',
+  department: 'Xưởng 1',
+  positionId: 'px1',
+  employeeId: 'empA',
+  start: '07:00',
+  end: '18:00',
+  endSource: 'manual'
+}];
+state.hrOvertimes = [
+  { id: 'ot-bulk-late-1', employeeId: 'empA', date: '2024-08-02', start: '22:00', end: '23:30', status: 'pending', createdBy: { uid: 'employee-a', email: 'a@test.local', name: 'Nhân viên A' }, auditTrail: [] },
+  { id: 'ot-bulk-late-2', employeeId: 'empA', date: '2024-08-02', start: '22:00', end: '02:00', status: 'pending', createdBy: { uid: 'employee-b', email: 'b@test.local', name: 'Nhân viên B' }, auditTrail: [] }
+];
+confirmMessages = [];
+const bulkLatestResult = hr.bulkApproveOvertimes('2024-08-02', 'Xưởng 1');
+check('OT: hai OT cùng nhân viên/ngày qua đêm chỉ cập nhật phân công một lần với end lớn nhất',
+  state.hrAssignments[0].end === '02:00'
+  && state.hrAssignments[0].endSource === 'overtime'
+  && state.hrAssignments[0].overtimeId === 'ot-bulk-late-2'
+  && bulkLatestResult.assignmentAppliedCount === 1
+  && state.hrOvertimes.every(o => hr.overtimeNormalizedStatus(o) === 'approved'));
+
+state.hrAssignments = [{
+  id: 'a-bulk-conflict',
+  date: '2024-08-03',
+  department: 'Xưởng 1',
+  positionId: 'px1',
+  employeeId: 'empA',
+  start: '07:00',
+  end: '18:00',
+  endSource: 'machine'
+}];
+state.hrOvertimes = [{
+  id: 'ot-bulk-conflict',
+  employeeId: 'empA',
+  date: '2024-08-03',
+  start: '17:00',
+  end: '20:00',
+  status: 'pending',
+  createdBy: { uid: 'employee-a', email: 'a@test.local', name: 'Nhân viên A' },
+  auditTrail: []
+}];
+confirmMessages = [];
+const bulkConflictResult = hr.bulkApproveOvertimes('2024-08-03', 'Xưởng 1');
+const bulkConflictToast = document.getElementById('toast-container').children.at(-1);
+check('OT: bulk conflict giữ nguyên phân công, duyệt đơn và trả warning count',
+  state.hrAssignments[0].end === '18:00'
+  && state.hrAssignments[0].endSource === 'machine'
+  && !state.hrAssignments[0].overtimeId
+  && state.hrOvertimes[0].status === 'approved'
+  && bulkConflictResult.conflictCount === 1
+  && bulkConflictResult.assignmentAppliedCount === 0
+  && String(bulkConflictToast?.innerHTML || '').includes('bỏ qua 1 phân công do chưa có phân công/xung đột'));
+
+state.hrAssignments = [];
+state.hrOvertimes = [{
+  id: 'ot-bulk-none',
+  employeeId: 'empA',
+  date: '2024-08-04',
+  start: '17:00',
+  end: '20:00',
+  status: 'pending',
+  createdBy: { uid: 'employee-a', email: 'a@test.local', name: 'Nhân viên A' },
+  auditTrail: []
+}];
+confirmMessages = [];
+const bulkNoAssignmentResult = hr.bulkApproveOvertimes('2024-08-04', 'Xưởng 1');
+check('OT: bulk không có phân công không tạo dòng mới và trả warning count',
+  state.hrAssignments.length === 0
+  && state.hrOvertimes[0].status === 'approved'
+  && bulkNoAssignmentResult.noAssignmentCount === 1
+  && bulkNoAssignmentResult.assignmentAppliedCount === 0);
 
 // ─── J. GIỜ DỰ KIẾN NGÀY NGHỈ/LỄ: TÍNH THEO CA VÀ TRỪ GIỜ NGHỈ ─────
 state.hrWorkCalendar = {
@@ -789,12 +1043,14 @@ check('OT: approver không thấy thao tác Sửa/Yêu cầu/Hủy cho unknown �
   unknownTableHtml.includes('Không rõ')
   && !unknownTableHtml.includes('Sửa đơn')
   && !unknownTableHtml.includes('Yêu cầu sửa')
-  && !unknownTableHtml.includes('Hủy đơn'));
+  && !unknownTableHtml.includes('Hủy đơn')
+  && !unknownTableHtml.includes('Xóa / hủy đơn'));
 check('OT: approver không thấy thao tác Sửa/Yêu cầu/Hủy cho unknown ở compact',
   unknownCompactHtml.includes('Không rõ')
   && !unknownCompactHtml.includes('Sửa đơn')
   && !unknownCompactHtml.includes('Yêu cầu sửa')
-  && !unknownCompactHtml.includes('Hủy đơn'));
+  && !unknownCompactHtml.includes('Hủy đơn')
+  && !unknownCompactHtml.includes('Xóa / hủy đơn'));
 
 const unknownBeforeRequest = JSON.stringify(unknownOt);
 document.getElementById('modal-overtime').classList.remove('show');
@@ -832,6 +1088,143 @@ check('OT: cancel unknown bị block không prompt hoặc đổi dữ liệu',
   promptCalls.length === 0
   && JSON.stringify(unknownOt) === unknownBeforeCancel
   && unknownOt.status === 'mystery');
+
+// ─── HARD DELETE LỊCH SỬ — CHỈ ADMIN; XÓA ĐƠN KẾT THÚC ─────────
+state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản trị viên', editTabs: [], allowAdvanced: true };
+state.hrShifts = [{
+  id: 'Xưởng 1', type: 'lamca', effectiveFrom: '2000-01-01',
+  shifts: [{ name: 'Ca 1', start: '07:00', end: '15:30', brk: 0 }]
+}];
+const hardCanceledOt = {
+  id: 'ot-hard-cancel', employeeId: 'empA', date: '2024-06-20',
+  start: '15:30', end: '20:30', plannedMin: 300, status: 'cancelled',
+  reason: 'Đã hủy để test hard-delete', createdAt: '2024-06-20T08:00:00.000Z',
+  auditTrail: [{ action: 'cancelled', reason: 'test audit' }]
+};
+state.hrOvertimes = [hardCanceledOt];
+state.hrAssignments = [{
+  id: 'a-hard-cancel', employeeId: 'empA', department: 'Xưởng 1',
+  date: '2024-06-20', shiftIdx: 0, start: '07:00', end: '20:30',
+  endSource: 'overtime', overtimeId: hardCanceledOt.id,
+  overtimeEndOriginal: '15:30', overtimeEndSourceOriginal: 'manual'
+}];
+state.hrPayRows = [{
+  id: 'pay-hard-cancel', employeeId: 'empA', date: '2024-06-20',
+  month: '2024-06', action: 'add_ot', status: 'cho_duyet', otId: hardCanceledOt.id
+}];
+confirmMessages.length = 0;
+const hardDeleteResult = hr.deleteOvertimeRecord(hardCanceledOt.id);
+check('OT HARD: Admin xóa canceled, record bị lọc khỏi state và tombstone tồn tại',
+  hardDeleteResult.ok === true
+  && !state.hrOvertimes.some(o => o && o.id === hardCanceledOt.id)
+  && !!((state.deletedIds && state.deletedIds.hrOvertimes) || {})[hardCanceledOt.id]
+  && confirmMessages.length === 1);
+check('OT HARD: xóa record xóa audit bằng cách gỡ cả record, không còn bản ghi',
+  !state.hrOvertimes.some(o => o && Array.isArray(o.auditTrail) && o.auditTrail.some(a => a && a.action === 'cancelled'))
+  && !(state.hrOvertimes || []).some(o => o && o.id === hardCanceledOt.id));
+check('OT HARD: canceled restores assignment end về hết ca, manual và bỏ owner',
+  state.hrAssignments[0].end === '15:30'
+  && state.hrAssignments[0].endSource === 'manual'
+  && !state.hrAssignments[0].overtimeId
+  && state.hrAssignments[0].overtimeEndOriginal === undefined
+  && state.hrAssignments[0].overtimeEndSourceOriginal === undefined
+  && state.hrAssignments[0]._hrEndBase === undefined);
+check('OT HARD: pay row otId bị xóa và có tombstone hrPayRows',
+  !state.hrPayRows.some(row => row && row.otId === hardCanceledOt.id)
+  && !!((state.deletedIds && state.deletedIds.hrPayRows) || {})['pay-hard-cancel']);
+
+// Bulk: chỉ rejected/cancelled; pending/approved và pay rows tương ứng được giữ.
+const bulkRejectedOt = {
+  id: 'bulk-rejected', employeeId: 'empA', date: '2024-06-21',
+  start: '15:30', end: '19:30', status: 'rejected', reason: 'Từ chối', auditTrail: []
+};
+const bulkCancelledOt = {
+  id: 'bulk-cancelled', employeeId: 'empA', date: '2024-06-21',
+  start: '15:30', end: '19:30', status: 'canceled', reason: 'Đã hủy', auditTrail: []
+};
+const bulkPendingOt = {
+  id: 'bulk-pending', employeeId: 'empA', date: '2024-06-21',
+  start: '15:30', end: '19:30', status: 'pending', reason: 'Chờ duyệt', auditTrail: []
+};
+const bulkApprovedOt = {
+  id: 'bulk-approved', employeeId: 'empA', date: '2024-06-21',
+  start: '15:30', end: '19:30', status: 'approved', reason: 'Đã duyệt', auditTrail: []
+};
+state.hrOvertimes = [bulkRejectedOt, bulkCancelledOt, bulkPendingOt, bulkApprovedOt];
+state.hrAssignments = [
+  { id: 'a-bulk-rejected', employeeId: 'empA', department: 'Xưởng 1', date: '2024-06-21', shiftIdx: 0, start: '07:00', end: '19:30', endSource: 'overtime', overtimeId: 'bulk-rejected' },
+  { id: 'a-bulk-cancelled', employeeId: 'empA', department: 'Xưởng 1', date: '2024-06-21', shiftIdx: 0, start: '07:00', end: '19:30', endSource: 'overtime', overtimeId: 'bulk-cancelled' },
+  { id: 'a-bulk-pending', employeeId: 'empA', department: 'Xưởng 1', date: '2024-06-21', shiftIdx: 0, start: '07:00', end: '21:30', endSource: 'overtime', overtimeId: 'bulk-pending' },
+  { id: 'a-bulk-approved', employeeId: 'empA', department: 'Xưởng 1', date: '2024-06-21', shiftIdx: 0, start: '07:00', end: '21:30', endSource: 'overtime', overtimeId: 'bulk-approved' }
+];
+state.hrPayRows = [
+  { id: 'pay-bulk-rejected', otId: 'bulk-rejected' },
+  { id: 'pay-bulk-cancelled', otId: 'bulk-cancelled' },
+  { id: 'pay-bulk-pending', otId: 'bulk-pending' },
+  { id: 'pay-bulk-approved', otId: 'bulk-approved' }
+];
+confirmMessages.length = 0;
+const bulkDeleteResult = hr.bulkDeleteOvertimes(
+  '2024-06-21',
+  'Xưởng 1',
+  encodeURIComponent('bulk-rejected,bulk-cancelled,bulk-pending,bulk-approved')
+);
+check('OT BULK: Admin hard-delete rejected/canceled, giữ pending/approved',
+  bulkDeleteResult.deletedCount === 2
+  && bulkDeleteResult.skippedCount === 2
+  && state.hrOvertimes.map(o => o.id).includes('bulk-pending')
+  && state.hrOvertimes.map(o => o.id).includes('bulk-approved')
+  && !state.hrOvertimes.map(o => o.id).includes('bulk-rejected')
+  && !state.hrOvertimes.map(o => o.id).includes('bulk-cancelled')
+  && confirmMessages.length === 1);
+check('OT BULK: pay rows chỉ của rejected/canceled bị xóa, tombstone bulk tồn tại',
+  state.hrPayRows.map(row => row.otId).includes('bulk-pending')
+  && state.hrPayRows.map(row => row.otId).includes('bulk-approved')
+  && !state.hrPayRows.map(row => row.otId).includes('bulk-rejected')
+  && !state.hrPayRows.map(row => row.otId).includes('bulk-cancelled')
+  && !!((state.deletedIds && state.deletedIds.hrPayRows) || {})['pay-bulk-rejected']
+  && !!((state.deletedIds && state.deletedIds.hrPayRows) || {})['pay-bulk-cancelled']);
+check('OT BULK: reset đúng assignment rejected/canceled, không reset pending/approved',
+  state.hrAssignments.find(a => a.id === 'a-bulk-rejected').end === '15:30'
+  && state.hrAssignments.find(a => a.id === 'a-bulk-rejected').endSource === 'manual'
+  && !state.hrAssignments.find(a => a.id === 'a-bulk-rejected').overtimeId
+  && state.hrAssignments.find(a => a.id === 'a-bulk-cancelled').end === '15:30'
+  && state.hrAssignments.find(a => a.id === 'a-bulk-cancelled').endSource === 'manual'
+  && !state.hrAssignments.find(a => a.id === 'a-bulk-cancelled').overtimeId
+  && state.hrAssignments.find(a => a.id === 'a-bulk-pending').end === '21:30'
+  && state.hrAssignments.find(a => a.id === 'a-bulk-pending').overtimeId === 'bulk-pending'
+  && state.hrAssignments.find(a => a.id === 'a-bulk-approved').end === '21:30'
+  && state.hrAssignments.find(a => a.id === 'a-bulk-approved').overtimeId === 'bulk-approved');
+check('OT HARD: export và app map có hàm hard-delete/bulk',
+  typeof hr.deleteOvertimeRecord === 'function'
+  && typeof hr.bulkDeleteOvertimes === 'function'
+  && overtimeMain.includes('hrDeleteOvertimeRecord: deleteOvertimeRecord')
+  && overtimeMain.includes('hrBulkDeleteOvertimes: bulkDeleteOvertimes'));
+check('OT HARD: card/full table có nút xóa lịch sử',
+  fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8').includes('Xóa lịch sử hàng loạt')
+  && fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8').includes('Xóa khỏi lịch sử'));
+
+const overtimeComboboxHrJs = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8');
+const overtimeComboboxEventsJs = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
+const overtimeSuggestionRenderSection = overtimeComboboxHrJs.match(/function renderOvertimeEmployeeSuggestions\(\) \{[\s\S]*?\n  \}\n\n  function hideOvertimeEmployeeSuggestions/)?.[0] || '';
+const overtimeSuggestionPickSection = overtimeComboboxHrJs.match(/function pickOvertimeEmployee\(id\) \{[\s\S]*?\n  \}\n\n  function handleOvertimeEmployeeKeydown/)?.[0] || '';
+const overtimeSuggestionKeydownSection = overtimeComboboxHrJs.match(/function handleOvertimeEmployeeKeydown\(evt\) \{[\s\S]*?\n  \}\n\n  \/\/ pending link/)?.[0] || '';
+check('OT: dòng gợi ý nhân viên đánh dấu picked và text ✓ Đã chọn',
+  overtimeSuggestionRenderSection.includes("hr-combobox-item${picked ? ' picked' : ''}")
+  && overtimeSuggestionRenderSection.includes('✓ Đã chọn'));
+check('OT: pick nhân viên không đóng popup và render lại danh sách',
+  overtimeSuggestionPickSection.includes('renderOvertimeEmployeeSuggestions();')
+  && !overtimeSuggestionPickSection.includes('hideOvertimeEmployeeSuggestions();'));
+check('OT: Enter giữ popup, Escape đóng popup, Arrow và mousedown giữ combobox hoạt động',
+  overtimeSuggestionKeydownSection.includes("evt.key === 'Enter'")
+  && overtimeSuggestionKeydownSection.includes('pickOvertimeEmployee(target.getAttribute')
+  && overtimeSuggestionKeydownSection.includes("evt.key === 'Escape'")
+  && overtimeSuggestionKeydownSection.includes('hideOvertimeEmployeeSuggestions();')
+  && overtimeSuggestionKeydownSection.includes("evt.key === 'ArrowDown' || evt.key === 'ArrowUp'")
+  && overtimeComboboxEventsJs.includes("otSuggestBox.addEventListener('mousedown'")
+  && overtimeComboboxEventsJs.includes("e.preventDefault(); pickOvertimeEmployee")
+  && overtimeComboboxEventsJs.includes("if (!(e.target && e.target.closest && e.target.closest('.hr-combobox'))")
+  && overtimeComboboxEventsJs.includes('hideOvertimeEmployeeSuggestions();'));
 
 console.log(`KẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

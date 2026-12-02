@@ -89,6 +89,11 @@ const mats = await import('../js/materials.js');
 const x2 = await import('../js/xuong2.js');
 const cap = await import('../js/capacity.js');
 
+check('NGƯỠNG: 49,999 không đủ điều kiện; 50 và 51 đủ điều kiện',
+  !cap.capEfficiencyIsEligible(49.999) &&
+  cap.capEfficiencyIsEligible(50) &&
+  cap.capEfficiencyIsEligible(51));
+
 const indexedDisplayState = {
   hrAssignments: state.hrAssignments,
   hrEmployees: state.hrEmployees,
@@ -378,12 +383,15 @@ check('THAN HÃ“A + Sáº¤Y: 2 mÂ³ vÃ o sáº¥y ngÃ y 10/09 â†’ 1
 check('THAN HÃ“A + Sáº¤Y: giá» cáº§n = 105 phÃºt Ã· 60 = 1,75h', approx(sayDays[0].need, 105 / 60));
 check('THAN HÃ“A + Sáº¤Y: giá» thá»±c tá»« Báº£ng bá»‘ trÃ­ "Than hÃ³a" = 4h HC (07:00â€“11:00, khÃ´ng váº¯t nghá»‰ trÆ°a)', approx(sayDays[0].hours, 4));
 const sayRow = cap.capStageWeekRow(saySt, wk);
-check('THAN HÃ“A + Sáº¤Y: hiá»‡u suáº¥t = 1,75 Ã· 4 = 43,75%', approx(sayRow.eff, 43.75, 1e-4));
+check('THAN HÃ“A + Sáº¤Y: khÃ´ng cá» sá»± cá»‘, 43,75% tháº¥p hÆ¡n 50 nÃªn hiá»‡u suáº¥t ká»³ = null',
+  sayRow.eff == null && sayRow.effHours === 0);
 check('THAN HÃ“A + Sáº¤Y: nhÃ£n ÄM hiá»‡n Ä‘á»§ 2 cÃ´ng Ä‘oáº¡n sáº¥y (S1 Â· S2) + phÃºt/láº§n "105\'"',
   String(sayRow.rateText).includes('S1') && String(sayRow.rateText).includes('S2') && String(sayRow.rateText).includes("105'"));
 state.x2SayIncidents = { '2026-09-10': 1 };
 const sayRow2 = cap.capStageWeekRow(saySt, wk);
 check('THAN HÃ“A + Sáº¤Y: cÃ³ sá»± cá»‘ 1h â†’ hiá»‡u suáº¥t = 1,75 Ã· (4 âˆ’ 1) â‰ˆ 58,3%', approx(sayRow2.eff, (1.75 / 3) * 100, 1e-4));
+check('THAN HÃ"A + Sáº¤Y: giá» há»£p lá»‡ cá»§a sá»± cá»‘ = 3h',
+  approx(sayRow2.effHours, 3));
 
 // â”€â”€â”€ G. Ã‰P VÃN: mÂ³/h theo phÃ¢n vá»‹ Ã‰P VÃN tháº­t â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 state.pressRecords = [
@@ -398,12 +406,15 @@ check('Ã‰P VÃN: hiá»‡u suáº¥t = (0,0864Ã·4) Ã· 0,03 = 72%', app
 
 // â”€â”€â”€ H. HIá»†U SUáº¤T XÆ¯á»žNG (táº§ng 1) = bÃ¬nh quÃ¢n gia quyá»n theo giá» â”€â”€
 const w = cap.capWorkshopWeekRow('x2', wk);
-const expectedWsEff = (cutRowRated.eff * cutRowRated.hours + cnRow.eff * cnRow.hours + sayRow2.eff * sayRow2.hours + epRow.eff * epRow.hours)
-  / (cutRowRated.hours + cnRow.hours + sayRow2.hours + epRow.hours);
+const eligibleStages = [cutRowRated, cnRow, sayRow2, epRow].filter(row =>
+  row.eff != null && row.effHours > 0);
+const expectedWsEff = eligibleStages.reduce((sum, row) => sum + row.eff * row.effHours, 0)
+  / eligibleStages.reduce((sum, row) => sum + row.effHours, 0);
 check('XÆ¯á»žNG: 5 cÃ´ng Ä‘oáº¡n cÃ³ dá»¯ liá»‡u / 10 cÃ´ng Ä‘oáº¡n XÆ°á»Ÿng 2 cÃ²n cÃ´ng suáº¥t', w.dataCount === 5 && w.stagesCount === 10);
 check('XÆ¯á»žNG: tá»•ng giá» = 9 + 4 + 3 + 4 + 4 = 24h (má»—i ngÃ y má»—i CÄ Ä‘áº¿m 1 láº§n)', approx(w.hours, 24));
-check('XÆ¯á»žNG: 4 cÃ´ng Ä‘oáº¡n tÃ­nh Ä‘Æ°á»£c hiá»‡u suáº¥t Â· 0 cÃ´ng Ä‘oáº¡n Ä‘áº¡t â‰¥100%', w.effCount === 4 && w.passCount === 0);
-check('XÆ¯á»žNG: hiá»‡u suáº¥t xÆ°á»Ÿng = bÃ¬nh quÃ¢n gia quyá»n theo GIá»œ', approx(w.eff, expectedWsEff, 1e-6));
+check('XÆ¯á»žNG: 4 cÃ´ng Ä‘oáº¡n cÃ³ hiá»‡u suáº¥t há»£p lá»‡ · 0 cÃ´ng Ä‘oáº¡n Ä‘áº¡t â‰¥100%', w.effCount === 4 && w.passCount === 0);
+check('XÆ¯á»žNG: tá»•ng giá» há»£p lá»‡ = 9 + 4 + 3 + 4 = 20h', approx(w.effHours, 20));
+check('XÆ¯á»žNG: hiá»‡u suáº¥t xÆ°á»Ÿng = bÃ¬nh quÃ¢n gia quyá»n theo giá» há»£p lá»‡', approx(w.eff, expectedWsEff, 1e-6));
 check('XÆ¯á»žNG: nÃºt tháº¯t cá»• chai = Than HÃ³a + Sáº¥y (hiá»‡u suáº¥t tháº¥p nháº¥t)', w.bottleneck && w.bottleneck.st.id === 'say');
 
 // â”€â”€â”€ I. RENDER 3 Táº¦NG + Äá»”I XÆ¯á»žNG + THU Gá»ŒN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -800,6 +811,8 @@ check('CA (Tá»•ng há»£p): hiá»‡u suáº¥t ká»³ = Î£ giá» c�
   approx(sayWeek2.days.reduce((a, d) => a + d.need, 0), 3.5) && approx(sayWeek2.eff, (3.5 / 21.5) * 100, 1e-4));
 check('CA (Tá»•ng há»£p): hiá»‡u suáº¥t Tá»ªNG CA = giá» cáº§n cá»§a ca Ã· giá» thá»±c cá»§a ca (1,75 Ã· 10,5 â‰ˆ 16,7%)',
   approx((sayWeek2.days[0].need / (sayWeek2.days[0].hours - sayWeek2.days[0].incident)) * 100, (1.75 / 10.5) * 100, 1e-4));
+check('CA (Tá»•ng há»£p): cáº£ hai ca Ä‘á»u 16,7% nÃªn eff = null vÃ  effHours = 0',
+  sayWeek2.eff == null && sayWeek2.effHours === 0);
 check('CA (Tá»•ng há»£p): mÂ³ cá»§a ca = mÂ³ THáº¬T cá»§a cÃ¡c lÃ´ thuá»™c ca Ä‘Ã³',
   approx(sayWeek2.days[0].qty, 4) && approx(sayWeek2.days[1].qty, 2));
 cap.setCapacityView('table');

@@ -192,6 +192,22 @@ check('OT: editor thấy Yêu cầu sửa thay vì Sửa đơn',
   && !document.getElementById('hr-ot-body').innerHTML.includes('Sửa đơn'));
 // Manager duyệt được
 state.currentUser = { username: 'ql', role: 'manager', fullname: 'Ban Quản Lý', editTabs: [], allowAdvanced: true };
+const managerSelfOt = {
+  id: 'ot-manager-self', employeeId: 'empB', date: '2024-06-10',
+  start: '17:00', end: '19:00', plannedMin: 120, reason: 'Đơn do Manager tạo',
+  status: 'pending', createdBy: { uid: 'ql', email: 'ql', name: 'Ban Quản Lý' }, auditTrail: []
+};
+state.hrOvertimes.push(managerSelfOt);
+hr.approveOvertime(managerSelfOt.id);
+promptCalls.length = 0;
+promptResult = 'Manager tự từ chối';
+hr.rejectOvertime(managerSelfOt.id);
+check('OT: Manager không được tự duyệt/tự từ chối đơn do chính mình tạo',
+  managerSelfOt.status === 'pending'
+  && !managerSelfOt.auditTrail.some(e => e && (e.action === 'approved' || e.action === 'rejected'))
+  && promptCalls.length === 0);
+state.hrOvertimes = state.hrOvertimes.filter(o => o && o.id !== managerSelfOt.id);
+
 const stalePendingOt = { ...ot, updatedAt: '2024-01-01T00:00:00.000Z' };
 hr.approveOvertime(ot.id);
 cloud.mergeRemoteIntoLocal({ hrOvertimes: [stalePendingOt] }, false, false, { mergeNewer: true });
@@ -840,21 +856,24 @@ check('OT: card render nhóm ngày/bộ phận và tổng giờ từ danh sách 
   && bulkCardHtml.includes('Sửa máy'));
 confirmMessages = [];
 hr.bulkApproveOvertimes('2024-06-20', 'Xưởng 1');
-check('OT: bulk approve xác nhận đúng số eligible và bỏ cùng người tạo',
-  confirmMessages.some(m => m.includes('1 đơn tăng ca chờ duyệt') && m.includes('bỏ qua 1'))
-  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'pending'
+check('OT: bulk approve Admin được duyệt đơn do chính Admin tạo',
+  confirmMessages.some(m => m.includes('2 đơn tăng ca chờ duyệt'))
+  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'approved'
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').status === 'approved'
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').auditTrail.at(-1).action === 'approved');
 
 state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status = 'pending';
 state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').status = 'pending';
+state.hrOvertimes.find(o => o.id === 'ot-bulk-same').auditTrail = [];
+state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').auditTrail = [];
 promptResult = 'Lý do dùng chung';
 confirmMessages = [];
 hr.bulkRejectOvertimes('2024-06-20', 'Xưởng 1');
-check('OT: bulk reject dùng một lý do chung, lọc eligible và không tự xử lý',
-  confirmMessages.some(m => m.includes('1 đơn tăng ca chờ duyệt') && m.includes('bỏ qua 1'))
-  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'pending'
+check('OT: bulk reject Admin được từ chối đơn do chính Admin tạo',
+  confirmMessages.some(m => m.includes('2 đơn tăng ca chờ duyệt'))
+  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'rejected'
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').status === 'rejected'
+  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').reviewReason === 'Lý do dùng chung'
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').reviewReason === 'Lý do dùng chung');
 
 // Direct calls without encodedIds keep the legacy date/department fallback.
@@ -863,9 +882,9 @@ state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').status = 'pending';
 state.hrOvertimes.find(o => o.id === 'ot-bulk-same').createdBy = { name: 'Quản Trị' };
 confirmMessages = [];
 hr.bulkApproveOvertimes('2024-06-20', 'Xưởng 1');
-check('OT: bulk action không có encodedIds vẫn duyệt theo ngày/bộ phận',
-  confirmMessages.some(m => m.includes('1 đơn tăng ca chờ duyệt') && m.includes('bỏ qua 1'))
-  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'pending'
+check('OT: bulk action fallback Admin được duyệt đơn do chính Admin tạo',
+  confirmMessages.some(m => m.includes('2 đơn tăng ca chờ duyệt'))
+  && state.hrOvertimes.find(o => o.id === 'ot-bulk-same').status === 'approved'
   && state.hrOvertimes.find(o => o.id === 'ot-bulk-eligible').status === 'approved');
 
 // Encoded IDs must limit a card action to the currently filtered department rows.

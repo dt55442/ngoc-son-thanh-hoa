@@ -1177,6 +1177,21 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
     return namesA.some(nameA => namesB.includes(nameA));
   }
+  function overtimeCanProcessOvertimeActor(owner, actor) {
+    if (!actor) return false;
+    const role = String(actor.role || '').trim().toLowerCase();
+    if (role === 'admin') return true;
+    if (!['manager', 'viewer', 'editor'].includes(role)) return false;
+    if (!owner) return false;
+    const hasOwnerIdentity = ['uid', 'email', 'username', 'name', 'fullname'].some(key =>
+      String(owner[key] || '').trim().length > 0
+    );
+    const hasActorIdentity = ['uid', 'email', 'username', 'name', 'fullname'].some(key =>
+      String(actor[key] || '').trim().length > 0
+    );
+    if (!hasOwnerIdentity || !hasActorIdentity) return false;
+    return !sameOvertimeActor(owner, actor);
+  }
   function overtimeSnapshot(ot) {
     if (!ot) return null;
     return {
@@ -1658,7 +1673,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         }).length;
         const isAdmin = !!(state.currentUser && String(state.currentUser.role || '').trim().toLowerCase() === 'admin');
         const eligiblePendingCount = rows.filter(o => overtimeNormalizedStatus(o) === 'pending'
-          && !sameOvertimeActor(o.createdBy, overtimeActor())).length;
+          && overtimeCanProcessOvertimeActor(o.createdBy, overtimeActor())).length;
         const departmentPlannedMin = rows.reduce((sum, o) => sum + overtimeEffectivePlannedMin(o), 0);
         const departmentActualMin = rows.reduce((sum, o) => sum + (overtimeActualMin(o) || 0), 0);
         const encDate = overtimeEncodedValue(date);
@@ -1667,7 +1682,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         const key = `${date}\u0000${department}`;
         const expanded = hrOvertimeExpandedDepartments.has(key);
         const safeId = `${String(date || '').replace(/[^A-Za-z0-9_-]/g, '-')}-${String(department || '').replace(/[^A-Za-z0-9_-]/g, '-')}`;
-        let bulkButtons = approver && pendingCount > 0
+        let bulkButtons = approver && pendingCount > 0 && eligiblePendingCount > 0
             ? `<button type="button" class="btn btn-success btn-sm" onclick="app.hrBulkApproveOvertimes('${escapeHTML(encDate)}','${escapeHTML(encDepartment)}','${escapeHTML(encIds)}')">Duyệt hàng loạt</button>
                <button type="button" class="btn btn-outline btn-sm hr-overtime-reject-bulk" onclick="app.hrBulkRejectOvertimes('${escapeHTML(encDate)}','${escapeHTML(encDepartment)}','${escapeHTML(encIds)}')">Từ chối hàng loạt</button>`
           : '';
@@ -2680,7 +2695,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const o = (state.hrOvertimes || []).find(x => x.id === id);
     if (!o || overtimeNormalizedStatus(o) !== 'pending') return;
     const actor = overtimeActor();
-    if (sameOvertimeActor(o.createdBy, actor)) {
+    if (!overtimeCanProcessOvertimeActor(o.createdBy, actor)) {
       showToast('Người tạo đơn không được tự duyệt đơn của mình.', 'error');
       return;
     }
@@ -2713,7 +2728,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const o = (state.hrOvertimes || []).find(x => x.id === id);
     if (!o || overtimeNormalizedStatus(o) !== 'pending') return;
     const actor = overtimeActor();
-    if (sameOvertimeActor(o.createdBy, actor)) {
+    if (!overtimeCanProcessOvertimeActor(o.createdBy, actor)) {
       showToast('Người tạo đơn không được tự từ chối đơn của mình.', 'error');
       return;
     }
@@ -2767,7 +2782,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     }
     const { targetDate, targetDepartment, pendingInGroup } = overtimeBulkPendingRows(date, department, encodedIds);
     const actor = overtimeActor();
-    const eligiblePending = pendingInGroup.filter(o => !sameOvertimeActor(o.createdBy, actor));
+    const eligiblePending = pendingInGroup.filter(o => overtimeCanProcessOvertimeActor(o.createdBy, actor));
     if (!eligiblePending.length) {
       showToast('Không có đơn chờ duyệt đủ điều kiện trong nhóm.', 'info');
       return;
@@ -2863,7 +2878,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     }
     const { targetDate, targetDepartment, pendingInGroup } = overtimeBulkPendingRows(date, department, encodedIds);
     const actor = overtimeActor();
-    const eligiblePending = pendingInGroup.filter(o => !sameOvertimeActor(o.createdBy, actor));
+    const eligiblePending = pendingInGroup.filter(o => overtimeCanProcessOvertimeActor(o.createdBy, actor));
     if (!eligiblePending.length) {
       showToast('Không có đơn chờ duyệt đủ điều kiện trong nhóm.', 'info');
       return;
@@ -3067,7 +3082,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const amendment = ot && (ot.amendments || []).find(a => a && a.id === amendmentId);
     if (!ot || !overtimeIsEditableStatus(ot) || !amendment || amendment.status !== 'pending') return;
     const actor = overtimeActor();
-    if (sameOvertimeActor(amendment.requestedBy, actor)) {
+    if (!overtimeCanProcessOvertimeActor(amendment.requestedBy, actor)) {
       showToast('Người yêu cầu điều chỉnh không được tự duyệt yêu cầu của mình.', 'error');
       return;
     }
@@ -3106,7 +3121,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const amendment = ot && (ot.amendments || []).find(a => a && a.id === amendmentId);
     if (!ot || !overtimeIsEditableStatus(ot) || !amendment || amendment.status !== 'pending') return;
     const actor = overtimeActor();
-    if (sameOvertimeActor(amendment.requestedBy, actor)) {
+    if (!overtimeCanProcessOvertimeActor(amendment.requestedBy, actor)) {
       showToast('Người yêu cầu điều chỉnh không được tự xử lý yêu cầu của mình.', 'error');
       return;
     }
@@ -10652,6 +10667,7 @@ export {
   overtimeNormalizedStatus,
   overtimeIsEditableStatus,
   overtimeCanRequestAmendment,
+  overtimeCanProcessOvertimeActor,
   overtimeAssignmentProposal,
   overtimeRestoreAssignment,
   overtimeResetAssignmentsToShiftEnd,

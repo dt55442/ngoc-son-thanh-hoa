@@ -75,6 +75,12 @@ import {
 import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
 
   // ─── ĐỊNH DẠNG SỐ ─────────────────────────────────────────────
+  const CAP_MIN_AGGREGATE_EFFICIENCY = 50;
+  function capEfficiencyIsEligible(eff) {
+    const value = Number(eff);
+    return Number.isFinite(value) && value >= CAP_MIN_AGGREGATE_EFFICIENCY;
+  }
+
   const fmtNum1 = v => (Number(v) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   const fmtNum2 = v => (Number(v) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
   const fmtM3Cap = v => (Number(v) || 0).toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
@@ -592,6 +598,8 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     // Cùng ngày có nhiều ca → xếp Ca 1, Ca 2… (dòng "cả ngày" xuống cuối)
     days.sort((a, b) => String(a.date).localeCompare(String(b.date))
       || ((a.shiftIdx == null ? 99 : a.shiftIdx) - (b.shiftIdx == null ? 99 : b.shiftIdx)));
+    const eligibleEffDays = days.filter(d =>
+      capEfficiencyIsEligible(capStageDayEfficiency(st, d)));
     const turns = days.reduce((s, d) => s + d.turns, 0);
     const qtyKnown = days.every(d => d.qtyKnown !== false);
     const qty = qtyKnown ? days.reduce((s, d) => s + (d.qty || 0), 0) : null;
@@ -601,7 +609,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     const hours = days.reduce((s, d) => s + d.hours, 0);
     const hc = days.reduce((s, d) => s + d.hc, 0);
     const tc = days.reduce((s, d) => s + d.tc, 0);
-    let cap = null, rate = null, eff = null, rateText = '';
+    let cap = null, rate = null, eff = null, effHours = 0, rateText = '';
     if (st.kind === 'cap') {
       // Giờ SỰ CỐ CHO PHÉP của từng ngày được TRỪ khỏi giờ làm (nhất quán với thẻ ngày)
       const incident = days.reduce((s, d) => s + (Number(d.incident) || 0), 0);
@@ -623,14 +631,47 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       } else {
         eff = (cap != null && rate) ? (cap / rate) * 100 : null;
       }
+
+      effHours = eligibleEffDays.reduce((s, d) =>
+        s + Math.max(0, Number(d.hours) - (Number(d.incident) || 0)), 0);
+      if (effHours > 0) {
+        const eligibleQty = eligibleEffDays.reduce((s, d) =>
+          s + (d.qtyKnown === false ? 0 : (Number(d.qty) || 0)), 0);
+        const eligibleCartsEq = eligibleEffDays.reduce((s, d) =>
+          s + (Number(d.cartsEq) || 0), 0);
+        const eligibleCap = eligibleQty > 0 ? eligibleQty / effHours : null;
+        const effRate = mode === 'month'
+          ? st.rateOf(String(key).slice(0, 7))
+          : capWeekRateOf(st, eligibleEffDays);
+        if (eligibleCap != null && effRate) {
+          if (st.id === 'boluong' || st.id === 'cut') {
+            if (eligibleCartsEq > 0) {
+              const kgPerCart = eligibleQty / eligibleCartsEq;
+              const capXe = eligibleCap / kgPerCart;
+              eff = (capXe != null && effRate) ? (capXe / effRate) * 100 : null;
+            } else {
+              eff = (eligibleCap != null && effRate) ? (eligibleCap / effRate) * 100 : null;
+            }
+          } else {
+            eff = (eligibleCap / effRate) * 100;
+          }
+        } else {
+          eff = null;
+        }
+      } else {
+        eff = null;
+      }
     } else {
       const need = days.reduce((s, d) => s + (d.need || 0), 0);
       const incident = days.reduce((s, d) => s + (d.incident || 0), 0);
       cap = (hours > 0 && qty != null && qty > 0) ? qty / hours : null;
-      eff = (need > 0 && hours - incident > 0) ? (need / (hours - incident)) * 100 : null;
+      const eligibleNeed = eligibleEffDays.reduce((s, d) => s + (Number(d.need) || 0), 0);
+      effHours = eligibleEffDays.reduce((s, d) =>
+        s + Math.max(0, Number(d.hours) - (Number(d.incident) || 0)), 0);
+      eff = (eligibleNeed > 0 && effHours > 0) ? (eligibleNeed / effHours) * 100 : null;
       rateText = st.rateTextOf ? st.rateTextOf(days.map(d => d.date)) : '';
     }
-    return { stageId: st.id, weekKey: key, days, turns, qty, qtyKnown, qtyEstimated, cartsEq, lastDate, hours, hc, tc, cap, rate, rateText, eff };
+    return { stageId: st.id, weekKey: key, days, turns, qty, qtyKnown, qtyEstimated, cartsEq, lastDate, hours, hc, tc, cap, rate, rateText, eff, effHours };
   }
   function capStageDayEfficiency(st, day) {
     if (!day || !(Number(day.hours) > 0)) return null;
@@ -942,17 +983,23 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
   // (giờ HC/TC tổng theo công đoạn có dữ liệu — để tầng 1 + báo cáo in tách riêng)
   function capWorkshopAggregate(weekKey, parts) {
     const withData = parts.filter(p => p.row.turns > 0);
-    const withEff = withData.filter(p => p.row.eff != null && p.row.hours > 0);
+    const effWeightOf = p => {
+      const effHours = Number(p.row.effHours);
+      return p.row.effHours != null && Number.isFinite(effHours) ? effHours : p.row.hours;
+    };
+    const withEff = withData.filter(p =>
+      p.row.eff != null && effWeightOf(p) > 0);
     const turns = withData.reduce((s, p) => s + p.row.turns, 0);
     const hours = withData.reduce((s, p) => s + p.row.hours, 0);
     const hc = withData.reduce((s, p) => s + p.row.hc, 0);
     const tc = withData.reduce((s, p) => s + p.row.tc, 0);
     let eff = null;
     if (withEff.length) {
-      const num = withEff.reduce((s, p) => s + p.row.eff * p.row.hours, 0);
-      const den = withEff.reduce((s, p) => s + p.row.hours, 0);
+      const num = withEff.reduce((s, p) => s + p.row.eff * effWeightOf(p), 0);
+      const den = withEff.reduce((s, p) => s + effWeightOf(p), 0);
       eff = den > 0 ? num / den : null;
     }
+    const effHours = withEff.reduce((s, p) => s + effWeightOf(p), 0);
     const passCount = withEff.filter(p => p.row.eff >= 100).length;
     let bottleneck = null;
     withEff.forEach(p => { if (!bottleneck || p.row.eff < bottleneck.row.eff) bottleneck = p; });
@@ -960,7 +1007,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       weekKey, parts, withData,
       stagesCount: parts.length,
       dataCount: withData.length,
-      turns, hours, hc, tc, eff,
+      turns, hours, hc, tc, eff, effHours,
       passCount, effCount: withEff.length,
       bottleneck
     };
@@ -3022,6 +3069,7 @@ export {
   CAP_STAGES,
   CAP_WORKSHOPS,
   CAP_SPARKS,
+  capEfficiencyIsEligible,
   // Tuần ISO
   capWeekKeyOf,
   capCurrentWeekKey,

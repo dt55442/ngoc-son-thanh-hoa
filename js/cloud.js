@@ -850,7 +850,7 @@ import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃ�
   }
 
   async function resolveFirebaseRole(user) {
-    authMarkStep('Äang xÃ¡c minh quyá»nâ€¦');
+    authMarkStep('Đang xác minh quyền…');
     let notGranted = false;
     try {
       const email = (user.email || '').trim().toLowerCase();
@@ -925,9 +925,9 @@ import * as repo from './repo.js'; // KHO Dá»® LIá»†U Lá»šN THEO THÃ�
       if (fbLastAuthUid !== authKey) {
         fbLastAuthUid = authKey;
         if (notGranted) {
-          showToast('TÃ i khoáº£n chÆ°a Ä‘Æ°á»£c cáº¥p quyá»n â€” Ä‘ang á»Ÿ cháº¿ Ä‘á»™ chá»‰ xem. Vui lÃ²ng liÃªn há»‡ Quáº£n trá»‹ viÃªn.', 'info');
+          showToast('Tài khoản chưa được cấp quyền — đang ở chế độ chỉ xem. Vui lòng liên hệ Quản trị viên.', 'info');
         } else {
-          showToast(`ÄÃ£ Ä‘Äƒng nháº­p (${role})`, 'success');
+          showToast(`Đã đăng nhập (${role})`, 'success');
         }
       }
     } catch (e) {

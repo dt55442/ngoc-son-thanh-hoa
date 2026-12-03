@@ -349,6 +349,13 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
         !badge.includes('ðŸ') &&
         !badge.includes('Ã');
     })());
+  check('H10: chuỗi đăng nhập trong cloud.js dùng tiếng Việt UTF-8 sạch',
+    cl.includes("authMarkStep('Đang xác minh quyền…');") &&
+    cl.includes("Tài khoản chưa được cấp quyền — đang ở chế độ chỉ xem. Vui lòng liên hệ Quản trị viên.") &&
+    cl.includes("Đã đăng nhập (${role})") &&
+    !cl.includes("Äang xÃ¡c minh quyá»nâ€¦") &&
+    !cl.includes("TÃ i khoáº£n chÆ°a Ä‘Æ°á»£c cáº¥p quyá»n â€” Ä‘ang á»Ÿ cháº¿ Ä‘á»™ chá»‰ xem. Vui lÃ²ng liÃªn há»‡ Quáº£n trá»‹ viÃªn.") &&
+    !cl.includes("ÄÃ£ Ä‘Äƒng nháº­p (${role})"));
 }
 
 // â”€â”€â”€ I. Sá»” XUNG Äá»˜T TRUNG THá»°C (12/11/2026 â€” sá»­a lá»—i "99 dÃ²ng má»—i láº§n táº£i láº¡i") â”€â”€â”€

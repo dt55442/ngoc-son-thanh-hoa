@@ -1,3 +1,0 @@
-  sayRateEntryOf,
-  sayMinutesPerCharge,
-  sayM3PerCharge,

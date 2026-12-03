@@ -1,1 +1,0 @@
-    renderX2SayRateChip();

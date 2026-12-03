@@ -3,5 +3,35 @@
 #   backups/ = bản cất tự động của Auto Backup (autobackup.js) —
 #   file vẫn nằm trên máy, chỉ ngừng theo dõi để repo không phình to.
 # =================================================================
+
+# Dependencies and local virtual environments
+node_modules/
+.venv/
+venv/
+
+# Editor/assistant-local configuration
+.vscode/
+.cline/
+.agents/
+
+# Local test, viewer, and temporary files
+tmp-edits/
+tmp-viewer/
+tmp-*.txt
+debug-att.html
+kiem-tra-khung-tre.html
 backups/
-tests/.last-run.log
+tests/.last-run*.log
+*.log
+
+# Test runners and generated reports
+coverage/
+dist/
+.playwright/
+playwright-report/
+test-results/
+
+# Local environment/secret files
+.env
+.env.*
+!.env.example

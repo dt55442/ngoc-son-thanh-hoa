@@ -1,1 +1,0 @@
-          charges[ci].lots.push({ code: l.code, location: l.location, vol: take, part });

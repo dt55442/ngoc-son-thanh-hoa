@@ -311,7 +311,7 @@ check('I3: 4 tháº» ngÃ y 1 cÃ´ng Ä‘oáº¡n + 3 tháº» ÄÃƒ TÃ�
 check('I4: press.js + qc-final.js dÃ¹ng CHUNG helper (khÃ´ng copy HTML/CSS)',
   pSrc.includes('shiftBreakdownHtml') && pSrc.includes('epVanShiftGroups') &&
   qSrc.includes('shiftBreakdownHtml') && qSrc.includes('qcShiftGroups'));
-check('I5: sw.js Ä‘Ã£ tÄƒng cache (v490) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©', swSrc.includes('nha-may-ngoc-son-v496'));
+check('I5: sw.js Ä‘Ã£ tÄƒng cache (v490) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©', swSrc.includes('nha-may-ngoc-son-v497'));
 
 // â•â•â• J. GIAI ÄOáº N 2 â€” NHáº¬P Sáº¢N LÆ¯á»¢NG RIÃŠNG THEO CA â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // (Bá»• á»ng Â· Cháº¡y MÃ¡y BÃ o ThÃ´ Â· Chá»n Nan ThÃ´ Â· Than HÃ³a + Sáº¥y)

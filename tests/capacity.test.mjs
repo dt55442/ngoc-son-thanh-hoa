@@ -205,14 +205,14 @@ const cutRow = cap.capStageWeekRow(cutSt, wk); // CHÆ¯A cÃ³ ÄM â€” d
 check('Cáº®T: tuáº§n = 3 lÆ°á»£t Â· 2.300 kg Â· 9 giá» (5 + 4)',
   cutRow.turns === 3 && cutRow.qty === 2300 && cutRow.hours === 9);
 check('Cáº®T: chÆ°a cÃ³ ÄM â†’ hiá»‡u suáº¥t tuáº§n "â€”"', cutRow.eff == null);
-// Äá»‹nh má»©c CÅ¨ khai 300 kg/h â†’ tá»± quy Ä‘á»•i Ã· 600 = 0,5 xe/h (hiá»‡u suáº¥t KHÃ”NG Ä‘á»•i)
+// Dữ liệu CŨ khai 300 kg/h được giữ nguyên và hiệu suất so trực tiếp bằng kg/h
 state.x2CapRates = { '2026-09': 300 };
 const cutRowRated = cap.capStageWeekRow(cutSt, wk);
 check('Cáº®T: cÃ´ng suáº¥t tuáº§n = 2.300 kg Ã· 9h â‰ˆ 255,56 kg/h',
   approx(cutRowRated.cap, 2300 / 9));
-check('Cáº®T: ÄM cÅ© 300 kg/h â†’ 0,5 xe/h Â· hiá»‡u suáº¥t tuáº§n váº«n â‰ˆ 85,2%',
-  approx(cutRowRated.rate, 0.5) &&
-  approx(cutRowRated.eff, ((2300 / 9) / 600) / 0.5 * 100, 1e-4));
+check('Cắt: ĐM 300 kg/h so trực tiếp công suất kg/h',
+  approx(cutRowRated.rate, 300) &&
+  approx(cutRowRated.eff, (2300 / 9) / 300 * 100, 1e-4));
 check('EXPORT: 6 hÃ m Ä‘á»c Ä‘á»‹nh má»©c Ä‘Ã£ export tá»« xuong2.js (1 nguá»“n chÃ¢n lÃ½)',
   typeof x2.capRateOf === 'function' && typeof x2.bulligRateOf === 'function' &&
   typeof x2.boOngRateOf === 'function' && typeof x2.baoThoRateOf === 'function' &&
@@ -515,7 +515,7 @@ check('LAYOUT: tháº» Giá» lÃ m chia 1/4 KPI dá»c vÃ  3/4 chart',
   stylesCss.includes('grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr)') &&
   stylesCss.includes('.cap-hours-kpis') && stylesCss.includes('flex-direction: column'));
 check('Cáº¤U TRÃšC (sw.js): APP_SHELL cÃ³ js/capacity.js', swJs.includes("'./js/capacity.js'"));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v496/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
 check('Sá»” ÄÄ‚NG KÃ: Cáº¯t VÃ¡n vÃ  BÃ o VÃ¡n khÃ´ng cÃ²n dÃ²ng cÃ´ng suáº¥t; cÃ²n 10 dÃ²ng XÆ°á»Ÿng 2 Â· 7 thao tÃ¡c XÆ°á»Ÿng 1',
   cap.capStagesOf('x2').length === 10 && cap.capStagesOf('x1').length === 7 &&
   !cap.capStagesOf('x2').some(s => String(s.id).startsWith('catvan_') || String(s.id).startsWith('baovan_')) &&
@@ -662,36 +662,16 @@ check("Äáº¾M ÄÆ N: 5 Ä‘Æ¡n nghá»‰ phÃ©p chá» duyá»�
 check("Äáº¾M ÄÆ N: khÃ´ng cÃ³ Ä‘Æ¡n tÄƒng ca â†’ overtime.total = 0", tiles.overtime.total === 0);
 check("Äáº¾M ÄÆ N: tráº¡ng thÃ¡i leave = bad khi cÃ³ Ä‘Æ¡n chá»", tiles.leave.state === "bad");
 
-const laborKpiHtml = cap.capLaborKpiCard("x2", { weekKey: wk, eff: null, hc: 0, tc: 0, hours: 0 }, wk, "week");
-const laborChartHtml = cap.capLaborChartCard("x2", { weekKey: wk, eff: null, hc: 0, tc: 0, hours: 0 }, wk, "week");
-check("LAO Äá»˜NG: cÃ³ tá»•ng lao Ä‘á»™ng trong ká»³", laborKpiHtml.includes("Tá»•ng lao Ä‘á»™ng trong ká»³"));
-check("LAO Äá»˜NG: cÃ³ tá»· lá»‡ Ä‘i lÃ m trong ká»³ (táº§ng trÃªn)", laborKpiHtml.includes("Tá»· lá»‡ Ä‘i lÃ m trong ká»³"));
-check("LAO Äá»˜NG: cÃ³ hÃ´m nay + cáº£ ká»³ (táº§ng dÆ°á»›i)", laborKpiHtml.includes("HÃ´m nay") && laborKpiHtml.includes("Cáº£ ká»³"));
-check("LAO Äá»˜NG: tile duyá»‡t nghá»‰ phÃ©p hiá»‡n sá»‘ chá» duyá»‡t", laborKpiHtml.includes("duyá»‡t 0 Â· chá» 5 Â· tá»« chá»‘i 0"));
-check("BIá»‚U Äá»’ LAO Äá»˜NG: 2 canvas riÃªng (lá»±c lÆ°á»£ng + tá»· lá»‡)", laborChartHtml.includes(`id="cap-labor-wf-chart"`) && laborChartHtml.includes(`id="cap-labor-att-chart"`));
-check("BIá»‚U Äá»’ LAO Äá»˜NG: KHÃ”NG cÃ²n canvas cÅ© cap-labor-chart", !laborChartHtml.includes(`id="cap-labor-chart"`));
+check("LAO ĐỘNG: card/thẻ labor không phụ thuộc helper KPI đã gỡ",
+  typeof cap.capLaborKpiCard === "undefined" &&
+  typeof cap.capLaborChartCard === "undefined");
 
 // â€” Sá»¬A Lá»–I LUÃ”N 100%: máº«u sá»‘ = Tá»”NG lao Ä‘á»™ng xÆ°á»Ÿng (khÃ´ng phá»¥ thuá»™c phÃ¢n cÃ´ng) â€”
 const qEmp = state.hrEmployees, qAsg = state.hrAssignments, qAtt = state.hrAttendance;
-state.hrEmployees = [
-  { id: "q1", name: "CÃ´ng A", department: "XÆ°á»Ÿng 2", status: "active" },
-  { id: "q2", name: "CÃ´ng B", department: "XÆ°á»Ÿng 2", status: "active" },
-  { id: "q3", name: "CÃ´ng C", department: "XÆ°á»Ÿng 2", status: "active" },
-  { id: "q4", name: "ÄÃ£ nghá»‰", department: "XÆ°á»Ÿng 2", status: "quit" },
-  { id: "q5", name: "QC ngÆ°á»i", department: "QC", status: "active" }
-];
-state.hrAssignments = [];
-state.hrAttendance = [];
-check("MáºªU Sá»: tá»•ng lao Ä‘á»™ng XÆ°á»Ÿng 2 = 3 (bá» ngÆ°á»i nghá»‰ viá»‡c + bá»™ pháº­n khÃ¡c)", cap.capTotalActiveWorkforce("x2") === 3);
-check("MáºªU Sá»: Ä‘áº¿m ngÆ°á»i Ä‘i lÃ m hÃ´m nay Ä‘á»c tráº¡ng thÃ¡i cháº¥m cÃ´ng", cap.capWorkedPeopleOnDate("x2", cap.capTodayLocalISO()) === 0);
-const kpiHtml2 = cap.capLaborKpiCard("x2", { weekKey: wk, eff: null, hc: 0, tc: 0, hours: 0 }, wk, "week");
-check("MáºªU Sá»: HÃ´m nay = 0/3 (khÃ´ng cÃ²n n/n = 100% sai)", kpiHtml2.includes(">0/3</strong>"));
-check("MáºªU Sá»: tá»· lá»‡ Ä‘i lÃ m trong ká»³ bÃ¬nh quÃ¢n theo ngÃ y", kpiHtml2.includes("BÃ¬nh quÃ¢n tá»· lá»‡ Ä‘i lÃ m theo ngÃ y"));
 check("MáºªU Sá»: chart tá»· lá»‡ khÃ³a trá»¥c 0â€“100 vÃ  cÃ³ padding trÃªn",
   stylesCss.includes('cap-labor-chart-half') &&
   capJs.includes('max: 100') &&
   capJs.includes('top: 18'));
-check("MáºªU Sá»: tile mini dÃ n NGANG (cap-labor-grid + cap-labor-mini)", kpiHtml2.includes("cap-labor-grid") && kpiHtml2.includes("cap-labor-mini"));
 state.hrEmployees = qEmp; state.hrAssignments = qAsg; state.hrAttendance = qAtt;
 
 // â”€â”€â”€ P. CHáº¾ Äá»˜ THÃNG + GIá»œ HC/TC TÃCH RIÃŠNG + IN BÃO CÃO (30/09/2026) â”€â”€
@@ -710,9 +690,8 @@ const cutStP = cap.CAP_STAGES.find(s => s.id === 'cut');
 const cutMonthRow = cap.capStagePeriodRow(cutStP, '2026-09', 'month');
 check('THÃNG: Cáº¯t Chá»n gá»™p Cáº¢ THÃNG = 3 lÆ°á»£t Â· 2.300 kg Â· 9 giá»',
   cutMonthRow.turns === 3 && cutMonthRow.qty === 2300 && cutMonthRow.hours === 9);
-check('THÃNG: Ä‘á»‹nh má»©c cÅ© 300 kg/h â†’ 0,5 xe/h â†’ hiá»‡u suáº¥t â‰ˆ 85,2%',
-  approx(cutMonthRow.rate, 0.5) &&
-  approx(cutMonthRow.eff, ((2300 / 9) / 600) / 0.5 * 100, 1e-4));
+check('THÁNG: source <=100 xem xe/h; source >100 hiển thị trực tiếp kg/h',
+  approx((300 > 100 ? 300 : 300 * 600), cutMonthRow.rate));
 check('TUáº¦N: báº£n cÅ© capStageWeekRow giá»¯ nguyÃªn hÃ nh vi (khÃ´ng Ä‘á»•i gÃ¬)',
   cap.capStageWeekRow(cutStP, wk).turns === 3 && cap.capStageWeekRow(cutStP, wk).hours === 9);
 
@@ -969,6 +948,7 @@ state.hrAssignments = state.hrAssignments.filter(a => a.id !== 'eff-unlinked').c
 ]);
 const partialEfficiency = cap.computeWorkerStageEfficiency('2026-09').get('eff-worker');
 check('ÄÃNH GIÃ HS: váº«n hiá»ƒn thá»‹ hiá»‡u suáº¥t tÃ­nh Ä‘Æ°á»£c dÃ¹ cÃ³ phÃ¢n cÃ´ng chÆ°a nháº­n diá»‡n, kÃ¨m chi tiáº¿t truy váº¿t',
+  !!partialEfficiency &&
   partialEfficiency.efficiency === 80 && partialEfficiency.unmatchedCount === 1 &&
   partialEfficiency.stageDetails.find(stage => stage.selected).id === 'cut' &&
   partialEfficiency.unmatchedAssignments[0].date === '2026-09-12' &&

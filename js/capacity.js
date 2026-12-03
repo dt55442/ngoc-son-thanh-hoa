@@ -220,7 +220,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
   // Riêng kind 'time': thêm { need (giờ cần), incident (giờ sự cố CHIA THEO TỈ LỆ giờ cần) }.
   const CAP_STAGES = [
     {
-      id: 'boluong', ws: 'x2', label: 'Bốc Luồng', unit: 'kg/h', unitQty: 'kg', rateUnit: 'xe/h', cardId: 'x2-bo-luong-card', kind: 'cap',
+      id: 'boluong', ws: 'x2', label: 'Bốc Luồng', unit: 'kg/h', unitQty: 'kg', rateUnit: 'kg/h', cardId: 'x2-bo-luong-card', kind: 'cap',
       rows: () => (state.xuong2BoluongRecords || []).map(r => {
         const d = boluongDisplay(r);
         // Sản lượng hiển thị bằng KG; xe chỉ dùng để quy đổi ĐỊNH MỨC/HỮU.
@@ -242,7 +242,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       rateOf: m => boluongRateOf(m)
     },
     {
-      id: 'cut', ws: 'x2', label: 'Cắt Chọn', unit: 'kg/h', unitQty: 'kg', rateUnit: 'xe/h', cardId: 'x2-cut-card', kind: 'cap',
+      id: 'cut', ws: 'x2', label: 'Cắt Chọn', unit: 'kg/h', unitQty: 'kg', rateUnit: 'kg/h', cardId: 'x2-cut-card', kind: 'cap',
       rows: () => (state.xuong2CutRecords || []).map(r => {
         const d = cutDisplay(r);
         // cutDisplay.inputWeight/material weight là nguồn đầu vào; chỉ xe tương đương mới là ước tính.
@@ -348,11 +348,47 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     },
     {
       id: 'x1saysinh', ws: 'x1', label: 'Sấy Sinh', unit: 'kg/h', unitQty: 'kg', cardId: 'x1-say-sinh-card', kind: 'cap',
-      rows: () => (state.xuong1SaySinhRecords || []).map(r => {
-        const d = x1SaySinhDisplay(r);
-        return { date: d.date, qty: d.qty, qtyKnown: true, hours: d.workHours, hc: d.workHoursHC, tc: d.workHoursTC };
-      }),
-      rateOf: m => Number((((state.x1Rates || {}).saySinh) || {})[m]) || 0
+      rows: () => {
+        const out = [];
+        (state.xuong1SaySinhRecords || []).forEach(r => {
+          const d = x1SaySinhDisplay(r);
+          const cycles = Array.isArray(r.cycles) ? r.cycles : [];
+          if (cycles.length) {
+            const byDate = new Map();
+            cycles.forEach((c, i) => {
+              const date = c.date || d.date || '';
+              if (!date) return;
+              const sayType = i === 0 ? 'new' : 'repeat';
+              const key = `${date}|${sayType}`;
+              const cur = byDate.get(key) || { date, sayType, qty: 0 };
+              // Mỗi record chỉ đóng góp một lần cho (ngày, loại), kể cả khi có nhiều chu kỳ lặp cùng ngày.
+              cur.qty = sayType === 'repeat' ? (Number(d.repeatQty) || Number(d.qty) || 0) : (Number(d.newQty) || Number(d.qty) || 0);
+              const hasCycleHours = c.workHours != null || c.snapshot != null;
+              const snap = c.snapshot && typeof c.snapshot === 'object' ? c.snapshot : c;
+              cur.hours = hasCycleHours
+                ? (Number(snap.workHours) || (Number(snap.workHoursHC) || 0) + (Number(snap.workHoursTC) || 0))
+                : (cur.hours != null ? cur.hours : d.workHours);
+              cur.hc = hasCycleHours
+                ? (snap.workHoursHC != null ? Number(snap.workHoursHC) : null)
+                : (cur.hc != null ? cur.hc : d.workHoursHC);
+              cur.tc = hasCycleHours
+                ? (snap.workHoursTC != null ? Number(snap.workHoursTC) : null)
+                : (cur.tc != null ? cur.tc : d.workHoursTC);
+              byDate.set(key, cur);
+            });
+            byDate.forEach(v => out.push({ date: v.date, qty: v.qty, qtyKnown: true, sayType: v.sayType, hours: v.hours, hc: v.hc, tc: v.tc }));
+          } else {
+            out.push({ date: d.date, qty: d.qty, qtyKnown: true, sayType: 'new', hours: d.workHours, hc: d.workHoursHC, tc: d.workHoursTC });
+          }
+        });
+        return out;
+      },
+      rateOf: (m, sayType) => {
+        const key = sayType === 'repeat' ? 'saySinhRepeat' : 'saySinhNew';
+        return Number((((state.x1Rates || {})[key]) || {})[m])
+          || Number((((state.x1Rates || {}).saySinh) || {})[m])
+          || 0;
+      }
     },
     {
       id: 'x1boc', ws: 'x1', label: 'Bốc', unit: 'kg/h', unitQty: 'kg', cardId: 'x1-boc-card', kind: 'cap',
@@ -618,16 +654,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       // Định mức: THÁNG → ĐM của chính tháng; TUẦN → bình quân gia quyền (tuần vắt 2 tháng)
       rate = mode === 'month' ? st.rateOf(String(key).slice(0, 7)) : capWeekRateOf(st, days);
       if (st.id === 'boluong' || st.id === 'cut') {
-        // Bốc Luồng / Cắt Chọn: hiển thị sản lượng và công suất bằng kg.
-        // Định mức vẫn là xe/h → quy đổi công suất thực về xe/h bằng tỷ lệ kg/xe
-        // của lượt (fallback 600 kg/xe). Giữ xe/h chỉ là đơn vị chuyển đổi.
-        if (cartsEq > 0) {
-          const kgPerCart = qty / cartsEq;
-          const capXe = cap != null ? cap / kgPerCart : null;
-          eff = (capXe != null && rate) ? (capXe / rate) * 100 : null;
-        } else {
-          eff = (cap != null && rate) ? (cap / rate) * 100 : null;
-        }
+        eff = (cap != null && rate) ? (cap / rate) * 100 : null;
       } else {
         eff = (cap != null && rate) ? (cap / rate) * 100 : null;
       }
@@ -637,21 +664,13 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       if (effHours > 0) {
         const eligibleQty = eligibleEffDays.reduce((s, d) =>
           s + (d.qtyKnown === false ? 0 : (Number(d.qty) || 0)), 0);
-        const eligibleCartsEq = eligibleEffDays.reduce((s, d) =>
-          s + (Number(d.cartsEq) || 0), 0);
         const eligibleCap = eligibleQty > 0 ? eligibleQty / effHours : null;
         const effRate = mode === 'month'
           ? st.rateOf(String(key).slice(0, 7))
           : capWeekRateOf(st, eligibleEffDays);
         if (eligibleCap != null && effRate) {
           if (st.id === 'boluong' || st.id === 'cut') {
-            if (eligibleCartsEq > 0) {
-              const kgPerCart = eligibleQty / eligibleCartsEq;
-              const capXe = eligibleCap / kgPerCart;
-              eff = (capXe != null && effRate) ? (capXe / effRate) * 100 : null;
-            } else {
-              eff = (eligibleCap != null && effRate) ? (eligibleCap / effRate) * 100 : null;
-            }
+            eff = (eligibleCap / effRate) * 100;
           } else {
             eff = (eligibleCap / effRate) * 100;
           }
@@ -686,10 +705,6 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     if (!(hoursEff > 0) || !(rate > 0)) return null;
     const qtyPerHour = Number(day.qty) / hoursEff;
     if (st.id === 'boluong' || st.id === 'cut') {
-      if (Number(day.cartsEq) > 0) {
-        const kgPerCart = Number(day.qty) / Number(day.cartsEq);
-        return ((qtyPerHour / kgPerCart) / rate) * 100;
-      }
       return (qtyPerHour / rate) * 100;
     }
     return (qtyPerHour / rate) * 100;
@@ -1090,7 +1105,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
         ${capHcTd(w.hc)}
         ${capTcTd(w.tc)}
         <td class="text-right cap-hours" title="Tổng giờ làm (HC + TC) — mỗi ca công đoạn chỉ đếm 1 lần; không tách ca thì tính một lần/ngày">${w.hours > 0 ? fmtNum1(w.hours) : '—'}</td>
-        <td class="text-right">${capEffBadgeHtml(w.eff, effTip)}</td>
+        <td class="text-right"><button type="button" class="cap-eff-detail-value" data-cap-eff-explain aria-haspopup="dialog" aria-label="Giải thích hiệu suất xưởng ${w.eff == null ? 'chưa có dữ liệu' : fmtNum1(w.eff) + '%'}">${capEffBadgeHtml(w.eff, effTip)}</button></td>
         <td class="text-right">${w.effCount ? `${w.passCount}/${w.effCount}` : '—'}</td>
         <td title="${escapeHTML(botTip)}">${w.bottleneck ? `${escapeHTML(w.bottleneck.st.label)} (${fmtNum1(w.bottleneck.row.eff)}%)` : '—'}</td>
         <td class="text-right cap-arrow"><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}"></i></td>
@@ -1145,7 +1160,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       ? (r.eff == null
         ? 'Chưa đủ dữ liệu (thiếu giờ làm hoặc chưa khai Định mức công suất của tháng)'
         : (st.rateUnit
-          ? `Hiệu suất = Công suất thực tuần (${fmtNum2(r.qty)} ${st.unitQty} ÷ ${fmtNum1(r.hours)}h ≈ ${fmtNum2(r.cap)} ${st.unit}) quy đổi thành xe/h ÷ Định mức tuần (${fmtNum2(r.rate)} ${st.rateUnit} — bình quân theo sản lượng các tháng)`
+          ? `Hiệu suất = Công suất thực tuần (${fmtNum2(r.qty)} ${st.unitQty} ÷ ${fmtNum1(r.hours)}h ≈ ${fmtNum2(r.cap)} ${st.unit}) ÷ Định mức tuần (${fmtNum2(r.rate)} ${st.rateUnit} — bình quân theo sản lượng các tháng)`
           : `Hiệu suất = Công suất thực tuần (${fmtNum2(r.cap)} ${st.unit}) ÷ Định mức tuần (${fmtNum2(r.rate)} ${st.unit} — bình quân theo sản lượng các tháng)`))
       : (r.eff == null
         ? 'Chưa đủ dữ liệu (chưa có lần than hóa hoặc giờ thực tế bằng 0)'
@@ -1161,7 +1176,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
         <td class="text-right cap-hours" title="Tổng giờ làm (HC + TC) — mỗi ca chỉ đếm 1 lần nếu có dữ liệu ca, ngược lại một lần/ngày">${hoursTxt}</td>
         <td class="text-right">${capTxt}</td>
         <td class="text-right">${rateTxt}</td>
-        <td class="text-right">${capEffBadgeHtml(r.eff, effTip)}</td>
+        <td class="text-right"><button type="button" class="cap-eff-detail-value" data-cap-eff-explain-stage="${escapeHTML(st.id)}" aria-haspopup="dialog" aria-label="Giải thích hiệu suất ${escapeHTML(st.label)} ${r.eff == null ? 'chưa có dữ liệu' : fmtNum1(r.eff) + '%'}">${capEffBadgeHtml(r.eff, effTip)}</button></td>
         <td class="text-right">${capDeltaHtml(r.eff, prev.eff)}</td>
         <td class="text-right"><button type="button" class="btn btn-icon btn-outline cap-open-btn" data-cap-open-card="${st.cardId}" title="Mở thẻ ${escapeHTML(st.label)} (tab Công Đoạn) để xem/sửa theo ngày"><i data-lucide="external-link"></i></button></td>
       </tr>
@@ -1195,10 +1210,6 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       const eff = (() => {
         if (cap == null || !d.rate) return null;
         if (st.id === 'boluong' || st.id === 'cut') {
-          if (Number(d.cartsEq) > 0) {
-            const kgPerCart = Number(d.qty) / Number(d.cartsEq);
-            return ((cap / kgPerCart) / d.rate) * 100;
-          }
           return (cap / d.rate) * 100;
         }
         return (cap / d.rate) * 100;
@@ -1790,14 +1801,14 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       const large = deg > 180 ? 1 : 0;
       return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
     };
-    return `<div class="cap-mini-gauge" title="${escapeHTML(label)}">
+    return `<button type="button" class="cap-mini-gauge cap-mini-gauge-trigger" data-cap-eff-explain aria-haspopup="dialog" aria-label="Giải thích ${escapeHTML(label)}" title="${escapeHTML(label)}">
       <svg viewBox="0 0 132 132" role="img" aria-label="${escapeHTML(label)}">
         <path d="${arc(240)}" fill="none" stroke="rgba(100,116,139,0.18)" stroke-width="10" stroke-linecap="round"></path>
         ${v > 0.5 ? `<path d="${arc(240 * v / 150)}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"></path>` : ''}
         <text x="${cx}" y="69" text-anchor="middle" fill="${color}" class="cap-mini-gauge-value">${eff == null ? '—' : fmtNum1(eff) + '%'}</text>
         <text x="${cx}" y="88" text-anchor="middle" class="cap-mini-gauge-label">Hiệu suất</text>
       </svg>
-    </div>`;
+    </button>`;
   }
 
   function capNormalEfficiencyCard(w, ws) {
@@ -1807,7 +1818,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       .sort((a, b) => ((b.row.eff == null ? -1 : b.row.eff) - (a.row.eff == null ? -1 : a.row.eff)));
     const bottleneck = w.bottleneck;
     const bottleneckHtml = bottleneck
-      ? `<div class="cap-card-bottleneck"><span>Nút thắt</span><strong>${escapeHTML(bottleneck.st.label)}</strong><em>${bottleneck.row.eff == null ? '—' : fmtNum1(bottleneck.row.eff) + '%'}</em></div>`
+      ? `<div class="cap-card-bottleneck cap-eff-detail-trigger" data-cap-eff-explain role="button" tabindex="0" aria-haspopup="dialog"><span>Nút thắt</span><strong>${escapeHTML(bottleneck.st.label)}</strong><em>${bottleneck.row.eff == null ? '—' : fmtNum1(bottleneck.row.eff) + '%'}</em></div>`
       : `<div class="cap-card-bottleneck"><span>Nút thắt</span><strong>Chưa đủ dữ liệu</strong></div>`;
     const rowHtml = rows.length ? rows.map(p => {
       const eff = p.row.eff;
@@ -1823,7 +1834,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
         ${lastDate ? `<span class="cap-stage-eff-date">${escapeHTML(lastDate)}</span>` : ''}
         <span class="cap-stage-eff-name">${escapeHTML(p.st.label)}</span>
         <small class="cap-stage-eff-qty">${escapeHTML(qtyText)}</small>
-        <strong class="cap-stage-eff-val">${eff == null ? '—' : fmtNum1(eff) + '%'}</strong>
+        <strong class="cap-stage-eff-val cap-eff-detail-trigger" data-cap-eff-explain-stage="${escapeHTML(p.st.id)}" aria-haspopup="dialog">${eff == null ? '—' : fmtNum1(eff) + '%'}</strong>
       </button>`;
     }).join('') : `<div class="cap-card-empty">Chưa có công đoạn có dữ liệu trong kỳ.</div>`;
     return `<section class="cap-summary-card cap-efficiency-card" aria-label="Hiệu suất công đoạn">
@@ -1897,14 +1908,14 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       ? [...withEff].sort((a, b) => a.eff - b.eff)[0]
       : null;
     const bottleneckHtml = bottleneck
-      ? `<div class="cap-card-bottleneck"><span>Nút thắt</span><strong>${escapeHTML(bottleneck.label)}</strong><em>${fmtNum1(bottleneck.eff)}%</em></div>`
+      ? `<div class="cap-card-bottleneck cap-eff-detail-trigger" data-cap-eff-explain role="button" tabindex="0" aria-haspopup="dialog"><span>Nút thắt</span><strong>${escapeHTML(bottleneck.label)}</strong><em>${fmtNum1(bottleneck.eff)}%</em></div>`
       : `<div class="cap-card-bottleneck"><span>Nút thắt</span><strong>Chưa đủ dữ liệu</strong></div>`;
     const rows = kinds.map(k => {
       const cls = k.eff == null ? 'none' : k.eff >= 100 ? 'good' : k.eff >= 70 ? 'mid' : 'low';
       const pct = k.eff == null ? 0 : Math.max(0, Math.min(150, k.eff));
       return `<button type="button" class="cap-stage-eff-row ${cls}" data-cap-qc-kind="${k.kind}" style="--eff-fill:${(pct / 150 * 100).toFixed(1)}%" title="Loại kiểm ${escapeHTML(k.label)}">
         <span class="cap-stage-eff-name">${escapeHTML(k.label)}</span>
-        <strong class="cap-stage-eff-val">${k.eff == null ? '—' : fmtNum1(k.eff) + '%'}</strong>
+        <strong class="cap-stage-eff-val cap-eff-detail-trigger" data-cap-eff-explain aria-haspopup="dialog">${k.eff == null ? '—' : fmtNum1(k.eff) + '%'}</strong>
       </button>`;
     }).join('');
     return `<section class="cap-summary-card cap-efficiency-card" aria-label="Hiệu suất QC Thanh và Ván">
@@ -3065,6 +3076,159 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     setTimeout(cleanup, 1500); // dự phòng trình duyệt/PWA không bắn sự kiện afterprint
   }
 
+  function closeCapacityEfficiencyDetail() {
+    const overlay = document.getElementById('modal-cap-eff-detail');
+    if (!overlay) return;
+    overlay.classList.remove('show');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function openCapacityEfficiencyDetail(stageId = '') {
+    const overlay = document.getElementById('modal-cap-eff-detail');
+    const body = document.getElementById('cap-eff-detail-body');
+    if (!overlay || !body) return;
+
+    const mode = capModeOf();
+    const wsId = state.capUi && state.capUi.ws;
+    const workshop = CAP_WORKSHOPS.find(item => item.id === wsId) || CAP_WORKSHOPS[0];
+    const selectedKey = capSelectedPeriod();
+    const key = capPeriodKeyValid(selectedKey, mode)
+      ? selectedKey
+      : (capPeriodsFor(workshop.id, mode)[0] || capCurrentPeriodKey(mode));
+    const periodLabel = capPeriodHeadLabel(key, mode);
+    const heading = `Giải thích hiệu suất ${workshop.label} — ${periodLabel}`;
+    const fmtHours = value => `${fmtNum1(value)} giờ`;
+    const parts = [];
+    let overallEff = null;
+    let eligibleHours = 0;
+    let visibleHours = 0;
+    let notIncluded = [];
+    let stageRecords = [];
+    const isQc = workshop.id === 'qc';
+    const weightOfRow = row => {
+      const weight = Number(row.effHours);
+      return row.effHours != null && Number.isFinite(weight)
+        ? weight
+        : (Number(row.hours) || 0);
+    };
+
+    if (isQc) {
+      const kinds = capQcKindRowsForPeriod(key, mode);
+      const withEff = kinds.filter(row => row.eff != null && Number(row.hours) > 0);
+      eligibleHours = withEff.reduce((sum, row) => sum + (Number(row.hours) || 0), 0);
+      const weightedTotal = withEff.reduce((sum, row) =>
+        sum + Number(row.eff) * (Number(row.hours) || 0), 0);
+      overallEff = eligibleHours > 0 ? weightedTotal / eligibleHours : null;
+      visibleHours = Number(capQcHoursValues(key, mode).hours) || 0;
+      withEff.forEach(row => parts.push({
+        label: row.label,
+        eff: row.eff,
+        effHours: Number(row.hours) || 0,
+        excludedHours: 0
+      }));
+      notIncluded = kinds.filter(row => !withEff.includes(row));
+    } else {
+      const byPeriod = capPeriodAggregates(workshop.id, mode);
+      const aggregate = capWorkshopPeriodRowFromMap(workshop.id, key, byPeriod, mode);
+      overallEff = aggregate.eff;
+      eligibleHours = Number(aggregate.effHours) || 0;
+      visibleHours = Number(aggregate.hours) || 0;
+      stageRecords = aggregate.parts;
+      aggregate.parts.forEach(part => {
+        const row = part.row;
+        const effHours = weightOfRow(row);
+        if (!(row.turns > 0) || row.eff == null || !(effHours > 0)) {
+          if (row.turns > 0) notIncluded.push(part);
+          return;
+        }
+        parts.push({
+          stageId: part.st.id,
+          stage: part.st,
+          row,
+          label: part.st.label,
+          eff: row.eff,
+          effHours,
+          excludedHours: Math.max(0, (Number(row.hours) || 0) - effHours)
+        });
+      });
+    }
+
+    const stage = stageId && !isQc
+      ? stageRecords.find(part => part.st.id === stageId)
+      : null;
+    let stageSummary = '';
+    if (stage) {
+      const st = stage.st;
+      const row = stage.row;
+      const stageEffHours = weightOfRow(row);
+      const qty = row.qty == null
+        ? '—'
+        : `${row.qtyEstimated ? '≈ ' : ''}${fmtNum2(row.qty)} ${st.unitQty || ''}`.trim();
+      const rate = row.rate != null
+        ? `${fmtNum2(row.rate)} ${st.rateUnit || st.unit}`
+        : (row.rateText || '—');
+      const capacity = row.cap == null ? '—' : `${fmtNum2(row.cap)} ${st.unit}`;
+      const formula = st.kind === 'time'
+        ? 'HS = giu can / (gio thuc - su co) x 100%'
+        : st.id === 'boluong' || st.id === 'cut'
+          ? 'HS = công suất kg/h / định mức kg/h × 100%'
+          : 'HS = cong suat thuc / dinh muc x 100%';
+      stageSummary = `<section class="cap-eff-detail-stage">
+        <h3>${escapeHTML(st.label)} — hiệu suất ${row.eff == null ? '—' : `${fmtNum1(row.eff)}%`}</h3>
+        <div class="cap-eff-detail-stage-facts">
+          <span><small>Giờ</small><strong>${fmtHours(stageEffHours)}</strong></span>
+          <span><small>Sản lượng</small><strong>${escapeHTML(qty)}</strong></span>
+          <span><small>Định mức</small><strong>${escapeHTML(rate)}</strong></span>
+          <span><small>Công suất</small><strong>${escapeHTML(capacity)}</strong></span>
+        </div>
+        <p class="cap-eff-detail-stage-formula">${escapeHTML(formula)}</p>
+      </section>`;
+    } else if (stageId) {
+      stageSummary = `<p class="cap-eff-detail-empty">Không tìm thấy công đoạn này trong kỳ đang chọn hoặc chưa có giờ hiệu suất đủ điều kiện.</p>`;
+    }
+
+    const stageCards = parts.length
+      ? parts.map(part => `<article class="cap-eff-detail-stage-card">
+          <h3>${escapeHTML(part.label)}</h3>
+          <strong class="cap-eff-detail-stage-card-eff">${fmtNum1(part.eff)}%</strong>
+          <div class="cap-eff-detail-stage-card-metrics">
+            <span>Giờ tính: ${fmtNum1(part.effHours)} giờ</span>
+            <span>Đóng góp: ${fmtNum2(Number(part.eff) * part.effHours)} %×giờ</span>
+          </div>
+          ${part.excludedHours > 0 ? `<p class="cap-eff-detail-stage-card-excluded">Loại khỏi trọng số: ${fmtNum1(part.excludedHours)} giờ</p>` : ''}
+        </article>`).join('')
+      : `<p class="cap-eff-detail-empty">Chưa có công đoạn đủ dữ liệu để tính hiệu suất.</p>`;
+    const excludedLabels = notIncluded.map(part =>
+      isQc ? part.label : part.stage.label
+    ).filter(Boolean);
+    const excludedList = excludedLabels.length
+      ? `<span>Loại khỏi: ${escapeHTML(excludedLabels.join(', '))}.</span>`
+      : '';
+    const eligibilityNote = isQc
+      ? 'QC tính theo giờ từng loại; ngày sản xuất dưới 50% hoặc thiếu dữ liệu không đóng góp.'
+      : 'Ngày dưới 50%, có sự cố hoặc thiếu dữ liệu không đóng góp giờ đủ điều kiện.';
+
+    body.innerHTML = `${stageSummary}
+      <div class="cap-eff-detail-kpis">
+        <div><span>Hiệu suất tổng</span><strong>${overallEff == null ? '—' : `${fmtNum1(overallEff)}%`}</strong></div>
+        <div><span>Giờ hiệu suất đủ điều kiện</span><strong>${fmtHours(eligibleHours)}</strong></div>
+        <div><span>Tổng giờ hiển thị</span><strong>${fmtHours(visibleHours)}</strong></div>
+      </div>
+      <p class="cap-eff-detail-formula"><strong>Bình quân gia quyền:</strong> tổng (HS × giờ) / tổng giờ.</p>
+      <section class="cap-eff-detail-stages" aria-label="Đóng góp từng công đoạn">
+        <h3>Đóng góp từng công đoạn</h3>
+        <div class="cap-eff-detail-stage-cards">${stageCards}</div>
+      </section>
+      <aside class="cap-eff-detail-note"><strong>Ngưỡng 50%:</strong> ${escapeHTML(eligibilityNote)}${excludedList ? ` ${excludedList}` : ''}</aside>`;
+
+    const title = document.getElementById('cap-eff-detail-title');
+    if (title) title.textContent = heading;
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden', 'false');
+    const closeButton = document.getElementById('btn-close-cap-eff-detail');
+    if (closeButton) closeButton.focus();
+  }
+
 export {
   CAP_STAGES,
   CAP_WORKSHOPS,
@@ -3112,6 +3276,8 @@ export {
   capWorkshopWeekRow,
   capWorkshopPeriodRowFromMap as capWorkshopPeriodRow,
   // UI
+  openCapacityEfficiencyDetail,
+  closeCapacityEfficiencyDetail,
   loadCapacityUi,
   renderCapacityCard,
   renderX2MiniSparklines,

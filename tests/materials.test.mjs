@@ -555,7 +555,7 @@ check('LÃ´ X2 cÃ³ lÆ°á»£t cáº¯t KIá»‚U CÅ¨ â†’ chip xÃ¡
 check('LÃ´ X1 (Cáº¯t á»ng 2.000 + Sáº¥y tháº³ng 1.000) â†’ chip "ÄÃ£ dÃ¹ng 3.000/6.000 kg"', tblChip.includes('ÄÃ£ dÃ¹ng 3.000/6.000 kg'));
 const rowLh = (tblChip.split('data-mat-row="mlh"')[1] || '').split('</tr>')[0] || '';
 check('LÃ´ LÃ² hÆ¡i â†’ KHÃ”NG gáº¯n nhÃ£n (chÆ°a cÃ³ sá»• dÃ¹ng)', rowLh.includes('Váº§u khÃ´') && !rowLh.includes('mat-use-chip'));
-check('CSS nhÃ£n + sw.js v490', matCssHtml.includes('.mat-use-chip') && /nha-may-ngoc-son-v496/.test(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8')));
+check('CSS nhÃ£n + sw.js v490', matCssHtml.includes('.mat-use-chip') && /nha-may-ngoc-son-v497/.test(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8')));
 console.log(`\n=== Káº¾T QUáº¢: ${passed} PASS / ${failed} FAIL ===`);
 process.exit(failed ? 1 : 0);
 

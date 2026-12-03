@@ -139,7 +139,7 @@ check('F5. váº«n giá»¯ khung cuá»™n dÃ¹ng chung `.table-scroll, .hr-
 // â”€â”€â”€ G. PHIÃŠN Báº¢N â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const swVer = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
 const appVer = (stSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
-check('G1. sw.js CACHE_NAME = v490 (Ä‘Ã£ tÄƒng cache)', swVer === 'v496');
+check('G1. sw.js CACHE_NAME = v490 (Ä‘Ã£ tÄƒng cache)', swVer === 'v497');
 check('G2. APP_VERSION trong state.js = CACHE_NAME cá»§a sw.js', swVer === appVer);
 
 console.log('\nKáº¾T QUáº¢: ' + pass + ' pass, ' + fail + ' fail');

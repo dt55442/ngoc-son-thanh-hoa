@@ -563,53 +563,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   // Dòng "m³/lần (lô cũ)" — m³ là số CHUNG của công đoạn (không phân loại): chỉ
   // dùng để tự gộp các LÔ CŨ (trước 28/09/2026, không có mã mẻ) thành lần.
-  function handleX2SayRateM3Save() {
-    if (!requireRatePermission()) return;
-    const monthEl = document.getElementById('x2sr-m3-month');
-    const m = String((monthEl && monthEl.value) || '').trim();
-    if (!/^\d{4}-\d{2}$/.test(m)) { showToast('Chưa chọn tháng cho m³/lần!', 'error'); return; }
-    const readM3 = (el, def) => {
-      const raw = String((el && el.value) || '').trim().replace(',', '.');
-      if (raw === '') return def;
-      const v = Number(raw);
-      return (Number.isFinite(v) && v > 0) ? v : 0;
-    };
-    const m1 = readM3(document.getElementById('x2sr-m3-s1'), SAY_RATE_DEFAULT.s1.m3);
-    const m2 = readM3(document.getElementById('x2sr-m3-s2'), SAY_RATE_DEFAULT.s2.m3);
-    if (m1 <= 0 || m2 <= 0) { showToast('Số m³ mỗi lần phải lớn hơn 0 (hoặc để trống = mặc định)!', 'error'); return; }
-    state.x2SayRates = state.x2SayRates || { s1: {}, s2: {} };
-    state.x2SayRates.s1 = state.x2SayRates.s1 || {};
-    state.x2SayRates.s2 = state.x2SayRates.s2 || {};
-    const setM3 = (grp, m3) => {
-      const def = SAY_RATE_DEFAULT[grp];
-      const cur = state.x2SayRates[grp][m];
-      let base;
-      if (cur && typeof cur === 'object' && (cur.van || cur.bullig)) {
-        base = cur;
-      } else {
-        const phut = (cur && Number(cur.phut) > 0) ? Number(cur.phut) : def.van;
-        base = { van: { phut }, bullig: { phut } };
-      }
-      base.m3 = m3;
-      state.x2SayRates[grp][m] = base;
-    };
-    setM3('s1', m1);
-    setM3('s2', m2);
-    saveX2SayRates();
-    renderX2SayRateModal();
-    renderX2SayRateChip();
-    renderX2SayStats();
-    showToast(`Đã lưu m³/lần (lô cũ) tháng ${m.slice(5)}/${m.slice(0, 4)}: Sấy 1 ${fmtM3(m1)} · Sấy 2 ${fmtM3(m2)}.`, 'success');
-  }
   // Điền giá trị m³/lần ĐANG DÙNG của tháng đang chọn vào 2 ô (đổi tháng → điền lại)
-  function syncX2SayRateM3Inputs() {
-    const m = String((document.getElementById('x2sr-m3-month') || {}).value || '');
-    if (!/^\d{4}-\d{2}$/.test(m)) return;
-    const s1El = document.getElementById('x2sr-m3-s1');
-    const s2El = document.getElementById('x2sr-m3-s2');
-    if (s1El) s1El.value = sayM3PerCharge(m, 'say1');
-    if (s2El) s2El.value = sayM3PerCharge(m, 'say2');
-  }
   // Vẽ BẢNG ĐỊNH MỨC trong popup: mỗi THÁNG 1 hàng — 4 ô phút/lần (trống = mặc định)
   function renderX2SayRateModal() {
     const tbody = document.getElementById('x2-say-rate-rows');
@@ -636,12 +590,6 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         </td>
       </tr>`;
     }).join('');
-    const m3Month = document.getElementById('x2sr-m3-month');
-    if (m3Month) {
-      m3Month.innerHTML = months.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m.slice(5) + '/' + m.slice(0, 4))}</option>`).join('');
-      if (months.length) m3Month.value = months[0];
-      syncX2SayRateM3Inputs();
-    }
     initLucide();
   }
   // Chip tóm tắt định mức trên thẻ (thay thanh nhập cũ) — bấm nút "Định mức" để sửa
@@ -654,7 +602,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const bul = sayRateEntryOf(cur, stage, 'Bullig');
       return van.phut === bul.phut ? `${fmtPhut(van.phut)}'` : `V${fmtPhut(van.phut)}'/B${fmtPhut(bul.phut)}'`;
     };
-    el.innerHTML = `Sấy 1 <b>${pairOf('say1')}</b> · Sấy 2 <b>${pairOf('say2')}</b> <span class="x2-say-rate-legacy">(lô cũ: ${fmtM3(sayRateEntryOf(cur, 'say1', 'Ván').m3)} m³/lần)</span>`;
+    el.innerHTML = `Sấy 1 <b>${pairOf('say1')}</b> · Sấy 2 <b>${pairOf('say2')}</b>`;
   }
 
   // ─── SỐ LIỆU SẤY THEO NGÀY (m³ vào Sấy 1 / Sấy 2 + giờ than hóa) ───
@@ -1592,12 +1540,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function xeRateOf(v) {
     const n = Number(v);
     if (!Number.isFinite(n) || n <= 0) return null;
-    if (n > XE_RATE_LEGACY_MAX) {
-      const per = Number(X2_KG_PER_CART_DEFAULT) > 0 ? Number(X2_KG_PER_CART_DEFAULT) : 600;
-      // 3 chữ số thập phân: đủ chính xác để HIỆU SUẤT lịch sử gần như không đổi
-      // (VD 2500 kg/h → 4,167 xe/h), mà ô nhập vẫn gọn.
-      return Math.round((n / per) * 1000) / 1000;
-    }
+    // Định mức UI mới lưu/hiển thị kg/h. Giá trị xe/h cũ <=100 được quy đổi
+    // nhân 600; giá trị kg/h cũ lớn hơn 100 giữ nguyên để tương thích.
+    if (n <= XE_RATE_LEGACY_MAX) return Math.round(n * 600 * 1000) / 1000;
     return n;
   }
   // Số xe dùng cho CÔNG SUẤT/HIỆU SUẤT của 1 lượt:
@@ -2978,10 +2923,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const incH = stageIncidentOf('cut', date);
       // Sản lượng/Công suất hiển thị bằng KG. Xe/h chỉ là chuyển đổi khi tính hiệu suất.
       const capKg = hoursEff > 0 ? (totalIn / hoursEff) : null;
-      const capXe = capKg != null ? capKg / X2_KG_PER_CART_DEFAULT : null;
       const cap = capKg;
-      const rate = capRateOf(date);                  // Định mức tháng (xe/h)
-      const eff = (capXe != null && rate) ? (capXe / rate) * 100 : null; // Hiệu suất (%)
+      const rate = capRateOf(date);                  // Định mức tháng (kg/h)
+      const eff = (cap != null && rate) ? (cap / rate) * 100 : null; // Hiệu suất (%)
       const xeNote = totalXeEst > 0
         ? ` · trong đó ≈ ${fmtKg(totalXeEst)} xe quy đổi từ kg (lượt chưa ghi Số Xe)`
         : '';
@@ -2990,7 +2934,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         : `<strong style="color:${eff >= 100 ? '#16a34a' : eff >= 70 ? '#0f766e' : '#b45309'};">${fmtRatio(eff)}%</strong>`;
       const effTip = eff == null
         ? 'Chưa đủ dữ liệu (chưa có số xe / thiếu giờ cắt / giờ sự cố ≥ giờ làm, hoặc chưa đặt Định mức cho tháng này)'
-        : `Hiệu suất = ${fmtKg(capKg)} kg/h ≈ ${fmtKg(capXe)} xe/h (${fmtKg(totalIn)} kg ÷ ${fmtRatio(hoursEff)} giờ${incH > 0 ? ` [đã trừ ${fmtGio(incH)}h sự cố]` : ''}${xeNote}) ÷ Định mức tháng ${Number(String(date).slice(5))} (${fmtKg(rate)} xe/h) — quy đổi gốc 600 kg/xe`;
+        : `Hiệu suất = ${fmtKg(capKg)} kg/h (${fmtKg(totalIn)} kg ÷ ${fmtRatio(hoursEff)} giờ${incH > 0 ? ` [đã trừ ${fmtGio(incH)}h sự cố]` : ''}) ÷ Định mức tháng ${Number(String(date).slice(5))} (${fmtKg(rate)} kg/h)`;
       const hcTxt = first.cutHoursHC != null ? fmtRatio(first.cutHoursHC) : '—';
       const tcTxt = first.cutHoursTC != null ? fmtRatio(first.cutHoursTC) : '—';
       const cutters = first.cutterRows.filter(x => x.name);
@@ -3006,11 +2950,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
             <span class="x2-day-date"><i data-lucide="calendar-days"></i> ${formatDateDDMMYY(date)}</span>
             <span class="x2-day-cutters" title="Người cắt/chọn tự động từ Bảng bố trí Nhân Sự (vị trí Cắt — Xưởng 2)"><i data-lucide="users"></i> ${cuttersMain || '<em style="color:var(--text-muted);">chưa bố trí người cắt</em>'}${cuttersMore}</span>
             <span class="x2-day-hours" title="Số giờ cắt = tổng giờ công vị trí Cắt trong ngày (từ tab Nhân Sự), tách giờ hành chính (HC) / giờ tăng ca (TC)">Giờ cắt: <span class="x2-hours-hc">${hcTxt}h HC</span><span class="x2-hours-tc">${tcTxt}h TC</span></span>
-            <span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất thực tế = Tổng khối lượng (${fmtKg(totalIn)} kg${xeNote}) ÷ giờ làm việc hiệu dụng (${fmtRatio(hoursEff)} h${incH > 0 ? ` — đã TRỪ ${fmtGio(incH)}h sự cố cho phép` : ''})${capKg != null ? ` · quy đổi ≈ ${fmtKg(capXe)} xe/h` : ''}">Công suất thực tế: <strong>${cap != null ? `${fmtKg(cap)} kg/h` : '—'}</strong></span>
+            <span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất thực tế = Tổng khối lượng (${fmtKg(totalIn)} kg${xeNote}) ÷ giờ làm việc hiệu dụng (${fmtRatio(hoursEff)} h${incH > 0 ? ` — đã TRỪ ${fmtGio(incH)}h sự cố cho phép` : ''})">Công suất thực tế: <strong>${cap != null ? `${fmtKg(cap)} kg/h` : '—'}</strong></span>
             <span class="x2-day-eff" data-flag-show="see.perf.eff" title="${escapeHTML(effTip)}">Hiệu suất: <strong>${effTxt}</strong></span>
             ${stageIncidentInputHtml('cut', date)}
           </div>
-          ${x2ShiftBlockOf(date, isCutSelectPos, 'Cắt chọn', { qty: totalIn, unit: 'kg/h', rate: rate ? rate * X2_KG_PER_CART_DEFAULT : null, incH })}
           <table class="data-table x2-day-table">
             <thead>
               <tr>
@@ -3763,10 +3706,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const incH = stageIncidentOf('boluong', date);
       // Sản lượng/Công suất hiển thị bằng KG; xe/h chỉ dùng quy đổi hiệu suất.
       const capKg = hoursEff > 0 ? (totalQty / hoursEff) : null;
-      const capXe = capKg != null ? capKg / X2_KG_PER_CART_DEFAULT : null;
       const cap = capKg;
-      const rate = boluongRateOf(date);              // Định mức tháng (xe/h)
-      const eff = (capXe != null && rate) ? (capXe / rate) * 100 : null; // Hiệu suất (%)
+      const rate = boluongRateOf(date);              // Định mức tháng (kg/h)
+      const eff = (cap != null && rate) ? (cap / rate) * 100 : null; // Hiệu suất (%)
       const xeNote = totalXeEst > 0
         ? ` · trong đó ≈ ${fmtKg(totalXeEst)} xe quy đổi từ kg (lượt chưa ghi Số xe)`
         : '';
@@ -3775,7 +3717,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         : `<strong style="color:${eff >= 100 ? '#16a34a' : eff >= 70 ? '#0f766e' : '#b45309'};">${fmtRatio(eff)}%</strong>`;
       const effTip = eff == null
         ? 'Chưa đủ dữ liệu (chưa có số xe / thiếu giờ bốc / giờ sự cố ≥ giờ làm, hoặc chưa đặt Định mức cho tháng này)'
-        : `Hiệu suất = ${fmtKg(capKg)} kg/h ≈ ${fmtKg(capXe)} xe/h (${fmtKg(totalQty)} kg ÷ ${fmtRatio(hoursEff)} giờ${incH > 0 ? ` [đã trừ ${fmtGio(incH)}h sự cố]` : ''}${xeNote}) ÷ Định mức tháng ${Number(String(date).slice(5))} (${fmtKg(rate)} xe/h) — quy đổi gốc 600 kg/xe`;
+        : `Hiệu suất = ${fmtKg(capKg)} kg/h (${fmtKg(totalQty)} kg ÷ ${fmtRatio(hoursEff)} giờ${incH > 0 ? ` [đã trừ ${fmtGio(incH)}h sự cố]` : ''}) ÷ Định mức tháng ${Number(String(date).slice(5))} (${fmtKg(rate)} kg/h)`;
       const hcTxt = first.workHoursHC != null ? fmtRatio(first.workHoursHC) : '—';
       const tcTxt = first.workHoursTC != null ? fmtRatio(first.workHoursTC) : '—';
       const workers = first.workerRows.filter(x => x.name);
@@ -3791,11 +3733,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
             <span class="x2-day-date"><i data-lucide="calendar-days"></i> ${formatDateDDMMYY(date)}</span>
             <span class="x2-day-cutters" title="Người bốc tự động từ Bảng bố trí Nhân Sự (vị trí Bốc Luồng — Xưởng 2)"><i data-lucide="users"></i> ${workerMain || '<em style="color:var(--text-muted);">chưa bố trí người bốc</em>'}${workerMore}</span>
             <span class="x2-day-hours" title="Giờ bốc = tổng giờ công vị trí Bốc Luồng trong ngày (từ tab Nhân Sự), tách giờ hành chính (HC) / giờ tăng ca (TC)">Giờ bốc: <span class="x2-hours-hc">${hcTxt}h HC</span><span class="x2-hours-tc">${tcTxt}h TC</span></span>
-            <span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất thực tế = Tổng khối lượng (${fmtKg(totalQty)} kg${xeNote}) ÷ giờ làm việc hiệu dụng (${fmtRatio(hoursEff)} h${incH > 0 ? ` — đã TRỪ ${fmtGio(incH)}h sự cố cho phép` : ''})${capKg != null ? ` · quy đổi ≈ ${fmtKg(capXe)} xe/h` : ''}">Công suất thực tế: <strong>${cap != null ? `${fmtKg(cap)} kg/h` : '—'}</strong></span>
+            <span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất thực tế = Tổng khối lượng (${fmtKg(totalQty)} kg${xeNote}) ÷ giờ làm việc hiệu dụng (${fmtRatio(hoursEff)} h${incH > 0 ? ` — đã TRỪ ${fmtGio(incH)}h sự cố cho phép` : ''})">Công suất thực tế: <strong>${cap != null ? `${fmtKg(cap)} kg/h` : '—'}</strong></span>
             <span class="x2-day-eff" data-flag-show="see.perf.eff" title="${escapeHTML(effTip)}">Hiệu suất: <strong>${effTxt}</strong></span>
             ${stageIncidentInputHtml('boluong', date)}
           </div>
-          ${x2ShiftBlockOf(date, isBocLuongPos, 'Bốc luồng', { qty: totalQty, unit: 'kg/h', rate: rate ? rate * X2_KG_PER_CART_DEFAULT : null, incH })}
+          ${x2ShiftBlockOf(date, isBocLuongPos, 'Bốc luồng', { qty: totalQty, unit: 'kg/h', rate: rate || null, incH })}
           <table class="data-table x2-day-table">
             <thead>
               <tr>
@@ -3915,7 +3857,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const keys = Object.keys(state.x2BoluongRates || {})
         .filter(k => xeRateOf(state.x2BoluongRates[k]) != null)
         .sort((a, b) => b.localeCompare(a));
-      chips.innerHTML = keys.map(k => `<button type="button" class="x2-rate-chip" data-x2-boluong-rate="${escapeHTML(k)}" title="Bấm để nạp định mức tháng này vào ô nhập để sửa lại">T${Number(k.slice(5))} = ${fmtKg(xeRateOf(state.x2BoluongRates[k]))} xe/h</button>`).join('');
+      chips.innerHTML = keys.map(k => `<button type="button" class="x2-rate-chip" data-x2-boluong-rate="${escapeHTML(k)}" title="Bấm để nạp định mức tháng này vào ô nhập để sửa lại">T${Number(k.slice(5))} = ${fmtKg(xeRateOf(state.x2BoluongRates[k]))} kg/h</button>`).join('');
     }
     initLucide();
   }
@@ -15081,6 +15023,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function defaultX1Rates() {
     const o = {};
     X1_RATE_KINDS.forEach(k => { o[k.id] = {}; });
+    o.saySinhNew = {};
+    o.saySinhRepeat = {};
     return o;
   }
   // Chuẩn hoá bản đọc về (thiếu khối → thêm, không bỏ dữ liệu cũ)
@@ -15088,13 +15032,19 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const out = defaultX1Rates();
     if (o && typeof o === 'object') {
       X1_RATE_KINDS.forEach(k => { if (o[k.id] && typeof o[k.id] === 'object') out[k.id] = { ...o[k.id] }; });
+      out.saySinhNew = (o.saySinhNew && typeof o.saySinhNew === 'object') ? { ...o.saySinhNew } : {};
+      out.saySinhRepeat = (o.saySinhRepeat && typeof o.saySinhRepeat === 'object') ? { ...o.saySinhRepeat } : {};
     }
     return out;
   }
   function x1RateOf(dateVal, kind) {
     const m = String(dateVal || '').slice(0, 7);
     if (!m) return 0;
-    const v = Number(((state.x1Rates || {})[kind] || {})[m]);
+    let key = kind;
+    if (kind === 'saySinhNew' || kind === 'saySinhRepeat') key = kind;
+    let v = Number((((state.x1Rates || {})[key]) || {})[m]);
+    if (!(v > 0) && kind === 'saySinhNew') v = Number((((state.x1Rates || {}).saySinh) || {})[m]);
+    if (!(v > 0) && kind === 'saySinhRepeat') v = Number((((state.x1Rates || {}).saySinh) || {})[m]);
     return Number.isFinite(v) && v > 0 ? v : 0;
   }
   function loadX1Rates() {
@@ -16208,6 +16158,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       sulfurQty: Number(c.sulfurQty) || 0,
       rate: i + 1 <= 2 ? X1_SS_SULFUR_RATE_1_2 : X1_SS_SULFUR_RATE_3_4
     }));
+    const repeatQty = cycles.length > 1 ? inputQty : 0;
+    const newQty = cycles.length ? inputQty : 0;
     return {
       date: r.date || '',
       code: String(r.code || ''),
@@ -16227,6 +16179,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       srcRoute: sources.length > 1 ? `${sources.length} phiếu đầu vào`
         : (viaDirect ? 'Nhập thẳng — bỏ qua Cắt Ống' : 'Lượt Cắt Ống'),
       qty: inputQty,
+      newQty,
+      repeatQty,
       note: r.note || '',
       workerRows: x1WorkerRows(r, live),
       workHours: hours ? hours.hc + hours.tc : (Number(r.workHours) || 0),
@@ -16953,13 +16907,20 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const list = groups.get(date);
       const meta = x1SsDayMetaOf(date);
       // Sản lượng ngày = KL các lô có lần sấy ĐẦU trong ngày (lần sấy tiếp không cộng lại — tránh đếm trùng)
-      const firstKg = list.filter(it => it.idx === 0).reduce((s, it) => s + (Number(it.lot.qty) || 0), 0);
+      const newKg = list.filter(it => it.idx === 0).reduce((s, it) => s + (Number(it.lot.qty) || 0), 0);
+      const repeatKg = list.filter(it => it.idx > 0).reduce((s, it) => s + (Number(it.lot.qty) || 0), 0);
       const hours = (meta.hc != null || meta.tc != null) ? (Number(meta.hc) || 0) + (Number(meta.tc) || 0) : 0;
       const incH = stageIncidentOf('x1saysinh', date);
       const hoursEff = stageEffHours('x1saysinh', date, hours);
-      const cap = firstKg > 0 && hoursEff > 0 ? firstKg / hoursEff : null;
-      const rate = x1RateOf(date, 'saySinh');
-      const eff = (cap != null && rate) ? (cap / rate) * 100 : null;
+      const cap = (newKg + repeatKg) > 0 && hoursEff > 0 ? (newKg + repeatKg) / hoursEff : null;
+      const newRate = x1RateOf(date, 'saySinhNew');
+      const repeatRate = x1RateOf(date, 'saySinhRepeat');
+      let eff = null;
+      if (hoursEff > 0) {
+        const needHours = (newKg > 0 && newRate > 0 ? newKg / newRate : 0)
+          + (repeatKg > 0 && repeatRate > 0 ? repeatKg / repeatRate : 0);
+        if (needHours > 0) eff = (needHours / hoursEff) * 100;
+      }
       const effTxt = eff == null ? '<em style="color:var(--text-muted);">—</em>'
         : '<strong style="color:' + (eff >= 100 ? '#16a34a' : eff >= 70 ? '#0f766e' : '#b45309') + ';">' + fmtRatio(eff) + '%</strong>';
       const hcTxt = meta.hc != null ? fmtRatio(meta.hc) : '—';
@@ -16985,11 +16946,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         + '<span class="x2-day-date"><i data-lucide="calendar-days"></i> ' + formatDateDDMMYY(date) + '</span>'
         + '<span class="x2-day-cutters" title="Người sấy tự động từ Bảng bố trí Nhân Sự (bộ phận Xưởng 1)"><i data-lucide="users"></i> ' + (main || '<em style="color:var(--text-muted);">chưa bố trí người sấy</em>') + more + '</span>'
         + '<span class="x2-day-hours" title="Tổng giờ làm vị trí này trong ngày (từ tab Nhân Sự), tách giờ hành chính (HC) / tăng ca (TC)">Giờ làm: <span class="x2-hours-hc">' + hcTxt + 'h HC</span><span class="x2-hours-tc">' + tcTxt + 'h TC</span></span>'
-        + '<span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất = tổng KL các lô SẤY MỚI trong ngày (' + fmtKg(firstKg) + ' kg — lần sấy tiếp không cộng lại) ÷ giờ hiệu dụng (' + fmtRatio(hoursEff) + ' h' + (incH > 0 ? ' — đã TRỪ ' + fmtGio(incH) + 'h sự cố' : '') + ')">Công suất thực tế: <strong>' + (cap != null ? fmtKg(cap) + ' kg/h' : '—') + '</strong></span>'
-        + '<span class="x2-day-eff" data-flag-show="see.perf.eff" title="Hiệu suất = Công suất thực tế ÷ Định mức tháng ' + Number(String(date).slice(5)) + ' (' + (rate ? fmtKg(rate) + ' kg/h' : 'chưa đặt') + ')">Hiệu suất: <strong>' + effTxt + '</strong></span>'
+        + '<span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất = tổng KL SẤY MỚI (' + fmtKg(newKg) + ' kg) + SẤY LẠI (' + fmtKg(repeatKg) + ' kg) ÷ giờ hiệu dụng (' + fmtRatio(hoursEff) + ' h' + (incH > 0 ? ' — đã TRỪ ' + fmtGio(incH) + 'h sự cố' : '') + ')">Công suất thực tế: <strong>' + (cap != null ? fmtKg(cap) + ' kg/h' : '—') + '</strong></span>'
+        + '<span class="x2-day-eff" data-flag-show="see.perf.eff" title="Hiệu suất = Công suất thực tế ÷ Định mức tháng ' + Number(String(date).slice(5)) + ' (' + ((newRate || repeatRate) ? fmtKg(newRate || repeatRate) + ' kg/h' : 'chưa đặt') + ')">Hiệu suất: <strong>' + effTxt + '</strong></span>'
         + stageIncidentInputHtml('x1saysinh', date)
         + '</div>'
-        + shiftBreakdownHtml({ date, incHours: incH, shiftMeta: shiftMetaOf('Xưởng 1'), sections: [{ label: 'Người sấy', groups: shiftGroupsForX1(date, isX1SaySinhPos), qty: firstKg, unit: 'kg/h', rate, incHours: incH }] })
+        + shiftBreakdownHtml({ date, incHours: incH, shiftMeta: shiftMetaOf('Xưởng 1'), sections: [{ label: 'Người sấy', groups: shiftGroupsForX1(date, isX1SaySinhPos), qty: newKg + repeatKg, unit: 'kg/h', rate: newRate || repeatRate, incHours: incH }] })
         + '<table class="data-table x2-day-table">'
         + '<thead><tr><th>Mã lô</th><th>Lần thứ</th><th>Giờ sấy</th><th class="text-right">KL lô (kg)</th><th class="text-right">Lưu huỳnh (kg)</th><th class="text-right">Tỉ lệ (kg/tấn)</th></tr></thead>'
         + '<tbody>' + rowsHtml + '</tbody>'
@@ -23360,8 +23321,6 @@ export {
   handleX2SayRateRowSave,
   handleX2SayRateRowReset,
   handleX2SayRateAddMonth,
-  handleX2SayRateM3Save,
-  syncX2SayRateM3Inputs,
   renderX2SayStats,
   sayChargeRows,
   sayShiftPerfOf,

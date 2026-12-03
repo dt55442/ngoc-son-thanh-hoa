@@ -311,7 +311,7 @@ check('Ná»I (main): load 3 khoÃ¡ lÃºc boot',
 check('Ná»I (export-xlsx): nguá»“n xuáº¥t "baovan" + cá»™t 2 cÃ´ng Ä‘oáº¡n',
   jsExport.includes("id: 'baovan'") && jsExport.includes("source === 'baovan'"));
 check('Cáº¤U TRÃšC (styles + sw): dÃ¹ng láº¡i khá»‘i nÃºt ká»³ + CACHE_NAME v490',
-  stylesCss.includes('.x2-cv-span-btn.active') && /nha-may-ngoc-son-v496/.test(swJs));
+  stylesCss.includes('.x2-cv-span-btn.active') && /nha-may-ngoc-son-v497/.test(swJs));
 
 // â”€â”€â”€ K. XOÃ LÆ¯á»¢T (tombstone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 {

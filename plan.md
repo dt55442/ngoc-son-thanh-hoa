@@ -48,6 +48,11 @@
 - [x] Bổ sung fixture active/join/quit và assert source/static trong capacity-qc.
 - [x] Bump PWA v494→v495 và đồng bộ literal cache/APP_VERSION/test.
 
+## 2026-12-03 — Bốc/Cắt kg/h + bỏ m³/lần + Sấy Sinh 2 định mức
+- [x] Đổi UI/hiệu suất Bốc Luồng và Cắt Chọn sang kg/h; quy đổi dữ liệu xe/h cũ nhân 600.
+- [x] Bỏ UI và listener/lưu m³/lần (lô cũ), giữ dữ liệu m3 đọc tương thích.
+- [x] Thêm saySinhNew/saySinhRepeat, fallback saySinh cũ; tách newQty/repeatQty theo chu kỳ.
+
 ## Handoff kiểm thử tăng ca — 2026-12-02
 - Tác vụ: kiểm tra soft-cancel, endSource/overtimeId, proposal positionId/positionName, bulk approve owner, layout department 1 cột mà không sửa code/test.**
 - Kết quả: 

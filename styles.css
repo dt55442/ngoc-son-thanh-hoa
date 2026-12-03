@@ -19620,3 +19620,76 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
 @media (max-width: 639.98px) {
   .cap-summary-card, .cap-labor-card { min-height:0; height:auto; }
 }
+/* Chi tiết hiệu suất công suất — chỉ tác động popup và điểm mở từ thẻ công suất. */
+.cap-mini-gauge.cap-mini-gauge-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: inherit;
+  display: block;
+}
+.cap-mini-gauge-trigger:focus-visible,
+.cap-eff-detail-trigger:focus-visible,
+.cap-eff-detail-value:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+.cap-eff-detail-trigger { cursor: pointer; }
+.cap-stage-eff-val.cap-eff-detail-trigger { text-decoration: underline dotted; text-underline-offset: 2px; }
+.cap-eff-detail-value {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cap-eff-detail-overlay.show { display: flex; }
+.cap-eff-detail-card { width: min(1120px, calc(100vw - 32px)); max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; }
+.cap-eff-detail-card .modal-body { overflow: auto; }
+.cap-eff-detail-card .modal-footer { min-height: 44px; }
+.cap-eff-detail-body { display: grid; gap: 10px; font-size: 12px; }
+.cap-eff-detail-stage,
+.cap-eff-detail-note,
+.cap-eff-detail-formula { padding: 8px 10px; border-radius: 8px; background: var(--surface-muted, #f8fafc); }
+.cap-eff-detail-stage { padding: 10px 12px; }
+.cap-eff-detail-stage h3 { margin: 0 0 8px; font-size: .95rem; }
+.cap-eff-detail-stage-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
+.cap-eff-detail-stage-facts span { min-width: 0; display: grid; gap: 2px; }
+.cap-eff-detail-stage-facts small { color: var(--text-muted, #64748b); font-size: 11px; }
+.cap-eff-detail-stage-facts strong { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.cap-eff-detail-stage-formula { margin: 8px 0 0; font-size: 12px; white-space: normal; }
+.cap-eff-detail-formula { margin: 0; }
+.cap-eff-detail-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cap-eff-detail-kpis > div { display: grid; gap: 3px; padding: 8px 10px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; }
+.cap-eff-detail-kpis span { color: var(--text-muted, #64748b); font-size: 11px; }
+.cap-eff-detail-kpis strong { font-size: 1rem; }
+.cap-eff-detail-stages { display: grid; gap: 8px; }
+.cap-eff-detail-stages > h3 { margin: 0; font-size: .95rem; }
+.cap-eff-detail-stage-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cap-eff-detail-stage-card { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 8px 10px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; background: var(--surface, #fff); }
+.cap-eff-detail-stage-card h3 { min-width: 0; margin: 0; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.cap-eff-detail-stage-card-eff { align-self: start; font-size: 13px; white-space: nowrap; }
+.cap-eff-detail-stage-card-metrics { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-muted, #64748b); font-size: 12px; }
+.cap-eff-detail-stage-card-excluded { grid-column: 1 / -1; margin: 0; color: var(--text-muted, #64748b); font-size: 11px; }
+.cap-eff-detail-empty { margin: 0; padding: 12px; text-align: center; color: var(--text-muted, #64748b); }
+.cap-eff-detail-note { border-left: 3px solid var(--warning, #d97706); font-size: 12px; padding: 9px 12px; }
+
+@media (max-width: 640px) {
+  .cap-eff-detail-overlay.show { align-items: flex-end; padding: 0; }
+  .cap-eff-detail-card { width: 100%; max-height: 94vh; max-height: 94dvh; border-radius: 16px 16px 0 0; }
+  .cap-eff-detail-card .modal-footer { min-height: 44px; }
+  .cap-eff-detail-stage-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cap-eff-detail-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .cap-eff-detail-kpis > div { grid-template-columns: 1fr; align-items: start; padding: 7px 8px; }
+  .cap-eff-detail-kpis span { font-size: 10px; }
+  .cap-eff-detail-kpis strong { font-size: 12px; }
+  .cap-eff-detail-stage-cards { grid-template-columns: 1fr; }
+}

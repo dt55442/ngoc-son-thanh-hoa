@@ -1032,7 +1032,7 @@ check('Cáº¤U TRÃšC (events.js + xuong2.js): ná»‘i 2 Ã´ sá»‘ lÆ°
   jsX2.includes('function baoTinhQtyQuery') && jsX2.includes('function baoTinhListMatch') &&
   jsX2.includes('baoTinhQtyMatchVals([it.remaining, it.total], qQty)') && jsX2.includes('plainTxt'));
 check('Cáº¤U TRÃšC (styles.css): Ã´ tÃ¬m sá»‘ lÆ°á»£ng .al-search-qty dÃ¹ng chung', cssHtml.includes('.al-search-qty {'));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v496/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
 console.log(`\nKáº¾T QUáº¢: ${pass} pass, ${fail} fail`);
 if (fail > 0) process.exit(1);
 

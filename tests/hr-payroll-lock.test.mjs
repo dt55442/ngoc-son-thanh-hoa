@@ -233,7 +233,7 @@ check('C13. CSS áº©n nÃºt theo data-pay-perms',
   cssSrc.includes('body:not([data-pay-perms~="apply"]) [data-pay="apply"]') &&
   cssSrc.includes('body:not([data-pay-perms~="lock"]) [data-pay="lock"]'));
 check('C14. Cache + APP_VERSION = v490',
-  swSrc.includes("nha-may-ngoc-son-v496") && stateSrc.includes("'v496'"));
+  swSrc.includes("nha-may-ngoc-son-v497") && stateSrc.includes("'v497'"));
 check('C15. hr.js xuáº¥t cÃ¡c hÃ m bulk/phá»¥ trá»£ cho test',
   hrSrc.includes('openCiBulkModal,') && hrSrc.includes('closeCiBulkModal,') &&
   hrSrc.includes('ciBulkSubmit,') && hrSrc.includes('ciPayLockOfMonth,'));

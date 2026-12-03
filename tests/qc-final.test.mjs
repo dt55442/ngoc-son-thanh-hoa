@@ -580,7 +580,7 @@ check('Cáº¤U TRÃšC (4 nÆ¡i): storage (restore) Â· cloud (snapshot/core)
   clJs.includes('qcFinalRecords') && clJs.includes('qcFinalRates') &&
   hiJs.includes('qcFinalRecords') && mnJs.includes('loadQcFinal'));
 check('Cáº¤U TRÃšC (sw.js): CACHE_NAME v490 + js/qc-final.js vÃ o APP_SHELL',
-  /nha-may-ngoc-son-v496/.test(swJs) && swJs.includes("'./js/qc-final.js'"));
+  /nha-may-ngoc-son-v497/.test(swJs) && swJs.includes("'./js/qc-final.js'"));
 check('Cáº¤U TRÃšC (styles.css): khá»‘i CSS riÃªng cá»§a tháº» (form gá»n + dropdown ná»•i position:absolute + dÃ²ng lÆ°á»£t kiá»ƒm + popup ÄM)',
   cssHtml.includes('.qcf-picker') && cssHtml.includes('.qcf-row-main') && cssHtml.includes('.qcf-ws-chip') &&
   cssHtml.includes('.qcf-kind-chip') && cssHtml.includes('.qcf-product-meta') &&

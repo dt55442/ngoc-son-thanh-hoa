@@ -359,7 +359,7 @@ check('J6: events.js ná»‘i form + kiá»ƒm kÃª + Ä‘á»‹nh má»©c 
   evSrc.includes('handleX2YieldRateSave') && evSrc.includes("'x2-pp-month'") &&
   evSrc.includes('data-x2-pp-edit') && evSrc.includes('data-x2-pp-st-del'));
 check('J7: sw.js cache v490 + náº¡p js/x2-phu-pham.js',
-  /nha-may-ngoc-son-v496/.test(sw) && sw.includes("./js/x2-phu-pham.js"));
+  /nha-may-ngoc-son-v497/.test(sw) && sw.includes("./js/x2-phu-pham.js"));
 check('J8: styles.css cÃ³ khá»‘i .x2-pp-* + báº£ng supplier thÃªm cá»™t Giáº£m Trá»«',
   css.includes('.x2-pp-chip') && css.includes('.x2-pp-yield-chip') &&
   idx.includes('Giáº£m Trá»« (Ä‘)') && supSrc.includes('x2SupplierCreditRows'));

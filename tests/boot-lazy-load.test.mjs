@@ -74,7 +74,7 @@ check('F. ensureXlsx giáº£i NGAY khi window.XLSX cÃ³ sáºµn', resolved ==
 // â”€â”€â”€ G. sw.js CACHE_NAME = APP_VERSION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const stateSrc = rd('js/state.js');
 const swVer = (sw.match(/nha-may-ngoc-son-v(\d+)/) || [])[1];
-check('G. sw.js CACHE_NAME = v496', swVer === '496');
+check('G. sw.js CACHE_NAME = v497', swVer === '497');
 check('G. APP_VERSION khá»›p CACHE_NAME (quy táº¯c 73)', stateSrc.includes("APP_VERSION = 'v" + swVer + "'"));
 
 // â”€â”€â”€ H. Báº£o vá»‡ rapid switchView + retry module lá»—i â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

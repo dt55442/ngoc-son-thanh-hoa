@@ -56,7 +56,7 @@ import { escapeHTML, showToast } from './utils.js';
     x1BoWidthOptions: { tab: 'kanban', label: 'Danh mục bản rộng Bổ X1', get: () => state.x1BoWidthOptions },
     x1Rates:              { tab: 'kanban',  label: 'Định mức Xưởng 1 (kg/h)', get: () => state.x1Rates },
     xuong2BoluongRecords:{ tab: 'kanban',  label: 'Bốc luồng Xưởng 2',    get: () => state.xuong2BoluongRecords },
-    x2BoluongRates:    { tab: 'kanban',    label: 'Định mức bốc luồng (xe/h)', get: () => state.x2BoluongRates },
+    x2BoluongRates:    { tab: 'kanban',    label: 'Định mức bốc luồng (kg/h)', get: () => state.x2BoluongRates },
     xuong2BoOngRecords:{ tab: 'kanban',    label: 'Bổ ống Xưởng 2',       get: () => state.xuong2BoOngRecords },
     xuong2BaoThoRecords:{ tab: 'kanban',   label: 'Chạy máy bào thô X2',  get: () => state.xuong2BaoThoRecords },
     xuong2ChonNanThoRecords:{ tab: 'kanban', label: 'Chọn nan thô Xưởng 2', get: () => state.xuong2ChonNanThoRecords },

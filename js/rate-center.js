@@ -112,23 +112,21 @@ function rcSimple(key, group, sub, storeKey) {
     write: (m, v) => { const d = getDict(); if (d) d[m] = v > 0 ? v : 0; }
   };
 }
-// ─── ĐỊNH MỨC TÍNH THEO SỐ XE/GIỜ (Bốc Luồng · Cắt Chọn — 21/10/2026) ──
-// Số CŨ khai theo kg/h (1800–3000) được QUY ĐỔI ÷ KL/xe mặc định (600 kg) khi
-// ĐỌC (2000 kg/h → 3,333 xe/h) nên HIỆU SUẤT LỊCH SỬ KHÔNG ĐỔI; lần "Lưu &
-// trình" kế tiếp ghi số xe/h vào dict. Chỉ quy đổi giá trị > RC_XE_LEGACY_MAX
-// để KHÔNG chia 2 lần. ⚠ Giữ ĐỒNG BỘ với js/xuong2.js (xeRateOf).
+// ─── ĐỊNH MỨC CÔNG SUẤT KG/H (Bốc Luồng · Cắt Chọn) ───────────────
+// Hỗ trợ dữ liệu cũ lưu xe/h: giá trị <=100 được nhân 600; dữ liệu kg/h cũ
+// (>100) giữ nguyên. UI và hiệu suất luôn dùng kg/h.
 const RC_XE_LEGACY_MAX = 100;
 const RC_KG_PER_CART = 600;
 function rcXeRate(v) {
   const n = rcNum(v);
   if (!(n > 0)) return 0;
-  if (n > RC_XE_LEGACY_MAX) return Math.round((n / RC_KG_PER_CART) * 1000) / 1000;
+  if (n <= RC_XE_LEGACY_MAX) return Math.round(n * RC_KG_PER_CART * 1000) / 1000;
   return n;
 }
 function rcXe(key, group, storeKey) {
   const getDict = () => (RC_STORES[storeKey] ? RC_STORES[storeKey].get() : null) || {};
   return {
-    key, group, sub: 'xe/h', storeKey,
+    key, group, sub: 'kg/h', storeKey,
     read: m => rcXeRate(getDict()[m]),
     effective: m => rcXeRate(getDict()[m]),
     write: (m, v) => { const d = getDict(); if (d) d[m] = v > 0 ? v : 0; }
@@ -153,8 +151,8 @@ function rcX1(key, label, khoi) {
   const getDict = () => ((state.x1Rates || {})[khoi]) || {};
   return {
     key, group: label, sub: 'kg/h', storeKey: STORAGE_KEY_X1_RATES,
-    read: m => rcNum(getDict()[m]),
-    effective: m => rcNum(getDict()[m]),
+    read: m => rcNum(getDict()[m] || (((khoi === 'saySinhNew' || khoi === 'saySinhRepeat') ? ((state.x1Rates || {}).saySinh || {})[m] : 0))),
+    effective: m => rcNum(getDict()[m] || (((khoi === 'saySinhNew' || khoi === 'saySinhRepeat') ? ((state.x1Rates || {}).saySinh || {})[m] : 0))),
     write: (m, v) => {
       state.x1Rates = state.x1Rates || {};
       state.x1Rates[khoi] = state.x1Rates[khoi] || {};
@@ -215,8 +213,6 @@ const X2_FIELDS = [
   rcSay('say.s1.bullig', 'Sấy 1 · Bullig (phút/lần)', 's1', 'bullig'),
   rcSay('say.s2.van', 'Sấy 2 · Ván (phút/lần)', 's2', 'van'),
   rcSay('say.s2.bullig', 'Sấy 2 · Bullig (phút/lần)', 's2', 'bullig'),
-  rcSay('say.s1.m3', 'Sấy 1 · m³/lần (lô cũ)', 's1', 'm3'),
-  rcSay('say.s2.m3', 'Sấy 2 · m³/lần (lô cũ)', 's2', 'm3'),
   rcSimple('baotinh', 'Bào Tinh', 'thanh/h', STORAGE_KEY_X2_BAO_TINH_RATE),
   rcSimple('epvan', 'Ép Ván', 'm³/h', STORAGE_KEY_X2_EP_VAN_RATE),
   rcNested('bullig.gc', 'Bullig', 'Gia công (thanh/h)', STORAGE_KEY_X2_BULLIG_RATE, 'gc'),
@@ -225,7 +221,8 @@ const X2_FIELDS = [
 
 const X1_FIELDS = [
   rcX1('x1.catOng', 'Cắt Ống', 'catOng'),
-  rcX1('x1.saySinh', 'Sấy Sinh', 'saySinh'),
+  rcX1('x1.saySinhNew', 'Sấy Sinh — Sấy mới', 'saySinhNew'),
+  rcX1('x1.saySinhRepeat', 'Sấy Sinh — Sấy lại', 'saySinhRepeat'),
   rcX1('x1.boc', 'Bốc', 'boc'),
   rcX1('x1.locOng', 'Lọc Ống', 'locOng'),
   rcX1('x1.catMat', 'Cắt Mắt', 'catMat'),
@@ -531,7 +528,7 @@ function renderRateCenter() {
     + `<thead>${rcHeadHtml(def.fields)}</thead>`
     + `<tbody>${months.map(m => rcRowHtml(ws, m, def.fields, canEdit, canApprove)).join('')}</tbody>`
     + '</table></div>'
-    + '<p class="rc-note">Cột <b>Than Hóa + Sấy</b> ghi <b>phút/lần</b> (riêng Ván / Bullig); m³/lần chỉ dùng tự gộp LÔ CŨ trước 28/09/2026.</p>';
+    + '<p class="rc-note">Cột <b>Than Hóa + Sấy</b> ghi <b>phút/lần</b> (riêng Ván / Bullig).</p>';
   try { initLucide(); } catch (e) { /* không chặn render */ }
 }
 

@@ -314,7 +314,7 @@ check('F8. DÃ²ng cÃ³ data-ci-row + Ã´ NgÃ y/TÃªn báº¥m Ä‘Æ°á�
 check('F9. Chip lÃ  BUTTON (khÃ´ng cÃ²n span tÄ©nh) + cÃ³ aria-pressed',
   hrSrc.includes('data-ci-chip="${d.key}"') && hrSrc.includes('aria-pressed='));
 check('F10. Cache + APP_VERSION = v490',
-  swSrc.includes("nha-may-ngoc-son-v496") && stateSrc.includes("'v496'"));
+  swSrc.includes("nha-may-ngoc-son-v497") && stateSrc.includes("'v497'"));
 check('F11. Modal bulk ghi rÃµ Ká»² (ngÃ y/tuáº§n/thÃ¡ng) chá»© khÃ´ng chá»‰ thÃ¡ng',
   idxHtml.includes('Ká»² Ä‘ang xem') && hrSrc.includes('plan.range && plan.range.label'));
 

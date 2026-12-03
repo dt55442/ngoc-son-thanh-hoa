@@ -228,7 +228,7 @@ check('Cáº¤U TRÃšC (dashboard.js): náº¡p cháº¿ Ä‘á»™ Ä‘Ã£
 check('Cáº¤U TRÃšC (press.js): hiá»‡u á»©ng trÆ°á»£t cá»­a sá»• tuáº§n Kháº£ NÄƒng dÃ¹ng khung Má»šI (#pv-chart-box-cap)',
   jsPress.includes("document.getElementById('pv-chart-box-cap')"));
 check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME (PWA khÃ´ng dÃ¹ng cache cÅ©)',
-  /nha-may-ngoc-son-v496/.test(swJs));
+  /nha-may-ngoc-son-v497/.test(swJs));
 
 // â”€â”€â”€ 8. TRá»¢ GIÃšP DASHBOARD: áº©n ghi chÃº + tooltip + nÃºt "?" + modal â”€â”€â”€
 console.log('--- 8. TRá»¢ GIÃšP DASHBOARD ---');

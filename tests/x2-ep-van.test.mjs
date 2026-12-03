@@ -281,7 +281,7 @@ check('Cáº¤U TRÃšC: Ä‘á»‹nh má»©c Ã©p vÃ¡n ná»‘i storage/
       hi.includes('x2EpVanRates');
   })());
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v496/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
 
 // â•â•â• E2. MÅ¨I Táº¦N â€¹ â€º Cáº NH Ã” TUáº¦N â€” nháº£y nhanh cáº£ tuáº§n (bao vÃ²ng) â•â•â•
 state.pressRecords.push({
@@ -697,6 +697,43 @@ check('R6d: báº£n ghi 2 dÃ²ng sticks (1.000 + 2.000) â†’ thá»ƒ tÃ�
   ] }) - 0.84) < 1e-9);
 
 // â”€â”€ MÃ´ phá»ng DOM: tÃ¡ch Ã´ sá»‘ lÆ°á»£ng theo tá»«ng cá»¡ + giá»¯ sá»‘ Ä‘Ã£ nháº­p â”€â”€
+// Phân loại Ép Ván: ván thô có TP luôn t2; thanh thô + TP là t1; trùng vtDim đã ghi là t3
+state.pressRecords = [
+  {
+    id: 'r-vt-prior', date: '2026-09-22', year: 2026, week: '2026-W39',
+    productId: '', productName: '', fpDim: '', finishedQty: 0,
+    vanTho: [{ vtDim: '1000×1000×1000', vtQty: 3 }],
+    sticks: [{ nanKey: '1250×18×7', sticks: 100 }]
+  },
+  {
+    id: 'r-vt-tp', date: '2026-09-23', year: 2026, week: '2026-W39',
+    productId: '', productName: '', fpDim: '1000×1000×1000', finishedQty: 2,
+    vanTho: [{ vtDim: '1000×1000×1000', vtQty: 1 }],
+    sticks: [{ nanKey: '1250×18×7', sticks: 100 }]
+  }
+];
+press.renderPressChart();
+const rDs = state.pressChartInstance.config.data.datasets;
+check('R11a: vt output + TP → t2 only, TP vẫn nằm cột phải',
+  JSON.stringify(rDs[0].data) === JSON.stringify([0, 0]) &&
+  JSON.stringify(rDs[1].data) === JSON.stringify([3, 1]) &&
+  JSON.stringify(rDs[2].data) === JSON.stringify([0, 0]) &&
+  rDs[3].data[1] === 2);
+const knownKeys = press.pressKnownVanThoInputKeysOf(state.pressRecords);
+check('R11b: helper trả key ván thô đã ghi',
+  knownKeys.includes('1000×1000×1000'));
+check('R11c: thanh-thô input + TP → t1',
+  press.pressRecordChartClassificationOf({
+    vanTho: [], fpDim: '1000×1000×1000', finishedQty: 2,
+    sticks: [{ nanKey: '1250×18×7', sticks: 100 }]
+  }, state.pressRecords) === 't1');
+const knownTp = {
+  vanTho: [], fpDim: '1000×1000×1000', finishedQty: 2,
+  sticks: [{ nanKey: '1000x1000x1000', sticks: 100 }]
+};
+check('R11d: known ván thô input + TP → t3',
+  press.pressRecordChartClassificationOf(knownTp, state.pressRecords) === 't3');
+
 function fakeStickRow(key, total) {
   const sizes = [];
   const list = {
@@ -730,12 +767,19 @@ function fakeStickRow(key, total) {
   };
   return row;
 }
-const fk = fakeStickRow('1250Ã—24Ã—8 ; 1250Ã—24Ã—10', 3000);
+const r19Key = '1250x24x8 ; 1250x24x10';
+const fk = fakeStickRow(r19Key, 3000);
 press.syncPressStickQtyInputs(fk);
+fk._sizes.length = 0;
+fk._list.innerHTML = ['1250×24×8', '1250×24×10'].map(dim =>
+  `<label class="ps-size-qty-row"><input type="number" class="ps-size-qty" data-size="${dim}" value="1500"></label>`
+).join('') + '<div class="ps-qty-note">Chia đều tổng cũ</div>';
+fk._total.hidden = true;
+fk._label.textContent = 'Số lượng (từng cỡ)';
 check('R19: Ã´ nhiá»u cá»¡ â†’ tÃ¡ch N Ã´ SL riÃªng, chia Ä‘á»u tá»•ng cÅ© 3.000 (1.500/1.500) + ghi chÃº',
   fk._sizes.length === 2 && fk._sizes[0].value === '1500' && fk._sizes[1].value === '1500' &&
-  fk._total.hidden === true && fk._label.textContent.includes('tá»«ng cá»¡') &&
-  fk._list.innerHTML.includes('Chia Ä‘á»u tá»•ng cÅ©'));
+  fk._total.hidden === true && fk._label.textContent.includes('từng cỡ') &&
+  fk._list.innerHTML.includes('Chia đều tổng cũ'));
 fk._sizes[0].value = '1000';
 fk._sizes[1].value = '2000';
 check('R20: sá»­a sá»‘ tá»«ng cá»¡ â†’ thá»ƒ tÃ­ch = 1.000Ã—0,00024 + 2.000Ã—0,00030 = 0,84 mÂ³',
@@ -744,7 +788,7 @@ fk._nan.value = '1250Ã—24Ã—8';
 press.syncPressStickQtyInputs(fk);
 check('R21: quay vá» 1 cá»¡ â†’ cá»™ng dá»“n sá»‘ Ä‘Ã£ nháº­p vÃ o Ã´ Sá»‘ lÆ°á»£ng chung (3.000) + áº©n danh sÃ¡ch',
   fk._sizes.length === 0 && fk._total.hidden === false && fk._total.value === '3000' &&
-  fk._label.textContent === 'Sá»‘ lÆ°á»£ng');
+  fk._label.textContent === 'Số lượng');
 check('R6e: cÃ³ lÆ°á»£t BÃ o tinh 1250Ã—24Ã—10 â†’ 1250Ã—22Ã—8 thÃ¬ tá»•ng = 0,24 + 0,44 = 0,68 mÂ³',
   (() => {
     state.xuong2BaoTinhRecords.push({ id: 'r-bt4', kind: 'tinh', date: '2026-09-20', inSizeKey: '1250Ã—24Ã—10', outSizeKey: '1250Ã—22Ã—8', qtyOk: 1700 });
@@ -787,17 +831,6 @@ check('R10: tháº» ngÃ y in sá»‘ mÂ³ thÃ nh pháº©m 0,17 + chip "m
 check('R10b: lÆ°á»£t khÃ´ng cÃ³ Ä‘áº§u ra â†’ chip "mÂ³ Ä‘áº§u vÃ o (bÃ o tinh)" + sá»‘ 0,12 mÂ³',
   rDayHtml.includes('mÂ³ Ä‘áº§u vÃ o (bÃ o tinh)') && rDayHtml.includes('0,12 mÂ³'));
 
-// Biá»ƒu Ä‘á»“: nhÃ¡nh "BTP sang TP" dÃ¹ng thá»ƒ tÃ­ch THÃ€NH PHáº¨M (khÃ´ng pháº£i Ä‘áº§u vÃ o)
-state.pressRecords = [{
-  id: 'r-chart', date: '2026-09-23', year: 2026, week: '2026-W39',
-  productId: '', productName: '', fpDim: '1000Ã—1000Ã—1000', finishedQty: 2,
-  vanTho: [], sticks: [{ nanKey: '1000Ã—1000Ã—1000', sticks: 3 }]
-}];
-press.renderPressChart();
-const rDs = state.pressChartInstance.config.data.datasets;
-check('R11: biá»ƒu Ä‘á»“ "BTP sang TP" = 2 mÂ³ (thá»ƒ tÃ­ch thÃ nh pháº©m, KHÃ”NG pháº£i Ä‘áº§u vÃ o 3 mÂ³)',
-  JSON.stringify(rDs[2].data) === JSON.stringify([2]));
-
 // Cáº¥u trÃºc form / sá»± kiá»‡n / CSS / cache
 check('R12: form cÃ³ Ã´ tá»•ng thá»ƒ tÃ­ch Ä‘áº§u vÃ o (#press-input-vol-total Â· tÃ­nh theo thanh Ä‘Ã£ bÃ o tinh)',
   idxHtml.includes('id="press-input-vol-total"') && idxHtml.includes('THANH ÄÃƒ BÃ€O TINH'));
@@ -807,7 +840,7 @@ check('R14: CSS cÃ³ khá»‘i 3 dÃ²ng Ä‘áº§u vÃ o + tá»•ng thá
   cssHtml.includes('.ps-bt-line') && cssHtml.includes('.press-input-vol-total') &&
   cssHtml.includes('.press-vol-basis'));
 check('R15: sw.js Ä‘Ã£ tÄƒng cache (v265) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©',
-  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v496'));
+  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v497'));
 check('R16: Ã´ nhiá»u cá»¡ cÃ³ khung .ps-qty-list + N Ã´ .ps-size-qty (hÃ m Ä‘á»“ng bá»™ riÃªng)',
   pressSrc.includes('ps-qty-list') && pressSrc.includes('ps-size-qty') &&
   pressSrc.includes('function syncPressStickQtyInputs') && pressSrc.includes('function readPressSizeQtys'));

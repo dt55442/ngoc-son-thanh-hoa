@@ -186,7 +186,7 @@ check('H5: khá»‘i CSS .sa-* Ä‘áº·t CUá»I file + depth 0 (khÃ´ng 
   && css.slice(cssAt).includes('.sa-act-btn'));
 const swVer = /nha-may-ngoc-son-v(\d+)/.exec(sw);
 const appVer = /APP_VERSION = 'v(\d+)'/.exec(stateSrc);
-check('H6: cache sw.js khá»›p APP_VERSION (v496)', swVer && appVer && swVer[1] === appVer[1] && swVer[1] === '496');
+check('H6: cache sw.js khá»›p APP_VERSION (v497)', swVer && appVer && swVer[1] === appVer[1] && swVer[1] === '497');
 
 console.log('\nâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€');
 console.log('STORAGE-AUDIT: ' + pass + ' PASS, ' + fail + ' FAIL');

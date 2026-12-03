@@ -42,6 +42,12 @@
 - **Cách sửa:** Thêm `overtimeNormalizedStatus`, `overtimeIsEditableStatus` và khóa `overtimeCanRequestAmendment` theo whitelist pending/approved/rejected; cancelled/canceled và unknown đều không có action sửa/yêu cầu/hủy.
 - **Retrospective:** Mọi action overtime thay đổi dữ liệu hoặc mở direct edit phải kiểm tra helper whitelist trước khi render hoặc mutate.
 
+- **Mô tả lỗi:** Capacity Sấy Sinh cộng trùng lượng cho nhiều chu kỳ cùng `(ngày, loại)` và test capacity gọi hai helper labor KPI/chart đã gỡ export.
+- **Vị trí:** `js/capacity.js` nhánh `rows` của `x1saysinh`; `tests/capacity.test.mjs` block lao động.
+- **Nguyên nhân:** Chu kỳ cũ được lặp trực tiếp và cộng `d.qty` cho từng chu kỳ thay vì gom theo record, ngày và loại; test giữ cú pháp gọi hàm cũ.
+- **Cách sửa:** Gom mỗi record vào `Map(`${date}|${sayType}`)`, mỗi key chỉ đóng góp qty một lần; ưu tiên `c.workHours/snapshot`, fallback `d.workHours`. Test chuyển guard/assertion sang helper hiện hành và quy đổi xe/h ≤100 nhân 600.
+- **Retrospective:** Khi sửa chu kỳ, fixture phải có repeat trùng ngày và repeat khác ngày; test không gọi export đã gỡ mà guard API trước.
+
 - **Mô tả lỗi:** Suite `node --test tests/capacity.test.mjs` dừng khi test `TUẦN: tìm được tuần vắt 2 tháng` không tìm được `straddle`, rồi truy cập `straddle.d1` gây TypeError.
 - **Vị trí:** `tests/capacity.test.mjs` block C, hàm/label tuần vắt 2 tháng; không nằm trong patch capacity v490.
 - **Nguyên nhân:** Bộ test cũ không tạo được cặp ngày thuộc 2 tháng quanh 2026-09 từ dữ liệu/range hiện tại, nên fixture `straddle` giữ `null` và crash thay vì dừng assertion an toàn.
@@ -88,3 +94,9 @@
 - **Nguyên nhân:** Tệp được lưu hoặc truyền với encoding không đúng hoặc là byte không hợp lệ UTF-8; Jekyll cố xử lý nội dung theo UTF-8 nên chuỗi/luồng giải mã có thể bị hỏng hoặc báo lỗi.
 - **Cách sửa:** Lưu lại tệp bằng UTF-8 sạch, quét nghiêm ngặt toàn bộ `.md` bằng Python phát hiện lỗi giải mã UTF-8 và marker mojibake, thay chỉ các block sai có xác nhận, rồi xem lại `git diff` trước khi commit.
 - **Retrospective:** Với tài liệu và trang Jekyll, quy ước UTF-8 phải được kiểm tra ở mọi lần thay đổi Markdown; giữ một bước quét strict độc lập để phát hiện byte hỏng trước khi deploy.
+
+- **Mô tả lỗi:** Các suite cũ có thể crash ở fixture/helper không còn export do suite theo code cũ.
+- **Vị trí:** `tests/capacity.test.mjs` gọi `capLaborKpiCard`; `tests/xuong1-say-sinh-lot.test.mjs` còn nhiều assertion legacy.
+- **Nguyên nhân:** Bộ test lớn có nhiều fixture/câu static không đồng bộ với implementation hiện tại; một số block gọi API/runtime đã đổi.
+- **Cách sửa:** Với thay đổi capacity, thêm assertion nghiệp vụ trực tiếp và chạy `node --check`; khi suite crash ở helper cũ, không sửa ngoài scope code mới nếu không liên quan ba thay đổi.
+- **Retrospective:** Tách static regression cũ khỏi fixture focused, guard export/helper trước khi gọi và không chạy broad suite để thay đổi kiến trúc ngoài scope.

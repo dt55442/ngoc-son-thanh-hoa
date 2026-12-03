@@ -204,6 +204,9 @@ check('C2: lÃ´ cÅ© thiáº¿u Ä‘Ã¡nh giÃ¡ QC Ä‘Æ°á»£c xáº¿
 check('C3: sá»‘ láº§n sáº¥y vÃ  lÆ°á»£ng lÆ°u huá»³nh cá»™ng dá»“n theo chu ká»³',
   x2.x1SsCyclesOf(state.xuong1SaySinhRecords[1]).length === 2 &&
   x2.x1SaySinhDisplay(state.xuong1SaySinhRecords[1]).sulfurQty === 3);
+check('C3b: display tách newQty chu kỳ đầu và repeatQty cho chu kỳ sấy lại',
+  x2.x1SaySinhDisplay(state.xuong1SaySinhRecords[1]).newQty === 100 &&
+  x2.x1SaySinhDisplay(state.xuong1SaySinhRecords[1]).repeatQty === 100);
 state.xuong1BocRecords.push({ id: 'b-full', saySinhId: 'd5', date: isoAgo(1), qty: 100 });
 check('C4: lÃ´ Ä‘Ã£ Bá»‘c háº¿t Ä‘Æ°á»£c bá» khá»i danh sÃ¡ch nháº¯c tá»“n', !x2.x1SsOldLots().some(r => r.id === 'd5'));
 state.xuong1BocRecords = [];
@@ -335,7 +338,7 @@ check('F4: export Excel cÃ³ chu ká»³, lÆ°u huá»³nh vÃ  Ä‘Ã¡nh g
   expSrc.includes("'Sá»‘ Láº§n Sáº¥y'") && expSrc.includes("'KL LÆ°u Huá»³nh (kg)'") &&
   expSrc.includes("'ÄÃ¡nh GiÃ¡ QC'") && expSrc.includes("'Phiáº¿u Äáº§u VÃ o / PhÃ¢n Bá»•'") &&
   !expSrc.includes("'NgÃ y Äáº¡t'"));
-check('F5: sw.js cache version bumped', /nha-may-ngoc-son-v496/.test(swSrc));
+check('F5: sw.js cache version bumped', /nha-may-ngoc-son-v497/.test(swSrc));
 check('F6: file test nÃ y Ä‘Ã£ náº±m trong chuá»—i npm test', (pkg.scripts.test || '').includes('xuong1-say-sinh-lot.test.mjs'));
 check('F7: KPI VÃ¹ng â‘¡ Thá»‘ng KÃª ÄÃƒ Gá»  khá»i tháº» Sáº¥y Sinh (tá»•ng há»£p á»Ÿ báº£ng toÃ n xÆ°á»Ÿng sau)',
   !idxHtml.includes('id="x1-say-sinh-stats"') && !xuong2Src.includes('renderX1SaySinhStats') &&

@@ -3328,6 +3328,18 @@
       <!-- hưởng) + chip #cap-stale-chip trên thanh công cụ.          -->
       <!-- js/capacity.js · test: tests/capacity.test.mjs            -->
       <!-- ======================================================= -->
+      <div class="modal-overlay cap-eff-detail-overlay" id="modal-cap-eff-detail" role="dialog" aria-modal="true" aria-labelledby="cap-eff-detail-title" aria-hidden="true">
+        <div class="modal-card cap-eff-detail-card">
+          <div class="modal-header">
+            <h2 id="cap-eff-detail-title">Giải thích hiệu suất</h2>
+            <button type="button" class="modal-close-btn" id="btn-close-cap-eff-detail" aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body cap-eff-detail-body" id="cap-eff-detail-body"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn" id="btn-cap-eff-detail-ok">Đóng</button>
+          </div>
+        </div>
+      </div>
       <div class="planning-card capacity-card" id="capacity-card" data-cap-ws="x2">
         <div class="planning-card-header">
           <h4 class="cap-mode-head">
@@ -8207,13 +8219,6 @@
           <input type="month" id="x2sr-new-month">
           <button type="button" class="btn btn-outline btn-sm" id="btn-x2sr-add-month" data-admin-only><i data-lucide="plus"></i> Thêm</button>
         </div>
-        <div class="x2sr-m3-line">
-          <span class="x2sr-m3-title" title="CHỈ dùng để tự gộp các lô cũ (trước 28/09/2026, không có mã mẻ) thành lần than hóa — lô mới đếm theo lượt bấm Lưu"><i data-lucide="info"></i> m³/lần (lô cũ):</span>
-          <select id="x2sr-m3-month" title="Chọn tháng"></select>
-          <label>Sấy 1 <input type="number" id="x2sr-m3-s1" min="0.01" step="any"></label>
-          <label>Sấy 2 <input type="number" id="x2sr-m3-s2" min="0.01" step="any"></label>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-x2sr-m3-save" data-perm="x2" data-admin-only title="Lưu m³/lần của tháng đã chọn (CHỈ Quản Trị)"><i data-lucide="save"></i> Lưu</button>
-        </div>
       </div>
     </div>
   </div>
@@ -8312,15 +8317,14 @@
       </div>
       <div class="modal-body" style="padding:14px 18px 18px;">
         <p style="margin:0 0 10px; font-size:0.78rem; color:var(--text-muted);">
-          Công suất định mức của <b>từng tháng</b> tính theo <b>SỐ XE/GIỜ</b> (1 xe ≈ 600 kg) — nguồn tính <b>Hiệu suất</b>
-          của thẻ ngày Bốc Luồng. Chưa đặt định mức → Hiệu suất hiện "—".<br>
-          <em>Định mức khai theo kg/h trước đây được tự quy đổi (÷ 600) khi hiển thị; bấm Lưu để ghi lại theo xe/h.</em>
+          Công suất định mức của <b>từng tháng</b> tính theo <b>kg/h</b> (1 xe ≈ 600 kg) — nguồn tính <b>Hiệu suất</b>
+          của thẻ ngày Bốc Luồng. Chưa đặt định mức → Hiệu suất hiện "—".
         </p>
         <div class="x2-rate-bar" id="x2-blg-rate-bar">
           <span class="x2-rate-title"><i data-lucide="target"></i> Định mức công suất bốc luồng:</span>
           <select id="x2-blg-rate-month" title="Chọn tháng"></select>
-          <input type="number" id="x2-blg-rate-value" min="0" step="any" placeholder="VD: 1.5" title="Công suất định mức của tháng — SỐ XE/GIỜ">
-          <span class="x2-rate-unit">xe/h</span>
+          <input type="number" id="x2-blg-rate-value" min="0" step="any" placeholder="VD: 900" title="Công suất định mức của tháng — kg/h">
+          <span class="x2-rate-unit">kg/h</span>
           <button type="button" class="btn btn-primary btn-sm" id="btn-x2-blg-rate-save" data-perm="x2" data-admin-only title="Lưu định mức công suất bốc luồng của tháng (CHỈ Quản Trị)"><i data-lucide="save"></i> Lưu</button>
           <div class="x2-rate-chips" id="x2-blg-rate-chips"></div>
         </div>
@@ -8336,15 +8340,14 @@
       </div>
       <div class="modal-body" style="padding:14px 18px 18px;">
         <p style="margin:0 0 10px; font-size:0.78rem; color:var(--text-muted);">
-          Công suất định mức của <b>từng tháng</b> tính theo <b>SỐ XE/GIỜ</b> (1 xe ≈ 600 kg) — nguồn tính <b>Hiệu suất</b>
-          của thẻ ngày Cắt Chọn. Chưa đặt định mức → Hiệu suất hiện "—".<br>
-          <em>Định mức khai theo kg/h trước đây được tự quy đổi (÷ 600) khi hiển thị; bấm Lưu để ghi lại theo xe/h.</em>
+          Công suất định mức của <b>từng tháng</b> tính theo <b>kg/h</b> (1 xe ≈ 600 kg) — nguồn tính <b>Hiệu suất</b>
+          của thẻ ngày Cắt Chọn. Chưa đặt định mức → Hiệu suất hiện "—".
         </p>
         <div class="x2-rate-bar" id="x2-rate-bar">
           <span class="x2-rate-title"><i data-lucide="target"></i> Định mức công suất cắt:</span>
           <select id="x2-rate-month" title="Chọn tháng"></select>
-          <input type="number" id="x2-rate-value" min="0" step="any" placeholder="VD: 2.5" title="Công suất định mức của tháng — SỐ XE/GIỜ">
-          <span class="x2-rate-unit">xe/h</span>
+          <input type="number" id="x2-rate-value" min="0" step="any" placeholder="VD: 1500" title="Công suất định mức của tháng — kg/h">
+          <span class="x2-rate-unit">kg/h</span>
           <button type="button" class="btn btn-primary btn-sm" id="btn-x2-rate-save" data-perm="x2" data-admin-only title="Lưu định mức công suất của tháng (CHỈ Quản Trị)"><i data-lucide="save"></i> Lưu</button>
           <div class="x2-rate-chips" id="x2-rate-chips"></div>
         </div>
@@ -8441,13 +8444,15 @@
           <span class="x2-rate-title"><i data-lucide="target"></i> Công đoạn:</span>
           <select id="x1-rate-kind" title="Chọn công đoạn Xưởng 1">
             <option value="catOng">Cắt Ống</option>
-            <option value="saySinh">Sấy Sinh</option>
+            <option value="saySinhNew">Sấy Sinh — Sấy mới</option>
+            <option value="saySinhRepeat">Sấy Sinh — Sấy lại</option>
             <option value="boc">Bốc</option>
             <option value="locOng">Lọc Ống</option>
             <option value="catMat">Cắt Mắt</option>
             <option value="bo">Bổ</option>
             <option value="locThanh">Lọc Thanh/Bó Xô</option>
           </select>
+          <span class="x2-rate-description">Sấy Sinh: chọn rõ <b>Sấy mới</b> hoặc <b>Sấy lại</b>.</span>
           <select id="x1-rate-month" title="Chọn tháng"></select>
           <input type="number" id="x1-rate-value" min="0" step="any" placeholder="VD: 800" title="Công suất định mức của tháng (kg/giờ)">
           <span class="x2-rate-unit">kg/h</span>

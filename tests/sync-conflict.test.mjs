@@ -325,7 +325,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: Ä‘Æ°á»ng NHáº¬N khÃ´ng cÃ²n dÃ¹ng add-only (má»i báº£n sá»­a Ä‘á»u Ä‘Æ°á»£c xÃ©t)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js Ä‘Ã£ tÄƒng cache cho báº£n Ä‘á»“ng bá»™ má»›i', /nha-may-ngoc-son-v496/.test(sw));
+  check('H8: sw.js Ä‘Ã£ tÄƒng cache cho báº£n Ä‘á»“ng bá»™ má»›i', /nha-may-ngoc-son-v497/.test(sw));
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');

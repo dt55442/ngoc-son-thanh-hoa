@@ -278,7 +278,7 @@ check('H3: CSS khá»‘i má»›i á»Ÿ cáº¥p cao nháº¥t (depth = 0)', 
   return depth('.shift-card {') === 0 && depth('.shift-history-box {') === 0;
 })());
 check('H4: history.js cÃ³ vÃ¹ng hrShifts (nháº­t kÃ½ Ä‘á»•i ca)', histSrc.includes('hrShifts:') && histSrc.includes('Cáº¥u hÃ¬nh ca lÃ m viá»‡c'));
-check('H5: sw.js v490', /nha-may-ngoc-son-v496/.test(swSrc));
+check('H5: sw.js v490', /nha-may-ngoc-son-v497/.test(swSrc));
 check('H6: parse/submit/version/migrate Ä‘Ã£ export',
   typeof hr.hrShiftRowsFromDom === 'function' && typeof hr.hrShiftApplyVersion === 'function' && typeof hr.migrateShiftEffectiveDates === 'function' && typeof hr.renderShiftHistory === 'function');
 

@@ -475,6 +475,44 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     return parseDimString(norm) ? norm : raw;
   }
 
+  // Các kích thước ván thô đã từng có ở các lượt ép trước.
+  // Dùng chuẩn DIM canonical (l×w×t) để khớp cả dấu x/* và dấu ×.
+  function pressKnownVanThoInputKeysOf(records = state.pressRecords) {
+    const keys = new Set();
+    (Array.isArray(records) ? records : []).forEach(r => {
+      (r && Array.isArray(r.vanTho) ? r.vanTho : []).forEach(line => {
+        const segs = parseDimListLoose(line && line.vtDim);
+        segs.forEach(seg => {
+          if ((Number(line.vtQty) || 0) > 0) keys.add(seg.dim);
+        });
+      });
+    });
+    return [...keys];
+  }
+
+  // Phân loại 1 lượt ép trên cột trái của biểu đồ Ép Ván:
+  // t2 — có đầu ra ván thô dương (không xếp sang t1 dù lượt đó cũng có TP)
+  // t1 — không có ván thô và TP dương; đầu vào không chứa kích thước ván thô đã ghi
+  // t3 — không có ván thô và TP dương; đầu vào chứa ít nhất 1 kích thước ván thô đã ghi
+  function pressRecordChartClassificationOf(r, records = state.pressRecords) {
+    if (!r) return '';
+    const vt = (r.vanTho || []).reduce((s, l) => s + dimVolume(l.vtDim, l.vtQty), 0);
+    if (vt > 0) return 't2';
+
+    const fp = dimVolume(r.fpDim, r.finishedQty);
+    if (fp > 0) {
+      const knownKeys = pressKnownVanThoInputKeysOf(records);
+      const hasKnownVanThoInput = (r.sticks || []).some(s => {
+        if (!s || !s.nanKey) return false;
+        return parseDimListLoose(s.nanKey).some(seg => knownKeys.includes(seg.dim));
+      });
+      return hasKnownVanThoInput ? 't3' : 't1';
+    }
+
+    // Giữ ngữ nghĩa cũ cho lượt không khai đầu ra: thể tích đầu vào vẫn thuộc BTP sang TP.
+    return 't3';
+  }
+
   // GỢI Ý KÍCH THƯỚC SAU BÀO TINH + TỒN ĐẠT dưới mỗi dòng ĐẦU VÀO:
   // chọn thanh thô 1250x22x7 → hiện dòng 1250x20x5 (Kích thước sau bào tinh)
   // + số lượng đạt tồn từ Bào Tinh. Số liệu đọc từ state.xuong2BaoTinhRecords
@@ -1769,10 +1807,11 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
 
     // Gom thể tích theo ngày (TỔNG của các loại ván thô/thành phẩm trong ngày)
     // Phân loại từng lượt ép trong ngày thành 3 loại thể tích ép:
-    //   Loại 1 — ép ra CẢ ván thô & thành phẩm (thể tích = ván thô tạo ra)
-    //   Loại 2 — chỉ ép ván thô, chưa ép thành phẩm (thể tích = ván thô tạo ra)
-    //   Loại 3 — chỉ ép thành phẩm (thể tích = THÀNH PHẨM; không khai đầu ra mới
-    //            lấy thể tích đầu vào theo THANH ĐÃ BÀO TINH) — 17/10/2026
+    //   t2 — có Ván thô tạo ra dương: toàn bộ vt volume thuộc "Chỉ BTP", kể cả khi cũng có TP
+    //   t1 — không có Ván thô tạo ra và TP dương; đầu vào không là kích thước ván thô đã ghi
+    //   t3 — không có Ván thô tạo ra và TP dương; đầu vào chứa kích thước ván thô đã ghi
+    //        trước đó, hoặc lượt legacy không khai đầu ra dùng thể tích đầu vào
+    // Thành phẩm tương đương ở cột phải vẫn lấy riêng fpDim × finishedQty.
     // Dùng CHUNG pressRecordVolumeOf với thẻ ngày nên 2 nơi luôn khớp số.
     // Gom cho TOÀN BỘ ngày trong bộ lọc (không giới hạn cửa sổ) để nhãn tuần
     // "TB ngày" tính trọn tuần, không đổi theo lúc người dùng vuốt/trượt biểu đồ.
@@ -1782,8 +1821,10 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
       const d = byDay[r.date];
       const vt = (r.vanTho || []).reduce((s, l) => s + dimVolume(l.vtDim, l.vtQty), 0);
       const fp = dimVolume(r.fpDim, r.finishedQty);
-      if (vt > 0) d[fp > 0 ? 't1' : 't2'] += vt;
-      else d.t3 += pressRecordVolumeOf(r);
+      const chartType = pressRecordChartClassificationOf(r, state.pressRecords);
+      if (chartType === 't2') d.t2 += vt;
+      else if (chartType === 't1') d.t1 += fp;
+      else if (chartType === 't3') d.t3 += fp > 0 ? fp : pressRecordVolumeOf(r);
       d.fp += fp;
     });
 
@@ -3461,6 +3502,7 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
       <h5>④ Cách đọc biểu đồ</h5>
       <ul>
         <li>Mỗi ngày 2 cột: <b>cột trái</b> xếp chồng 3 loại (Có thể chuyển TP ngay · Chỉ BTP · BTP sang TP = thể tích thành phẩm), <b>cột phải</b> = Thành phẩm tương đương.</li>
+        <li>Phân loại cột trái: có <b>Ván thô tạo ra dương</b> → luôn "Chỉ BTP" (kể cả khi cùng lượt có Thành phẩm). Không có Ván thô: TP theo đầu vào thanh thô chưa từng là ván thô → "Có thể chuyển TP ngay"; đầu vào trùng kích thước <b>ván thô đã ghi trước đó</b> → "BTP sang TP".</li>
         <li>Nhãn tuần <b>"TB ngày a/b m³"</b> = trung bình cột phải / cột trái trên số ngày CÓ lượt ép (không chia 7).</li>
         <li>Bấm cột → nhảy về thẻ ngày đó; <b>‹ ›</b> nhảy tuần; nút "Hiện Ghi Chú" hiện ghi chú giải trình; nút ⤢ phóng to.</li>
       </ul>
@@ -3549,6 +3591,8 @@ export {
   pressStickUnitVolOf,
   pressInputVolumeOf,
   pressRecordVolumeBasisOf,
+  pressKnownVanThoInputKeysOf,
+  pressRecordChartClassificationOf,
   pressStickInfoHtml,
   pressStickVolOf,
   readPressSizeQtys,

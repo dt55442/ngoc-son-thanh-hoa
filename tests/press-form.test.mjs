@@ -308,19 +308,22 @@ check('Ghi chú: xóa ghi chú khỏi danh sách', !(state.pressNotes || []).som
 // 11) Biểu đồ 2 cột: cột ép xếp chồng 3 loại + cột thành phẩm
 // ═══════════════════════════════════════════════════════════
 state.pressRecords = [
-  // Loại 1 — ép ra CẢ ván thô (2 m³) & thành phẩm (1 m³)
+  // Loại 1 — ép ra CẢ ván thô (2 m³) & thành phẩm (1 m³): vt luôn thuộc t2
   { id: 'c1', date: '2026-08-10', week: '2026-W33', year: 2026, worker: 'A',
     sticks: [{ nanKey: 'A1', sticks: 100 }],
     vanTho: [{ vtDim: '1000×1000×1000', vtQty: 2 }],
     productId: 'rate-1', productName: 'Ván 1200x600x9', fpDim: '1000×1000×1000', finishedQty: 1 },
-  // Loại 2 — chỉ ép ván thô (3 m³), chưa ép thành phẩm
+  // Loại 2 — chỉ ép ván thô (3 m³), chưa ép thành phẩm: vt thuộc t2
   { id: 'c2', date: '2026-08-10', week: '2026-W33', year: 2026, worker: 'B',
     sticks: [{ nanKey: 'A1', sticks: 100 }],
     vanTho: [{ vtDim: '1000×1000×1000', vtQty: 3 }] },
-  // Loại 3 — chỉ ép thành phẩm (2 m³); đầu vào ghi 3 m³ để chứng minh cột
-  // "BTP sang TP" lấy thể tích THÀNH PHẨM, không lấy thể tích đầu vào (17/10/2026)
+  // Loại 3 — không vt; đầu vào trùng kích thước vt đã ghi trước đó → t3, lấy volume TP
   { id: 'c3', date: '2026-08-11', week: '2026-W33', year: 2026, worker: 'C',
     sticks: [{ nanKey: '1000×1000×1000', sticks: 3 }],
+    vanTho: [], productId: 'rate-1', fpDim: '1000×1000×1000', finishedQty: 2 },
+  // Loại 4 — không vt; đầu vào thanh thô chưa từng là vtDim → t1
+  { id: 'c4', date: '2026-08-12', week: '2026-W33', year: 2026, worker: 'D',
+    sticks: [{ nanKey: 'A1', sticks: 100 }],
     vanTho: [], productId: 'rate-1', fpDim: '1000×1000×1000', finishedQty: 2 }
 ];
 press.renderPressChart();
@@ -329,12 +332,58 @@ const ds = chartCfg.data.datasets;
 check('2 cột: 4 dataset (3 loại xếp chồng + cột thành phẩm)', ds.length === 4);
 check('2 cột: 3 loại dùng stack ép, thành phẩm stack riêng', ds[0].stack === 'ep' && ds[1].stack === 'ep' && ds[2].stack === 'ep' && ds[3].stack === 'fp');
 check('2 cột: trục xếp chồng (stacked: true)', chartCfg.options.scales.x.stacked === true && chartCfg.options.scales.y.stacked === true);
-check('2 cột: loại 1 ngày 10/08 = 2 m³', JSON.stringify(ds[0].data) === JSON.stringify([2, 0]));
-check('2 cột: loại 2 ngày 10/08 = 3 m³', JSON.stringify(ds[1].data) === JSON.stringify([3, 0]));
-check('2 cột: loại 3 ngày 11/08 = 2 m³ (thể tích THÀNH PHẨM, không phải đầu vào 3 m³)', JSON.stringify(ds[2].data) === JSON.stringify([0, 2]));
-check('2 cột: thành phẩm ngày = 1 và 2 m³', JSON.stringify(ds[3].data) === JSON.stringify([1, 2]));
+check('vt output + TP: phân loại helper chỉ t2, không t1/t3', press.pressRecordChartClassificationOf(state.pressRecords[0], state.pressRecords) === 't2');
+check('vt output only: cột t2 ngày 10/08 gom 2+3 m³', JSON.stringify(ds[1].data) === JSON.stringify([5, 0, 0]));
+check('known vt input + TP: cột t3 = 2 m³ (thể tích thành phẩm)', JSON.stringify(ds[2].data) === JSON.stringify([0, 2, 0]));
+check('thanh-thô input + TP: cột t1 = 2 m³', JSON.stringify(ds[0].data) === JSON.stringify([0, 0, 2]));
+check('2 cột: thành phẩm tương đương giữ fp = 1, 2, 2 m³', JSON.stringify(ds[3].data) === JSON.stringify([1, 2, 2]));
 check('2 cột: nhãn 3 loại đã đổi tên (TP ngay / Chỉ BTP / BTP sang TP)', ds[0].label === 'Có thể chuyển TP ngay' && ds[1].label === 'Chỉ BTP' && ds[2].label === 'BTP sang TP');
 check('2 cột: trục Y hiển thị 1 số thập phân (2 → "2.0", 3.5 → "3.5")', chartCfg.options.scales.y.ticks.callback(2) === '2.0' && chartCfg.options.scales.y.ticks.callback(3.5) === '3.5');
+
+// ═══════════════════════════════════════════════════════════
+// 12) Fixtures tập trung ngày 02/12/2026: t1 / t2 / t3 + cột FP
+// ═══════════════════════════════════════════════════════════
+const historicalPressRecords = state.pressRecords;
+const historicalYearFilter = state.pressYearFilter;
+const historicalWeekFilter = state.pressWeekFilter;
+const historicalChartWinStart = state.pressChartWinStart;
+state.pressYearFilter = 'all';
+state.pressWeekFilter = 'all';
+state.pressChartWinStart = null;
+const dateT123 = '2026-12-02';
+const knownC = { id: 't123-known-c', date: '2026-12-01', week: '2026-W49', year: 2026,
+  sticks: [], vanTho: [{ vtDim: '1200x340x33', vtQty: 1 }] };
+const fixtureA = { id: 't123-a', date: dateT123, week: '2026-W49', year: 2026,
+  sticks: [{ nanKey: 'A1', sticks: 100 }], vanTho: [{ vtDim: '1250x340x18', vtQty: 1 }],
+  productId: '', fpDim: '', finishedQty: 0 };
+const fixtureB = { id: 't123-b', date: dateT123, week: '2026-W49', year: 2026,
+  sticks: [{ nanKey: '1250x999x18', sticks: 100 }], vanTho: [],
+  productId: 'rate-1', fpDim: '1200x370x22', finishedQty: 1 };
+const fixtureC = { id: 't123-c', date: dateT123, week: '2026-W49', year: 2026,
+  sticks: [{ nanKey: '1200x340x33', sticks: 100 }], vanTho: [],
+  productId: 'rate-1', fpDim: '1200x370x22', finishedQty: 1 };
+state.pressRecords = [knownC, fixtureA, fixtureB, fixtureC];
+press.renderPressChart();
+const chartT123 = state.pressChartInstance.config;
+const dsT123 = chartT123.data.datasets;
+const dateIndex = chartT123.data.labels.indexOf('02/12');
+check('T123: ngày 02/12/2026 có trên trục X', dateIndex >= 0);
+check('T123 A: ván thô tạo ra 1250×340×18 phân loại t2', press.pressRecordChartClassificationOf(fixtureA, state.pressRecords) === 't2');
+check('T123 B: thanh thô 1250×999×18 + TP phân loại t1', press.pressRecordChartClassificationOf(fixtureB, state.pressRecords) === 't1');
+check('T123 C: đầu vào ván thô biết 1200×340×33 + TP phân loại t3', press.pressRecordChartClassificationOf(fixtureC, state.pressRecords) === 't3');
+if (dateIndex >= 0) {
+  const m3A = Number(press.dimVolume('1250x340x18', 1).toFixed(4));
+  const m3B = Number(press.dimVolume('1200x370x22', 1).toFixed(4));
+  check('T123: cột t1 ngày 02/12 riêng đúng thể tích FP', dsT123[0].data[dateIndex] === m3B);
+  check('T123: cột t2 ngày 02/12 riêng đúng thể tích ván thô', dsT123[1].data[dateIndex] === m3A);
+  check('T123: cột t3 ngày 02/12 riêng đúng thể tích FP', dsT123[2].data[dateIndex] === m3B);
+  const m3FpBoth = Number((press.dimVolume('1200x370x22', 1) * 2).toFixed(4));
+  check('T123: cột thành phẩm bên phải ngày 02/12 giữ tổng FP', dsT123[3].data[dateIndex] === m3FpBoth);
+}
+state.pressRecords = historicalPressRecords;
+state.pressYearFilter = historicalYearFilter;
+state.pressWeekFilter = historicalWeekFilter;
+state.pressChartWinStart = historicalChartWinStart;
 
 console.log(`\n=== KẾT QUẢ: ${passed} PASS / ${failed} FAIL ===`);
 process.exit(failed > 0 ? 1 : 0);

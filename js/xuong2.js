@@ -7161,13 +7161,15 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const tIn = gcs.reduce((s, g) => s + g.inQty, 0);
     let tQty = 0, tTho = 0, tUsed = 0, tErr = 0;
     gcs.forEach(g => {
-      const qty = blNumDraft(blQtyDraft, g.key);
-      const err = blNumDraft(blErrDraft, g.key, 3);
-      const tho = blEquivalentOf(g.key);
-      tQty += qty;
-      tTho += tho;
-      tUsed += blUsedOf(g.key, tho, err);
-      tErr += err;
+      blRowKeysOf(g.key).forEach(rowKey => {
+        const qty = blNumDraft(blQtyDraft, rowKey);
+        const err = blNumDraft(blErrDraft, rowKey, 3);
+        const tho = blEquivalentOf(rowKey);
+        tQty += qty;
+        tTho += tho;
+        tUsed += blUsedOf(rowKey, tho, err);
+        tErr += err;
+      });
     });
     const tTon = Math.max(0, Math.round((tIn - tUsed) * 1000) / 1000);
     box.innerHTML = `
@@ -7298,6 +7300,24 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   const blUsedDraft = new Map();   // sizeKey → SL thô thực dùng (nếu nhập tay)
   const blErrDraft = new Map();    // sizeKey → SL thanh THÔ lỗi
   const blErrManualDraft = new Set();
+  const blRowsDraft = new Map();   // group raw key → row composite keys
+  let blRowSeed = 0;
+  function blRowKeysOf(groupKey) {
+    if (!blRowsDraft.has(groupKey) || !blRowsDraft.get(groupKey).length) blRowsDraft.set(groupKey, [groupKey]);
+    return blRowsDraft.get(groupKey);
+  }
+  function blNewRowKey(groupKey) {
+    blRowSeed += 1;
+    const rowKey = `${groupKey}|r${Date.now().toString(36)}${blRowSeed}`;
+    blRowsDraft.set(groupKey, [...blRowKeysOf(groupKey), rowKey]);
+    return rowKey;
+  }
+  function blRemoveRow(groupKey, rowKey) {
+    const rows = blRowKeysOf(groupKey).filter(k => k !== rowKey);
+    blRowsDraft.set(groupKey, rows.length ? rows : [groupKey]);
+    [blOutDraft, blQtyDraft, blUsedDraft, blErrDraft].forEach(map => map.delete(rowKey));
+    blErrManualDraft.delete(rowKey);
+  }
   // Nhóm các kích thước CÒN LẠI của các phiếu Gia công đã chọn (gộp cùng cỡ)
   function bulligGcGroups() {
     const map = new Map();
@@ -7343,6 +7363,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     blErrDraft.set(key, Math.max(0, Math.round((used - equivalent) * 1000) / 1000));
     blErrManualDraft.delete(key);
   }
+  function blResolveAttrKey(attrKey) {
+    if (!attrKey) return '';
+    // Exact attr/row key wins first, including composite keys.
+    for (const rows of blRowsDraft.values()) {
+      if (rows && rows.includes(attrKey)) return attrKey;
+    }
+    if (blRowsDraft.has(attrKey)) {
+      const rows = blRowsDraft.get(attrKey);
+      if (rows && rows.length) return rows[0];
+    }
+    return attrKey;
+  }
   // Vẽ bảng tổng hợp (ẩn khi chưa chọn phiếu / đang ở Chọn thanh)
   function renderX2BulligGroups() {
     const box = document.getElementById('x2-bl-groups');
@@ -7353,23 +7385,27 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (!groups.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
     box.style.display = '';
     const rows = groups.map(g => {
-      const raw = String(blOutDraft.get(g.key) || '');
-      const qty = blNumDraft(blQtyDraft, g.key);
-      const equivalent = blEquivalentOf(g.key);
-      const err = blNumDraft(blErrDraft, g.key, 3);
-      const used = blUsedOf(g.key, equivalent, err);
-      const ton = Math.max(0, Math.round((g.inQty - used) * 1000) / 1000);
-      const rawUsed = blUsedDraft.has(g.key) ? String(blNumDraft(blUsedDraft, g.key)) : '';
       const inCell = `<span class="x2-nan-chip">${comboLabel({ d: g.dims[0], r: g.dims[1], t: g.dims[2] })}</span>${g.noteIds.length > 1 ? ` <small class="x2-btinh-src">${g.noteIds.length} phiếu</small>` : ''}`;
-      return `<tr data-bl-row="${escapeHTML(g.key)}">
-        <td class="x2-btinh-in-cell">${inCell}</td>
-        <td class="text-right x2-btinh-qty-cell"><strong>${fmtThanh(g.inQty)}</strong></td>
-        <td class="x2-btinh-out-cell"><input type="text" class="x2-btinh-out-text" data-bl-out="${escapeHTML(g.key)}" list="x2-bl-out-list" placeholder="VD: 1250x80x12" autocomplete="off" value="${escapeHTML(raw)}"></td>
-        <td class="x2-btinh-ok-cell"><input type="number" class="x2-btinh-ok" data-bl-qty="${escapeHTML(g.key)}" min="0" step="1" placeholder="0" value="${qty ? qty : ''}"></td>
-        <td class="x2-btinh-ok-cell"><input type="number" class="x2-btinh-ok" data-bl-used="${escapeHTML(g.key)}" min="0" step="1" placeholder="Tự tính" title="Để trống để nhập lỗi thủ công và tính tồn theo Thô tương đương + lỗi" value="${escapeHTML(rawUsed)}"></td>
-        <td class="x2-btinh-ok-cell"><input type="number" class="x2-btinh-ok x2-bl-err" data-bl-err="${escapeHTML(g.key)}" min="0" step="0.001" placeholder="0" value="${err ? err : ''}"></td>
-        <td class="text-right x2-btinh-ton-cell"><strong class="x2-btinh-ton">${fmtThanh(ton)}</strong></td>
-      </tr>`;
+      const rowHtml = blRowKeysOf(g.key).map(rowKey => {
+        const attrKey = (rowKey === g.key ? g.key : rowKey);
+        const raw = String(blOutDraft.get(rowKey) || '');
+        const qty = blNumDraft(blQtyDraft, rowKey);
+        const err = blNumDraft(blErrDraft, rowKey, 3);
+        const equivalent = blEquivalentOf(rowKey);
+        const used = blUsedOf(rowKey, equivalent, err);
+        const rawUsed = blUsedDraft.has(rowKey) ? String(blNumDraft(blUsedDraft, rowKey)) : '';
+        return `<tr data-bl-row="${escapeHTML(rowKey)}" data-bl-group="${escapeHTML(g.key)}" data-row-key="${escapeHTML(rowKey)}" data-key="${escapeHTML(g.key)}">
+          <td class="x2-btinh-in-cell">${inCell}</td>
+          <td class="text-right x2-btinh-qty-cell"><strong>${fmtThanh(g.inQty)}</strong></td>
+          <td class="x2-btinh-out-cell"><input type="text" class="x2-btinh-out-text" data-bl-out="${escapeHTML(attrKey)}" data-row-key="${escapeHTML(rowKey)}" data-key="${escapeHTML(g.key)}" list="x2-bl-out-list" placeholder="VD: 1250x80x12" autocomplete="off" value="${escapeHTML(raw)}"></td>
+          <td class="x2-btinh-ok-cell"><input type="number" class="x2-btinh-ok" data-bl-qty="${escapeHTML(attrKey)}" data-row-key="${escapeHTML(rowKey)}" data-key="${escapeHTML(g.key)}" min="0" step="1" placeholder="0" value="${qty ? qty : ''}"></td>
+          <td class="x2-btinh-ok-cell"><input type="number" class="x2-btinh-ok" data-bl-used="${escapeHTML(attrKey)}" data-row-key="${escapeHTML(rowKey)}" data-key="${escapeHTML(g.key)}" min="0" step="1" placeholder="Tự tính" value="${escapeHTML(rawUsed)}"></td>
+          <td class="x2-btinh-ok-cell"><input type="number" class="x2-btinh-ok x2-bl-err" data-bl-err="${escapeHTML(attrKey)}" data-row-key="${escapeHTML(rowKey)}" data-key="${escapeHTML(g.key)}" min="0" step="0.001" placeholder="0" value="${err ? err : ''}"></td>
+          <td class="text-right x2-btinh-ton-cell"><strong class="x2-btinh-ton">${fmtThanh(Math.max(0, Math.round((g.inQty - used) * 1000) / 1000))}</strong></td>
+          <td class="x2-btinh-actions"><button type="button" class="btn btn-sm x2-bl-remove-row" data-bl-remove="${escapeHTML(rowKey)}" data-key="${escapeHTML(g.key)}" title="Xóa dòng" ${blRowKeysOf(g.key).length === 1 ? 'disabled' : ''}>Xóa dòng</button></td>
+        </tr>`;
+      }).join('');
+      return rowHtml + `<tr class="x2-bl-add-row"><td colspan="8"><button type="button" class="btn btn-sm" data-bl-add="${escapeHTML(g.key)}">+ Thêm sản phẩm</button></td></tr>`;
     }).join('');
     box.innerHTML = `
       <div class="x2-btinh-groups-head" title="Nhập kích thước thành phẩm và số lượng gia công. Nhập thô dùng để tự tính lỗi; để trống nếu muốn nhập lỗi thủ công.">
@@ -7385,10 +7421,21 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
             <th title="Số thanh thô thực dùng; nhập để tự tính lỗi = Thô dùng − Thô tương đương">Thô dùng</th>
             <th title="Số thanh THÔ bị lỗi trong lúc gia công">SL lỗi</th>
             <th class="text-right" title="Tồn = vào − thô tương đương − lỗi — phần phiếu CHƯA dùng">Tồn</th>
+            <th>Thao tác</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>`;
+    box.querySelectorAll('[data-bl-add]').forEach(btn => {
+      btn.addEventListener('click', () => { blNewRowKey(btn.getAttribute('data-bl-add')); renderX2BulligGroups(); });
+    });
+    box.querySelectorAll('[data-bl-remove]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        blRemoveRow(btn.getAttribute('data-key'), btn.getAttribute('data-bl-remove'));
+        renderX2BulligGroups();
+        updateBulligGroupNumbers();
+      });
+    });
     initLucide();
   }
   // Nhập liệu bảng tổng hợp Gia công (uỷ nhiệm 'input' trên #x2-bl-groups)
@@ -7398,20 +7445,23 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const raw = t.value;
     const v = Number(raw);
     const bad = (raw === '' || raw == null || !Number.isFinite(v));
-    const outKey = t.getAttribute('data-bl-out');
+    const attrOut = t.getAttribute('data-bl-out');
+    const outKey = attrOut ? blResolveAttrKey(attrOut) : '';
     if (outKey) {
       blOutDraft.set(outKey, String(raw || '').trim());
       updateBulligAutoError(outKey);
       updateBulligGroupNumbers();
       return;
     }
-    const qtyKey = t.getAttribute('data-bl-qty');
+    const attrQty = t.getAttribute('data-bl-qty');
+    const qtyKey = attrQty ? blResolveAttrKey(attrQty) : '';
     if (qtyKey) {
       if (bad) blQtyDraft.delete(qtyKey); else blQtyDraft.set(qtyKey, Math.max(0, Math.floor(v)));
       updateBulligAutoError(qtyKey);
       updateBulligGroupNumbers(); return;
     }
-    const usedKey = t.getAttribute('data-bl-used');
+    const attrUsed = t.getAttribute('data-bl-used');
+    const usedKey = attrUsed ? blResolveAttrKey(attrUsed) : '';
     if (usedKey) {
       if (bad) blUsedDraft.delete(usedKey);
       else blUsedDraft.set(usedKey, Math.max(0, Math.floor(v)));
@@ -7419,7 +7469,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       updateBulligGroupNumbers();
       return;
     }
-    const errKey = t.getAttribute('data-bl-err');
+    const attrErr = t.getAttribute('data-bl-err');
+    const errKey = attrErr ? blResolveAttrKey(attrErr) : '';
     if (errKey) {
       if (bad) {
         blErrDraft.delete(errKey);
@@ -7436,13 +7487,21 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const box = document.getElementById('x2-bl-groups');
     if (box && typeof box.querySelectorAll === 'function') {
       const rows = box.querySelectorAll('tr[data-bl-row]');
-      bulligGcGroups().forEach((g, i) => {
-        const row = rows[i];
-        if (!row || typeof row.querySelector !== 'function') return;
-        const equivalent = blEquivalentOf(g.key);
-        const err = blNumDraft(blErrDraft, g.key, 3);
-        const used = blUsedOf(g.key, equivalent, err);
-        const ton = Math.max(0, Math.round((g.inQty - used) * 1000) / 1000);
+      rows.forEach(row => {
+        const rowKey = row.getAttribute('data-bl-row');
+        const groupKey = row.getAttribute('data-bl-group');
+        const g = bulligGcGroups().find(x => x.key === groupKey);
+        if (!g || !rowKey) return;
+        const equivalent = blEquivalentOf(rowKey);
+        const err = blNumDraft(blErrDraft, rowKey, 3);
+        const used = blUsedOf(rowKey, equivalent, err);
+        const groupKeys = blRowKeysOf(groupKey);
+        let usedBefore = 0;
+        for (const k of groupKeys) {
+          if (k === rowKey) break;
+          usedBefore += blUsedOf(k, blEquivalentOf(k), blNumDraft(blErrDraft, k, 3));
+        }
+        const ton = Math.max(0, Math.round((g.inQty - usedBefore - used) * 1000) / 1000);
         const errEl = row.querySelector('.x2-bl-err');
         const tonEl = row.querySelector('.x2-btinh-ton');
         if (errEl) errEl.value = String(err);
@@ -7463,6 +7522,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     blUsedDraft.clear();
     blErrDraft.clear();
     blErrManualDraft.clear();
+    blRowsDraft.clear();
     ['x2-bl-gc-qty', 'x2-bl-out', 'x2-bl-ct-ok', 'x2-bl-ct-err'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
@@ -7525,64 +7585,60 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const recs = [];
       let skipped = 0;
       for (const g of groups) {
-        const raw = String(blOutDraft.get(g.key) || '').trim();
-        const outDims = raw ? raw.split(/[x×*,;\s]+/).map(s => Number(String(s).trim())).filter(v => Number.isFinite(v) && v > 0).slice(0, 3) : [];
-        const quantity = blNumDraft(blQtyDraft, g.key);
-        const errTho = blNumDraft(blErrDraft, g.key, 3);
-        const hasRawUsed = blUsedDraft.has(g.key);
-        const rawUsed = hasRawUsed ? blNumDraft(blUsedDraft, g.key) : null;
-        if (quantity <= 0 && errTho <= 0 && (!hasRawUsed || rawUsed <= 0)) { skipped++; continue; }
-        if (quantity <= 0) {
-          showToast(`Kích thước ${g.key}: nhập SỐ LƯỢNG GIA CÔNG ĐƯỢC (lớn hơn 0) — nhập rồi bấm Lưu!`, 'error');
-          return;
+        let cumulativeNeed = 0;
+        for (const rowKey of blRowKeysOf(g.key)) {
+          const raw = String(blOutDraft.get(rowKey) || '').trim();
+          const outDims = raw ? raw.split(/[x×*,;\s]+/).map(s => Number(String(s).trim())).filter(v => Number.isFinite(v) && v > 0).slice(0, 3) : [];
+          const quantity = blNumDraft(blQtyDraft, rowKey);
+          const errTho = blNumDraft(blErrDraft, rowKey, 3);
+          const hasRawUsed = blUsedDraft.has(rowKey);
+          const rawUsed = hasRawUsed ? blNumDraft(blUsedDraft, rowKey) : null;
+          if (quantity <= 0 && errTho <= 0 && (!hasRawUsed || rawUsed <= 0)) { skipped++; continue; }
+          if (quantity <= 0) { showToast(`Kích thước ${g.key}: nhập SỐ LƯỢNG GIA CÔNG ĐƯỢC (lớn hơn 0)!`, 'error'); return; }
+          if (outDims.length < 3) { showToast(`Kích thước ${g.key}: nhập KÍCH THƯỚC THÀNH PHẨM (VD 1250x80x12)!`, 'error'); return; }
+          const outSizeKey = dimKeyOf(outDims[0], outDims[1], outDims[2]);
+          const factor = bulligConvertInfo(outSizeKey).factor;
+          const qtyIn = factor > 0 ? Math.round((quantity / factor) * 1000) / 1000 : quantity;
+          if (hasRawUsed && rawUsed + 0.001 < qtyIn) { showToast(`Kích thước ${g.key}: Thô dùng (${fmtThanh(rawUsed)}) nhỏ hơn Thô tương đương (${fmtThanh(qtyIn)})!`, 'error'); return; }
+          const need = hasRawUsed ? rawUsed : Math.round((qtyIn + errTho) * 1000) / 1000;
+          cumulativeNeed = Math.round((cumulativeNeed + need) * 1000) / 1000;
+          if (cumulativeNeed > g.inQty) { showToast(`Kích thước ${g.key}: tổng thô dùng (${fmtThanh(cumulativeNeed)}) vượt tồn (${fmtThanh(g.inQty)})!`, 'error'); return; }
+
+          const alloc = khoNoteAllocate(g.noteIds, g.key, cumulativeNeed, state.x2BulligEditId);
+          if (!alloc.ok) { showToast(`Kích thước ${g.key}: các phiếu không đủ ${fmtThanh(cumulativeNeed)} thanh thô!`, 'error'); return; }
+          const rowUses = [], rowLots = [];
+          // Rebuild row allocation by sequential FIFO cursor using cumulative source totals
+          let cursor = cumulativeNeed - need;
+          let remainingRow = need;
+          for (const u of alloc.uses) {
+            const uQty = Number(u.qty) || 0;
+            if (cursor >= uQty) { cursor -= uQty; continue; }
+            const take = Math.min(uQty - cursor, remainingRow);
+            if (take > 0) {
+              rowUses.push({ ...u, qty: take });
+              const lotIndex = rowLots.findIndex(l => l.batchId === u.batchId);
+              if (lotIndex >= 0) rowLots[lotIndex].qty += take;
+              else rowLots.push({ batchId: u.batchId, code: '', qty: take });
+              remainingRow -= take;
+            }
+            cursor = 0;
+            if (remainingRow <= 0) break;
+          }
+          const unitVol = unitVolOf(outDims[0], outDims[1], outDims[2]);
+          recs.push({
+            kind: 'gc', date: dateVal, week: materialWeekLabel(dateVal),
+            batchId: rowLots[0] ? rowLots[0].batchId : '',
+            sources: rowLots.map(l => ({ batchId: l.batchId, code: l.code || '', qty: l.qty })),
+            noteUses: rowUses,
+            gcTotalPicked: g.inQty, quantity, qtyIn: need,
+            qtyRawUsed: hasRawUsed ? rawUsed : null, qtyErr: errTho,
+            qtyErrManual: blErrManualDraft.has(rowKey), convertFactor: factor,
+            inSizeKey: g.key, inDims: g.dims, outDims, outSizeKey, unitVol,
+            volume: Math.round(quantity * unitVol * 10000) / 10000,
+            worker: snap.worker, workTime: snap.workTime,
+            workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+          });
         }
-        if (outDims.length < 3 || !(outDims[0] > 0 && outDims[1] > 0 && outDims[2] > 0)) {
-          showToast(`Kích thước ${g.key}: nhập KÍCH THƯỚC THÀNH PHẨM (VD 1250x80x12) cho dòng này!`, 'error');
-          return;
-        }
-        const outSizeKey = dimKeyOf(outDims[0], outDims[1], outDims[2]);
-        const conv = bulligConvertInfo(outSizeKey);
-        const factor = conv.factor;
-        const qtyIn = factor > 0 ? Math.round((quantity / factor) * 1000) / 1000 : quantity;
-        if (hasRawUsed && rawUsed + 0.001 < qtyIn) {
-          showToast(`Kích thước ${g.key}: Thô dùng (${fmtThanh(rawUsed)}) không được nhỏ hơn Thô tương đương (${fmtThanh(qtyIn)})!`, 'error');
-          return;
-        }
-        const need = hasRawUsed ? rawUsed : Math.round((qtyIn + errTho) * 1000) / 1000;
-        if (need > g.inQty) {
-          showToast(`Kích thước ${g.key}: Thô dùng (${fmtThanh(need)}) vượt SL vào (${fmtThanh(g.inQty)}) — kiểm tra lại!`, 'error');
-          return;
-        }
-        // Phân bổ FIFO từ các PHIẾU đã chọn (phiếu cũ trước)
-        const alloc = khoNoteAllocate(g.noteIds, g.key, need, state.x2BulligEditId);
-        if (!alloc.ok) {
-          showToast(`Kích thước ${g.key}: các phiếu đã chọn không đủ ${fmtThanh(need)} thanh thô (còn ${fmtThanh(alloc.left)})!`, 'error');
-          return;
-        }
-        const unitVol = unitVolOf(outDims[0], outDims[1], outDims[2]);
-        recs.push({
-          kind: 'gc',
-          date: dateVal,
-          week: materialWeekLabel(dateVal),
-          batchId: alloc.lots[0] ? alloc.lots[0].batchId : '',
-          sources: alloc.lots.map(l => ({ batchId: l.batchId, code: l.code || '', qty: l.qty })),
-          noteUses: alloc.uses,
-          gcTotalPicked: g.inQty,
-          quantity,                       // SỐ LƯỢNG GIA CÔNG ĐƯỢC (thành phẩm)
-          qtyIn: need,                    // thanh thô thực dùng
-          qtyRawUsed: hasRawUsed ? rawUsed : null,
-          qtyErr: errTho,                 // thanh thô LỖI (cộng vào rút phiếu)
-          qtyErrManual: blErrManualDraft.has(g.key),
-          convertFactor: factor,          // chốt hệ số lúc lưu (định mức đổi sau vẫn đúng)
-          inSizeKey: g.key,               // kích thước THÔ nguồn (trong phiếu)
-          inDims: g.dims,
-          outDims,
-          outSizeKey,
-          unitVol,
-          volume: Math.round(quantity * unitVol * 10000) / 10000,
-          worker: snap.worker, workTime: snap.workTime,
-          workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
-        });
       }
       if (!recs.length) {
         showToast('Chưa nhập số liệu cho dòng nào — nhập K.thước thành phẩm + SL gia công rồi bấm Lưu!', 'error');
@@ -7592,8 +7648,15 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         const rec = (state.xuong2BulligRecords || []).find(r2 => r2.id === state.x2BulligEditId);
         if (!rec) { showToast('Không tìm thấy lượt Bullig cần sửa!', 'error'); return; }
         Object.assign(rec, recs[0], { updatedAt: new Date().toISOString() });
+        if (recs.length > 1) {
+          const tail = recs.slice(1).map((rc, i) => Object.assign({
+            id: 'x2bl-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 7),
+            createdAt: new Date().toISOString()
+          }, rc));
+          state.xuong2BulligRecords.push(...tail);
+        }
         saveXuong2Bullig();
-        showToast('Đã cập nhật lượt Gia công!', 'success');
+        showToast(recs.length > 1 ? `Đã cập nhật và thêm ${recs.length} dòng sản phẩm Gia công!` : 'Đã cập nhật lượt Gia công!', 'success');
         resetXuong2BulligForm();
       } else {
         (state.xuong2BulligRecords = state.xuong2BulligRecords || []);
@@ -7656,6 +7719,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       blUsedDraft.clear();
       blErrDraft.clear();
       blErrManualDraft.clear();
+      blRowsDraft.clear();
       // Nguồn PHIẾU XUẤT: chọn lại đúng phiếu đã dùng (noteUses) hoặc dữ liệu cũ (lô)
       if (Array.isArray(rec.noteUses) && rec.noteUses.length) {
         const noteIds = [...new Set(rec.noteUses.map(u => String(u.noteId)))];
@@ -7669,13 +7733,21 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const inKey = String(rec.inSizeKey ||
         (rec.inDims && rec.inDims.length === 3 ? dimKeyOf(rec.inDims[0], rec.inDims[1], rec.inDims[2]) : '') || '');
       if (inKey) {
+        blRowsDraft.set(inKey, [inKey]);
         blOutDraft.set(inKey, (od0[0] > 0) ? `${od0[0]}x${od0[1]}x${od0[2]}` : '');
         blQtyDraft.set(inKey, Math.round(Number(rec.quantity) || 0));
+        blErrDraft.delete(inKey);
+        blErrManualDraft.delete(inKey);
         if (rec.qtyRawUsed != null && Number.isFinite(Number(rec.qtyRawUsed))) {
-          blUsedDraft.set(inKey, Math.max(0, Math.floor(Number(rec.qtyRawUsed))));
+          const used = Math.max(0, Math.floor(Number(rec.qtyRawUsed)));
+          blUsedDraft.set(inKey, used);
+          blErrDraft.set(inKey, Math.max(0, Math.round((used - blEquivalentOf(inKey)) * 1000) / 1000));
+        } else {
+          blUsedDraft.delete(inKey);
+          blErrDraft.set(inKey, Number.isFinite(Number(rec.qtyErr)) ? Number(rec.qtyErr) : 0);
         }
-        if (Number(rec.qtyErr)) blErrDraft.set(inKey, Math.round(Number(rec.qtyErr) * 1000) / 1000);
-        if (rec.qtyErrManual) blErrManualDraft.add(inKey);
+        if (rec.qtyErrManual === true) blErrManualDraft.add(inKey);
+        else blErrManualDraft.delete(inKey);
       }
       fillXuong2BulligOptions();
       renderX2BulligLotList();
@@ -8023,6 +8095,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     blUsedDraft.clear();
     blErrDraft.clear();
     blErrManualDraft.clear();
+    blRowsDraft.clear();
     fillXuong2BulligOptions();
     renderX2BulligLotList();
     renderX2BulligGroups();

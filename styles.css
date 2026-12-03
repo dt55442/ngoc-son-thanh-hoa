@@ -9501,6 +9501,11 @@ body[data-theme="night"] .x2-bl-conv-chip { background: #fdf3c8; }
 .x2-btinh-groups-head svg { width: 13px; height: 13px; flex: 0 0 auto; }
 .x2-btinh-group-table { font-size: 0.8rem; }
 .x2-btinh-group-table th, .x2-btinh-group-table td { padding: 5px 8px; }
+.x2-btinh-group-table .x2-btinh-actions { width: 82px; text-align: right; }
+.x2-btinh-group-table .x2-bl-remove-row { color: #b91c1c; border: 1px solid #fecaca; background: #fff7f7; white-space: nowrap; }
+.x2-btinh-group-table .x2-bl-remove-row:disabled { opacity: 0.45; cursor: not-allowed; }
+.x2-btinh-group-table .x2-bl-add-row td { border-top: 0; padding-top: 2px; }
+.x2-btinh-group-table .x2-bl-add-row button { border: 1px dashed #94a3b8; background: var(--bg-subtle); }
 .x2-btinh-group-table tfoot td {
   border-top: 2px solid var(--border-color);
   background: var(--bg-subtle);

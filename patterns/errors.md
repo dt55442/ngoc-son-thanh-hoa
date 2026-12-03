@@ -42,6 +42,12 @@
 - **Cách sửa:** Thêm `overtimeNormalizedStatus`, `overtimeIsEditableStatus` và khóa `overtimeCanRequestAmendment` theo whitelist pending/approved/rejected; cancelled/canceled và unknown đều không có action sửa/yêu cầu/hủy.
 - **Retrospective:** Mọi action overtime thay đổi dữ liệu hoặc mở direct edit phải kiểm tra helper whitelist trước khi render hoặc mutate.
 
+- **Mô tả lỗi:** Patch di chuyển nhầm `js/xuong2.js` sang tệp `none` khi một hunk có `Move to`.
+- **Vị trí:** `js/xuong2.js`; tệp gây lỗi tạm thời `none`.
+- **Nguyên nhân:** Hunk cập nhật có cú pháp chuyển tệp sai, làm tool ghi nguyên nội dung module sang tên `none`.
+- **Cách sửa:** Khôi phục `none` bằng `Move-Item` về `js/xuong2.js`, kiểm tra lại cú pháp và diff.
+- **Retrospective:** Không dùng hunk `Move to` khi không đổi tên; kiểm tra đường dẫn file ngay sau patch module lớn.
+
 - **Mô tả lỗi:** Capacity Sấy Sinh cộng trùng lượng cho nhiều chu kỳ cùng `(ngày, loại)` và test capacity gọi hai helper labor KPI/chart đã gỡ export.
 - **Vị trí:** `js/capacity.js` nhánh `rows` của `x1saysinh`; `tests/capacity.test.mjs` block lao động.
 - **Nguyên nhân:** Chu kỳ cũ được lặp trực tiếp và cộng `d.qty` cho từng chu kỳ thay vì gom theo record, ngày và loại; test giữ cú pháp gọi hàm cũ.

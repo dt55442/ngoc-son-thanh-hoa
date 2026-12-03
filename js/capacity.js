@@ -58,7 +58,7 @@ import { STORAGE_KEY_CAPACITY_UI, state } from './state.js';
 import { attStatusOf, computeAttendanceStats, ciTimesheetHours, hrAssignmentsOf, hrSplitHoursHCDate, pendingLeaveOn } from './hr.js';
 import { qcFinalDayHoursOf, qcFinalDisplay } from './qc-final.js';
 import {
-  baoThoDisplay, baoTinhDisplay, boOngDisplay, boluongDisplay, bulligDisplay, chonNanDisplay, cutDisplay,
+  baoThoDisplay, baoTinhDisplay, boOngDisplay, boluongDisplay, bulligDisplay, chonNanDisplay, cutDisplay, cutChonRateOf,
   baoThoRateOf, baoTinhRateOf, boOngRateOf, boluongRateOf, bulligRateOf, capRateOf, chonNanRateOf,
   x2ChonNanLiveRecordsOf,
   catVanDisplay, catVanRateOf,
@@ -256,6 +256,8 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
           cartsEq: Number(d.cartsEq) || 0,
           cartsEst: !!d.cartsEst,
           kgPerCart: Number(d.kgPerCart) > 0 ? Number(d.kgPerCart) : 600,
+          cutKg: Number(d.cutKg) || 0,
+          chonKg: Number(d.chonKg) || 0,
           hours: d.cutHours,
           hc: d.cutHoursHC,
           tc: d.cutHoursTC
@@ -611,6 +613,8 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
           const kgPerCarts = list.map(x => Number(x.kgPerCart) || 0).filter(v => v > 0);
           return kgPerCarts.length ? kgPerCarts.reduce((s, v) => s + v, 0) / kgPerCarts.length : 600;
         })(),
+        cutKg: list.reduce((s, x) => s + (Number(x.cutKg) || 0), 0),
+        chonKg: list.reduce((s, x) => s + (Number(x.chonKg) || 0), 0),
         hours: sum('hours'),
         hc: sum('hc'),
         tc: sum('tc'),
@@ -641,6 +645,8 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     const qty = qtyKnown ? days.reduce((s, d) => s + (d.qty || 0), 0) : null;
     const qtyEstimated = days.some(d => d.qtyEstimated === true);
     const cartsEq = days.reduce((s, d) => s + (Number(d.cartsEq) || 0), 0);
+    const cutKg = days.reduce((s, d) => s + (Number(d.cutKg) || 0), 0);
+    const chonKg = days.reduce((s, d) => s + (Number(d.chonKg) || 0), 0);
     const lastDate = days.map(d => String(d.date || '')).filter(Boolean).sort().pop() || '';
     const hours = days.reduce((s, d) => s + d.hours, 0);
     const hc = days.reduce((s, d) => s + d.hc, 0);
@@ -654,7 +660,17 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       // Định mức: THÁNG → ĐM của chính tháng; TUẦN → bình quân gia quyền (tuần vắt 2 tháng)
       rate = mode === 'month' ? st.rateOf(String(key).slice(0, 7)) : capWeekRateOf(st, days);
       if (st.id === 'boluong' || st.id === 'cut') {
-        eff = (cap != null && rate) ? (cap / rate) * 100 : null;
+        if (st.id === 'cut') {
+          let needed = 0;
+          days.forEach(d => {
+            const rates = cutChonRateOf(d.date);
+            needed += (Number(d.cutKg) > 0 && rates.cut > 0 ? Number(d.cutKg) / rates.cut : 0);
+            needed += (Number(d.chonKg) > 0 && rates.chon > 0 ? Number(d.chonKg) / rates.chon : 0);
+          });
+          eff = hoursEff > 0 && needed > 0 ? needed / hoursEff * 100 : null;
+        } else {
+          eff = (cap != null && rate) ? (cap / rate) * 100 : null;
+        }
       } else {
         eff = (cap != null && rate) ? (cap / rate) * 100 : null;
       }
@@ -670,7 +686,17 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
           : capWeekRateOf(st, eligibleEffDays);
         if (eligibleCap != null && effRate) {
           if (st.id === 'boluong' || st.id === 'cut') {
-            eff = (eligibleCap / effRate) * 100;
+            if (st.id === 'cut') {
+              let needed = 0;
+              eligibleEffDays.forEach(d => {
+                const rates = cutChonRateOf(d.date);
+                needed += (Number(d.cutKg) > 0 && rates.cut > 0 ? Number(d.cutKg) / rates.cut : 0);
+                needed += (Number(d.chonKg) > 0 && rates.chon > 0 ? Number(d.chonKg) / rates.chon : 0);
+              });
+              eff = needed > 0 ? needed / effHours * 100 : null;
+            } else {
+              eff = (eligibleCap / effRate) * 100;
+            }
           } else {
             eff = (eligibleCap / effRate) * 100;
           }
@@ -701,6 +727,13 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     }
     if (day.qtyKnown === false || !(Number(day.qty) > 0)) return null;
     const hoursEff = Math.max(0, Number(day.hours) - (Number(day.incident) || 0));
+    if (st.id === 'cut') {
+      if (!(hoursEff > 0)) return null;
+      const rates = cutChonRateOf(day.date);
+      const needed = (Number(day.cutKg) > 0 && rates.cut > 0 ? Number(day.cutKg) / rates.cut : 0)
+        + (Number(day.chonKg) > 0 && rates.chon > 0 ? Number(day.chonKg) / rates.chon : 0);
+      return needed > 0 ? needed / hoursEff * 100 : null;
+    }
     const rate = Number(st.rateOf(String(day.date || '').slice(0, 7))) || 0;
     if (!(hoursEff > 0) || !(rate > 0)) return null;
     const qtyPerHour = Number(day.qty) / hoursEff;

@@ -407,7 +407,7 @@
           <button type="button" class="x2-mini-card" data-x2-card="x2-cut-card" aria-expanded="false" title="Cắt Chọn — chọn luồng từ lô nguyên liệu đầu vào của Xưởng 2 (tự link nhà cung cấp, mã số, khối lượng đầu vào)">
             <span class="x2-mini-ic"><i data-lucide="scissors"></i></span>
             <span class="x2-mini-title">Cắt Chọn</span>
-            <span class="x2-mini-desc">Chọn luồng từ lô nguyên liệu Xưởng 2</span>
+            <span class="x2-mini-desc">Cắt luồng cây, Chọn luồng ống</span>
             <span class="x2-mini-count" id="x2-mini-count-cut">–</span>
             <span class="cap-spark" id="x2-mini-spark-cut"></span>
           </button>
@@ -618,8 +618,8 @@
                    Không còn bắt chọn "lô" — bãi tập kết trộn lô. -->
               <div class="x2-kind-switch" id="x2-cut-kind-switch" data-x2-pool="1">
                 <span class="x2-kind-label">Loại đầu vào:</span>
-                <button type="button" class="x2-kind-btn is-on" id="x2-cut-kind-cart" data-x2-cut-kind="cart" title="Xe luồng cây đã bốc (từ thẻ Bốc Luồng) — nhập SỐ XE, khối lượng tự suy"><i data-lucide="truck"></i> Xe luồng cây</button>
-                <button type="button" class="x2-kind-btn" id="x2-cut-kind-ong" data-x2-cut-kind="ong" title="Luồng ống nguyên liệu nhập thẳng (chọn phiếu cân) — chỉ cần lọc ống lỗi ra"><i data-lucide="package"></i> Luồng ống nguyên liệu</button>
+                <button type="button" class="x2-kind-btn is-on" id="x2-cut-kind-cart" data-x2-cut-kind="cart" title="Luồng cây — Cắt: xe luồng cây đã bốc, nhập khối lượng đầu vào"><i data-lucide="truck"></i> Luồng cây — Cắt</button>
+                <button type="button" class="x2-kind-btn" id="x2-cut-kind-ong" data-x2-cut-kind="ong" title="Luồng ống — Chọn: phiếu cân luồng ống nguyên liệu"><i data-lucide="package"></i> Luồng ống — Chọn</button>
               </div>
 
               <div class="x2-form-row">
@@ -8335,7 +8335,7 @@
   <div class="modal-overlay" id="modal-x2-cut-rate">
     <div class="modal-card">
       <div class="modal-header">
-        <h3><i data-lucide="target"></i> Định Mức Công Suất Cắt Chọn</h3>
+        <h3><i data-lucide="target"></i> Định Mức Luồng Cây — Cắt / Luồng Ống — Chọn</h3>
         <button class="modal-close-btn" id="btn-close-x2-cut-rate" title="Đóng"><i data-lucide="x"></i></button>
       </div>
       <div class="modal-body" style="padding:14px 18px 18px;">
@@ -8344,10 +8344,10 @@
           của thẻ ngày Cắt Chọn. Chưa đặt định mức → Hiệu suất hiện "—".
         </p>
         <div class="x2-rate-bar" id="x2-rate-bar">
-          <span class="x2-rate-title"><i data-lucide="target"></i> Định mức công suất cắt:</span>
+          <span class="x2-rate-title"><i data-lucide="target"></i> Hai định mức kg/h theo tháng:</span>
           <select id="x2-rate-month" title="Chọn tháng"></select>
-          <input type="number" id="x2-rate-value" min="0" step="any" placeholder="VD: 1500" title="Công suất định mức của tháng — kg/h">
-          <span class="x2-rate-unit">kg/h</span>
+          <label>Luồng cây — Cắt <input type="number" id="x2-rate-value-cut" min="0" step="any" placeholder="VD: 1500" title="Định mức Luồng cây — Cắt kg/h"></label>
+          <label>Luồng ống — Chọn <input type="number" id="x2-rate-value-chon" min="0" step="any" placeholder="VD: 1200" title="Định mức Luồng ống — Chọn kg/h"></label>
           <button type="button" class="btn btn-primary btn-sm" id="btn-x2-rate-save" data-perm="x2" data-admin-only title="Lưu định mức công suất của tháng (CHỈ Quản Trị)"><i data-lucide="save"></i> Lưu</button>
           <div class="x2-rate-chips" id="x2-rate-chips"></div>
         </div>

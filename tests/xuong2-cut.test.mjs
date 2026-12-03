@@ -102,6 +102,16 @@ state.hrAssignments = [
 
 const x2 = await import('../js/xuong2.js');
 
+// Định mức mới dạng object lưu kg/h trực tiếp; number thuần chỉ dành cho dữ liệu legacy.
+state.x2CapRates = { '2026-09': { cut: 50, chon: 75 } };
+check('ĐỊNH MỨC OBJECT: cut 50 kg/h không bị quy đổi heuristic xe/h',
+  x2.capRateOf('2026-09-10') === 50 &&
+  x2.cutChonRateOf('2026-09-10').cut === 50 &&
+  x2.cutChonRateOf('2026-09-10').chon === 75);
+check('ĐỊNH MỨC LEGACY: number 50 được quy đổi thành 30000 kg/h',
+  x2.legacyCutStreamRateKgPerHour(50) === 30000 &&
+  x2.directCutStreamRateKgPerHour(50) === 50);
+
 // ─── A. THẺ LAUNCHER + MỞ/ĐÓNG POP-UP ────────────────────────────
 x2.renderXuong2Cards();
 check('THẺ: mini card hiển thị TỒN NGUYÊN LIỆU còn lại (không đếm lượt) — "Tồn 1.800 kg"',
@@ -147,6 +157,7 @@ check('FORM: banner chế độ ghi mới ĐANG ẨN (tiêu đề form + nút Gh
 // ─── D. CẤU TRÚC HTML THẬT: form gọn + bảng công suất có sẵn ────
 // (stub getElementById tự tạo element cho mọi ID → kiểm tra trên index.html thật)
 const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const jsTxt = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
 check('FORM GỌN (index.html): đã bỏ dòng tự tính + các ô lặp + nút Ghi Cắt/Chọn + tiêu đề form',
   !idxHtml.includes('x2-cut-remain-display') && !idxHtml.includes('x2-cut-ratio-display') &&
   !idxHtml.includes('x2-cut-inweight') && !idxHtml.includes('"x2-cut-type"') &&
@@ -157,15 +168,29 @@ check('CẤU TRÚC (index.html): vùng THẺ NGÀY (x2-day-cards) + bảng lô g
 check('CẤU TRÚC (index.html): thanh ĐỊNH MỨC CÔNG SUẤT có sẵn + bảng lô render động trong thẻ',
   idxHtml.includes('x2-rate-month') && idxHtml.includes('btn-x2-rate-save') &&
   idxHtml.includes('x2-day-cards') && !idxHtml.includes('x2-cut-table-body'));
+check('POPUP: có đúng 2 ô định mức Cắt/Chọn',
+  idxHtml.includes('x2-rate-value-cut') && idxHtml.includes('x2-rate-value-chon'));
 // Seed ĐỊNH MỨC tháng 9 = 3000 (số CŨ khai theo kg/h → hệ thống tự quy đổi
 // ÷ 600 = 5 xe/h khi ĐỌC; nhờ vậy HIỆU SUẤT không đổi so với cách tính cũ)
 state.x2CapRates = { '2026-09': 3000 };
-check('ĐỊNH MỨC: capRateOf quy đổi số cũ 3000 kg/h → 5 xe/h (dict vẫn giữ 3000)',
-  x2.capRateOf('2026-09-10') === 5 && state.x2CapRates['2026-09'] === 3000);
+check('ĐỊNH MỨC: dữ liệu cũ 3000 kg/h vẫn tương thích, Luồng cây giữ kg/h',
+  x2.capRateOf('2026-09-10') === 3000 && state.x2CapRates['2026-09'] === 3000);
 // Điền khối lượng (dùng cho lưu ở mục E — validate khi lưu thay cho dòng tự tính đã gỡ)
 document.getElementById('x2-cut-ongluong').value = '400';
 document.getElementById('x2-cut-cuidot').value   = '100';
 document.getElementById('x2-cut-cayloai').value  = '150';
+
+document.getElementById('x2-cut-ongloi').value = '40';
+document.getElementById('x2-cut-ongluong').value = '0';
+check('ỐNG ĐẠT: helper giữ rõ 0 thay vì tự tính',
+  x2.x2CutOngDatValue(100, 40).value === 0 &&
+  x2.x2CutOngDatValue(100, 40).auto === false);
+document.getElementById('x2-cut-ongluong').value = '';
+check('ỐNG ĐẠT: ô trống tự tính 60 kg từ 100 kg vào trừ 40 kg lỗi',
+  x2.x2CutOngDatValue(100, 40).value === 60 &&
+  x2.x2CutOngDatValue(100, 40).auto === true);
+document.getElementById('x2-cut-ongluong').value = '400';
+document.getElementById('x2-cut-ongloi').value = '0';
 
 // ─── E. LƯU LƯỢT CẮT/CHỌN ───────────────────────────────────────
 document.getElementById('x2-cut-note').value = 'luồng đạt chuẩn';
@@ -209,12 +234,22 @@ check('THẺ NGÀY: giờ cắt tách badge HC/TC = "9h HC" / "0h TC" (giờ ra 
   document.getElementById('x2-day-cards').innerHTML.includes('0h TC'));
 check('THẺ NGÀY: SỐ XE ≈ 1,67 (1.000 kg ÷ 600 — lượt lô cũ chưa ghi Số Xe)',
   document.getElementById('x2-day-cards').innerHTML.includes('≈ 1,67'));
-check('THẺ NGÀY: CÔNG SUẤT THỰC TẾ = 1,67 xe ÷ 9h = "0,19 xe/h"',
-  document.getElementById('x2-day-cards').innerHTML.includes('0,19 xe/h'));
-check('THẺ NGÀY: HIỆU SUẤT = 0,19 xe/h ÷ 5 xe/h = "3,7%" (KHÔNG đổi so với tính theo kg)',
-  document.getElementById('x2-day-cards').innerHTML.includes('3,7%'));
-check('THẺ NGÀY: tooltip vẫn ghi tương đương kg/h cũ ("111,11 kg/h")',
-  document.getElementById('x2-day-cards').innerHTML.includes('111,11 kg/h'));
+check('THẺ NGÀY: hiển thị giờ quy đổi Cắt/Chọn thay công suất xe/h',
+  document.getElementById('x2-day-cards').innerHTML.includes('Giờ quy đổi') &&
+  document.getElementById('x2-day-cards').innerHTML.includes('Cắt'));
+check('THẺ NGÀY: hiệu suất gộp luồng theo công thức tổng giờ quy đổi / giờ thực tế',
+  document.getElementById('x2-day-cards').innerHTML.includes('3,7%') &&
+  document.getElementById('x2-day-cards').innerHTML.includes('Giờ quy đổi'));
+check('SWITCH: đổi nhãn thành Luồng cây — Cắt / Luồng ống — Chọn',
+  idxHtml.includes('Luồng cây — Cắt') && idxHtml.includes('Luồng ống — Chọn'));
+check('THẺ CÔNG ĐOẠN: giữ title Cắt Chọn và desc chính xác',
+  idxHtml.includes('x2-mini-title">Cắt Chọn</span>') &&
+  idxHtml.includes('x2-mini-desc">Cắt luồng cây, Chọn luồng ống</span>'));
+check('LỊCH SỬ: đổi header khối lượng thành Cắt / Chọn',
+  jsTxt.includes('<th class="text-right">Cắt</th>') &&
+  jsTxt.includes('<th class="text-right">Chọn</th>') &&
+  !jsTxt.includes('<th class="text-right">KL Cây — Cắt</th>') &&
+  !jsTxt.includes('<th class="text-right">KL Ống — Chọn</th>'));
 check('BẢNG LÔ TRONG THẺ: đủ 4 khối lượng + tỷ lệ QĐ 40% + ô Giá ống trống (lô "Luồng cây xô")',
   document.getElementById('x2-day-cards').innerHTML.includes('Luồng cây xô') &&
   document.getElementById('x2-day-cards').innerHTML.includes('400') &&

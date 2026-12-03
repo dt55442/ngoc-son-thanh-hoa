@@ -53,6 +53,15 @@
 - [x] Bỏ UI và listener/lưu m³/lần (lô cũ), giữ dữ liệu m3 đọc tương thích.
 - [x] Thêm saySinhNew/saySinhRepeat, fallback saySinh cũ; tách newQty/repeatQty theo chu kỳ.
 
+## Cắt Chọn hai luồng — 2026-12-03
+- [x] Tách UI thành “Luồng cây — Cắt” và “Luồng ống — Chọn”.
+- [x] Thêm 2 định mức kg/h theo tháng và giữ dữ liệu số thuần cũ tương thích.
+- [x] Tính hiệu suất gộp bằng tổng giờ quy đổi Cắt/Chọn chia giờ làm thực tế chung sau trừ sự cố.
+- [x] Cập nhật bảng ngày hiển thị tách kg Cắt/Chọn và giờ quy đổi.
+- [ ] Cập nhật fixture toàn bộ suite Cắt Chọn/định mức và capacity nếu test legacy còn KPI xe/h.
+
+Handoff: đã sửa index.html, js/xuong2.js, js/capacity.js, js/rate-center.js và test Cắt Chọn. Syntax 3 module pass. Chưa thay dữ liệu ống đạt/Bổ Ống.
+
 ## Handoff kiểm thử tăng ca — 2026-12-02
 - Tác vụ: kiểm tra soft-cancel, endSource/overtimeId, proposal positionId/positionName, bulk approve owner, layout department 1 cột mà không sửa code/test.**
 - Kết quả: 

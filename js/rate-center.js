@@ -146,6 +146,30 @@ function rcNested(key, group, sub, storeKey, subKey) {
     }
   };
 }
+function rcCutStream(key, sub, subKey) {
+  const getMonth = m => {
+    const raw = (state.x2CapRates || {})[m];
+    return raw && typeof raw === 'object' ? raw[subKey] : (subKey === 'cut' ? raw : 0);
+  };
+  const normalizeLegacy = v => {
+    const n = rcNum(v);
+    if (!(n > 0)) return 0;
+    return n <= 100 ? Math.round(n * 600 * 1000) / 1000 : n;
+  };
+  return {
+    key, group: 'Cắt Chọn', sub: sub ? `${sub} (kg/h)` : 'kg/h',
+    storeKey: STORAGE_KEY_X2_CAP_RATE,
+    read: m => normalizeLegacy(getMonth(m)),
+    effective: m => normalizeLegacy(getMonth(m)),
+    write: (m, v) => {
+      state.x2CapRates = state.x2CapRates || {};
+      const old = state.x2CapRates[m];
+      const o = old && typeof old === 'object' ? old : { cut: old > 0 ? old : 0, chon: 0 };
+      o[subKey] = v > 0 ? v : 0;
+      state.x2CapRates[m] = o;
+    }
+  };
+}
 // Định mức Xưởng 1: state.x1Rates[<khối>][tháng] = kg/h
 function rcX1(key, label, khoi) {
   const getDict = () => ((state.x1Rates || {})[khoi]) || {};
@@ -205,7 +229,8 @@ function rcSay(key, sub, grp, field) {
 
 const X2_FIELDS = [
   rcXe('boluong', 'Bốc Luồng', STORAGE_KEY_X2_BOLUONG_RATE),
-  rcXe('cut', 'Cắt Chọn', STORAGE_KEY_X2_CAP_RATE),
+  rcCutStream('cut.cut', 'Luồng cây — Cắt', 'cut'),
+  rcCutStream('cut.chon', 'Luồng ống — Chọn', 'chon'),
   rcSimple('boong', 'Bổ Ống', 'kg/h', STORAGE_KEY_X2_BO_ONG_RATE),
   rcSimple('baotho', 'Chạy Máy Bào Thô', 'thanh/h', STORAGE_KEY_X2_BAO_THO_RATE),
   rcSimple('chonnan', 'Chọn Nan Thô', 'thanh/h', STORAGE_KEY_X2_CHON_NAN_RATE),

@@ -1,10 +1,20 @@
 # 2026-12-05 — HR bounded cluster
 - [x] Timesheet/attendance/posneeds/board cloud and stale fixtures
 
+# 2026-12-05 — PWA/release bump v532→v533
+- [x] Chạy scripts/bump-cache.cjs v532 v533
+- [x] Cập nhật exact release/test literals cần thiết; giữ js/cloud.js ensure và retry UI diagnostics
+- [x] Chạy node --check, sync-conflict focused, git diff --check, npm.cmd run test:quiet
+
 # 2026-12-05 — PWA v532 + release admin guard
 - [x] Bump exact PWA/cache literals v531→v532 with bump-cache script
 - [x] Update sync-conflict release metadata and static v532/J15 admin ensure guards
 - [x] Verify cloud ensure role order and run focused/full validation
+
+# 2026-12-05 — release mismatch diagnostics/retry
+- [x] Ghi code/operation/reason chính xác khi Admin duyệt release bị từ chối ghi
+- [x] Thêm nút thử duyệt lại cho Admin, reread metadata và refresh banner/sync
+- [x] Thêm static assertions J19/J20 và chạy focused/full validation
 
 # 2026-12-05 — materials/QC/kiln/press/tombstone/autobackup cluster
 - [ ] Baseline 8 suites, inspect only failing assertions and listed implementation files

@@ -177,3 +177,15 @@
 - **Nguyên nhân:** APP_VERSION/CACHE_NAME và exact fixture/metadata có thể bị bump không đồng bộ; script bump cache cập nhật cache + APP_VERSION nhưng không cập nhật mọi metadata/asserion `buildId`/literal.
 - **Cách sửa:** Chạy `node scripts/bump-cache.cjs v531 v532`, cập nhật toàn bộ exact literal PWA/release còn lại sang v532, thêm guard J15A kiểm tra export và thứ tự `ensureCloudReleaseApproved(role)` sau `state.currentUser` trước `setupFirestoreSync`.
 - **Retrospective:** Khi bump PWA/release, grep cả `v531`, `'531'`, cache name, APP_VERSION, `buildId`, label static và đếm export/call order; chạy focused sync rồi toàn bộ suite.
+
+- **Mô tả lỗi:** Banner retry release mới làm nhiều test fake DOM vỡ do gọi `replaceChildren`/`addEventListener` trên DOM giả thiếu API đầy đủ.
+- **Vị trí:** `js/cloud.js` hàm `applyReleaseReadOnlyUI`.
+- **Nguyên nhân:** Các suite VM cung cấp DOM tối thiểu, có thể thiếu `replaceChildren`, `appendChild`, `createElement('button')` hoặc wrapper `addEventListener` không gắn phần tử thật.
+- **Cách sửa:** Dùng fallback xóa child thủ công, guard `createElement`/`appendChild`, và gắn retry bằng thuộc tính `onclick` thay vì `addEventListener`.
+- **Retrospective:** Khi thêm phần tử động dùng trong nhiều suite, guard API DOM tối thiểu; ưu tiên thuộc tính DOM trực tiếp cho nút đơn giản và chạy cả suite fake DOM lẫn sync browser.
+
+- **Mô tả lỗi:** PWA/cache và release metadata vẫn có thể lẫn lộn khi bump từ v532 sang v533 nếu chỉ đổi CACHE_NAME/APP_VERSION mà để literal fixture/buildId/static test cũ.
+- **Vị trí:** `sw.js`, `js/state.js`, `tests/*.test.mjs`, đặc biệt `tests/sync-conflict.test.mjs`.
+- **Nguyên nhân:** Script bump cache chỉ thay CACHE_NAME và APP_VERSION, không thay mọi exact `buildId` hoặc assertion release ngoài cache name.
+- **Cách sửa:** Chạy `node scripts/bump-cache.cjs v532 v533`, rồi thay toàn bộ literal test `v532` còn lại sang `v533`, đồng thời giữ các diagnostics ensure/retry trong `js/cloud.js`.
+- **Retrospective:** Sau mỗi bump, grep mọi phiên bản cũ ở code/test; xác nhận state, service worker, metadata fixture và static assertion đều cùng build.

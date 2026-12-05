@@ -161,7 +161,7 @@ check('MÂY: snapshot chứa qcKilnReadings + qcKilnThresholds',
 check('MÂY: cloudCore có 2 khóa mới',
   cloud.cloudCore(snap).includes('"qcKilnReadings"') && cloud.cloudCore(snap).includes('"qcKilnThresholds"'));
 const kept = state.qcKilnReadings;
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v532', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
 cloud.applyFireSnapshot({ qcKilnReadings: [{ id: 'kh-remote', date: todayIso, location: 'LS9', value: 9, updatedAt: new Date().toISOString() }], qcKilnThresholds: { say1: 14, say2: 11 } });
 check('MÂY: applyFireSnapshot nhận số đo từ mây + ngưỡng theo mây',
   state.qcKilnReadings.some(r => r.id === 'kh-remote') && state.qcKilnThresholds.say1 === 14);
@@ -531,8 +531,8 @@ check('CẤU TRÚC (styles.css): pop NỔI TRÊN CÙNG (hover có z-index:40) + 
   /\.kiln-row\.kiln-row-2\s*\{[^}]*justify-content: flex-end|\.kiln-row:last-child \{ justify-content: flex-end; \}/.test(cssHtml) &&
   cssHtml.includes('calc((100% - 11 * 8px) / 6 + 8px)') &&
   cssHtml.includes('.kiln-tile.kiln-todo'));
-check('CẤU TRÚC (sw.js): CACHE_NAME v532 + js/kiln.js trong APP_SHELL',
-  /nha-may-ngoc-son-v532/.test(swJs) && swJs.includes("'./js/kiln.js'"));
+check('CẤU TRÚC (sw.js): CACHE_NAME v533 + js/kiln.js trong APP_SHELL',
+  /nha-may-ngoc-son-v533/.test(swJs) && swJs.includes("'./js/kiln.js'"));
 check('CẤU TRÚC (js): key riêng + nối đủ state/storage/cloud/history/main/events',
   jsState.includes('bamboo_tracker_qc_kiln_humidity_v1') && jsState.includes('bamboo_tracker_qc_kiln_threshold_v1') &&
   jsState.includes('bamboo_tracker_x2_say_frame_v1') && jsStorage.includes('restoreQcKilnReadings') &&

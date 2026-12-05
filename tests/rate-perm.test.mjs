@@ -237,7 +237,7 @@ check('D5: đủ điểm chặn requireRatePermission trong 4 module (≥ 17)', 
 // ─── E. NHẬN MÂY: ĐỦ KHÓA + CHỌN BÊN MỚI HƠN ───────────────────
 console.log('--- E. ĐỒNG BỘ ĐỊNH MỨC KHI NHẬN MÂY ---');
 cloud.clearPendingLocal();
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v532', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
 // E1–E5: applyFireSnapshot (nút "Tải Từ Mây Về Máy") — nhóm khóa TRƯỚC ĐÂY BỊ THIẾU
 state.x2CapRates = { '2026-09': 111 };
 state.xuong2CutRecords = [];

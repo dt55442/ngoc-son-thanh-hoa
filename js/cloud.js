@@ -93,7 +93,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
     buildId: null,
     schemaVersion: null,
     status: null,
-    reason: 'Chưa kiểm tra bản phát hành'
+    reason: 'Chưa kiểm tra bản phát hành',
+    mismatchReason: '',
+    code: null,
+    operation: null
   };
 
   function releaseMismatchInfo() {
@@ -122,7 +125,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
       buildId: d.buildId || null,
       schemaVersion: d.schemaVersion ?? null,
       status: d.status || null,
-      reason: d.reason || ''
+      reason: d.reason || '',
+      mismatchReason: d.mismatchReason || '',
+      code: d.code || null,
+      operation: d.operation || null
     };
     state.releaseReadOnly = !isReleaseMatched();
     state.releaseInfo = releaseMismatchInfo();
@@ -142,7 +148,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
           buildId: APP_VERSION,
           schemaVersion: RELEASE_SCHEMA_VERSION,
           status: 'legacy-missing-release',
-          reason: ''
+          reason: '',
+          mismatchReason: '',
+          code: null,
+          operation: null
         };
       } else {
         const d = snap.data() || {};
@@ -152,28 +161,39 @@ export const RELEASE_SCHEMA_VERSION = 1;
         const approved = status === 'approved' &&
           buildId === APP_VERSION &&
           schemaVersion === RELEASE_SCHEMA_VERSION;
+        const mismatchReason = buildId !== APP_VERSION
+          ? 'buildId không khớp'
+          : (schemaVersion !== RELEASE_SCHEMA_VERSION ? 'schemaVersion không khớp' : 'Release chưa được approved');
         fbReleaseInfo = approved
-          ? { checked: true, approved: true, buildId, schemaVersion, status, reason: '' }
+          ? { checked: true, approved: true, buildId, schemaVersion, status, reason: '', mismatchReason: '', code: null, operation: null }
           : {
               checked: true,
               approved: false,
               buildId,
               schemaVersion,
               status,
-              reason: buildId !== APP_VERSION
-                ? 'buildId không khớp'
-                : (schemaVersion !== RELEASE_SCHEMA_VERSION ? 'schemaVersion không khớp' : 'Release chưa được approved')
+              reason: mismatchReason,
+              mismatchReason,
+              code: fbReleaseInfo.code || null,
+              operation: fbReleaseInfo.operation || null
             };
       }
     } catch (e) {
       const denied = isPermDeniedErr(e);
+      const code = String((e && e.code) || '').trim() || 'unknown-read-error';
+      const detail = String((e && e.message) || '').trim();
       fbReleaseInfo = {
         checked: false,
         approved: false,
         buildId: null,
         schemaVersion: null,
         status: null,
-        reason: denied ? 'Chưa xác thực hoặc chưa có quyền đọc settings/release' : 'Không đọc được settings/release'
+        mismatchReason: denied ? 'Chưa xác thực hoặc chưa có quyền đọc settings/release' : 'Không đọc được settings/release',
+        code,
+        operation: 'read',
+        reason: detail
+          ? 'Không đọc được settings/release: ' + detail
+          : (denied ? 'Chưa xác thực hoặc chưa có quyền đọc settings/release' : 'Không đọc được settings/release')
       };
     }
     const readOnly = !isReleaseMatched();
@@ -213,8 +233,78 @@ export const RELEASE_SCHEMA_VERSION = 1;
       });
       return true;
     } catch (e) {
-      await readCloudReleaseMetadata();
+      const code = String((e && e.code) || '').trim() || 'unknown-write-error';
+      const detail = String((e && e.message) || '').trim();
+      const reason = detail
+        ? 'Lỗi ghi settings/release: ' + detail
+        : 'Lỗi ghi settings/release';
+      fbReleaseInfo = {
+        checked: true,
+        approved: false,
+        buildId: fbReleaseInfo.buildId || null,
+        schemaVersion: fbReleaseInfo.schemaVersion ?? null,
+        status: fbReleaseInfo.status || null,
+        mismatchReason: fbReleaseInfo.mismatchReason || fbReleaseInfo.reason || 'Không thể ghi settings/release',
+        code,
+        operation: 'write',
+        reason
+      };
+      state.releaseReadOnly = true;
+      state.releaseInfo = releaseMismatchInfo();
+      window.__BAMBU_RELEASE_READ_ONLY__ = true;
+      updateSyncBadge();
+      applyReleaseReadOnlyUI();
       return false;
+    }
+  }
+
+  let fbReleaseRetryInFlight = false;
+
+  async function retryAdminReleaseApproval() {
+    if (fbReleaseRetryInFlight) return false;
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+      showToast('Chỉ Quản Trị (Admin) mới được thử duyệt release lại.', 'error');
+      return false;
+    }
+
+    fbReleaseRetryInFlight = true;
+    try {
+      const ok = await ensureCloudReleaseApproved('admin');
+      const writeCode = fbReleaseInfo.code || '';
+      const writeReason = fbReleaseInfo.operation === 'write' ? fbReleaseInfo.reason : '';
+      const writeMismatchReason = fbReleaseInfo.mismatchReason || '';
+      const matched = await readCloudReleaseMetadata();
+
+      if (!ok || !matched) {
+        if (writeCode && writeReason) {
+          fbReleaseInfo = {
+            ...fbReleaseInfo,
+            checked: true,
+            approved: false,
+            mismatchReason: fbReleaseInfo.mismatchReason || writeMismatchReason,
+            code: writeCode,
+            operation: 'write',
+            reason: writeReason
+          };
+          state.releaseReadOnly = true;
+          state.releaseInfo = releaseMismatchInfo();
+          window.__BAMBU_RELEASE_READ_ONLY__ = true;
+        }
+        const codeText = fbReleaseInfo.code ? (' [' + fbReleaseInfo.code + ']') : '';
+        const reasonText = fbReleaseInfo.reason || 'Không thể duyệt release';
+        showToast('Thử duyệt release thất bại' + codeText + ': ' + reasonText, 'error');
+      } else {
+        showToast('Đã duyệt release thành công. Phiên bản hiện tại đã khớp bản mây; đồng bộ đã được bật lại.', 'success');
+        try {
+          if (typeof setupFirestoreSync === 'function') await setupFirestoreSync();
+        } catch (e) {}
+      }
+
+      updateSyncBadge();
+      applyReleaseReadOnlyUI();
+      return !!(ok && matched);
+    } finally {
+      fbReleaseRetryInFlight = false;
     }
   }
 
@@ -3486,11 +3576,46 @@ function mergeRemoteReadOnly(remote) {
       banner.id = 'release-readonly-banner';
       banner.setAttribute('role', 'alert');
       banner.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;padding:10px 14px;border:2px solid #d97706;background:#fff7ed;color:#9a3412;border-radius:8px;font-weight:700;text-align:center;';
-      banner.textContent = 'Phiên bản này không khớp bản mây; app đang ở chế độ chỉ đọc. Không đẩy dữ liệu.';
       (document.body || document.documentElement).appendChild(banner);
     }
     const banner = document.getElementById('release-readonly-banner');
-    if (banner) banner.hidden = !state.releaseReadOnly;
+    if (banner) {
+      if (typeof banner.replaceChildren === 'function') {
+        banner.replaceChildren();
+      } else {
+        while (banner.firstChild && typeof banner.removeChild === 'function') {
+          banner.removeChild(banner.firstChild);
+        }
+      }
+      banner.hidden = !state.releaseReadOnly;
+      const info = releaseMismatchInfo();
+      const mismatchReason = String(info.mismatchReason || info.reason || 'Không xác định lý do').trim();
+      const writeCode = info.operation === 'write' ? String(info.code || '').trim() : '';
+      const writeReason = info.operation === 'write' ? String(info.reason || '').trim() : '';
+      const parts = [
+        'Phiên bản này không khớp bản mây; app đang ở chế độ chỉ đọc. Không đẩy dữ liệu.',
+        'Lý do mismatch: ' + mismatchReason
+      ];
+      if (writeReason) parts.push('Lỗi ghi release: ' + writeReason);
+      if (writeCode) parts.push('Mã: ' + writeCode);
+      const text = document.createElement('div');
+      if (text) {
+        text.textContent = parts.join(' | ');
+        if (typeof banner.appendChild === 'function') banner.appendChild(text);
+      }
+
+      if (state.releaseReadOnly && state.currentUser && state.currentUser.role === 'admin') {
+        const retryBtn = document.createElement('button');
+        if (retryBtn) {
+          retryBtn.type = 'button';
+          retryBtn.id = 'retry-release-approval';
+          retryBtn.textContent = 'Thử duyệt release lại';
+          if (retryBtn.style) retryBtn.style.cssText = 'margin-left:10px;padding:6px 10px;border:1px solid #9a3412;border-radius:6px;background:#fff;color:#9a3412;font-weight:800;cursor:pointer;';
+          retryBtn.onclick = () => retryAdminReleaseApproval();
+          if (typeof banner.appendChild === 'function') banner.appendChild(retryBtn);
+        }
+      }
+    }
     const upload = document.getElementById('btn-cloud-upload');
     const pull = document.getElementById('btn-cloud-pull');
     const syncNowBtn = document.getElementById('btn-sync-now');
@@ -3857,6 +3982,8 @@ function mergeRemoteReadOnly(remote) {
     }
   }
 
+ const retryCloudReleaseApproval = retryAdminReleaseApproval;
+
 export {
   CLOUD_GZIP_LIMIT,
   CLOUD_PLAIN_LIMIT,
@@ -3913,6 +4040,8 @@ export {
   initLucide,
   isFirebaseOnline,
   ensureCloudReleaseApproved,
+  retryAdminReleaseApproval,
+  retryCloudReleaseApproval,
   isReleaseMatched,
   isReleaseSyncAllowed,
   readCloudReleaseMetadata,

@@ -346,7 +346,7 @@ check('NỐI (main): load 3 khoá lúc boot',
 check('NỐI (export-xlsx): nguồn xuất "catvan" + cột 2 công đoạn',
   jsExport.includes("id: 'catvan'") && jsExport.includes('source === \'catvan\''));
 check('CẤU TRÚC (sw.js): CACHE_NAME v490 (PWA không dùng cache cũ)',
-  /nha-may-ngoc-son-v532/.test(swJs));
+  /nha-may-ngoc-son-v533/.test(swJs));
 
 // ─── M. XOÁ LƯỢT (tombstone) ──────────────────────────────────────────
 {

@@ -401,7 +401,7 @@ check('L5 hr.js cÃ³ engine + hÃ m chia giá» theo phÃºt',
   hrSrc.includes('CI_OT_BLOCK_MIN'));
 check('L6 styles.css cÃ³ khá»‘i .ci-*',
   /\.ci-row-review\s*>\s*td\s*\{/.test(cssSrc) && /\.ci-ack-chip\s*\{/.test(cssSrc));
-check('L7 sw.js cache v490', swSrc.includes('nha-may-ngoc-son-v497'));
+check('L7 sw.js cache v490', swSrc.includes('nha-may-ngoc-son-v498'));
 const specsSrc = fs.readFileSync(new URL('../js/report-specs.js', import.meta.url), 'utf8');
 const rcSrc = fs.readFileSync(new URL('../js/report-center.js', import.meta.url), 'utf8');
 check('L8 bÃ¡o cÃ¡o "Äá»‘i Chiáº¿u Bá»‘ TrÃ­ â†” MÃ¡y" cÃ³ trong Trung tÃ¢m Xuáº¥t Excel',

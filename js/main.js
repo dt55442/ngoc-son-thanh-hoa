@@ -6,7 +6,7 @@ import { deleteBatch, exitKanbanPickMode, exitKhoStockPickMode, loadX2LotLocatio
 import { initTheme } from './theme.js';
 import { hideTreLoading, setTreLoadingStatus, showTreLoading } from './loading.js'; // ICON LOADING "nông dân chặt tre" — che lúc boot
 import { kickXlsxBackgroundLoad } from './xlsx-lazy.js'; // SheetJS nạp NGẦM sau boot (boot nhanh — 11/2026)
-import { flushPendingCloudPush, flushPersistAllLocal, initFirebase, initLucide, registerServiceWorker, updateSyncFreshBanner, uploadLocalDataToCloud } from './cloud.js';
+import { flushPendingCloudPush, flushPersistAllLocal, initFirebase, initLucide, readCloudHrOnlySnapshot, mergeCloudHrOnlySnapshot, registerServiceWorker, updateSyncFreshBanner, uploadLocalDataToCloud } from './cloud.js';
 import { loadPhotoQueue, photoSyncKick, updatePhotoSyncUI } from './photo-sync.js'; // KÊNH ẢNH THUMB (đẩy dần)
 import { deleteAutoBackup, loadAutoBackups, restoreAutoBackup, restoreCloudBackup } from './autobackup.js';
 import { loadDeletedIds } from './tombstone.js';
@@ -34,7 +34,7 @@ import { closeMechWorkPlan, loadMechWorkPlans, renderMechCards } from './mech-wo
 import { loadX2IncidentReports, updateIncidentBadge } from './x2-incidents.js'; // BÁO CÁO SỰ CỐ (tab Công Đoạn SX)
 import { loadKilnData } from './kiln.js'; // Độ ẩm lò sấy (QC nhập) + ngưỡng đạt — Bảng Điều Khiển Lò Sấy
 import { hnmSelectDept, hnmBack, hnmTogglePos, hnmSetNeed, hnmToggleMode, hnmOpenBoard, hnmOpenAssign, hnmAddPosition, hnmHotPerson, hnmSetDate, hnmShiftDay, hnmToday } from './hr.js'; // SƠ ĐỒ BONG BÓNG NHÂN SỰ (21/10/2026)
-import { applyCheckinRecord, applyOvertimeSyncFromModal, approveLeave, approveOvertime, approveOvertimeAmendment, bulkApproveOvertimes, bulkRejectOvertimes, bulkDeleteOvertimes, cancelOvertime, closeEmployeeModal, closeLeaveModal, closeOvertimeModal, closeOvertimeAmendmentModal, closeOvertimeSyncModal, closeRecruitmentModal, deleteCheckin, deleteEmployee, deleteLeave, deleteOvertimeRecord, deletePosition, deleteRecruitment, deletePositionNeed, handleEmployeeSubmit, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleRecruitmentSubmit, loadHrData, openEmployeeModal, openLeaveModal, openPositionModal, openPositionNeedModal, openRecruitmentModal, rejectLeave, rejectOvertime, rejectOvertimeAmendment, renderHrView, renderHrVisible, renderHrAfterBoardChange, hrShowMoreRows, hrOpenCard, hrCloseOpenCard, hrSetPositionNeedQty, hrBoardOpenAssign, hrBoardRemoveAssign, hrBoardDragStart, hrBoardDrop, requestOvertimeAmendment, setShiftTypePreset, setWorkerEvaluationEfficiencyProvider, HR_CARD_DEFS, hrDockClose, markOvertimeTimeManual, toggleHrOvertimeDepartmentDetails, updateOvertimeDefaultTimes, updateOvertimeDepartmentButton, selectOvertimeDepartmentEmployees } from './hr.js';
+import { applyCheckinRecord, applyOvertimeSyncFromModal, approveLeave, approveOvertime, approveOvertimeAmendment, bulkApproveOvertimes, bulkRejectOvertimes, bulkDeleteOvertimes, cancelOvertime, closeEmployeeModal, closeLeaveModal, closeOvertimeModal, closeOvertimeAmendmentModal, closeOvertimeSyncModal, closeRecruitmentModal, deleteCheckin, deleteEmployee, deleteLeave, deleteOvertimeRecord, deletePosition, deleteRecruitment, deletePositionNeed, handleEmployeeSubmit, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleRecruitmentSubmit, loadHrData, hrSaveRecoveryUnionToRepo, openEmployeeModal, openLeaveModal, openPositionModal, openPositionNeedModal, openRecruitmentModal, rejectLeave, rejectOvertime, rejectOvertimeAmendment, renderHrView, renderHrVisible, renderHrAfterBoardChange, hrShowMoreRows, hrOpenCard, hrCloseOpenCard, hrSetPositionNeedQty, hrBoardOpenAssign, hrBoardRemoveAssign, hrBoardDragStart, hrBoardDrop, requestOvertimeAmendment, setShiftTypePreset, setWorkerEvaluationEfficiencyProvider, HR_CARD_DEFS, hrDockClose, markOvertimeTimeManual, toggleHrOvertimeDepartmentDetails, updateOvertimeDefaultTimes, updateOvertimeDepartmentButton, selectOvertimeDepartmentEmployees } from './hr.js';
 import { APP_TABS, canViewAdvanced, getEditableTabs } from './permissions.js';
 import { initHistory } from './history.js';
 import { APP_VERSION, state } from './state.js';
@@ -362,10 +362,21 @@ function yieldBootFrame() {
       scheduleBootBackgroundTasks();
       // Dữ liệu cục bộ đã sẵn sàng; Firebase khởi tạo và đồng bộ trong nền.
       setTreLoadingStatus('Đang kết nối Firebase ở nền…');
-      void initFirebase().catch((e) => {
-        console.error('[FB] Không thể khởi động đồng bộ nền:', e);
-        showToast('Không thể khởi động đồng bộ Firebase: ' + ((e && e.message) || e), 'error');
-      });
+      void (async () => {
+        try {
+          await initFirebase();
+          if (window.__BAMBU_CLOUD_SYNC_FROZEN__ === true) {
+            const cloudHr = await readCloudHrOnlySnapshot();
+            if (cloudHr) {
+              mergeCloudHrOnlySnapshot(cloudHr);
+              await hrSaveRecoveryUnionToRepo(cloudHr);
+            }
+          }
+        } catch (e) {
+          console.error('[FB] Không thể khởi động đồng bộ nền:', e);
+          showToast('Không thể khởi động đồng bộ Firebase: ' + ((e && e.message) || e), 'error');
+        }
+      })();
       // Lưới an toàn đồng bộ
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') { flushPendingCloudPush(); flushPersistAllLocal(); photoSyncKick(); }

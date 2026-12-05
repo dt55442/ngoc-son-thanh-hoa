@@ -54,6 +54,12 @@ service cloud.firestore {
     function isManager() {
       return isEditor() || rolesHas('managerEmails');
     }
+    function isViewer() {
+      return isManager() || rolesHas('viewerEmails');
+    }
+
+    // STAGING/PRODUCTION: Viewer là grant đọc-only giống nhau trên mọi project.
+    // Production owner không đổi trừ khi firebase-config.js ownerEmail được cấu hình khác.
 
     // ── DỮ LIỆU ỨNG DỤNG (apps/main) ──────────────
     // AI CŨNG ĐỌC ĐƯỢC (xem công khai).
@@ -106,6 +112,13 @@ service cloud.firestore {
                         && request.resource.data.diff(resource.data).affectedKeys()
                              .hasOnly([userEmail()]));
       allow delete: if isAdmin();
+    }
+
+    // Cổng phát hành staged: chỉ tài khoản đăng nhập được đọc metadata.
+    // Metadata release không cho viewer ghi hoặc tự nâng phiên bản.
+    match /settings/release {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
   }
 }

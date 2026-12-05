@@ -69,6 +69,7 @@ global.fetch = async () => ({ ok: false, status: 0, statusText: 'offline-stub', 
 // â”€â”€â”€ IMPORT MODULES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const cloud = await import('../js/cloud.js');
 const { state } = await import('../js/state.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', schemaVersion: 1, status: 'approved' });
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -155,6 +156,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 {
   const store = new Map();
   const stats = { sets: 0, gets: 0 };
+  store.set('settings/release', { buildId: 'v531', schemaVersion: 1, status: 'approved' });
   let failCloudWrites = false;
   const makeDoc = (collPath, id) => {
     const key = collPath + '/' + id;
@@ -254,6 +256,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   }
 
   // â”€â”€â”€ G. syncNow: cáº­p nháº­t má»‘c + nháº­n báº£n sá»­a tá»« mÃ¢y â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  state.currentUser = { email: 'admin@example.test', fullname: 'Admin', role: 'admin' };
   state.batches = [{ id: 'a1', qty: 99, updatedAt: '2026-10-03T00:00:00.000Z' }];
   {
     const doc = store.get('apps/main/d/batches');
@@ -325,7 +328,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: Ä‘Æ°á»ng NHáº¬N khÃ´ng cÃ²n dÃ¹ng add-only (má»i báº£n sá»­a Ä‘á»u Ä‘Æ°á»£c xÃ©t)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js Ä‘Ã£ tÄƒng cache cho báº£n Ä‘á»“ng bá»™ má»›i', /nha-may-ngoc-son-v497/.test(sw));
+  check('H8: sw.js Ä‘Ã£ tÄƒng cache cho báº£n Ä‘á»“ng bá»™ má»›i', /nha-may-ngoc-son-v531/.test(sw));
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');
@@ -356,6 +359,50 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     !cl.includes("Äang xÃ¡c minh quyá»nâ€¦") &&
     !cl.includes("TÃ i khoáº£n chÆ°a Ä‘Æ°á»£c cáº¥p quyá»n â€” Ä‘ang á»Ÿ cháº¿ Ä‘á»™ chá»‰ xem. Vui lÃ²ng liÃªn há»‡ Quáº£n trá»‹ viÃªn.") &&
     !cl.includes("ÄÃ£ Ä‘Äƒng nháº­p (${role})"));
+  check('H11: các hàm đồng bộ hiển thị/khởi tạo không còn marker mojibake',
+    (() => {
+      const sectionOf = (name) => {
+        const start = cl.indexOf(name);
+        if (start < 0) return '';
+        const open = cl.indexOf('{', start + name.length);
+        if (open < 0) return '';
+        let depth = 0;
+        let quote = '';
+        let escaped = false;
+        for (let i = open; i < cl.length; i++) {
+          const ch = cl[i];
+          if (quote) {
+            if (escaped) { escaped = false; continue; }
+            if (ch === '\\') { escaped = true; continue; }
+            if (ch === quote) quote = '';
+            continue;
+          }
+          if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+          if (ch === '{') depth++;
+          if (ch === '}') {
+            depth--;
+            if (depth === 0) return cl.slice(open, i + 1);
+          }
+        }
+        return '';
+      };
+      const bodies = [
+        sectionOf('function updateSyncBadge'),
+        sectionOf('function updateSyncFreshBanner'),
+        sectionOf('function setRemoteDataWarning'),
+        sectionOf('function pendingMarkHtml'),
+        sectionOf('function renderPendingList'),
+        sectionOf('function warnSyncBlocked'),
+        sectionOf('function applyReleaseReadOnlyUI'),
+        sectionOf('async function initFirebase'),
+        sectionOf('function setupFirestoreSync')
+      ].filter(Boolean);
+      if (bodies.length !== 9) return false;
+      const markers = ['Ä', 'Ã', 'Â', 'ðŸ', 'â€', 'â€™', 'â€“', 'â€¦', 'â†'];
+      const releaseUi = sectionOf('function applyReleaseReadOnlyUI');
+      return bodies.every(body => markers.every(marker => !body.includes(marker))) &&
+        /banner\.hidden\s*=\s*!state\.releaseReadOnly/.test(releaseUi);
+    })());
 }
 
 // â”€â”€â”€ I. Sá»” XUNG Äá»˜T TRUNG THá»°C (12/11/2026 â€” sá»­a lá»—i "99 dÃ²ng má»—i láº§n táº£i láº¡i") â”€â”€â”€
@@ -432,7 +479,149 @@ await (async () => {
   cloud.clearAllSyncConflicts();
 })();
 
-console.log('\nKáº¿t quáº£: ' + pass + ' pass, ' + fail + ' fail');
+// ─── J. PHỤC HỒI HR CHỈ ĐỌC + ĐÓNG BĂNG GHI ─────────────────────
+{
+  const cfg = SRC('firebase-config.js');
+  const cloudSrc = SRC('js/cloud.js');
+  const hrSrc = SRC('js/hr.js');
+  const stateSrc = SRC('js/state.js');
+  const swSrc = SRC('sw.js');
+  const indexSrc = SRC('index.html');
+
+  check('J1: cloud sync mặc định không bị đóng băng',
+    /__BAMBU_CLOUD_SYNC_FROZEN__\s*=\s*false/.test(cfg));
+  check('J2: Firebase SDK vẫn được khởi tạo dù freeze',
+    /__BAMBU_CLOUD_SYNC_FROZEN__/.test(cfg) &&
+    /__BAMBOO_FIREBASE_READY__\s*=\s*true/.test(cfg));
+  check('J3: initFirebase freeze không tạo listener/danh mục ghi',
+    /if \(window\.__BAMBU_CLOUD_SYNC_FROZEN__\)/.test(cloudSrc) &&
+    /Chỉ đọc snapshot HR/.test(cloudSrc));
+  check('J4: có export snapshot đọc HR chỉ đọc',
+    /async function readCloudHrOnlySnapshot/.test(cloudSrc) &&
+    /readCloudHrOnlySnapshot,/.test(cloudSrc));
+  check('J5: snapshot HR chứa đủ các miền HR',
+    /\['hrShifts', 'hrAssignments', 'hrAttendance', 'hrCheckins', 'hrEmployees', 'hrPositions',/.test(cloudSrc) &&
+    /'hrCiAcks', 'hrPayRows', 'hrPayLocks', 'hrOvertimes', 'hrWorkCalendar'/.test(cloudSrc));
+  check('J6: merge HR dùng mergeHrShifts và same-ID local wins',
+    /function mergeCloudHrOnlySnapshot/.test(cloudSrc) &&
+    /mergeHrShifts\(state\.hrShifts/.test(cloudSrc) &&
+    /cloudOnly/.test(cloudSrc) &&
+    !/mergeCloudHrOnlySnapshot[\s\S]{0,500}__BAMBU_CLOUD_SYNC_FROZEN__/.test(cloudSrc));
+  check('J7: merge chỉ đọc không persist, mark synced hoặc dropMissing',
+    /function mergeCloudHrOnlySnapshot/.test(cloudSrc) &&
+    !/mergeCloudHrOnlySnapshot[\s\S]{0,1800}persistAllLocal/.test(cloudSrc) &&
+    !/mergeCloudHrOnlySnapshot[\s\S]{0,1800}markSynced/.test(cloudSrc) &&
+    !/mergeCloudHrOnlySnapshot[\s\S]{0,1800}dropMissing/.test(cloudSrc));
+  check('J7B: mergeRemoteReadOnly giữ local same-ID, bổ sung cloud-only và bảo toàn HR',
+    /function mergeRemoteReadOnly/.test(cloudSrc) &&
+    /const localIds = new Set/.test(cloudSrc) &&
+    /JSON\.stringify\(remoteRecord\)/.test(cloudSrc) &&
+    /mergeHrShifts\(state\.hrShifts/.test(cloudSrc));
+  check('J7C: mismatch handle/delta chỉ merge read-only, không markSynced/clearPending/write',
+    (() => {
+      const handleStart = cloudSrc.indexOf('function handleRemoteSnapshot');
+      const handleMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', handleStart);
+      const handleMismatch = cloudSrc.slice(handleMismatchStart, handleMismatchStart + 900);
+      const pullStart = cloudSrc.indexOf('function pullDeltaSnapshot');
+      const pullMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', pullStart);
+      const pullMismatch = cloudSrc.slice(pullMismatchStart, pullMismatchStart + 900);
+      const mergeStart = cloudSrc.indexOf('function mergeRemoteReadOnly');
+      const mergeEnd = cloudSrc.indexOf('// Lưu union chỉ đọc', mergeStart);
+      const merge = cloudSrc.slice(mergeStart, mergeEnd < 0 ? cloudSrc.length : mergeEnd);
+      const releaseUiStart = cloudSrc.indexOf('function applyReleaseReadOnlyUI');
+      const releaseUi = cloudSrc.slice(releaseUiStart, cloudSrc.indexOf('\n  }', releaseUiStart) + 4);
+      const forbidden = /(markSynced\(|clearPendingLocal\(|firePushSync\(|pushDirtyViaTransaction\(|mergeDirtyIntoRemote\(|cloudDocRef\()/;
+      return /mergeRemoteReadOnly\(remote\)/.test(handleMismatch) &&
+        /mergeRemoteReadOnly\(remote\)/.test(pullMismatch) &&
+        !forbidden.test(handleMismatch) &&
+        !forbidden.test(pullMismatch) &&
+        /recCompare/.test(merge) &&
+        /JSON\.stringify\(remoteRecord\)/.test(merge) &&
+        /} else \{[\s\S]*?JSON\.stringify\(remoteRecord\)/.test(merge) &&
+        !forbidden.test(merge) &&
+        /banner\.hidden\s*=\s*!state\.releaseReadOnly/.test(releaseUi);
+    })());
+  check('J7D: mismatch merge đánh dấu đã tải mây và cập nhật badge/fresh/settle',
+    (() => {
+      const handleStart = cloudSrc.indexOf('function handleRemoteSnapshot');
+      const handleMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', handleStart);
+      const handleMismatch = cloudSrc.slice(handleMismatchStart, handleMismatchStart + 1400);
+      const pullStart = cloudSrc.indexOf('function pullDeltaSnapshot');
+      const pullMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', pullStart);
+      const pullMismatch = cloudSrc.slice(pullMismatchStart, pullMismatchStart + 1400);
+      const guards = s => /fbDidLoadRemote\s*=\s*true/.test(s) &&
+        /fbLastSyncOkAt\s*=\s*Date\.now\(\)/.test(s) &&
+        /updateSyncBadge\(\)/.test(s) &&
+        /updateSyncFreshBanner\(\)/.test(s) &&
+        /settleInitialSync\(true\)/.test(s);
+      const nullGuards = s => /fbDidLoadRemote\s*=\s*false/.test(s) &&
+        /Không tải được dữ liệu mây\. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất\./.test(s) &&
+        /settleInitialSync\(false\)/.test(s);
+      return guards(handleMismatch) && guards(pullMismatch) &&
+        nullGuards(handleMismatch) && nullGuards(pullMismatch);
+    })());
+  check('J7F: mergeRemoteReadOnly bổ sung no-id theo JSON.stringify và giữ local same-ID',
+    (() => {
+      const start = cloudSrc.indexOf('function mergeRemoteReadOnly');
+      const end = cloudSrc.indexOf('// Lưu union chỉ đọc', start);
+      const merge = cloudSrc.slice(start, end < 0 ? cloudSrc.length : end);
+      return /const localIds = new Set/.test(merge) &&
+        /!localIds\.has\(remoteRecord\.id\)/.test(merge) &&
+        /JSON\.stringify\(remoteRecord\)/.test(merge) &&
+        /!localNoIdJson\.has\(remoteJson\)/.test(merge);
+    })());
+  check('J7H: mergeRemoteReadOnly không stringify state và chỉ trả changed',
+    (() => {
+      const start = cloudSrc.indexOf('function mergeRemoteReadOnly');
+      const end = cloudSrc.indexOf('function mergeKeyedDict', start);
+      const merge = cloudSrc.slice(start, end < 0 ? cloudSrc.length : end);
+      return !/JSON\.stringify\(state\)/.test(merge) &&
+        !/\bconst before\b/.test(merge) &&
+        !/\bconst after\b/.test(merge) &&
+        /return changed;/.test(merge);
+    })());
+  check('J7G: mismatch listener đọc snapshot và gọi mergeRemoteReadOnly',
+    /onSnapshot[\s\S]{0,1800}handleRemoteSnapshot\(snap\)/.test(cloudSrc) &&
+    /if \(!isReleaseMatched\(\)\)[\s\S]{0,1200}mergeRemoteReadOnly\(remote\)/.test(cloudSrc));
+  check('J7E: releaseReadOnly badge loaded/loading và fresh text',
+    /if \(state\.releaseReadOnly\)[\s\S]*?Đã tải dữ liệu mây — chỉ đọc[\s\S]*?Đang tải dữ liệu mây — chỉ đọc/.test(cloudSrc) &&
+    /Đang tải dữ liệu mây — bảng có thể chưa đủ số mới nhất/.test(indexSrc));
+  check('J8: hr.js export snapshot/persist recovery',
+    /function hrGetReadOnlyRecoverySnapshot/.test(hrSrc) &&
+    /function hrSaveRecoveryUnionToRepo/.test(hrSrc) &&
+    /hrSaveRecoveryUnionToRepo/.test(hrSrc));
+  check('J9: hr recovery persistence không dùng dropMissing=true',
+    /hrSaveRecoveryUnionToRepo/.test(hrSrc) &&
+    /dropMissing:\s*false/.test(hrSrc));
+  check('J10: PWA v531 khớp state và service worker',
+    /APP_VERSION = 'v531'/.test(stateSrc) &&
+    /nha-may-ngoc-son-v531/.test(swSrc));
+  check('J11: release gate đọc settings/release và export schema v1',
+    /doc\(['"]release['"]\)/.test(cloudSrc) &&
+    /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(cloudSrc) &&
+    /status\s*===\s*['"]approved['"]/.test(cloudSrc));
+  check('J12: mismatch khóa sync/pull/upload/apply/merge',
+    /if\s*\(!isReleaseMatched\(\)\)/.test(cloudSrc) &&
+    /isReleaseSyncAllowed/.test(cloudSrc) &&
+    /function mergeRemoteIntoLocal/.test(cloudSrc) &&
+    /function applyFireSnapshot/.test(cloudSrc));
+  check('J13: UI banner đọc-only và ẩn nút upload/pull',
+    /Phiên bản này không khớp bản mây/.test(cloudSrc) &&
+    /release-readonly-banner/.test(cloudSrc) &&
+    /btn-cloud-upload/.test(cloudSrc) &&
+    /btn-cloud-pull/.test(cloudSrc));
+  check('J14: state export schema/build và freeze read-only',
+    /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(stateSrc) &&
+    /APP_VERSION\s*=\s*['"]v531['"]/.test(stateSrc) &&
+    /releaseReadOnly/.test(stateSrc));
+  check('J15: release thiếu doc là legacy matched và auth re-read không flush ghi',
+    /status:\s*['"]legacy-missing-release['"]/.test(cloudSrc) &&
+    /checked:\s*true/.test(cloudSrc) &&
+    /await readCloudReleaseMetadata\(\)/.test(cloudSrc) &&
+    !/flushPendingCloudPush\(\);/.test(cloudSrc.slice(cloudSrc.indexOf('async function resolveFirebaseRole'), cloudSrc.indexOf('async function setSession', cloudSrc.indexOf('async function resolveFirebaseRole')))));
+}
+
+console.log('\nKết quả: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);
 
 

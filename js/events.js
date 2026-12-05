@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════
 // js/events.js — tách từ app.js (refactor ES-modules phase 1)
 // ═══════════════════════════════════════════════════════════
-import { checkAuthAndRender, closeUserEditModal, closeUserPermsModal, closeUsersMgrModal, handleAddUserSubmit, handleResetSubmit, handleUserEditSubmit, handleUserPermsSubmit, onSysExport, onSysFlagPreset, onSysFlagToggle, onSysPermChange, onSysPermReset, onSysReset, openUsersMgrModal, renderSysPerms, saveSession, sendPasswordResetToUser, sysSetTab, toggleAuthPanel } from './auth.js';
+import { applyViewerPreviewSession, checkAuthAndRender, closeUserEditModal, closeUserPermsModal, closeUsersMgrModal, handleAddUserSubmit, handleResetSubmit, handleUserEditSubmit, handleUserPermsSubmit, onSysExport, onSysFlagPreset, onSysFlagToggle, onSysPermChange, onSysPermReset, onSysReset, openUsersMgrModal, renderSysPerms, saveSession, sendPasswordResetToUser, sysSetTab, toggleAuthPanel } from './auth.js';
 // TRẠNG THÁI CHỜ + BẢNG LỖI XÁC THỰC (module không import gì — tránh vòng import)
 import { authErrorText, authMarkStep, authReset, isAuthBusy, setAuthBusy } from './auth-ui.js';
 import { alOnLocationChipClick, alOnReworkQtyInput, alOnSourceListClick, alOnCardQtyInput, alGridCloseHelp, alGridToggleHelp, alOnEntryModeClick, alOnGridClick, alOnGridDateClick, alOnGridKeydown, alOnGridQtyInput, alSetGridSearch, alSetGridSort, alPickAll, alPositionSourcePanel, alSetSourceQuery, alSetSourceQtyQuery, alSetRework, alSetShowDryAll, alShowNewLocationRow, alToggleLocationPanel, alToggleSourcePanel, alOnSheetClick, alBulkAddRow, alBulkOnClick, alBulkOnInput, toggleAlBulkEntryMode, closeAddLotModal, closeBatchFormModal, closeTransferKhoModal, ckOnLocChipClick, ckOnLotPanelClick, ckOnStageSegPick, ckToggleLotList, deletePickedBatches, deletePickedKhoStockLots, exitKanbanPickMode, exitKhoStockPickMode, handleAddLotSubmit, handleAlAddLocation, handleBatchFormSubmit, handleKhoAddMultiSubmit, handleTransferKhoSubmit, kanbanSelectAll, onKanbanPickChange, onKhoStockPickChange, openAddLotModal, openBatchFormModal, openKhoAddMultiModal, openTransferKhoModal, renderAlChargeOptions, renderAlGrid, selectAllKhoStockLots, syncAddLotUI, syncTransferKhoUI, toggleKanbanPickMode, toggleKhoStockPickMode, updateCkNewVolume, updateCkPosInfo, wireKhoAddMultiEvents } from './batch-modals.js';
@@ -388,6 +388,11 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
 
     safeOn('btn-logout', 'click', () => {
       authReset(); // dọn trạng thái chờ nếu còn kẹt
+      if (applyViewerPreviewSession()) {
+        checkAuthAndRender();
+        showToast('Chế độ xem thử không thể đăng xuất', 'info');
+        return;
+      }
       // Nếu online: đăng xuất khỏi Firebase (authState sẽ trả về null -> về màn hình đăng nhập)
       if (isFirebaseOnline()) {
         window.firebase.auth().signOut().catch(() => {});

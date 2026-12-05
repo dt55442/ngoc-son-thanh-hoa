@@ -1532,6 +1532,61 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     return lines;
   }
 
+  const pressHourLinePlugin = {
+    id: 'pressHourLine',
+    afterDatasetsDraw(chart) {
+      const cfg = (chart.options.plugins && chart.options.plugins.pressHourLine) || {};
+      const hourValues = cfg.hourValues || [];
+      const dates = cfg.dates || [];
+      const xs = chart.scales.x;
+      const ys = chart.scales.yHours;
+      if (!xs || !ys || !hourValues.length) return;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      hourValues.forEach((hour, i) => {
+        const x = xs.getPixelForValue(i);
+        const y = ys.getPixelForValue(hour);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.beginPath();
+      hourValues.forEach((hour, i) => {
+        const x = xs.getPixelForValue(i);
+        const y = ys.getPixelForValue(hour);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      hourValues.forEach((hour, i) => {
+        const x = xs.getPixelForValue(i);
+        const y = ys.getPixelForValue(hour);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.save();
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 10px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(Number(hour).toFixed(2), x, y - 8);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+  };
+
   const pressNoteMarkerPlugin = {
     id: 'pressNoteMarkers',
     afterDatasetsDraw(chart) {
@@ -1840,6 +1895,8 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
 
     // Nhãn trục X: ngày (dd/mm) — tên tuần hiển thị trong DẢI MÀU dưới trục (plugin)
     const labels = dates.map(d => fmtDateDM(d));
+    const hourValues = dates.map(d => +(epVanSnapshotOf(d).hours || 0).toFixed(2));
+    const hourAxisMax = Math.max(200, Math.ceil(Math.max(...hourValues, 0) / 20) * 20);
 
     // Nhóm ngày theo tuần → dải màu xen kẽ dưới trục X, tên "Tuần X" căn giữa
     const weekGroups = [];
@@ -1877,14 +1934,15 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     const ctx = canvas.getContext('2d');
     state.pressChartInstance = new Chart(ctx, {
       type: 'bar',
-      plugins: [pressNoteMarkerPlugin, pressWeekBandPlugin],
+      plugins: [pressHourLinePlugin, pressNoteMarkerPlugin, pressWeekBandPlugin],
       data: {
         labels,
         datasets: [
           { label: 'Có thể chuyển TP ngay', data: dates.map(d => +(byDay[d].t1).toFixed(4)), backgroundColor: '#0ea5e9', stack: 'ep', borderRadius: 4 },
           { label: 'Chỉ BTP', data: dates.map(d => +(byDay[d].t2).toFixed(4)), backgroundColor: '#94a3b8', stack: 'ep', borderRadius: 4 },
           { label: 'BTP sang TP', data: dates.map(d => +(byDay[d].t3).toFixed(4)), backgroundColor: '#8b5cf6', stack: 'ep', borderRadius: 4 },
-          { label: 'Thành phẩm tương đương (m³)', data: dates.map(d => +(byDay[d].fp).toFixed(4)), backgroundColor: '#15803d', stack: 'fp', borderRadius: 4 }
+          { label: 'Thành phẩm tương đương (m³)', data: dates.map(d => +(byDay[d].fp).toFixed(4)), backgroundColor: '#15803d', stack: 'fp', borderRadius: 4 },
+          { label: 'Giờ Ép', data: hourValues, type: 'line', yAxisID: 'yHours', order: 20, borderColor: '#dc2626', borderWidth: 0, backgroundColor: 'transparent', pointRadius: 0, pointHitRadius: 8, pointHoverRadius: 5, pointBorderWidth: 0, clip: false, fill: false }
         ]
       },
       options: {
@@ -1918,6 +1976,7 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
           }
         },
         plugins: {
+          pressHourLine: { hourValues, dates },
           pressNoteMarkers: {
             dates,
             epTotals: dates.map(d => +(byDay[d].t1 + byDay[d].t2 + byDay[d].t3).toFixed(4)),
@@ -1934,13 +1993,16 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
                 const d = dates[items[0].dataIndex];
                 return `Tuần ${getWeekNumber(getISOWeekString(d))} • ${fmtDateDM(d)}`;
               },
-              label: c => ` ${c.dataset.label}: ${Number(c.parsed.y).toFixed(4)} m³`
+              label: c => c.dataset.yAxisID === 'yHours'
+                ? ` Giờ Ép: ${Number(c.parsed.y).toFixed(2)} giờ`
+                : ` ${c.dataset.label}: ${Number(c.parsed.y).toFixed(4)} m³`
             }
           }
         },
         scales: {
           x: { beginAtZero: true, stacked: true, ticks: { font: { size: 10 } } },
-          y: { beginAtZero: true, stacked: true, ticks: { font: { size: 10 }, callback: (v) => Number(v).toFixed(1) } }
+          y: { beginAtZero: true, stacked: true, ticks: { font: { size: 10 }, callback: (v) => Number(v).toFixed(1) } },
+          yHours: { position: 'right', beginAtZero: true, min: 0, max: hourAxisMax, title: { display: true, text: 'Giờ' }, grid: { drawOnChartArea: false }, ticks: { stepSize: 40, font: { size: 10 } } }
         }
       }
     });

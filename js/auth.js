@@ -54,9 +54,35 @@ import { escapeHTML, showToast } from './utils.js';
       } catch (e) { state.currentUser = null; }
     }
     if (state.currentUser) normalizeUser(state.currentUser);
+    applyViewerPreviewSession();
+  }
+
+  function viewerPreviewModeOf() {
+    if (typeof window === 'undefined' || typeof window.location === 'undefined') return false;
+    const host = String(window.location.hostname || '').toLowerCase();
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(host)) return false;
+    const params = new URLSearchParams(String(window.location.search || '').replace(/^\?/, ''));
+    return params.get('viewerPreview') === '1';
+  }
+
+  function applyViewerPreviewSession() {
+    if (!viewerPreviewModeOf()) return false;
+    state.currentUser = {
+      username: 'viewer-preview',
+      fullname: 'Viewer — Admin nội bộ máy cá nhân',
+      email: 'viewer-preview@localhost',
+      role: 'admin',
+      allowAdvanced: true,
+      editTabs: [...ALL_EDITABLE_IDS],
+      previewOnly: false
+    };
+    state.loginGate = false;
+    if (typeof document !== 'undefined') document.body.classList.add('is-viewer-preview');
+    return true;
   }
 
   function saveSession() {
+    if (viewerPreviewModeOf()) return;
     // GHI AN TOÀN: phiên đăng nhập nhỏ nhưng máy đầy bộ nhớ thì vẫn ném lỗi —
     // dùng lớp cứu hộ chung (kèm toast rõ ràng thay vì mất phiên im lặng).
     if (state.currentUser) {
@@ -67,18 +93,40 @@ import { escapeHTML, showToast } from './utils.js';
   }
 
   function checkAuthAndRender() {
+    const preview = viewerPreviewModeOf();
+    if (preview) applyViewerPreviewSession();
     // BẮT BUỘC ĐĂNG NHẬP (11/2026 — đổi chuẩn P3, đã chốt với người dùng):
     // chưa đăng nhập → CỔNG KHÓA: modal đăng nhập hiện và KHÔNG đóng được
     // (ẩn nút Đóng bằng CSS body[data-role="guest"] + chặn bấm Đóng ở events.js).
     // Đăng nhập xong (cục bộ hoặc Firebase) → cổng tự nhả, app hiện bình thường.
     const gate = !state.currentUser;
-    state.loginGate = gate;
+    state.loginGate = preview ? false : gate;
     const loginModal = document.getElementById('modal-login');
     if (loginModal) {
-      if (gate) loginModal.classList.add('show');
+      if (preview) loginModal.classList.remove('show');
+      else if (gate) loginModal.classList.add('show');
       else if (state.loginGateWasOn) loginModal.classList.remove('show');
     }
-    state.loginGateWasOn = gate;
+    state.loginGateWasOn = preview ? false : gate;
+    if (typeof document !== 'undefined') {
+      if (preview) {
+        document.body.classList.add('is-viewer-preview');
+        document.body.dataset.viewerPreview = '1';
+        let banner = document.getElementById('viewer-preview-banner');
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = 'viewer-preview-banner';
+          banner.textContent = 'Chế độ Viewer - quyền Admin nội bộ máy cá nhân';
+          banner.style.cssText = 'position:fixed;z-index:99999;left:12px;bottom:12px;padding:8px 12px;border-radius:8px;background:#fef3c7;color:#78350f;border:1px solid #d97706;font-weight:800;pointer-events:none';
+          document.body.appendChild(banner);
+        }
+      } else {
+        document.body.classList.remove('is-viewer-preview');
+        delete document.body.dataset.viewerPreview;
+        const banner = document.getElementById('viewer-preview-banner');
+        if (banner) banner.remove();
+      }
+    }
     if (state.currentUser) {
       updateUserProfileHeader();
       applyRoleToUI(state.currentUser.role);
@@ -940,6 +988,12 @@ import { escapeHTML, showToast } from './utils.js';
     showToast(`Đã cập nhật người dùng ${user.fullname || user.username}!`, 'success');
   }
 
+  function stagingViewerBootstrapHint(email) {
+    const target = String(email || '').trim().toLowerCase();
+    if (!target) return 'Admin: nhập email tài khoản Viewer trong luồng Tạo tài khoản; không ghi mật khẩu cứng.';
+    return `Admin: tạo tài khoản Firebase cho "${target}" bằng luồng Tạo tài khoản, bật đặt lại mật khẩu qua email, rồi cấp vai trò viewer.`;
+  }
+
   function deleteUser(userIdOrEmail) {
     // Trong chế độ online, tham số là email
     if (isFirebaseOnline()) {
@@ -1107,6 +1161,7 @@ import { escapeHTML, showToast } from './utils.js';
   }
 
 export {
+  applyViewerPreviewSession,
   checkAuthAndRender,
   closeUserEditModal,
   closeUserPermsModal,
@@ -1115,6 +1170,7 @@ export {
   deleteOnlineRole,
   deleteUser,
   fetchRolesDoc,
+  stagingViewerBootstrapHint,
   handleAddOnlineRole,
   handleAddUserSubmit,
   handleResetSubmit,
@@ -1144,5 +1200,6 @@ export {
   sysSetTab,
   toggleAuthPanel,
   toggleRegisterForm,
-  updateUserProfileHeader
+  updateUserProfileHeader,
+  viewerPreviewModeOf
 };

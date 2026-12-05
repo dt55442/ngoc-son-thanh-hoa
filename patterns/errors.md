@@ -6,6 +6,12 @@
 - **Cách sửa:** Lặp effective range, lọc `hrAssignmentsOf(date)` theo QC, dedupe employee/start/end/shift, nối end bằng `hrAssignmentScheduleOf`, cộng phút HC/TC qua `hrSplitHoursHCDate` rồi đổi sang giờ. Giữ `qcFinalDayHoursOf` chỉ trong `capQcKindRowsForPeriod`.
 - **Retrospective:** Tách riêng nguồn giờ nhân lực khỏi nguồn hiệu suất QC; kiểm tra bằng source assertion và fixture dedupe.
 
+- **Mô tả lỗi:** Chế độ đóng băng đồng bộ có thể vô tình khởi tạo listener/ghi cũ hoặc merge ghi đè HR local.
+- **Vị trí:** `firebase-config.js`, `js/cloud.js`, `js/hr.js`.
+- **Nguyên nhân:** Freeze chỉ chặn một số hàm ghi/đồng bộ, trong khi init Firebase và merge snapshot vẫn có thể đi vào nhánh listener hoặc repo destructive.
+- **Cách sửa:** Firebase SDK được khởi tạo đọc-only dù freeze; `initFirebase` dưới freeze chỉ tạo `fbDb` và không listener/auth/init network; thêm snapshot đọc HR, merge preserve-local-first, và persistence recovery chỉ chạy khi freeze đã được xóa rõ ràng với `dropMissing:false`.
+- **Retrospective:** Với recovery staged, tách cứng read-only snapshot/merge khỏi persistence/push; test static guard export, freeze, same-ID, no persist/mark synced/dropMissing và PWA v519.
+
 - **Mô tả lỗi:** Test gọi `hr.overtimePlannedText(restOtLegacy)` nhưng hàm trong ES module không được export.
 - **Vị trí:** `js/hr.js` export block; test `tests/hr-overtime.test.mjs`.
 - **Nguyên nhân:** Thêm hàm hiệu lực nhưng quên export hàm nhãn giờ tăng ca đã tồn tại để test và app có thể truy cập trực tiếp.
@@ -101,8 +107,31 @@
 - **Cách sửa:** Lưu lại tệp bằng UTF-8 sạch, quét nghiêm ngặt toàn bộ `.md` bằng Python phát hiện lỗi giải mã UTF-8 và marker mojibake, thay chỉ các block sai có xác nhận, rồi xem lại `git diff` trước khi commit.
 - **Retrospective:** Với tài liệu và trang Jekyll, quy ước UTF-8 phải được kiểm tra ở mọi lần thay đổi Markdown; giữ một bước quét strict độc lập để phát hiện byte hỏng trước khi deploy.
 
+- **Mô tả lỗi:** Sau khi recovery HR staged, bộ test freeze cũ vẫn kỳ vọng freeze=true và guard merge chỉ chạy khi freeze=true.
+- **Vị trí:** `firebase-config.js`, `js/cloud.js`, `tests/sync-conflict.test.mjs`.
+- **Nguyên nhân:** Re-enable cloud sync yêu cầu đảo cờ freeze sang false, đồng thời bỏ guard freeze khỏi merge snapshot HR để merge HR-only hoạt động bình thường.
+- **Cách sửa:** Đặt freeze=false, giữ ready=false trước init; giữ các guard ghi/đồng bộ hiện hữu; cho `mergeCloudHrOnlySnapshot` merge `hrShifts` bằng `mergeHrShifts` và merge các miền HR còn lại theo local same-ID/cloud-only; thêm mọi HR array vào hasCloudData/localHasAnyData và bump PWA v521.
+- **Retrospective:** Khi thay cơ chế freeze, cập nhật cả source, static assertion J1/J5/J6 và exact PWA; không xóa dữ liệu hoặc backup.
+
 - **Mô tả lỗi:** Các suite cũ có thể crash ở fixture/helper không còn export do suite theo code cũ.
 - **Vị trí:** `tests/capacity.test.mjs` gọi `capLaborKpiCard`; `tests/xuong1-say-sinh-lot.test.mjs` còn nhiều assertion legacy.
 - **Nguyên nhân:** Bộ test lớn có nhiều fixture/câu static không đồng bộ với implementation hiện tại; một số block gọi API/runtime đã đổi.
 - **Cách sửa:** Với thay đổi capacity, thêm assertion nghiệp vụ trực tiếp và chạy `node --check`; khi suite crash ở helper cũ, không sửa ngoài scope code mới nếu không liên quan ba thay đổi.
 - **Retrospective:** Tách static regression cũ khỏi fixture focused, guard export/helper trước khi gọi và không chạy broad suite để thay đổi kiến trúc ngoài scope.
+
+- **Mô tả lỗi:** Line Giờ Ép có thể vẽ trùng hoặc bị che bởi dataset khác, và preview Viewer có thể quay lại phiên thật hoặc mở login.
+- **Vị trí:** `js/press.js` biểu đồ Ép Ván; `js/auth.js` loadSession/checkAuthAndRender; `js/events.js` nút đăng xuất.
+- **Nguyên nhân:** Dataset line dùng `borderWidth`/pointRadius mặc định nên vẽ hai lớp; preview chỉ đổi hồ sơ hiện tại nhưng chưa khóa toàn luồng auth/logout.
+- **Cách sửa:** Giữ dataset Giờ Ép chỉ để legend/tooltip/hit, đặt borderWidth=0, pointRadius=0, pointHitRadius=8, clip=false, và vẽ line foreground bằng plugin `pressHourLine` afterDatasetsDraw; preview chỉ bật khi query `viewerPreview=1` + localhost, ghi đè currentUser read-only, khóa login/logout và không lưu session.
+- **Retrospective:** Khi thêm line foreground hoặc chế độ preview, thêm guard static cho plugin/trục/hit và cho localhost/query/read-only để không tạo owner/admin/password path.
+
+- **Mô tả lỗi:** Chạy `npm run viewer:epvan-check` qua PowerShell bị chặn bởi execution policy của `npm.ps1`, dù package script và Node script hợp lệ.
+- **Vị trí:** Môi trường Windows PowerShell; lệnh kiểm thử viewer, không nằm trong implementation script.
+- **Nguyên nhân:** PowerShell chọn shim `npm.ps1` thay cho `npm.cmd`, và hệ thống đang chặn script `.ps1` không ký.
+- **Cách sửa:** Dùng `npm.cmd run viewer:epvan-check` để chạy package script trên Windows; giữ package script `viewer:epvan-check` không đổi và xác nhận kết quả bằng JSON Playwright.
+- **Retrospective:** Khi Viewer fallback chạy trên Windows, ưu tiên `npm.cmd`; chỉ dùng `npm run` khi `npm.cmd` không khả dụng.
+- **Mô tả lỗi:** Marker mojibake UTF-8 xuất hiện ở vùng nhãn/chuỗi đồng bộ kế hoạch và có thể làm đứt kiểm tra C1/E5.
+- **Vị trí:** `js/cloud.js` hàm `syncNow`; `tests/planning-sync-stamp.test.mjs` block C1/E5.
+- **Nguyên nhân:** Văn bản đã qua giải mã encoding sai hoặc pattern log giữ chuỗi double-encoded; marker đã chứng minh gồm `MÃ´ táº£`, `lá»—i`, `Vá»‹ trÃ­`, `NguyÃªn nhÃ¢n`, `CÃ¡ch sá»­a`, `Æ°á»ng`, `Ä‘Æ°á»£c` và `trÆ°á»›c`.
+- **Cách sửa:** Chỉ ghi lại/chuẩn hóa đúng UTF-8 các literal, comment, assertion C1/E5 và chuỗi trong `syncNow`; giữ logic đồng bộ, cache/PWA và `bamboo_data.json` nguyên vẹn.
+- **Retrospective:** Dùng kiểm tra UTF-8 strict và so `git diff` từng block; không bulk replacement/toàn bộ file. Xác nhận planning 18/18 pass và sync suite 80 pass/1 fail.

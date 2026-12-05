@@ -6,7 +6,8 @@
   // PHIÊN BẢN GIAO DIỆN ĐANG CHẠY — PHẢI khớp CACHE_NAME của sw.js (quy tắc 1).
   // Hiện ở menu ⋮ để so giữa các máy: máy nào số cũ = đang chạy bundle cũ
   // (nguyên nhân 18/10/2026: web hiện 15 công đoạn trong khi máy chạy 14).
-  const APP_VERSION = 'v497';
+  const APP_VERSION = 'v531';
+  const RELEASE_SCHEMA_VERSION = 1;
 
   // LocalStorage Keys
   const STORAGE_KEY_DATA          = 'bamboo_tracker_data_v3';
@@ -333,6 +334,8 @@
 
   let state = {
     currentUser: null,
+    releaseReadOnly: false,
+    releaseInfo: null,
     // BẮT BUỘC ĐĂNG NHẬP (11/2026 — đổi chuẩn P3, chốt với người dùng):
     // loginGate = true khi CHƯA đăng nhập → modal đăng nhập thành CỔNG KHÓA
     // (không đóng được); loginGateWasOn nhớ lần trước để chỉ tự đóng modal
@@ -635,6 +638,7 @@
 
 export {
   APP_VERSION,
+  RELEASE_SCHEMA_VERSION,
   DEFAULT_USERS,
   STAGES,
   STORAGE_KEY_CUSTOM_CHARTS,

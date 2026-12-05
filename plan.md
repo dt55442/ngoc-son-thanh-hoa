@@ -1,5 +1,21 @@
 # Kế hoạch tăng ca gọn
 
+## Runtime merge fix — 2026-12-04
+- [x] Loại JSON.stringify(state)/before/after khỏi mergeRemoteReadOnly; trả về changed.
+- [x] Giữ JSON.stringify an toàn cho các bản ghi no-id; thêm guard J7H.
+- [x] Chạy node check và ba suite focused.
+
+## Read-only cloud merge — v530
+- [x] Gộp read-only theo recCompare, same-ID; no-id theo JSON; dict fill-missing.
+- [x] Mismatch handle/delta và initFirebase giữ luồng chỉ đọc, cập nhật trạng thái sync.
+- [x] Firebase init sạch warning text, ready/error state.
+- [x] Bump PWA exact v530 và cập nhật assertion.
+
+## Read-only cloud merge — v527
+- [x] Gộp snapshot read-only: HR same-ID/cloud-only; production arrays mergeById; dict missing keys.
+- [x] Mismatch branches chỉ merge read-only; không markSynced/clearPending/cloud write.
+- [x] Bump PWA exact v527 và thêm static guards focused.
+
 - [x] Scope CSS Segoe UI cho kho/toast/login; không ghi đè global.
 - [x] Bump PWA cache và APP_VERSION lên v487.
 - [x] Thay literal v486 sang v487 trong test và mã JS.
@@ -59,6 +75,20 @@
 - [x] Tính hiệu suất gộp bằng tổng giờ quy đổi Cắt/Chọn chia giờ làm thực tế chung sau trừ sự cố.
 - [x] Cập nhật bảng ngày hiển thị tách kg Cắt/Chọn và giờ quy đổi.
 - [ ] Cập nhật fixture toàn bộ suite Cắt Chọn/định mức và capacity nếu test legacy còn KPI xe/h.
+
+## Cloud sync recovery re-enable — 2026-12-04
+- [x] Đặt `__BAMBU_CLOUD_SYNC_FROZEN__ = false` và giữ ready=false trước init.
+- [x] Giữ frozen guards cũ cho write/sync/pull/upload; merge HR preserve local same-ID/add cloud-only.
+- [x] Bump PWA v521 và đồng bộ H8/J10 cùng E21/E22 auth test.
+- [x] Syntax checks pass; sync-conflict 68/68 pass và hr-repo 31/31 pass.
+- [ ] Browser smoke counts 5240/5142/2038 cần profile có dữ liệu HR thực; profile headless hiện không có repository counts.
+
+## Handoff biểu đồ Giờ Ép & PWA v522 — 2026-12-04
+- Đã thêm line dataset "Giờ Ép" trục phải yHours trong renderPressChart, tooltip giờ và trục tick 40.
+- Đã giữ nguyên markup/export thẻ Xử lý lỗi và thêm assertion static.
+- Đã bump APP_VERSION/CACHE_NAME lên v522, đồng bộ exact assertion trong hai suite focused.
+- Syntax 5 module pass.
+- Focused tests: assertions mới pass; suite hiện có các failure legacy (x2: 48 fail; kho cũng có các failure nội dung sẵn có).
 
 Handoff: đã sửa index.html, js/xuong2.js, js/capacity.js, js/rate-center.js và test Cắt Chọn. Syntax 3 module pass. Chưa thay dữ liệu ống đạt/Bổ Ống.
 

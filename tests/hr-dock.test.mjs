@@ -216,7 +216,7 @@ check('E2. events cÃ³ Esc Ä‘Ã³ng dock (Æ°u tiÃªn Ä‘Ã³ng pop-up c
   /hrDockState\(\)\.level === 0[\s\S]{0,400}?hrDockClose\(\)/.test(evSrc));
 check('E3. rá»i tab NhÃ¢n Sá»± tá»± Ä‘Ã³ng dock (main.js)',
   mainSrc.includes('hrDockClose') && /closeViewScopedModals[\s\S]{0,900}?hrDockClose/.test(mainSrc));
-check('E4. sw.js cache v490', swSrc.includes('nha-may-ngoc-son-v497'));
+check('E4. sw.js cache v490', swSrc.includes('nha-may-ngoc-son-v498'));
 
 console.log(`\nHR-DOCK: ${pass} PASS, ${fail} FAIL`);
 if (fail > 0) process.exit(1);

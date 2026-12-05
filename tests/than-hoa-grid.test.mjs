@@ -477,7 +477,7 @@ check('HIá»†U NÄ‚NG: bá»™ chá»n nguá»“n vÃ  nháº­p SL d�
   sourceListBlock.includes('alCandidatesOf(stage, alloc, usedByNan)') &&
   setLineBlock.includes('const usedByNan = nanCardUsageMap();') &&
   setLineBlock.includes('alGridApplyGroupLines(key, inputEl, usedByNan)'));
-check('Cáº¤U TRÃšC (sw.js): cache Ä‘Ã£ tÄƒng lÃªn v490', swHtml.includes('nha-may-ngoc-son-v497'));
+check('Cáº¤U TRÃšC (sw.js): cache Ä‘Ã£ tÄƒng lÃªn v490', swHtml.includes('nha-may-ngoc-son-v498'));
 check('Cáº¤U TRÃšC (package.json): bá»™ kiá»ƒm thá»­ nÃ y náº±m trong chuá»—i npm test',
   pkg.includes('tests/than-hoa-grid.test.mjs'));
 

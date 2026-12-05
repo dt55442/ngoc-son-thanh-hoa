@@ -337,7 +337,7 @@ check('Ná»I (export): nguá»“n "boluong" + cá»™t + nhÃ¡nh dá»±ng
   jsXlsx.includes("id: 'boluong'") && jsXlsx.includes("source === 'boluong'") &&
   jsXlsx.includes('boluongDisplay'));
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('Cáº¤U TRÃšC (sw.js): CACHE_NAME Ä‘Ã£ tÄƒng v490', /nha-may-ngoc-son-v497/.test(swSrc));
+check('Cáº¤U TRÃšC (sw.js): CACHE_NAME Ä‘Ã£ tÄƒng v490', /nha-may-ngoc-son-v498/.test(swSrc));
 
 // â”€â”€â”€ M. Báº¢NG Tá»”NG Há»¢P CÃ”NG SUáº¤T Äá»ŒC ÄÃšC Dá»® LIá»†U THáºº â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const cap = await import('../js/capacity.js');

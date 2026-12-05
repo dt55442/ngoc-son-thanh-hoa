@@ -703,6 +703,8 @@ const jsMain = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'
 const jsEvents = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 const jsPlanning = fs.readFileSync(new URL('../js/planning.js', import.meta.url), 'utf8');
 const jsXlsx = fs.readFileSync(new URL('../js/export-xlsx.js', import.meta.url), 'utf8');
+const jsPress = fs.readFileSync(new URL('../js/press.js', import.meta.url), 'utf8');
+const jsXuong2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const cssCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
@@ -787,7 +789,23 @@ check('Cáº¤U TRÃšC (export-xlsx.js): cÃ³ nguá»“n xuáº¥t "kho" + d�
 check('NHáº¬P NHANH PHIáº¾U XUáº¤T: cÃ³ báº£ng kÃª nhiá»u dÃ²ng vÃ  Ä‘iá»u khiá»ƒn thÃªm dÃ²ng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v531', /nha-may-ngoc-son-v531/.test(swJs));
+check('CẤU TRÚC (PWA): APP_VERSION v531 khớp CACHE_NAME v531',
+  jsState.includes("APP_VERSION = 'v531'") && /nha-may-ngoc-son-v531/.test(swJs));
+check('CẤU TRÚC: thẻ Xử lý lỗi có markup id và export render',
+  idxHtml.includes('id="x2-xu-ly-loi-card"') &&
+  jsXuong2.includes('renderX2XuLyLoiCard'));
+check('CẤU TRÚC: biểu đồ Ép Ván có dữ liệu hourValues và line Giờ Ép trên yHours',
+  jsPress.includes('hourValues') &&
+  jsPress.includes("label: 'Giờ Ép'") &&
+  jsPress.includes("type: 'line'") &&
+  jsPress.includes("yAxisID: 'yHours'") &&
+  jsPress.includes('stepSize: 40') &&
+  jsPress.includes("id: 'pressHourLine'") &&
+  jsPress.includes('afterDatasetsDraw(chart)') &&
+  jsPress.includes('chart.scales.yHours') &&
+  jsPress.includes('pointHitRadius: 8') &&
+  jsPress.includes('clip: false'));
 check('Cáº¤U TRÃšC (styles.css): cÃ³ khá»‘i KHO NAN (badge Â· chip Â· báº£ng sá»• Â· tháº» lÃ´)',
   cssCss.includes('.kho-type-btn') && cssCss.includes('.kho-day-card') && cssCss.includes('.kho-lot-card'));
 check('Cáº¤U TRÃšC (package.json): tests/kho.test.mjs Ä‘Ã£ vÃ o npm test',

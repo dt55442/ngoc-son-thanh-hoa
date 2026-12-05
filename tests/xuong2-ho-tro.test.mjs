@@ -354,7 +354,7 @@ check('K9 (styles.css): khá»‘i CSS riÃªng (.x2-ht-worker-tools + #x2-ht-wo
 check('K10 (export-xlsx): nguá»“n "hotro" + nhÃ¡nh cá»™t NgÃ y/Ná»™i dung/NgÆ°á»i/MÃ´ táº£/Giá»',
   jsXlsx.includes("id: 'hotro'") && jsXlsx.includes('state.xuong2HoTroRecords') &&
   jsXlsx.includes("source === 'hotro'"));
-check('K11 (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
+check('K11 (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v498/.test(swJs));
 check('K12 (index.html): gá»£i Ã½ Ã´ ngÆ°á»i nÃªu rÃµ CHá»ˆ vá»‹ trÃ­ "Há»— Trá»£ + CÃ´ng Äoáº¡n Láº»" (XÆ°á»Ÿng 2)',
   idxHtml.includes('Chá»‰ hiá»‡n ngÆ°á»i Ä‘ang bá»‘ trÃ­ vá»‹ trÃ­ <b>"Há»— Trá»£ + CÃ´ng Äoáº¡n Láº»"</b>'));
 

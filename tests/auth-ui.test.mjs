@@ -72,14 +72,14 @@ check('B1: auth/admin-restricted-operation â†’ chá»‰ rÃµ báº­t "Cr
 check('B2: auth/operation-not-allowed â†’ hÆ°á»›ng dáº«n báº­t Email/Password',
   AU.authErrorText('auth/operation-not-allowed').includes('Email/Password'));
 check('B3: cÃ¡c mÃ£ thÆ°á»ng gáº·p cÃ³ cÃ¢u tiáº¿ng Viá»‡t cÃ³ dáº¥u',
-  AU.authErrorText('auth/invalid-credential') === 'Email hoáº·c máº­t kháº©u khÃ´ng Ä‘Ãºng.' &&
-  AU.authErrorText('auth/too-many-requests').includes('chá» vÃ i phÃºt') &&
-  AU.authErrorText('auth/network-request-failed').includes('Máº¥t káº¿t ná»‘i máº¡ng') &&
+  AU.authErrorText('auth/invalid-credential') === 'Email hoặc mật khẩu không đúng.' &&
+  AU.authErrorText('auth/too-many-requests').includes('chờ vài phút') &&
+  AU.authErrorText('auth/network-request-failed').includes('Mất kết nối mạng') &&
   AU.authErrorText('auth/unauthorized-domain').includes('Authorized domains') &&
-  AU.authErrorText('auth/email-already-in-use').includes('QuÃªn máº­t kháº©u'));
+  AU.authErrorText('auth/email-already-in-use').includes('Quên mật khẩu'));
 check('B4: mÃ£ Láº  dÃ¹ng fallback; khÃ´ng fallback thÃ¬ cÃ¢u máº·c Ä‘á»‹nh tiáº¿ng Viá»‡t',
-  AU.authErrorText('auth/la-hoac', 'CÃ¢u riÃªng') === 'CÃ¢u riÃªng' &&
-  AU.authErrorText('auth/la-hoac') === 'Thao tÃ¡c khÃ´ng thÃ nh cÃ´ng. Vui lÃ²ng thá»­ láº¡i.');
+  AU.authErrorText('auth/la-hoac', 'Câu riêng') === 'Câu riêng' &&
+  AU.authErrorText('auth/la-hoac') === 'Thao tác không thành công. Vui lòng thử lại.');
 check('B5: AUTH_ERROR_MAP export Ä‘á»ƒ Ä‘á»‘i chiáº¿u + module KHÃ”NG import gÃ¬',
   AU.AUTH_ERROR_MAP && Object.keys(AU.AUTH_ERROR_MAP).length >= 15 &&
   !/^\s*import\s/m.test(rd('js/auth-ui.js')));
@@ -125,7 +125,7 @@ await sleep(70);
 check('D1: quÃ¡ háº¡n â†’ tá»± nháº£ khoÃ¡ (khÃ´ng treo vÄ©nh viá»…n)',
   AU.isAuthBusy() === false && resetBtn.disabled === false);
 check('D2: bÃ¡o trÃªn dÃ²ng tráº¡ng thÃ¡i, KHÃ”NG im láº·ng',
-  status.hidden === false && status.textContent.includes('cháº­m') && status.textContent.includes('thá»­ láº¡i'));
+  status.hidden === false && status.textContent.includes('chậm') && status.textContent.includes('thử lại'));
 AU.AUTH_TIMING.timeout = saveTimeout;
 
 
@@ -134,7 +134,7 @@ console.log('--- E. Cáº¤U TRÃšC (index.html) ---');
 const idx = rd('index.html');
 check('E1: form Ä‘Äƒng nháº­p cÃ³ data-auth-form="login" + nÃºt .js-auth-submit + data-busy-label',
   idx.includes('id="login-form"') && idx.includes('data-auth-form="login"') &&
-  idx.includes('js-auth-submit') && idx.includes('data-busy-label="Äang Ä‘Äƒng nháº­pâ€¦"'));
+  idx.includes('js-auth-submit') && idx.includes('data-busy-label="Đang đăng nhập…"'));
 check('E2: panel QuÃªn máº­t kháº©u cÃ³ data-auth-form="reset" + Ã´ email + nÃºt quay láº¡i',
   idx.includes('id="reset-form"') && idx.includes('data-auth-form="reset"') &&
   idx.includes('id="reset-email"') && idx.includes('id="btn-back-login"'));
@@ -147,7 +147,10 @@ check('E4: cÃ³ thanh chá» + dÃ²ng tráº¡ng thÃ¡i + nÃºt quÃªn m�
   idx.includes('id="btn-forgot-password"') && idx.includes('id="btn-toggle-pass"') &&
   idx.includes('id="btn-close-login"'));
 check('E5: dÃ²ng trá»£ giÃºp "liÃªn há»‡ Quáº£n trá»‹" + Ã´ email quáº£n trá»‹ Ä‘iá»n tá»± Ä‘á»™ng',
-  idx.includes('id="login-owner-email"') && idx.includes('ChÆ°a cÃ³ tÃ i khoáº£n?'));
+  idx.includes('Chưa có tài khoản? Liên hệ') &&
+  idx.includes('Quản trị viên') &&
+  idx.includes('id="login-owner-email"') &&
+  rd('js/events.js').includes("ownerEl.textContent = cfg.ownerEmail ? cfg.ownerEmail : 'Quản trị viên'"));
 check('E6: Admin Panel cÃ³ Ã´ "Táº¡o tÃ i khoáº£n Ä‘Äƒng nháº­p" + gá»­i email tá»± Ä‘áº·t máº­t kháº©u + nÃºt gá»­i Ä‘áº·t láº¡i trong modal sá»­a',
   idx.includes('id="new-user-create-account"') && idx.includes('id="new-user-send-reset"') &&
   idx.includes('id="btn-user-edit-send-reset"'));
@@ -164,7 +167,7 @@ check('E8: auth.js KHÃ”NG cÃ²n handleRegisterSubmit; cÃ³ toggleAuthPanel/
   authJs.includes('function handleResetSubmit') && authJs.includes('function sendPasswordResetToUser'));
 check('E9: quÃªn máº­t kháº©u dÃ¹ng sendPasswordResetEmail + cÃ¢u TRUNG TÃNH + xá»­ lÃ½ auth/user-not-found',
   authJs.includes('sendPasswordResetEmail') &&
-  authJs.includes('Náº¿u email cÃ³ trong há»‡ thá»‘ng') && authJs.includes("'auth/user-not-found'"));
+  authJs.includes('Nếu email có trong hệ thống') && authJs.includes("'auth/user-not-found'"));
 check('E10: createAuthUserSecondary dÃ¹ng APP PHá»¤ (initializeApp(cfg, appName) â†’ signOut â†’ delete)',
   authJs.includes('function createAuthUserSecondary') &&
   authJs.includes("'bamboo-create-'") && /initializeApp\(cfg, appName\)/.test(authJs) &&
@@ -183,7 +186,7 @@ check('E14: KHÃ”NG trim máº­t kháº©u khi Ä‘Äƒng nháº­p (chá»�
   /getElementById\('login-password'\)\.value \|\| ''/.test(evJs) &&
   !/getElementById\('login-password'\)\.value\.trim\(\)/.test(evJs));
 check('E15: cloud.js bÃ¡o bÆ°á»›c + nháº£ khoÃ¡ khi xÃ¡c thá»±c xong, chá»‘ng toast láº·p khi refresh token',
-  clJs.includes("authMarkStep('Äang xÃ¡c minh quyá»nâ€¦')") && clJs.includes('authNotifySettled()') &&
+  clJs.includes("authMarkStep('Đang xác minh quyền…')") && clJs.includes('authNotifySettled()') &&
   clJs.includes('fbLastAuthUid'));
 check('E16: cloud.js khÃ´ng renderAll vÃ´ Ã­ch khi phiÃªn Ä‘Ã£ null tá»« Ä‘áº§u (cá»•ng khÃ³a chá»‰ khi cÃ³ phiÃªn trÆ°á»›c)',
   clJs.includes('const hadSession = !!state.currentUser;') && clJs.includes('if (hadSession) checkAuthAndRenderFirebase();')
@@ -207,12 +210,43 @@ check('E19: CSS cÃ³ spinner + thanh cháº¡y + áº©n panel báº±ng [hidde
   css.includes('body[data-fx="low"] .btn-spinner') && css.includes('prefers-reduced-motion: reduce'));
 check('E20: ngoáº·c CSS cÃ¢n báº±ng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
-check('E21: sw.js v490 + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v497'") && swJs.includes("'./js/auth-ui.js'"));
-check('E22: APP_VERSION = v490 (khá»›p CACHE_NAME â€” quy táº¯c 73)',
-  rd('js/state.js').includes("APP_VERSION = 'v497'"));
+check('E21: sw.js v531 + ./js/auth-ui.js trong APP_SHELL',
+  swJs.includes("'nha-may-ngoc-son-v531'") && swJs.includes("'./js/auth-ui.js'"));
+check('E22: APP_VERSION = v531 (khá»›p CACHE_NAME â€” quy táº¯c 73)',
+  rd('js/state.js').includes("APP_VERSION = 'v531'"));
 check('E23: tests/auth-ui.test.mjs Ä‘Ã£ náº±m trong chuá»—i npm test',
   rd('package.json').includes('tests/auth-ui.test.mjs'));
+check('E24: staging Viewer grant dùng role viewer hiện có, không owner/backdoor',
+  authJs.includes("'viewer'") && authJs.includes('stagingViewerBootstrapHint') &&
+  authJs.includes('luồng Tạo tài khoản') && !authJs.includes('viewerPassword'));
+check('E25: firewalls staging/release cho Viewer read-only',
+  rd('firestore.rules').includes('isViewer()') &&
+  rd('firestore.rules').includes('match /settings/release') &&
+  rd('firestore.rules').includes('allow read: if isSignedIn()') &&
+  rd('firebase-config.js').includes('environment: "production"'));
+check('E26: viewer preview localhost/query chỉ dùng phiên xem thử không mật khẩu',
+  authJs.includes('viewerPreviewModeOf') &&
+  authJs.includes('applyViewerPreviewSession') &&
+  authJs.includes('localhost') &&
+  authJs.includes('127.0.0.1') &&
+  authJs.includes('[::1]') &&
+  authJs.includes("viewerPreview") &&
+  authJs.includes('is-viewer-preview') &&
+  !authJs.includes('viewerPassword'));
+check('E27: viewer preview không lưu phiên và Firebase không được ghi đè role viewer',
+  /function saveSession\(\) \{\s*if \(viewerPreviewModeOf\(\)\) return;/.test(authJs) &&
+  clJs.includes("import { applyViewerPreviewSession, saveSession, updateUserProfileHeader, viewerPreviewModeOf } from './auth.js';") &&
+  /function handleFirebaseAuth\(user\) \{[\s\S]*?if \(viewerPreviewModeOf\(\)\) \{[\s\S]*?applyViewerPreviewSession\(\);[\s\S]*?applyRoleToUI\('admin'\);[\s\S]*?checkAuthAndRenderFirebase\(\);[\s\S]*?authNotifySettled\(\);[\s\S]*?return;[\s\S]*?\}/.test(clJs) &&
+  /async function resolveFirebaseRole\(user\) \{[\s\S]*?if \(viewerPreviewModeOf\(\)\) \{[\s\S]*?applyViewerPreviewSession\(\);[\s\S]*?applyRoleToUI\('admin'\);[\s\S]*?checkAuthAndRenderFirebase\(\);[\s\S]*?authNotifySettled\(\);[\s\S]*?return;[\s\S]*?\}/.test(clJs) &&
+  !/applyRoleToUI\('viewer'\)/.test(clJs) &&
+  /role:\s*'admin'/.test(authJs) &&
+  /allowAdvanced:\s*true/.test(authJs) &&
+  /previewOnly:\s*false/.test(authJs));
+check('E28: banner Viewer preview dùng text #78350f, nền #fef3c7, border #d97706 và không còn inline #92400e',
+  authJs.includes('#78350f') &&
+  authJs.includes('#fef3c7') &&
+  authJs.includes('#d97706') &&
+  !authJs.includes('color:#92400e'));
 
 console.log('\nâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€');
 console.log(`Káº¾T QUáº¢: ${pass} PASS / ${fail} FAIL`);

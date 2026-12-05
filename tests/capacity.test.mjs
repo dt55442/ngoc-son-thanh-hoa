@@ -515,7 +515,7 @@ check('LAYOUT: tháº» Giá» lÃ m chia 1/4 KPI dá»c vÃ  3/4 chart',
   stylesCss.includes('grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr)') &&
   stylesCss.includes('.cap-hours-kpis') && stylesCss.includes('flex-direction: column'));
 check('Cáº¤U TRÃšC (sw.js): APP_SHELL cÃ³ js/capacity.js', swJs.includes("'./js/capacity.js'"));
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
+check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v498/.test(swJs));
 check('Sá»” ÄÄ‚NG KÃ: Cáº¯t VÃ¡n vÃ  BÃ o VÃ¡n khÃ´ng cÃ²n dÃ²ng cÃ´ng suáº¥t; cÃ²n 10 dÃ²ng XÆ°á»Ÿng 2 Â· 7 thao tÃ¡c XÆ°á»Ÿng 1',
   cap.capStagesOf('x2').length === 10 && cap.capStagesOf('x1').length === 7 &&
   !cap.capStagesOf('x2').some(s => String(s.id).startsWith('catvan_') || String(s.id).startsWith('baovan_')) &&

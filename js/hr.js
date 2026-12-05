@@ -14,7 +14,7 @@
 //   7. THỐNG KÊ ĐI LÀM THEO THÁNG (ngày công, nghỉ phép, vắng, tỷ lệ đi làm)
 // Lưu localStorage + đồng bộ mây (firePushSync) như các tab khác.
 // ═══════════════════════════════════════════════════════════
-import { firePushSync, initLucide, requireEditPermission, requirePayApply, requirePayLock } from './cloud.js';
+import { firePushSync, initLucide, isReleaseMatched, mergeHrShifts, requireEditPermission, requirePayApply, requirePayLock } from './cloud.js';
 import { trackDeleted } from './tombstone.js';
 import { logDataChange } from './history.js';
 import { STORAGE_KEY_HR_EMPLOYEES, STORAGE_KEY_HR_LEAVES, STORAGE_KEY_HR_RECRUITMENT, STORAGE_KEY_HR_POSNEEDS, STORAGE_KEY_HR_SHIFTS, STORAGE_KEY_HR_ASSIGN, STORAGE_KEY_HR_POSITIONS, STORAGE_KEY_HR_ATTENDANCE, STORAGE_KEY_HR_CHECKINS, STORAGE_KEY_HR_CI_ACKS, STORAGE_KEY_HR_PAY_ROWS, STORAGE_KEY_HR_PAY_LOCKS, STORAGE_KEY_HR_OVERTIMES, STORAGE_KEY_HR_CALENDAR, APP_VERSION, state } from './state.js';
@@ -221,6 +221,57 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   }
 
   // ─── LƯU / NẠP DỮ LIỆU ──────────────────────────────────────────
+  function hrGetReadOnlyRecoverySnapshot() {
+    const keys = ['hrShifts', 'hrAssignments', 'hrAttendance', 'hrCheckins', 'hrEmployees', 'hrPositions'];
+    const out = {};
+    keys.forEach(k => {
+      out[k] = Array.isArray(state[k]) ? state[k].map(r => r && typeof r === 'object' ? { ...r } : r) : [];
+    });
+    return out;
+  }
+
+  async function hrSaveRecoveryUnionToRepo(union) {
+    if (!isReleaseMatched()) return false;
+    if (!union || typeof union !== 'object') return false;
+    const addCloudOnly = (key) => {
+      const local = Array.isArray(state[key]) ? state[key] : [];
+      const remote = Array.isArray(union[key]) ? union[key] : [];
+      const ids = new Set(local.filter(r => r && r.id).map(r => r.id));
+      state[key] = [...local, ...remote.filter(r => r && r.id && !ids.has(r.id))];
+    };
+    ['hrEmployees', 'hrPositions', 'hrAssignments', 'hrAttendance', 'hrCheckins', 'hrCiAcks', 'hrPayRows', 'hrPayLocks', 'hrOvertimes'].forEach(addCloudOnly);
+    state.hrShifts = mergeHrShifts(
+      Array.isArray(state.hrShifts) ? state.hrShifts : [],
+      Array.isArray(union.hrShifts) ? union.hrShifts : []
+    );
+    hrBumpIndex();
+
+    const localStores = [
+      [STORAGE_KEY_HR_SHIFTS, state.hrShifts],
+      [STORAGE_KEY_HR_ASSIGN, state.hrAssignments || []],
+      [STORAGE_KEY_HR_EMPLOYEES, state.hrEmployees || []],
+      [STORAGE_KEY_HR_POSITIONS, state.hrPositions || []],
+      [STORAGE_KEY_HR_ATTENDANCE, state.hrAttendance || []],
+      [STORAGE_KEY_HR_CHECKINS, state.hrCheckins || []],
+      [STORAGE_KEY_HR_CI_ACKS, state.hrCiAcks || []],
+      [STORAGE_KEY_HR_PAY_ROWS, state.hrPayRows || []],
+      [STORAGE_KEY_HR_PAY_LOCKS, state.hrPayLocks || []],
+      [STORAGE_KEY_HR_OVERTIMES, state.hrOvertimes || []],
+    ];
+    localStores.forEach(([key, value]) => {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    });
+
+    const writes = [];
+    ['hrAssignments', 'hrAttendance', 'hrCheckins', 'hrCiAcks', 'hrPayRows', 'hrPayLocks', 'hrOvertimes'].forEach(dom => {
+      try {
+        writes.push(Promise.resolve(repo.putDomain(dom, state[dom] || [], { dropMissing: false })));
+      } catch (e) {}
+    });
+    await Promise.all(writes);
+    return true;
+  }
+
   function loadHrData() {
     try { state.hrEmployees  = JSON.parse(localStorage.getItem(STORAGE_KEY_HR_EMPLOYEES))  || []; } catch (e) { state.hrEmployees  = []; }
     try { state.hrLeaves     = JSON.parse(localStorage.getItem(STORAGE_KEY_HR_LEAVES))     || []; } catch (e) { state.hrLeaves     = []; }
@@ -10597,6 +10648,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   }
 
 export {
+  hrGetReadOnlyRecoverySnapshot,
+  hrSaveRecoveryUnionToRepo,
   HR_DEPARTMENTS,
   HR_DEPT_ALIAS,
   hrDeptAliasOf,

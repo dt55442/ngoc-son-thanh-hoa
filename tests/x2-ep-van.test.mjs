@@ -256,9 +256,20 @@ check('BIá»‚U Äá»’: "Hiá»‡n Ghi ChÃº" á»Ÿ THANH TIÃŠU Ä
   idxHtml.indexOf('id="press-week-filter"') < idxHtml.indexOf('id="press-week-next"'));
 const jsPress = fs.readFileSync(new URL('../js/press.js', import.meta.url), 'utf8');
 const jsMain = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+const dashboardSrc = fs.readFileSync(new URL('../js/dashboard.js', import.meta.url), 'utf8');
 check('Cáº¤U TRÃšC: press.js KHÃ”NG cÃ²n renderPressView/renderPressTable Â· main.js khÃ´ng gá»i hÃ m nÃ y',
   !/function renderPressView/.test(jsPress) && !/function renderPressTable/.test(jsPress) &&
   !/renderPressView/.test(jsMain) && jsMain.includes('loadX2EpVanRates'));
+check('DASHBOARD: mixed-chart line dùng nhãn đen y-8, không ghi đè bar stacked và line thuần',
+  dashboardSrc.includes("dataset.type === 'line' || dataset.yAxisID === 'yHours'") &&
+  dashboardSrc.includes("if (dataset.type === 'line' || dataset.yAxisID === 'yHours') continue;") &&
+  dashboardSrc.includes("const isDatasetLine") &&
+  dashboardSrc.includes("ctx.fillStyle = '#111827';") &&
+  dashboardSrc.includes("ctx.textBaseline = 'bottom';") &&
+  dashboardSrc.includes("ctx.fillText(label, el.x, el.y - 8)") &&
+  !/if\s*\(isLine\)\s*\{\s*ctx\.fillStyle\s*= '#ffffff'/m.test(dashboardSrc) &&
+  dashboardSrc.includes("ctx.fillText(label, el.x, el.y - 12)") &&
+  dashboardSrc.includes("ctx.fillStyle = '#ffffff';"));
 check('Cáº¤U TRÃšC: events.js ná»‘i tab chuyá»ƒn khung + nÃºt thÃªm lÆ°á»£t + lÆ°u Ä‘á»‹nh má»©c',
   (function () {
     const jsE = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
@@ -281,7 +292,25 @@ check('Cáº¤U TRÃšC: Ä‘á»‹nh má»©c Ã©p vÃ¡n ná»‘i storage/
       hi.includes('x2EpVanRates');
   })());
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('Cáº¤U TRÃšC (sw.js): Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v531', /nha-may-ngoc-son-v531/.test(swJs));
+check('CẤU TRÚC: thẻ Xử lý lỗi giữ markup và export hiện hành',
+  idxHtml.includes('id="x2-xu-ly-loi-card"') &&
+  xuong2Src.includes('renderX2XuLyLoiCard') &&
+  xuong2Src.includes('  renderX2XuLyLoiCard'));
+check('CẤU TRÚC: biểu đồ Ép Ván có dữ liệu hourValues và line Giờ Ép trên yHours',
+  jsPress.includes("label: 'Giờ Ép'") &&
+  jsPress.includes("yAxisID: 'yHours'") &&
+  jsPress.includes('hourValues') &&
+  jsPress.includes("type: 'line'") &&
+  jsPress.includes('stepSize: 40') &&
+  jsPress.includes("text: 'Giờ'") &&
+  jsPress.includes("id: 'pressHourLine'") &&
+  jsPress.includes('afterDatasetsDraw(chart)') &&
+  jsPress.includes('chart.scales.yHours') &&
+  jsPress.includes("ctx.fillStyle = '#111827';") &&
+  jsPress.includes('ctx.fillText(Number(hour).toFixed(2), x, y - 8);') &&
+  jsPress.includes('pointHitRadius: 8') &&
+  jsPress.includes('clip: false'));
 
 // â•â•â• E2. MÅ¨I Táº¦N â€¹ â€º Cáº NH Ã” TUáº¦N â€” nháº£y nhanh cáº£ tuáº§n (bao vÃ²ng) â•â•â•
 state.pressRecords.push({
@@ -839,8 +868,8 @@ check('R13: events.js tÃ­nh láº¡i thá»ƒ tÃ­ch khi gÃµ Sá» LÆ¯�
 check('R14: CSS cÃ³ khá»‘i 3 dÃ²ng Ä‘áº§u vÃ o + tá»•ng thá»ƒ tÃ­ch + chip cÆ¡ sá»Ÿ tÃ­nh',
   cssHtml.includes('.ps-bt-line') && cssHtml.includes('.press-input-vol-total') &&
   cssHtml.includes('.press-vol-basis'));
-check('R15: sw.js Ä‘Ã£ tÄƒng cache (v265) Ä‘á»ƒ PWA khÃ´ng dÃ¹ng báº£n cÅ©',
-  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v497'));
+check('R15: sw.js đã tăng cache (v531) để PWA không dùng bản cũ',
+  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v531'));
 check('R16: Ã´ nhiá»u cá»¡ cÃ³ khung .ps-qty-list + N Ã´ .ps-size-qty (hÃ m Ä‘á»“ng bá»™ riÃªng)',
   pressSrc.includes('ps-qty-list') && pressSrc.includes('ps-size-qty') &&
   pressSrc.includes('function syncPressStickQtyInputs') && pressSrc.includes('function readPressSizeQtys'));

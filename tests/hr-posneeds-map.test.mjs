@@ -239,7 +239,7 @@ check('CSS: khá»‘i .hnm-* á»Ÿ cáº¥p cao nháº¥t (khÃ´ng lá»t v
   return d === 0;
 })());
 check('CSS: ngoáº·c { } cÃ¢n báº±ng + cÃ³ keyframes', (cssSrc.match(/{/g) || []).length === (cssSrc.match(/}/g) || []).length && cssSrc.includes('@keyframes hnmFloat'));
-check('CACHE: sw.js v490 khá»›p APP_VERSION', /nha-may-ngoc-son-v497/.test(swSrc) && /APP_VERSION = 'v497'/.test(stateSrc));
+check('CACHE: sw.js v490 khá»›p APP_VERSION', /nha-may-ngoc-son-v498/.test(swSrc) && /APP_VERSION = 'v498'/.test(stateSrc));
 
 // â”€â”€â”€ H. Má»ž THáºº THáº¬T â€” CHá»NG Lá»–I "THáºº TRá»NG" (map tháº» â†” pháº§n váº½) â”€
 check('THáºº: map cÃ³ Ä‘Ãºng id tháº­t "hr-posneed-card" -> posneeds', hr.hrCardRenderParts('hr-posneed-card').includes('posneeds'));

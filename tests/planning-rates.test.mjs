@@ -246,7 +246,7 @@ check('js/press.js: nhÃ£n dÃ¹ng rateDisplayLabel + nhÃ³m Total dÃ¹ng rat
   jsPress.includes('rateDisplayLabel(rate)') && jsPress.includes("rateNanUse(rate) === 'Bullig'") && jsPress.includes("rateUnit(rate) === 'Thanh'"));
 check("js/press.js: ÄÃƒ Bá»Ž cÃ¡ch gá»™p Total theo tÃªn (nm.includes('bullig'))",
   !jsPress.includes("nm.includes('bullig')"));
-check('sw.js: Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v497/.test(swSrc));
+check('sw.js: Ä‘Ã£ tÄƒng CACHE_NAME v490', /nha-may-ngoc-son-v498/.test(swSrc));
 
 // â”€â”€â”€ H. NHáº¬N DIá»†N BULLIG THEO "Sá»­ Dá»¥ng Nan" (tÃªn chá»‰ cÃ²n kÃ­ch thÆ°á»›c) â”€â”€â”€â”€â”€â”€
 console.log('--- H. NHáº¬N DIá»†N BULLIG KHÃ”NG DÃ™NG TÃŠN ---');

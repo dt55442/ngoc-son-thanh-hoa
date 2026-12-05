@@ -140,20 +140,34 @@ import { escapeHTML, formatDateDDMMYY, showToast } from './utils.js';
         const isStacked = !!(chart.options.scales && chart.options.scales.x && chart.options.scales.x.stacked) ||
                           !!(chart.options.scales && chart.options.scales.y && chart.options.scales.y.stacked);
         if (isLine || isHorizontal || chartType === 'bar') {
-          chart.data.datasets.forEach((dataset, dIdx) => {
+          for (const [dIdx, dataset] of chart.data.datasets.entries()) {
             const meta = chart.getDatasetMeta(dIdx);
-            if (!meta || !meta.data) return;
-            meta.data.forEach((el, i) => {
+            if (!meta || !meta.data) continue;
+            if (dataset.type === 'line' || dataset.yAxisID === 'yHours') continue;
+            for (const [i, el] of meta.data.entries()) {
               const val = Number(dataset.data[i]) || 0;
-              if (val === 0) return;
+              if (val === 0) continue;
               const label = formatChartValue(val);
+              const isDatasetLine = dataset.type === 'line' || dataset.yAxisID === 'yHours';
 
               ctx.save();
               ctx.font = 'bold 10px "Inter", sans-serif';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
 
-              if (isLine) {
+              if (isDatasetLine) {
+                if (isLine) {
+                  ctx.fillStyle = '#111827';
+                  ctx.fillText(label, el.x, el.y - 12);
+                  ctx.restore();
+                  continue;
+                }
+                ctx.fillStyle = '#111827';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(label, el.x, el.y - 8);
+                ctx.restore();
+                continue;
+              } else if (isLine) {
                 ctx.fillStyle = '#111827';
                 ctx.fillText(label, el.x, el.y - 12);
               } else if (isHorizontal) {
@@ -178,8 +192,8 @@ import { escapeHTML, formatDateDDMMYY, showToast } from './utils.js';
                 }
               }
               ctx.restore();
-            });
-          });
+            }
+          }
         }
       }
     };

@@ -467,7 +467,7 @@ check('F7: capacity.js cÃ³ 3 dÃ²ng CAP_STAGES ws:"x1" + 3 sparkline + khÃ³
 
 // â”€â”€â”€ G. Cáº¤U TRÃšC SW + TIÃŠU Äá»€ TAB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 console.log('--- G. Cáº¤U TRÃšC SW + TAB ---');
-check('G1: sw.js Ä‘Ã£ tÄƒng CACHE_NAME cho giao diá»‡n má»›i', /nha-may-ngoc-son-v497/.test(swJs));
+check('G1: sw.js Ä‘Ã£ tÄƒng CACHE_NAME cho giao diá»‡n má»›i', /nha-may-ngoc-son-v498/.test(swJs));
 check('G2: nav desktop + mobile Ä‘á»•i nhÃ£n "CÃ´ng Äoáº¡n SX"',
   idxHtml.includes('<span>CÃ´ng Ä‘oáº¡n</span>') &&
   idxHtml.includes('title="CÃ´ng Äoáº¡n SX"'));
@@ -1556,9 +1556,9 @@ check('L12: storage/cloud/history/main ná»‘i x1NanPlans',
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
 check('L13: PWA/cache + APP_VERSION khá»›p v490',
-  APP_VERSION === 'v497' &&
-  swJs.includes('nha-may-ngoc-son-v497') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v497'"));
+  APP_VERSION === 'v498' &&
+  swJs.includes('nha-may-ngoc-son-v498') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v498'"));
 check('L14: quyá»n + mapping export + bÃ¡o cÃ¡o káº¿ hoáº¡ch X1 Ä‘Ãºng',
   (() => {
     state.x1NanPlans = [

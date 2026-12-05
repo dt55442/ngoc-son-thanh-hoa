@@ -1,4 +1,30 @@
+# 2026-12-05 — HR bounded cluster
+- [x] Timesheet/attendance/posneeds/board cloud and stale fixtures
+
+# 2026-12-05 — materials/QC/kiln/press/tombstone/autobackup cluster
+- [ ] Baseline 8 suites, inspect only failing assertions and listed implementation files
+- [ ] Fix real implementation gaps with exact evidence
+- [ ] Replace stale fixtures/API assertions only where runtime/API has intentionally changed
+- [ ] Validate each of 8 suites independently
+- [x] Shift break/schedule validation and effective labels
+- [x] Overtime combobox/picked state and cloud
+- [x] Payroll lock, CI chips, dock, posneeds map
+- [x] Validate 12 bounded suites individually
+
 # Kế hoạch tăng ca gọn
+
+## 2026-12-05 — 4 crash suites
+- [x] Cloud delta: sửa cờ first-load + thoát nhanh __dh, đồng bộ fixture async/release.
+- [x] Loading: chuẩn hóa fixture UTF-8 và cập nhật đúng wiring boot IIFE hiện hành.
+- [x] Dashboard PV merge: chuẩn hóa fixture UTF-8; 49/49 pass.
+- [x] X2 phụ phẩm: chuẩn hóa fixture UTF-8; 54/54 pass.
+- [x] Chạy đúng 4 suite: 216 pass, 0 fail.
+
+
+## Focused UI/storage remaining failures — 2026-12-05
+- [x] Patch login gate static shape while preserving preview behavior.
+- [x] Correct stale Unicode/PWA assertions in the focused boot/modal/storage/mobile suites.
+- [x] Run exactly the six requested suite files and inspect only remaining failures.
 
 ## Runtime merge fix — 2026-12-04
 - [x] Loại JSON.stringify(state)/before/after khỏi mergeRemoteReadOnly; trả về changed.
@@ -99,4 +125,11 @@ ode --test tests/hr-overtime.test.mjs đạt 100 pass, 0 fail.**
 - File đã kiểm tra: js/hr.js, styles.css, 	ests/hr-overtime.test.mjs. Không có file production/test nào được sửa.**
 - Lỗ hổng còn lại: 2 edge-case về record legacy thiếu metadata gốc và owner takeover khi end trùng; đã ghi vào patterns/errors.md.**
 - Bước tiếp theo: thêm fixture guard cho hai edge-case trước khi sửa implementation.**
+
+# 2026-12-05 — Final bounded correction
+- [x] Batch 1: normalize X2 stale mojibake and fix implementation/API mismatches
+- [ ] Batch 2: capacity/Than Hóa/Kho/planning/rates exact failures
+- [ ] Batch 3: report/leadership/trace/shift exact failures
+- [ ] Run three validation batches and inspect changed diff
+- [x] Fix remaining capacity proxy assertion: one indexed forEach, zero full-array filter
 

@@ -81,6 +81,7 @@ function check(name, cond) {
 const { state, STORAGE_KEY_HR_OVERTIMES, STORAGE_KEY_RATE_APPROVALS } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', status: 'approved' });
 
 state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: [], allowAdvanced: true };
 state.activeView = 'hr-view';
@@ -1259,9 +1260,9 @@ check('OT HARD: card/full table có nút xóa lịch sử',
 
 const overtimeComboboxHrJs = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8');
 const overtimeComboboxEventsJs = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
-const overtimeSuggestionRenderSection = overtimeComboboxHrJs.match(/function renderOvertimeEmployeeSuggestions\(\) \{[\s\S]*?\n  \}\n\n  function hideOvertimeEmployeeSuggestions/)?.[0] || '';
-const overtimeSuggestionPickSection = overtimeComboboxHrJs.match(/function pickOvertimeEmployee\(id\) \{[\s\S]*?\n  \}\n\n  function handleOvertimeEmployeeKeydown/)?.[0] || '';
-const overtimeSuggestionKeydownSection = overtimeComboboxHrJs.match(/function handleOvertimeEmployeeKeydown\(evt\) \{[\s\S]*?\n  \}\n\n  \/\/ pending link/)?.[0] || '';
+const overtimeSuggestionRenderSection = overtimeComboboxHrJs.match(/function renderOvertimeEmployeeSuggestions\(\) \{[\s\S]*?\r?\n  \}\r?\n\r?\n  function hideOvertimeEmployeeSuggestions/)?.[0] || '';
+const overtimeSuggestionPickSection = overtimeComboboxHrJs.match(/function pickOvertimeEmployee\(id\) \{[\s\S]*?\r?\n  \}\r?\n\r?\n  function handleOvertimeEmployeeKeydown/)?.[0] || '';
+const overtimeSuggestionKeydownSection = overtimeComboboxHrJs.match(/function handleOvertimeEmployeeKeydown\(evt\) \{[\s\S]*?\r?\n  \}\r?\n\r?\n  \/\/ pending link/)?.[0] || '';
 check('OT: dòng gợi ý nhân viên đánh dấu picked và text ✓ Đã chọn',
   overtimeSuggestionRenderSection.includes("hr-combobox-item${picked ? ' picked' : ''}")
   && overtimeSuggestionRenderSection.includes('✓ Đã chọn'));

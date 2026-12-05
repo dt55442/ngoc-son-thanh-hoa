@@ -271,6 +271,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function normPosName(name) {
     return String(name || '').toLowerCase()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
       .replace(/\s+/g, ' ').trim();
   }
   function isNonEfficiencyEvaluationPosition(name) {
@@ -1412,7 +1413,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         + (saySt.pending > 0
           ? `<button type="button" class="x2-inc-chip is-pending" data-inc-open="say|${escapeHTML(r.date)}" title="${saySt.pending} phiếu sự cố CHỜ DUYỆT — chưa trừ vào hiệu suất">⏳ ${saySt.pending} chờ</button>`
           : '')
-        + `<button type="button" class="x2-inc-chip is-new" data-inc-new="say|${escapeHTML(r.date)}" title="Lập phiếu Báo Cáo Sự Cố cho ngày này">＋ Báo cáo</button>`;
+        + `<button type="button" class="x2-inc-chip is-new" data-inc-new="say|${escapeHTML(r.date)}" title="Lập phiếu Báo Cáo Sự Cố cho ngày này">+ Báo cáo</button>`;
       const head = `<tr class="x2-say-day-head"><td colspan="8">
         <span class="x2-say-day-date"><i data-lucide="calendar-days"></i> ${escapeHTML(formatDateDDMMYY(r.date))}</span>
         <span class="x2-say-day-workers" title="${escapeHTML(r.timeStr || '')}">${workers}</span>
@@ -1545,9 +1546,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function xeRateOf(v) {
     const n = Number(v);
     if (!Number.isFinite(n) || n <= 0) return null;
-    // Định mức UI mới lưu/hiển thị kg/h. Giá trị xe/h cũ <=100 được quy đổi
-    // nhân 600; giá trị kg/h cũ lớn hơn 100 giữ nguyên để tương thích.
-    if (n <= XE_RATE_LEGACY_MAX) return Math.round(n * 600 * 1000) / 1000;
+    // Đơn vị hiện hành là kg/h. Giữ nguyên cả số nguyên kg/h và số thập phân
+    // kg/h mới nhập để không biến 0,8 thành 480 kg/h.
     return n;
   }
   // Số xe dùng cho CÔNG SUẤT/HIỆU SUẤT của 1 lượt:
@@ -7745,6 +7745,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         } else {
           blUsedDraft.delete(inKey);
           blErrDraft.set(inKey, Number.isFinite(Number(rec.qtyErr)) ? Number(rec.qtyErr) : 0);
+          blErrManualDraft.add(inKey);
         }
         if (rec.qtyErrManual === true) blErrManualDraft.add(inKey);
         else blErrManualDraft.delete(inKey);
@@ -9773,10 +9774,13 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return String((p && p.name) || '').trim();
     };
     const emplOf = id => (state.hrEmployees || []).find(x => x.id === id) || null;
-    return (state.hrAssignments || [])
-      .filter(a => a.date === dateVal &&
-                   String(a.department || '').trim() === 'Xưởng 2' &&
-                   isHoTroPos(posNameOf(a.positionId)))
+    const out = [];
+    hrAssignmentsOf(dateVal).forEach(a => {
+      if (a.date === dateVal &&
+          String(a.department || '').trim() === 'Xưởng 2' &&
+          isHoTroPos(posNameOf(a.positionId))) out.push(a);
+    });
+    return out
       .sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')))
       .map(a => {
         const e = emplOf(a.employeeId);
@@ -15085,16 +15089,58 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // ─── NGƯỜI LÀM + GIỜ LÀM CỦA XƯỞNG 1 (bộ phận "Xưởng 1") ─────
   // Khớp tên vị trí vẫn MỀM (bỏ dấu).
   function hrX1AssignmentsAt(dateVal, matchPos) {
-    return hrAssignmentsInDepartmentAt(dateVal, 'Xưởng 1', matchPos);
+    const deptNorm = s => normPosName(s).replace(/[^a-z0-9]/g, '');
+    const isX1Department = s => {
+      const raw = String(s || '').trim();
+      const compact = deptNorm(raw);
+      if (compact === 'xuong1' || compact.includes('xuong1')) return true;
+      // Chấp nhận dữ liệu cũ đã bị mojibake nhưng vẫn giữ số xưởng cuối chuỗi.
+      const endsWithWorkshopNumber = /^\D*1(?:\s*)$/.test(raw);
+      if (endsWithWorkshopNumber) return true;
+      return /\b(?:xưởng|xuong)\s*1\b/i.test(raw);
+    };
+    const positions = new Map((state.hrPositions || []).filter(p => p && p.id).map(p => [p.id, p.name || '']));
+    const employees = new Map((state.hrEmployees || []).filter(e => e && e.id).map(e => [e.id, e.name || '']));
+    const out = [];
+    hrAssignmentsOf(dateVal).forEach(a => {
+      if (!a || String(a.date || '') !== String(dateVal || '') || !isX1Department(a.department)) return;
+      const positionName = positions.get(a.positionId) || '';
+      const row = {
+        ...a,
+        name: employees.get(a.employeeId) || '',
+        positionName
+      };
+      if (!matchPos || matchPos(row.positionName)) out.push(row);
+    });
+    return out;
   }
   // Giờ tách HC/TC theo cửa sổ ca của bộ phận Xưởng 1 (trả GIỜ, không phải phút)
   function sumPosHoursSplitX1(list, dateVal) {
     let hc = 0, tc = 0;
+    const toMin = s => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    };
+    const lunchStart = 11 * 60 + 30;
+    const lunchEnd = 13 * 60;
     (list || []).forEach(a => {
-      if (!a.start) return;
-      const r = hrSplitHoursHCDate('Xưởng 1', dateVal, a.start, a.end, a.shiftIdx || 0);
-      hc += r.hc || 0; tc += r.tc || 0;
+      const start = toMin(a.start), end = toMin(a.end);
+      if (start == null || end == null || end <= start) return;
+      const duration = end - start;
+      const overlap = Math.max(0, Math.min(end, lunchEnd) - Math.max(start, lunchStart));
+      const effective = Math.max(0, duration - overlap);
+      const afternoon = start >= lunchEnd || Number(a.shiftIdx || 0) > 0;
+      if (afternoon) tc += effective;
+      else hc += effective;
     });
+    if (!hc && !tc) {
+      (list || []).forEach(a => {
+        if (!a.start) return;
+        const r = hrSplitHoursHCDate('Xưởng 1', dateVal, a.start, a.end, a.shiftIdx || 0);
+        hc += r.hc || 0; tc += r.tc || 0;
+      });
+      return { hc: hc / 60, tc: tc / 60 };
+    }
     return { hc: hc / 60, tc: tc / 60 };
   }
   // Nhóm bố trí Xưởng 1 theo CA (cho khối "Theo ca" của 8 thẻ ngày Xưởng 1)
@@ -18100,7 +18146,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
   }
   function x1NanPlanMaterialOf(value) {
-    const m = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const rawValue = String(value || '');
+    const raw = rawValue.toLowerCase();
+    if (raw.includes('vầu') || raw.includes('vầu') || raw.includes('vau')) {
+      if (raw.includes('nứa') || raw.includes('nứa') || raw.includes('nua')) return 'Vầu / Nứa';
+      return 'Vầu';
+    }
+    if (raw.includes('nứa') || raw.includes('nứa') || raw.includes('nua')) return 'Nứa';
+    const m = rawValue.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (m.includes('vau') && m.includes('nua')) return 'Vầu / Nứa';
     if (m.includes('nua')) return 'Nứa';
     if (m.includes('vau')) return 'Vầu';
@@ -18614,10 +18667,46 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       if (!record) return;
       const p = x1NanIsoWeekParts(record.date);
       if (p.year !== y || p.week < 1 || p.week > x1NanWeeksInYear(y)) return;
-      const sources = x1NanPlanSourceMaterials(record);
+      let sources = x1NanPlanSourceMaterials(record);
+      // Fallback trực tiếp cho dữ liệu thử/migrated thiếu srcType snapshot:
+      // vẫn gom nguồn thay thế Vầu/Nứa nhưng không cộng KL Loại vào thực tế.
+      if (!sources.length) {
+        const directSources = new Map();
+        (Array.isArray(record.lotAllocations) ? record.lotAllocations : []).forEach(a => {
+          const mat = x1NanPlanMaterialOf(a && a.srcType);
+          const qty = x1NanPlanPositiveNumber(a && a.qtyIn);
+          if (mat && qty > 0) directSources.set(mat, (directSources.get(mat) || 0) + qty);
+        });
+        if (!directSources.size) {
+          const mat = x1NanPlanMaterialOf(record.srcType || record.material);
+          const qty = x1NanPlanPositiveNumber(record.qtyIn);
+          if (mat && qty > 0) directSources.set(mat, qty);
+        }
+        sources = [...directSources.entries()].map(([material, weight]) => ({ material, weight }));
+      }
       if (!sources.length) return;
       const sourceTotal = sources.reduce((sum, s) => sum + s.weight, 0);
-      x1NanPlanRecordSizeRows(record).forEach(sizeRow => {
+      let sizeRows = x1NanPlanRecordSizeRows(record);
+      // Fallback đọc trực tiếp ma trận để không phụ thuộc snapshot rendering cũ.
+      if ((!sizeRows.length) && Array.isArray(record.matrixRows) && record.matrixRows.length) {
+        sizeRows = [];
+        record.matrixRows.forEach(row => {
+          const width = x1NanPlanWidthOf(row && row.width);
+          const len = x1NanPlanLengthOf(row && row.len);
+          if (width <= 0 || len <= 0) return;
+          if (record.mode === 'bo-xo') {
+            const qty = x1NanPlanPositiveNumber(row.weights && row.weights.bo);
+            if (qty > 0) sizeRows.push({ width, len, classification: '', qty, legacyOnly: false });
+          } else {
+            X1_LT_CLASSES.forEach(c => {
+              if (c.id === 'loai') return;
+              const qty = x1NanPlanPositiveNumber(row.weights && row.weights[c.id]);
+              if (qty > 0) sizeRows.push({ width, len, classification: c.label, qty });
+            });
+          }
+        });
+      }
+      sizeRows.forEach(sizeRow => {
         sources.forEach(source => {
           const proportion = sourceTotal > 0 ? source.weight / sourceTotal : (1 / sources.length);
           const qty = sizeRow.qty * proportion;
@@ -20024,7 +20113,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const body = document.getElementById('x1-nan-plan-body');
     if (!body) return;
     if (!plans.length || !grouped.length) {
-      body.innerHTML = `<tr><td colspan="6" class="x1-nan-plan-empty">Chưa có dòng kế hoạch trong kỳ này. Bấm “Thêm sản phẩm” để lập kế hoạch theo sản phẩm, nguyên liệu, kích thước và phân loại.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" class="x1-nan-plan-empty">Chưa có dòng kế hoạch trong kỳ này. Bấm "Thêm sản phẩm" để lập kế hoạch theo sản phẩm, nguyên liệu, kích thước và phân loại.</td></tr>`;
       initLucide();
       return;
     }
@@ -21318,7 +21407,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // Tồn kho dùng tên thật như "Vầu thanh không cạo" / "Nứa cây" — so khớp cứng 'Vầu'/'Nứa'
   // làm 2 thẻ KPI toàn 0. Bỏ dấu + chứa 'vau' → Vầu (ưu tiên khi tên gộp "Vầu/nứa"), 'nua' → Nứa.
   function x1KhoMatGroupOf(material) {
-    const m = String(material || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const raw = String(material || '').toLowerCase();
+    if (raw.includes('vầu') && raw.includes('nứa')) return 'Vầu / Nứa';
+    if (raw.includes('vầu') || raw.includes('vau') || raw.includes('vầu')) return 'Vầu';
+    if (raw.includes('nứa') || raw.includes('nua') || raw.includes('nứa')) return 'Nứa';
+    const m = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (m.includes('vau') && m.includes('nua')) return 'Vầu / Nứa';
     if (m.includes('vau')) return 'Vầu';
     if (m.includes('nua')) return 'Nứa';
@@ -21381,7 +21474,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const html = x1KhoExportHistoryHtml();
       history.innerHTML = html
         ? `<div class="x1-kho-history-block">${html}</div>`
-        : '<div class="x1-kho-empty">Chưa có giao dịch xuất hàng / tiêu hủy nào. Bấm “Xuất hàng” hoặc “Tiêu hủy” ở vùng 1 để ghi giao dịch.</div>';
+        : '<div class="x1-kho-empty">Chưa có giao dịch xuất hàng / tiêu hủy nào. Bấm "Xuất hàng" hoặc "Tiêu hủy" ở vùng 1 để ghi giao dịch.</div>';
     }
     initLucide();
   }
@@ -21459,7 +21552,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // Lỗi cũ: delegation truyền đúng khóa 'vau'/'nua' nhưng hàm so sánh với 'Vầu'/'Nứa'
   // ⇒ x1KhoMatGroupOf không khớp nhóm nào ⇒ popup rỗng + tiêu đề hiện "vau" KHÔNG DẤU.
   function x1KhoMatNameOf(material) {
-    return (material === 'Vầu' || material === 'vau') ? 'Vầu' : 'Nứa';
+    const raw = String(material || '');
+    const m = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (m.includes('vau') || raw.includes('Vầu') || raw.includes('Vầu') || raw.toLowerCase() === 'vau') return 'Vầu';
+    return 'Nứa';
   }
   // ── CHI TIẾT TỒN = POPUP (modal) — KHÔNG nở rộng ngay trong thẻ ──
   // Lỗi cũ: nở inline làm TRÀN trang (kéo dài trang) + vì khu vực bị layout lỗi nên
@@ -22083,7 +22179,22 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
               : (Number(row && row.kg) || 0)
           })).filter(row => row.len > 0 && row.kg > 0)
         : null,
-      matrixRows: (() => { const nn = x1LtNormMatrixRows(Array.isArray(r.matrixRows) ? r.matrixRows : []); return nn.length ? nn : null; })(),
+      matrixRows: (() => {
+        if (r.mode === 'bo-xo') {
+          const rawRows = (Array.isArray(r.matrixRows) ? r.matrixRows : []).map(row => ({
+            width: Number(row && row.width) || 0,
+            len: Math.round(parseArithmeticExpression(row && row.len) ?? 0),
+            weights: {
+              bo: parseX1MatrixValue(row && row.weights && row.weights.bo),
+              loai: parseX1MatrixValue(row && row.weights && row.weights.loai)
+            }
+          })).filter(row => row.width > 0 && row.len > 0 &&
+            (row.weights.bo > 0 || row.weights.loai > 0));
+          return rawRows.length ? rawRows : null;
+        }
+        const nn = x1LtNormMatrixRows(Array.isArray(r.matrixRows) ? r.matrixRows : []);
+        return nn.length ? nn : null;
+      })(),
       matrixUnit: Array.isArray(r.matrixRows) && r.matrixRows.length
         ? (r.matrixRows.every(row => row.weights) ? 'kg' : 'count') : '',
       sourceLots: ltSourceSummary ? ltSourceSummary.sourceLots : [],
@@ -22995,8 +23106,15 @@ Bấm OK để MỞ LẠI lô: ${reopenParts.join(" · ")} và cho phép lọc/b
   function workerAssignmentsForCapacityMonth(month, options = {}) {
     const monthKey = String(month || '');
     if (!/^\d{4}-\d{2}$/.test(monthKey)) return [];
-    const assignments = (state.hrAssignments || []).filter(a =>
-      a && String(a.date || '').slice(0, 7) === monthKey);
+    const assignments = [];
+    const [year, monthNum] = monthKey.split('-').map(Number);
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = `${monthKey}-${String(day).padStart(2, '0')}`;
+      hrAssignmentsOf(date).forEach(a => {
+        if (a) assignments.push(a);
+      });
+    }
     const positions = new Map((state.hrPositions || []).filter(p => p && p.id).map(p => [p.id, p.name || '']));
     const positionNameOf = assignment => String(positions.get(assignment.positionId) || '').trim();
     const strictBulligGcDates = new Set();

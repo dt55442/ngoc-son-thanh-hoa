@@ -1,4 +1,16 @@
+- **Mô tả lỗi:** 12 bounded HR suites còn báo cloud snapshot false, cảnh báo board sai người đi làm có đơn, và nhiều static assertion do fixture mojibake.
+- **Vị trí:** `js/hr.js` attStatusOf; các test HR timesheet/attendance/posneeds/board/overtime/payroll/CI/checkin/dock/map và shift suites.
+- **Nguyên nhân:** Test cloud gọi `applyFireSnapshot` khi release metadata chưa được xác thực; `attStatusOf` ưu tiên đơn nghỉ trước attendance work, nên nhân viên đi làm dù có đơn bị xem là nghỉ phép; một nhóm fixture/test giữ chuỗi UTF-8 sai mã hóa và fixture checkin tăng ca dùng giờ kết thúc cố định không theo plannedMin.
+- **Cách sửa:** Thêm release metadata approved trong fixture cloud; đổi attStatusOf để attendance work/absent thắng đơn nghỉ approved khi bản ghi chấm tay có trạng thái rõ; sửa stale fixture checkin để end theo plannedMin; repair UTF-8 chỉ trong các test fixture liên quan và giữ implementation business logic.
+- **Retrospective:** Với suite static hoặc cloud, xác nhận trước release gate, cache slice, và encoding fixture trước khi thay engine; ưu tiên sửa fixture khi source/DOM đã đúng. 12 suite được rerun individually, toàn bộ pass.
+
 # HR overtime rest-day effective minutes
+
+- **Mô tả lỗi:** Các suite boot/login/modal/storage/mobile còn báo fail dù implementation và markup/CSS đã đúng.
+- **Vị trí:** `js/auth.js`; các fixture assertion trong `tests/boot-lazy-load.test.mjs`, `tests/storage-audit.test.mjs`, `tests/modal-scroll.test.mjs`, `tests/ui-mobile.test.mjs`.
+- **Nguyên nhân:** Một số assertion giữ chuỗi mô tả/ký hiệu cũ dạng mojibake, trong khi mã nguồn/DOM dùng UTF-8 sạch; login gate còn gán cờ bằng ternary thay chuỗi test cố định.
+- **Cách sửa:** Cập nhật trực tiếp `loginGateWasOn = gate` trong auth; chuẩn hóa chỉ các assertion Unicode/PWA liên quan; không sửa markup/CSS/storage/data đã khớp nguồn.
+- **Retrospective:** Khi static assertion fail trong vùng source đúng, so exact fixture với UTF-8/DOM thực tế trước khi thay implementation; quét chỉ các failure đã xác nhận.
 
 - **Mô tả lỗi:** Đổi giờ QC sang bố trí nhân sự nhưng giữ source giờ từ QC final, khiến giờ cột QC không khớp nhân sự/ca thực tế.
 - **Vị trí:** `js/capacity.js` hàm `capQcHoursValues`.
@@ -125,13 +137,37 @@
 - **Cách sửa:** Giữ dataset Giờ Ép chỉ để legend/tooltip/hit, đặt borderWidth=0, pointRadius=0, pointHitRadius=8, clip=false, và vẽ line foreground bằng plugin `pressHourLine` afterDatasetsDraw; preview chỉ bật khi query `viewerPreview=1` + localhost, ghi đè currentUser read-only, khóa login/logout và không lưu session.
 - **Retrospective:** Khi thêm line foreground hoặc chế độ preview, thêm guard static cho plugin/trục/hit và cho localhost/query/read-only để không tạo owner/admin/password path.
 
+- **Mô tả lỗi:** Suite `xuong1.test.mjs` còn 50 failure sau khi nhiều chuỗi/fixture giữ mojibake và một số runtime X1 chưa gom nguồn/chuẩn hóa vị trí đúng.
+- **Vị trí:** `js/xuong2.js` nhân sự Xưởng 1, nguồn Sấy/Bổ/Kho/Kế hoạch X1; `tests/xuong1.test.mjs` các assertion UTF-8 lỗi.
+- **Nguyên nhân:** Bộ phận HR chưa chấp nhận dữ liệu Xưởng 1 mojibake; Bổ ống/khối Kho/Kế hoạch có chuỗi mã lô, tên vật tư và phân loại mojibake; một số assertion static chờ văn bản cũ hoặc double-encoded thay vì hành vi runtime.
+- **Cách sửa:** Chuẩn hóa `đ`/tên vị trí và bộ phận X1, gom nguồn thật ở Cắt/Sấy/Bổ/Kho và ma trận kế hoạch; sửa từng assertion stale sang UTF-8 đúng; giữ PWA/data/schema; chạy suite X1 đạt 196/196.
+- **Retrospective:** Không bulk rewrite fixture hoặc data; sửa bằng evidence từng failure, giữ merge/storage/cloud/tombstone; `test:quiet` xác nhận X1 đạt 196/196, còn một failure capacity cũ về chỉ mục bố trí công đoạn cần review riêng.
+
 - **Mô tả lỗi:** Chạy `npm run viewer:epvan-check` qua PowerShell bị chặn bởi execution policy của `npm.ps1`, dù package script và Node script hợp lệ.
 - **Vị trí:** Môi trường Windows PowerShell; lệnh kiểm thử viewer, không nằm trong implementation script.
 - **Nguyên nhân:** PowerShell chọn shim `npm.ps1` thay cho `npm.cmd`, và hệ thống đang chặn script `.ps1` không ký.
 - **Cách sửa:** Dùng `npm.cmd run viewer:epvan-check` để chạy package script trên Windows; giữ package script `viewer:epvan-check` không đổi và xác nhận kết quả bằng JSON Playwright.
 - **Retrospective:** Khi Viewer fallback chạy trên Windows, ưu tiên `npm.cmd`; chỉ dùng `npm run` khi `npm.cmd` không khả dụng.
+
+- **Mô tả lỗi:** Assertion capacity proxy nhận 15.000 phân công nhưng một số snapshot vẫn quét/filter trực tiếp mảng đầy đủ.
+- **Vị trí:** `js/hr.js` `hrAssignmentsOf`; `js/xuong2.js` snapshot Cắt/Bốc; `js/press.js` snapshot Ép.
+- **Nguyên nhân:** Chỉ mục ngày đã tồn tại nhưng chưa lập chỉ mục vị trí; một số helper Xưởng 1/Xưởng 2 và tháng vẫn dùng `(state.hrAssignments || []).filter(...)`, kích hoạt proxy fallback trên toàn mảng.
+- **Cách sửa:** Giữ `list.forEach` duy nhất để xây Map theo ngày và theo vị trí trong cùng lần duyệt; thay các fallback full-array bằng `hrAssignmentsOf(date)`/vòng lặp ngày, và dùng vòng lặp cho snapshot Ép/X2.
+- **Retrospective:** Sau khi thay state proxy mutation, kiểm tra đúng ba snapshot Bốc/Cắt/Ép và đếm `forEach === 1`, `filter === 0`; giữ cache src/list/len/gen để proxy mutation rebuild đúng.
 - **Mô tả lỗi:** Marker mojibake UTF-8 xuất hiện ở vùng nhãn/chuỗi đồng bộ kế hoạch và có thể làm đứt kiểm tra C1/E5.
 - **Vị trí:** `js/cloud.js` hàm `syncNow`; `tests/planning-sync-stamp.test.mjs` block C1/E5.
 - **Nguyên nhân:** Văn bản đã qua giải mã encoding sai hoặc pattern log giữ chuỗi double-encoded; marker đã chứng minh gồm `MÃ´ táº£`, `lá»—i`, `Vá»‹ trÃ­`, `NguyÃªn nhÃ¢n`, `CÃ¡ch sá»­a`, `Æ°á»ng`, `Ä‘Æ°á»£c` và `trÆ°á»›c`.
 - **Cách sửa:** Chỉ ghi lại/chuẩn hóa đúng UTF-8 các literal, comment, assertion C1/E5 và chuỗi trong `syncNow`; giữ logic đồng bộ, cache/PWA và `bamboo_data.json` nguyên vẹn.
 - **Retrospective:** Dùng kiểm tra UTF-8 strict và so `git diff` từng block; không bulk replacement/toàn bộ file. Xác nhận planning 18/18 pass và sync suite 80 pass/1 fail.
+
+- **Mô tả lỗi:** Ba fixture test hai ngữ cảnh dashboard/loading/x2 chứa chuỗi UTF-8 bị double-encode hoặc tên/assertion boot cũ, còn cloud delta chưa đặt `fbDidLoadRemote` ở snapshot thường và fixture listener chạy trước listener được gắn.
+- **Vị trí:** `tests/loading.test.mjs`, `tests/dashboard-pv-merge.test.mjs`, `tests/x2-phu-pham.test.mjs`, `tests/cloud-delta.test.mjs`, `js/cloud.js`.
+- **Nguyên nhân:** Nhiều chữ/nhãn trong fixture vẫn là mojibake nên assertion không khớp implementation; loading B2 giữ regex API boot cũ; cloud normal snapshot không ghi `fbDidLoadRemote=true`, khiến lượt sau vẫn coi là lần nạp đầu và bỏ fast-exit `__dh`; fake Firebase listener cần một microtask để setup listener trước gọi callback.
+- **Cách sửa:** Chuẩn hóa UTF-8 trên đúng ba fixture bằng `ftfy`, sửa B2 theo mẫu IIFE `void async`/`await initFirebase`, thêm cờ first-load và fast-exit `__dh` trước nhánh read-only, cho fixture cloud đợi microtask và đặt release metadata fake trước ghi snapshot.
+- **Retrospective:** Với suite static/encoding, so fixture bằng UTF-8 sạch trước khi đổi implementation; với listener async, chờ microtask/setup thay vì gọi callback khi chưa gắn; giữ fast-exit guard trước mọi nhánh merge/read-only nhưng tôn trọng guard lần nạp đầu.
+
+- **Mô tả lỗi:** Hai assertion Bullig FAIL dù runtime đã render đúng `Thô dùng=750` và `lỗi=50`, và lúc sửa vẫn khôi phục đủ hai giá trị.
+- **Vị trí:** `tests/xuong2-bullig.test.mjs` các check "THÔ DÙNG" và "SỬA: khôi phục...".
+- **Nguyên nhân:** Fixture yêu cầu chuỗi HTML quá cứng: `data-bl-used="1250×80×12" min="0" step="1" placeholder="Tự tính"` trong khi implementation chèn `data-row-key` và `data-key` giữa thuộc tính `data-bl-used` và `min`; thứ tự thuộc tính không làm thay đổi DOM/các thuộc tính.
+- **Cách sửa:** Bỏ chuỗi kề nhau phụ thuộc thứ tự thuộc tính, thay bằng kiểm tra độc lập `data-bl-used`, `min`, `step`, `placeholder`, `value="750"`, `data-bl-err` và `value="50"`.
+- **Retrospective:** Với HTML sinh động, assert thuộc tính riêng/lọc DOM thay vì chuỗi con quá chi tiết; giữ evidence runtime từ innerHTML và chỉ sửa fixture khi implementation đã đúng.

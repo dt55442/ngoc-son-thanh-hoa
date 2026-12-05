@@ -79,6 +79,7 @@ function modalShown(id) { return document.getElementById(id).classList._s.has('s
 const { state, STORAGE_KEY_HR_ATTENDANCE, STORAGE_KEY_HR_POSITIONS, STORAGE_KEY_HR_WORKER_EVALUATIONS } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', status: 'approved' });
 
 // ─── DỮ LIỆU GIẢ ──────────────────────────────────────────────
 // Lưu ý: đặt nhân viên/đơn nghỉ SAU mục A vì loadHrData() ghi đè từ localStorage

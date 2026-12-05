@@ -115,10 +115,13 @@ check('B1: editor KHÔNG lưu được định mức Cắt Chọn (state giữ 3
   state.x2CapRates['2026-09'] === 3600 &&
   JSON.parse(storeBacking.get(STORAGE_KEY_X2_CAP_RATE) || '{}')['2026-09'] !== 415);
 state.currentUser = Object.assign({}, ADMIN);
+setVal('x2-rate-value-cut', '415');
+setVal('x2-rate-value-chon', '260');
 run(() => x2.handleX2CapRateSave());
-check('B2: ADMIN lưu được → 415 kg/h (state + localStorage)',
-  state.x2CapRates['2026-09'] === 415 &&
-  JSON.parse(storeBacking.get(STORAGE_KEY_X2_CAP_RATE) || '{}')['2026-09'] === 415);
+check('B2: ADMIN lưu được → 415/260 kg/h (state + localStorage)',
+  state.x2CapRates['2026-09'].cut === 415 &&
+  state.x2CapRates['2026-09'].chon === 260 &&
+  JSON.parse(storeBacking.get(STORAGE_KEY_X2_CAP_RATE) || '{}')['2026-09'].cut === 415);
 cloud.clearPendingLocal();
 
 // B3/B4 — Ép Ván (x2EpVanRates) — trước đây KHÔNG có gate nào
@@ -234,6 +237,7 @@ check('D5: đủ điểm chặn requireRatePermission trong 4 module (≥ 17)', 
 // ─── E. NHẬN MÂY: ĐỦ KHÓA + CHỌN BÊN MỚI HƠN ───────────────────
 console.log('--- E. ĐỒNG BỘ ĐỊNH MỨC KHI NHẬN MÂY ---');
 cloud.clearPendingLocal();
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', schemaVersion: 1, status: 'approved' });
 // E1–E5: applyFireSnapshot (nút "Tải Từ Mây Về Máy") — nhóm khóa TRƯỚC ĐÂY BỊ THIẾU
 state.x2CapRates = { '2026-09': 111 };
 state.xuong2CutRecords = [];

@@ -62,6 +62,7 @@ function check(name, cond) {
 const { state, STORAGE_KEY_HR_CALENDAR } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', status: 'approved' });
 const xlsxMod = await import('../js/export-xlsx.js');
 
 state.currentUser = { username: 'admin', role: 'admin', editTabs: ['hr'], allowAdvanced: true };

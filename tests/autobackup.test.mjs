@@ -73,6 +73,8 @@ function check(name, cond) {
 
 const { state, STORAGE_KEY_AUTOBACKUP } = await import('../js/state.js');
 const ab = await import('../js/autobackup.js');
+const cloud = await import('../js/cloud.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', schemaVersion: 1, status: 'approved' });
 // "BỘ NHỚ ĐẦY" (17/11/2026): mô phỏng hạn mức localStorage — vượt thì setItem ném lỗi
 const LS_QUOTA = 2.5 * 1024 * 1024;
 let lsBytes = () => [...storeBacking.values()].reduce((s, v) => s + String(v).length, 0);

@@ -149,7 +149,10 @@ function rcNested(key, group, sub, storeKey, subKey) {
 function rcCutStream(key, sub, subKey) {
   const getMonth = m => {
     const raw = (state.x2CapRates || {})[m];
-    return raw && typeof raw === 'object' ? raw[subKey] : (subKey === 'cut' ? raw : 0);
+    // object = dạng lưu mới, hai luồng là kg/h trực tiếp
+    // number = dữ liệu legacy, xe/h <=100 đổi sang kg/h
+    if (raw && typeof raw === 'object') return rcNum(raw[subKey]);
+    return subKey === 'cut' ? normalizeLegacy(raw) : 0;
   };
   const normalizeLegacy = v => {
     const n = rcNum(v);
@@ -159,8 +162,8 @@ function rcCutStream(key, sub, subKey) {
   return {
     key, group: 'Cắt Chọn', sub: sub ? `${sub} (kg/h)` : 'kg/h',
     storeKey: STORAGE_KEY_X2_CAP_RATE,
-    read: m => normalizeLegacy(getMonth(m)),
-    effective: m => normalizeLegacy(getMonth(m)),
+    read: m => rcNum(getMonth(m)),
+    effective: m => rcNum(getMonth(m)),
     write: (m, v) => {
       state.x2CapRates = state.x2CapRates || {};
       const old = state.x2CapRates[m];

@@ -329,7 +329,7 @@ state.pressRecords = [
 press.renderPressChart();
 const chartCfg = state.pressChartInstance.config;
 const ds = chartCfg.data.datasets;
-check('2 cột: 4 dataset (3 loại xếp chồng + cột thành phẩm)', ds.length === 4);
+check('2 cột: 5 dataset (3 loại xếp chồng + cột thành phẩm + dòng giờ ép)', ds.length === 5);
 check('2 cột: 3 loại dùng stack ép, thành phẩm stack riêng', ds[0].stack === 'ep' && ds[1].stack === 'ep' && ds[2].stack === 'ep' && ds[3].stack === 'fp');
 check('2 cột: trục xếp chồng (stacked: true)', chartCfg.options.scales.x.stacked === true && chartCfg.options.scales.y.stacked === true);
 check('vt output + TP: phân loại helper chỉ t2, không t1/t3', press.pressRecordChartClassificationOf(state.pressRecords[0], state.pressRecords) === 't2');

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "savedAt": "2026-12-05T05:49:33.699Z",
+  "savedAt": "2026-12-05T08:43:23.036Z",
   "batches": [
     {
       "width": 24,
@@ -121974,6 +121974,166 @@
       "inSizeKey": "270×10×7",
       "qtyErr": 17458,
       "unitVol": 0.0000189
+    },
+    {
+      "kind": "gc",
+      "gcTotalPicked": 3826.583,
+      "noteUses": [
+        {
+          "sizeKey": "1250×24×8",
+          "batchId": "batch-1795679900640-0-2",
+          "noteId": "kho-note-1796370083205-75y3",
+          "qty": 964.75
+        },
+        {
+          "sizeKey": "1250×24×8",
+          "noteId": "kho-note-1796370083205-75y3",
+          "batchId": "batch-1795251797373-1-0",
+          "qty": 357.0830000000001
+        }
+      ],
+      "inDims": [
+        1250,
+        24,
+        8
+      ],
+      "quantity": 7931,
+      "week": "2026-W49",
+      "outSizeKey": "304×10×7",
+      "id": "x2bl-1796454391098-0-kbzro",
+      "unitVol": 0.00002128,
+      "qtyIn": 1321.833,
+      "qtyRawUsed": null,
+      "updatedAt": "2026-12-05T07:08:10.799Z",
+      "workHoursTC": 0,
+      "outDims": [
+        304,
+        10,
+        7
+      ],
+      "convertFactor": 6,
+      "worker": "Phạm Thị Hoan, Hà Thị Chính, Hà Thị Hương, Hà Thị Hồng Châu, Hà Thị Thủy, Hà Thị Quyên",
+      "batchId": "batch-1795679900640-0-2",
+      "inSizeKey": "1250×24×8",
+      "workHoursHC": 40.5,
+      "volume": 0.1688,
+      "createdAt": "2026-12-05T07:06:31.098Z",
+      "sources": [
+        {
+          "batchId": "batch-1795679900640-0-2",
+          "qty": 964.75,
+          "code": ""
+        },
+        {
+          "qty": 357.0830000000001,
+          "code": "",
+          "batchId": "batch-1795251797373-1-0"
+        }
+      ],
+      "workHours": 40.5,
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 12:30 → hết ca, 12:30–17:00, 12:30–17:00",
+      "qtyErr": 0,
+      "qtyErrManual": false,
+      "date": "2026-12-04"
+    },
+    {
+      "workHoursHC": 40.5,
+      "outDims": [
+        304,
+        14,
+        7
+      ],
+      "worker": "Phạm Thị Hoan, Hà Thị Chính, Hà Thị Hương, Hà Thị Hồng Châu, Hà Thị Thủy, Hà Thị Quyên",
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 12:30 → hết ca, 12:30–17:00, 12:30–17:00",
+      "inDims": [
+        1250,
+        18,
+        10
+      ],
+      "kind": "gc",
+      "updatedAt": "2026-12-05T07:07:13.417Z",
+      "week": "2026-W49",
+      "unitVol": 0.000029792,
+      "outSizeKey": "304×14×7",
+      "qtyIn": 1112.5,
+      "sources": [
+        {
+          "batchId": "batch-1795593636348-1-0",
+          "code": "",
+          "qty": 1112.5
+        }
+      ],
+      "gcTotalPicked": 2498.5,
+      "createdAt": "2026-12-05T07:06:31.098Z",
+      "inSizeKey": "1250×18×10",
+      "date": "2026-12-04",
+      "qtyErr": 0,
+      "quantity": 4450,
+      "noteUses": [
+        {
+          "noteId": "kho-note-1796296841674-lojl",
+          "sizeKey": "1250×18×10",
+          "qty": 1112.5,
+          "batchId": "batch-1795593636348-1-0"
+        }
+      ],
+      "batchId": "batch-1795593636348-1-0",
+      "workHoursTC": 0,
+      "qtyErrManual": false,
+      "id": "x2bl-1796454391098-1-jl6lg",
+      "workHours": 40.5,
+      "qtyRawUsed": null,
+      "convertFactor": 4,
+      "volume": 0.1326
+    },
+    {
+      "outSizeKey": "270×10×7",
+      "batchId": "batch-1795251797373-1-0",
+      "worker": "Phạm Thị Hoan, Hà Thị Chính, Hà Thị Hương, Hà Thị Hồng Châu, Hà Thị Thủy, Hà Thị Quyên",
+      "quantity": 8686,
+      "noteUses": [
+        {
+          "qty": 1085.75,
+          "sizeKey": "1250×24×8",
+          "noteId": "kho-note-1796370083205-75y3",
+          "batchId": "batch-1795251797373-1-0"
+        }
+      ],
+      "week": "2026-W49",
+      "inDims": [
+        1250,
+        24,
+        8
+      ],
+      "qtyRawUsed": null,
+      "workHoursTC": 0,
+      "kind": "gc",
+      "sources": [
+        {
+          "code": "",
+          "batchId": "batch-1795251797373-1-0",
+          "qty": 1085.75
+        }
+      ],
+      "qtyIn": 1085.75,
+      "gcTotalPicked": 2722.917,
+      "workHoursHC": 40.5,
+      "unitVol": 0.0000189,
+      "date": "2026-12-04",
+      "id": "x2bl-1796454562769-0-u3bml",
+      "workHours": 40.5,
+      "qtyErr": 0,
+      "outDims": [
+        270,
+        10,
+        7
+      ],
+      "qtyErrManual": false,
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 12:30 → hết ca, 12:30–17:00, 12:30–17:00",
+      "createdAt": "2026-12-05T07:09:22.769Z",
+      "convertFactor": 8,
+      "inSizeKey": "1250×24×8",
+      "volume": 0.1642
     }
   ],
   "xuong2CatVanRecords": [
@@ -140665,6 +140825,559 @@
       "createdAt": "2026-12-05T03:56:25.344Z",
       "defectKey": "",
       "kind": "bao_thanh"
+    },
+    {
+      "inDims": [],
+      "defectKey": "",
+      "batchLocation": "Kho",
+      "sources": [
+        {
+          "dims": [
+            1250,
+            18,
+            7
+          ],
+          "qty": 1466,
+          "code": "261021-08",
+          "location": "Kho",
+          "batchId": "batch-1794634561686-59"
+        },
+        {
+          "code": "261019-19",
+          "dims": [
+            1250,
+            18,
+            7
+          ],
+          "batchId": "batch-1794634561686-44",
+          "location": "Kho",
+          "qty": 2100
+        },
+        {
+          "location": "Kho",
+          "batchId": "batch-1794634561687-154",
+          "dims": [
+            1250,
+            18,
+            7
+          ],
+          "code": "261112-04",
+          "qty": 2016
+        },
+        {
+          "batchId": "batch-1796368194666-bulk-advg3z",
+          "location": "",
+          "qty": 1118,
+          "code": "261203-03",
+          "dims": [
+            1250,
+            18,
+            7
+          ]
+        }
+      ],
+      "batchCode": "261021-08",
+      "id": "x2btinh-1796453149782-0-szx01",
+      "defectDims": [],
+      "outDims": [
+        1250,
+        18,
+        5
+      ],
+      "workHoursHC": 72,
+      "outSizeKey": "1250×18×5",
+      "date": "2026-12-04",
+      "otherNote": "",
+      "manualRowId": "",
+      "batchDims": [
+        1250,
+        18,
+        7
+      ],
+      "workHoursTC": 0,
+      "kind": "tinh",
+      "qtyOther": 0,
+      "worker": "Lữ Thị Quỳnh, Vi Thị Chánh, Lương Thị Hằng, Hà Thị Bâng, Hà Thị Thắng, Vi Thị Nghị, Hà Thị Khoái, Đinh Thị Chuẩn",
+      "batchQty": 1466,
+      "batchId": "batch-1794634561686-59",
+      "qtyErr": 450,
+      "inSizeKey": "1250×18×7",
+      "noteUses": [
+        {
+          "sizeKey": "1250×18×7",
+          "qty": 1466,
+          "batchId": "batch-1794634561686-59",
+          "noteId": "kho-note-1796368194667-2len"
+        },
+        {
+          "qty": 2100,
+          "sizeKey": "1250×18×7",
+          "noteId": "kho-note-1796368194667-2len",
+          "batchId": "batch-1794634561686-44"
+        },
+        {
+          "sizeKey": "1250×18×7",
+          "batchId": "batch-1794634561687-154",
+          "qty": 2016,
+          "noteId": "kho-note-1796368194667-2len"
+        },
+        {
+          "sizeKey": "1250×18×7",
+          "noteId": "kho-note-1796368194667-2len",
+          "batchId": "batch-1796368194666-bulk-advg3z",
+          "qty": 1118
+        }
+      ],
+      "qtyOk": 6250,
+      "week": "2026-W49",
+      "inQty": 6700,
+      "inSource": "",
+      "volumeOk": 0.7031,
+      "unitVol": 0.0001125,
+      "workHours": 72,
+      "createdAt": "2026-12-05T06:45:49.782Z",
+      "updatedAt": "2026-12-05T06:45:49.782Z",
+      "qtyTop": 0,
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca"
+    },
+    {
+      "noteUses": [
+        {
+          "qty": 1890,
+          "sizeKey": "1250×18×9",
+          "noteId": "kho-note-1793798735259-0wi3",
+          "batchId": "batch-1793798735259-bulk-uropsl"
+        },
+        {
+          "noteId": "kho-note-1793798735259-0wi3",
+          "sizeKey": "1250×18×9",
+          "qty": 1932,
+          "batchId": "batch-1793798735259-bulk-utv97u"
+        },
+        {
+          "sizeKey": "1250×18×9",
+          "qty": 1750,
+          "noteId": "kho-note-1793798735259-0wi3",
+          "batchId": "batch-1793798735259-bulk-szxtha"
+        },
+        {
+          "qty": 1750,
+          "sizeKey": "1250×18×9",
+          "noteId": "kho-note-1796450139516-4qcq",
+          "batchId": "batch-1795591986084-2-0"
+        },
+        {
+          "qty": 328,
+          "batchId": "batch-1794634561686-61",
+          "noteId": "kho-note-1796450139516-4qcq",
+          "sizeKey": "1250×18×9"
+        }
+      ],
+      "kind": "tinh",
+      "outSizeKey": "1250×18×7.5",
+      "worker": "Lữ Thị Quỳnh, Vi Thị Chánh, Lương Thị Hằng, Hà Thị Bâng, Hà Thị Thắng, Vi Thị Nghị, Hà Thị Khoái, Đinh Thị Chuẩn",
+      "workHours": 72,
+      "createdAt": "2026-12-05T06:45:49.782Z",
+      "manualRowId": "",
+      "updatedAt": "2026-12-05T06:45:49.782Z",
+      "defectDims": [],
+      "batchId": "batch-1793798735259-bulk-uropsl",
+      "workHoursHC": 72,
+      "workHoursTC": 0,
+      "inDims": [],
+      "inSizeKey": "1250×18×9",
+      "sources": [
+        {
+          "location": "",
+          "qty": 1890,
+          "dims": [
+            1250,
+            18,
+            9
+          ],
+          "code": "261031-04",
+          "batchId": "batch-1793798735259-bulk-uropsl"
+        },
+        {
+          "qty": 1932,
+          "location": "",
+          "batchId": "batch-1793798735259-bulk-utv97u",
+          "code": "261031-05",
+          "dims": [
+            1250,
+            18,
+            9
+          ]
+        },
+        {
+          "batchId": "batch-1793798735259-bulk-szxtha",
+          "location": "",
+          "qty": 1750,
+          "dims": [
+            1250,
+            18,
+            9
+          ],
+          "code": "261031-06"
+        },
+        {
+          "dims": [
+            1250,
+            18,
+            9
+          ],
+          "qty": 1750,
+          "code": "261121-15",
+          "location": "LS11",
+          "batchId": "batch-1795591986084-2-0"
+        },
+        {
+          "code": "261021-10",
+          "location": "Kho",
+          "dims": [
+            1250,
+            18,
+            9
+          ],
+          "batchId": "batch-1794634561686-61",
+          "qty": 328
+        }
+      ],
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca",
+      "outDims": [
+        1250,
+        18,
+        7.5
+      ],
+      "date": "2026-12-04",
+      "inSource": "",
+      "volumeOk": 1.0294,
+      "inQty": 7650,
+      "batchDims": [
+        1250,
+        18,
+        9
+      ],
+      "unitVol": 0.00016875,
+      "id": "x2btinh-1796453149782-1-szjk9",
+      "qtyTop": 0,
+      "batchCode": "261031-04",
+      "qtyOther": 0,
+      "batchQty": 1890,
+      "defectKey": "",
+      "qtyErr": 1550,
+      "qtyOk": 6100,
+      "otherNote": "",
+      "week": "2026-W49",
+      "batchLocation": ""
+    },
+    {
+      "otherNote": "",
+      "qtyTop": 0,
+      "batchId": "batch-1794634561686-35",
+      "noteUses": [
+        {
+          "qty": 1750,
+          "sizeKey": "1250×18×11",
+          "noteId": "kho-note-1796452961790-7lxs",
+          "batchId": "batch-1794634561686-35"
+        },
+        {
+          "sizeKey": "1250×18×11",
+          "noteId": "kho-note-1796452961790-7lxs",
+          "qty": 1750,
+          "batchId": "batch-1794634561687-156"
+        },
+        {
+          "qty": 928,
+          "batchId": "batch-1796368194666-bulk-ry2utp",
+          "noteId": "kho-note-1796368194667-2len",
+          "sizeKey": "1250×18×11"
+        },
+        {
+          "noteId": "kho-note-1796450139516-4qcq",
+          "batchId": "batch-1795440599413-3-0",
+          "qty": 1344,
+          "sizeKey": "1250×18×11"
+        },
+        {
+          "qty": 1624,
+          "sizeKey": "1250×18×11",
+          "noteId": "kho-note-1796450139516-4qcq",
+          "batchId": "batch-1795438603505-2-0"
+        },
+        {
+          "batchId": "batch-1796450139515-bulk-yvqsdd",
+          "noteId": "kho-note-1796450139516-4qcq",
+          "sizeKey": "1250×18×11",
+          "qty": 254
+        }
+      ],
+      "week": "2026-W49",
+      "batchCode": "261021-05",
+      "workHoursTC": 0,
+      "defectKey": "",
+      "workHoursHC": 72,
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca",
+      "outDims": [
+        1250,
+        18,
+        9
+      ],
+      "manualRowId": "",
+      "volumeOk": 1.1644,
+      "id": "x2btinh-1796453149782-2-v0cz7",
+      "qtyErr": 1900,
+      "inSource": "",
+      "batchLocation": "Kho",
+      "batchDims": [
+        1250,
+        18,
+        11
+      ],
+      "sources": [
+        {
+          "qty": 1750,
+          "code": "261021-05",
+          "dims": [
+            1250,
+            18,
+            11
+          ],
+          "batchId": "batch-1794634561686-35",
+          "location": "Kho"
+        },
+        {
+          "dims": [
+            1250,
+            18,
+            11
+          ],
+          "code": "261020-27",
+          "batchId": "batch-1794634561687-156",
+          "qty": 1750,
+          "location": "Kho"
+        },
+        {
+          "dims": [
+            1250,
+            18,
+            11
+          ],
+          "code": "261203-04",
+          "batchId": "batch-1796368194666-bulk-ry2utp",
+          "location": "",
+          "qty": 928
+        },
+        {
+          "code": "261121-04",
+          "dims": [
+            1250,
+            18,
+            11
+          ],
+          "location": "LS6",
+          "qty": 1344,
+          "batchId": "batch-1795440599413-3-0"
+        },
+        {
+          "qty": 1624,
+          "batchId": "batch-1795438603505-2-0",
+          "location": "LS5",
+          "code": "261119-06",
+          "dims": [
+            1250,
+            18,
+            11
+          ]
+        },
+        {
+          "location": "",
+          "qty": 254,
+          "code": "261204-01",
+          "dims": [
+            1250,
+            18,
+            11
+          ],
+          "batchId": "batch-1796450139515-bulk-yvqsdd"
+        }
+      ],
+      "outSizeKey": "1250×18×9",
+      "qtyOk": 5750,
+      "unitVol": 0.0002025,
+      "worker": "Lữ Thị Quỳnh, Vi Thị Chánh, Lương Thị Hằng, Hà Thị Bâng, Hà Thị Thắng, Vi Thị Nghị, Hà Thị Khoái, Đinh Thị Chuẩn",
+      "inSizeKey": "1250×18×11",
+      "date": "2026-12-04",
+      "defectDims": [],
+      "updatedAt": "2026-12-05T06:45:49.782Z",
+      "workHours": 72,
+      "createdAt": "2026-12-05T06:45:49.782Z",
+      "batchQty": 1750,
+      "kind": "tinh",
+      "qtyOther": 0,
+      "inQty": 7650,
+      "inDims": []
+    },
+    {
+      "workHoursTC": 0,
+      "inDims": [],
+      "batchId": "batch-1794634303870-26",
+      "otherNote": "",
+      "defectKey": "",
+      "qtyOther": 0,
+      "batchCode": "261023-01",
+      "batchQty": 1932,
+      "batchLocation": "Kho",
+      "outDims": [
+        1250,
+        20,
+        5
+      ],
+      "week": "2026-W49",
+      "batchDims": [
+        1250,
+        22,
+        7
+      ],
+      "manualRowId": "",
+      "worker": "Lữ Thị Quỳnh, Vi Thị Chánh, Lương Thị Hằng, Hà Thị Bâng, Hà Thị Thắng, Vi Thị Nghị, Hà Thị Khoái, Đinh Thị Chuẩn",
+      "sources": [
+        {
+          "dims": [
+            1250,
+            22,
+            7
+          ],
+          "code": "261023-01",
+          "batchId": "batch-1794634303870-26",
+          "location": "Kho",
+          "qty": 1932
+        },
+        {
+          "qty": 718,
+          "location": "Kho",
+          "code": "261022-08",
+          "batchId": "batch-1794634561687-164",
+          "dims": [
+            1250,
+            22,
+            7
+          ]
+        }
+      ],
+      "workHoursHC": 72,
+      "inSource": "",
+      "unitVol": 0.000125,
+      "volumeOk": 0.2188,
+      "qtyErr": 900,
+      "kind": "tinh",
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca",
+      "inSizeKey": "1250×22×7",
+      "qtyOk": 1750,
+      "date": "2026-12-04",
+      "id": "x2btinh-1796453149782-3-lm2am",
+      "defectDims": [],
+      "createdAt": "2026-12-05T06:45:49.782Z",
+      "workHours": 72,
+      "updatedAt": "2026-12-05T06:45:49.782Z",
+      "inQty": 2650,
+      "outSizeKey": "1250×20×5",
+      "noteUses": [
+        {
+          "sizeKey": "1250×22×7",
+          "noteId": "kho-note-1796450139516-4qcq",
+          "qty": 1932,
+          "batchId": "batch-1794634303870-26"
+        },
+        {
+          "qty": 718,
+          "batchId": "batch-1794634561687-164",
+          "sizeKey": "1250×22×7",
+          "noteId": "kho-note-1796450139516-4qcq"
+        }
+      ],
+      "qtyTop": 0
+    },
+    {
+      "otherNote": "",
+      "inDims": [],
+      "defectKey": "",
+      "batchQty": 1610,
+      "qtyOk": 2196,
+      "qtyOther": 0,
+      "batchCode": "261111-08",
+      "inQty": 3220,
+      "worker": "Lữ Thị Quỳnh, Vi Thị Chánh, Lương Thị Hằng, Hà Thị Bâng, Hà Thị Thắng, Vi Thị Nghị, Hà Thị Khoái, Đinh Thị Chuẩn",
+      "outSizeKey": "1250×22×6",
+      "week": "2026-W49",
+      "defectDims": [],
+      "id": "x2btinh-1796453149782-4-tnxcd",
+      "batchDims": [
+        1250,
+        24,
+        8
+      ],
+      "unitVol": 0.000165,
+      "kind": "tinh",
+      "volumeOk": 0.3623,
+      "batchLocation": "LS6",
+      "sources": [
+        {
+          "batchId": "batch-1794644882982-3-0",
+          "location": "LS6",
+          "qty": 1610,
+          "code": "261111-08",
+          "dims": [
+            1250,
+            24,
+            8
+          ]
+        },
+        {
+          "location": "LS8",
+          "qty": 1610,
+          "batchId": "batch-1794646403015-bulk-ekmhyb",
+          "dims": [
+            1250,
+            24,
+            8
+          ],
+          "code": "261112-15"
+        }
+      ],
+      "inSource": "",
+      "workHoursHC": 72,
+      "outDims": [
+        1250,
+        22,
+        6
+      ],
+      "manualRowId": "",
+      "workTime": "07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca, 07:00 → hết ca",
+      "qtyErr": 1024,
+      "inSizeKey": "1250×24×8",
+      "updatedAt": "2026-12-05T06:45:49.782Z",
+      "createdAt": "2026-12-05T06:45:49.782Z",
+      "workHours": 72,
+      "qtyTop": 0,
+      "workHoursTC": 0,
+      "batchId": "batch-1794644882982-3-0",
+      "noteUses": [
+        {
+          "sizeKey": "1250×24×8",
+          "noteId": "kho-note-1796452961790-7lxs",
+          "batchId": "batch-1794644882982-3-0",
+          "qty": 1610
+        },
+        {
+          "batchId": "batch-1794646403015-bulk-ekmhyb",
+          "noteId": "kho-note-1796452961790-7lxs",
+          "sizeKey": "1250×24×8",
+          "qty": 1610
+        }
+      ],
+      "date": "2026-12-04"
     }
   ],
   "x2BaoTinhRates": {
@@ -160958,6 +161671,159 @@
       "approvedBy": "system",
       "purposeNote": "",
       "approvedByName": "Hệ thống (tự động)"
+    },
+    {
+      "id": "kho-note-1796450139516-4qcq",
+      "status": "da_duyet",
+      "approverName": "Nghị",
+      "approvedBy": "phambanghi1989@gmail.com",
+      "createdBy": "phambanghi1989@gmail.com",
+      "approvedAt": "2026-12-05T05:55:49.125Z",
+      "lots": [
+        {
+          "loc": "LS11",
+          "qty": 2268,
+          "batchId": "batch-1795251904152-0-0"
+        },
+        {
+          "qty": 1750,
+          "batchId": "batch-1795591986084-2-0",
+          "loc": "LS11"
+        },
+        {
+          "batchId": "batch-1795440599413-3-0",
+          "loc": "LS6",
+          "qty": 1344
+        },
+        {
+          "batchId": "batch-1794634561686-61",
+          "qty": 1820,
+          "loc": "Kho"
+        },
+        {
+          "loc": "Kho",
+          "batchId": "batch-1794634448489-17",
+          "qty": 2100
+        },
+        {
+          "qty": 1820,
+          "batchId": "batch-1795679087233-2-0",
+          "loc": "LS9"
+        },
+        {
+          "qty": 1932,
+          "batchId": "batch-1794634303870-26",
+          "loc": "Kho"
+        },
+        {
+          "qty": 1624,
+          "batchId": "batch-1795438603505-2-0",
+          "loc": "LS5"
+        },
+        {
+          "batchId": "batch-1795440969211-0-0",
+          "qty": 2016,
+          "loc": "LS6"
+        },
+        {
+          "qty": 1750,
+          "batchId": "batch-1795438845750-2-0",
+          "loc": "LS11"
+        },
+        {
+          "qty": 1932,
+          "batchId": "batch-1794634561687-164",
+          "loc": "Kho"
+        },
+        {
+          "loc": "Kho",
+          "batchId": "batch-1794634448489-50",
+          "qty": 2100
+        },
+        {
+          "batchId": "batch-1796450139515-bulk-yvqsdd",
+          "loc": "",
+          "qty": 1176
+        }
+      ],
+      "purpose": "baotinh",
+      "m3": 4.5517,
+      "purposeNote": "",
+      "updatedAt": "2026-12-05T05:55:49.125Z",
+      "note": "",
+      "approvedByName": "Nghị",
+      "createdAt": "2026-12-05T05:55:39.492Z",
+      "qty": 23632,
+      "date": "2026-12-04",
+      "createdByName": "Nghị",
+      "type": "xuat"
+    },
+    {
+      "note": "",
+      "createdBy": "phambanghi1989@gmail.com",
+      "createdByName": "Nghị",
+      "purposeNote": "",
+      "m3": 0.3696,
+      "approverName": "Nghị",
+      "date": "2026-12-04",
+      "type": "xuat",
+      "status": "da_duyet",
+      "createdAt": "2026-12-05T05:56:44.448Z",
+      "approvedBy": "phambanghi1989@gmail.com",
+      "approvedAt": "2026-12-05T05:56:51.452Z",
+      "purpose": "bullig",
+      "id": "kho-note-1796450204470-r2tv",
+      "approvedByName": "Nghị",
+      "updatedAt": "2026-12-05T05:56:51.452Z",
+      "lots": [
+        {
+          "loc": "LS5",
+          "batchId": "batch-1795251797373-1-1",
+          "qty": 1540
+        }
+      ],
+      "qty": 1540
+    },
+    {
+      "approvedByName": "Nghị",
+      "id": "kho-note-1796452961790-7lxs",
+      "approvedBy": "phambanghi1989@gmail.com",
+      "status": "da_duyet",
+      "createdAt": "2026-12-05T06:42:41.765Z",
+      "updatedAt": "2026-12-05T06:42:50.858Z",
+      "note": "",
+      "m3": 1.639,
+      "purpose": "baotinh",
+      "type": "xuat",
+      "createdBy": "phambanghi1989@gmail.com",
+      "qty": 6720,
+      "date": "2026-11-20",
+      "lots": [
+        {
+          "batchId": "batch-1794644882982-3-0",
+          "loc": "LS6",
+          "qty": 1610
+        },
+        {
+          "batchId": "batch-1794634561686-35",
+          "qty": 1750,
+          "loc": "Kho"
+        },
+        {
+          "batchId": "batch-1794634561687-156",
+          "loc": "Kho",
+          "qty": 1750
+        },
+        {
+          "qty": 1610,
+          "loc": "LS8",
+          "batchId": "batch-1794646403015-bulk-ekmhyb"
+        }
+      ],
+      "approvedAt": "2026-12-05T06:42:50.858Z",
+      "approverName": "Nghị",
+      "purposeNote": "",
+      "createdByName": "Nghị"
     }
   ],
   "x2PhuPhamRecords": [

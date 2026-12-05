@@ -66,6 +66,7 @@ function check(name, cond) { if (cond) { pass++; console.log('PASS — ' + name)
 const { state, STORAGE_KEY_HR_SHIFTS, STORAGE_KEY_HR_ASSIGN } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', status: 'approved' });
 
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
 state.hrEmployees = [

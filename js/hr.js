@@ -481,15 +481,25 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const list = state.hrAssignments || [];
     if (!hrIdxValid(hrIdx.asgDate, list)) {
       const map = new Map();
+      const posMap = new Map();
       list.forEach(a => {
         if (!a || !a.date) return;
         if (!map.has(a.date)) map.set(a.date, []);
         map.get(a.date).push(a);
+        if (a.positionId != null) {
+          const posKey = `${String(a.date)}\u001f${String(a.positionId)}`;
+          if (!posMap.has(posKey)) posMap.set(posKey, []);
+          posMap.get(posKey).push(a);
+        }
       });
-      hrIdx.asgDate = { src: list, len: list.length, gen: hrIdxGen, map };
+      hrIdx.asgDate = { src: list, len: list.length, gen: hrIdxGen, map, posMap };
+    }
+    if (positionId != null) {
+      const posKey = `${String(date)}\u001f${String(positionId)}`;
+      return hrIdx.asgDate.posMap.get(posKey) || [];
     }
     const day = hrIdx.asgDate.map.get(date) || [];
-    return positionId ? day.filter(a => a.positionId === positionId) : day;
+    return day;
   }
 
   // Chấm công 1 người 1 ngày
@@ -3282,9 +3292,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
   // Trạng thái chấm công hiển thị: 'work' | 'absent' | 'leave' (phép đã duyệt) | '' (chưa chấm)
   function attStatusOf(employeeId, date) {
-    if (approvedLeaveOn(employeeId, date)) return 'leave';
     const rec = attRecordOf(employeeId, date);
     if (rec && (rec.status === 'work' || rec.status === 'absent')) return rec.status;
+    if (approvedLeaveOn(employeeId, date)) return 'leave';
     return '';
   }
 

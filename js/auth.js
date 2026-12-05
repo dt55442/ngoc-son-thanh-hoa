@@ -107,7 +107,7 @@ import { escapeHTML, showToast } from './utils.js';
       else if (gate) loginModal.classList.add('show');
       else if (state.loginGateWasOn) loginModal.classList.remove('show');
     }
-    state.loginGateWasOn = preview ? false : gate;
+    state.loginGateWasOn = gate;
     if (typeof document !== 'undefined') {
       if (preview) {
         document.body.classList.add('is-viewer-preview');

@@ -34,7 +34,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   }
 
 
-  // ─── FIREBASE (ONLINE - ĐỒNG BỘ MÂY) ───────────────────────────
+  // ─── FIREBASE (ONLINE - ĐỒNG BỘ mây) ───────────────────────────
   // Giữ nguyên chế độ OFFLINE (localStorage). Khi có kết nối + SDK Firebase:
   //   - Đăng nhập bằng Firebase Auth (email)
   //   - Phân quyền: admin / editor (sửa) / viewer (chỉ xem)
@@ -42,7 +42,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   let fbEnabled = false;
   let fbDb = null;
   let fbAuthLoaded = false;       // đã có kết quả trạng thái đăng nhập
-  let fbLastAuthUid = '';         // uid/email của lần đăng nhập ĐÃ báo toast (chống lặp khi refresh token)
+  let fbLastAuthUid = '';         // uid/email của lần đăng nhập đã báo toast (chống lặp khi refresh token)
   let fbDidLoadRemote = false;    // đã nhận dữ liệu từ Firestore ít nhất 1 lần
   let fbApplying = false;         // đang áp dụng remote (tránh lặp vô hạn)
   let fbUnsubDoc = null;
@@ -71,7 +71,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   // Giới hạn sổ xung đột: 12/11/2026 giảm 100 → 60 và bản xem trước JSON
   // 4000 → 1500 ký tự. Trước đây sổ có thể phình tới ~700KB (60 dòng × 2 bản ×
   // 4000 ký tự) NẰM CHUNG key với dữ liệu tối hảo `base`; khi localStorage cận
-  // đầy thì saveSyncState() thất bại ÂM THĂM → base không lưu được → mỗi lần mở
+  // đầy thì saveSyncState() thất bại âm thầm → base không lưu được → mỗi lần mở
   // trang dirtyDomains() coi MỌI bản ghi là "chưa đẩy" → ghi lại hàng loạt xung
   // đột (đúng lỗi "99 bản mỗi lần tải lại, xóa rồi vẫn về").
   const SYNC_CONFLICT_LIMIT = 60;
@@ -185,6 +185,39 @@ export const RELEASE_SCHEMA_VERSION = 1;
     return isReleaseMatched();
   }
 
+  async function ensureCloudReleaseApproved(role) {
+    if (!fbDb) return false;
+
+    const normalizedRole = String(role || '').trim().toLowerCase();
+    if (normalizedRole !== 'admin') {
+      return readCloudReleaseMetadata();
+    }
+
+    const releaseRef = fbDb.collection(FB_SETTINGS_COLL).doc('release');
+    try {
+      // Admin/owner-only: đọc tài liệu trước rồi tự nâng release hiện tại.
+      await releaseRef.get();
+      await releaseRef.set({
+        buildId: APP_VERSION,
+        schemaVersion: RELEASE_SCHEMA_VERSION,
+        status: 'approved',
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      setReleaseMetadata({
+        checked: true,
+        approved: true,
+        buildId: APP_VERSION,
+        schemaVersion: RELEASE_SCHEMA_VERSION,
+        status: 'approved',
+        reason: ''
+      });
+      return true;
+    } catch (e) {
+      await readCloudReleaseMetadata();
+      return false;
+    }
+  }
+
   // ─── Chẩn đoán lỗi quyền (permission-denied) ───────────────────
   function isPermDeniedErr(e) {
     const code = String((e && e.code) || '');
@@ -228,7 +261,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       const inA = ad.indexOf(email) !== -1, inE = ed.indexOf(email) !== -1;
       const cfgOwner = String((window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.ownerEmail) || '').trim().toLowerCase();
       if (inA || inE) {
-        showToast('CHẨN ĐOÁN: email ĐÃ nằm trong roles (admin=' + inA + ', editor=' + inE + ') mà ghi vẫn bị chặn → Firebase đang chạy RULES CŨ. Mở Console → Firestore → Rules → dán bản trong file firestore.rules → Publish.', 'error');
+        showToast('Chuẩn đoán: email đã nằm trong roles (admin=' + inA + ', editor=' + inE + ') mà ghi vẫn bị chặn → Firebase đang chạy RULES CŨ. Mở Console → Firestore → Rules → dán bản trong file firestore.rules → Publish.', 'error');
         return;
       }
       if (cfgOwner && email === cfgOwner) {
@@ -246,7 +279,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
         try {
           await writeCloudSnapshot();
           fbDirty = false;
-          showToast('ĐÃ TỰ CỨU HỘ: thêm ' + email + ' vào adminEmails trên mây và đẩy dữ liệu thành công!', 'success');
+          showToast('Đã tự cứu hộ: thêm ' + email + ' vào adminEmails trên mây và đẩy dữ liệu thành công!', 'success');
         } catch (e3) {
           showToast('Đã thêm quyền nhưng đẩy dữ liệu vẫn lỗi (' + (e3.code || e3.message) + '). Bấm Đồng Bộ lần nữa.', 'warning');
         }
@@ -425,7 +458,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       const out = { deletedIds: meta.deletedIds || {} };
       const keys = Object.keys(dh).filter(k => k !== 'deletedIds');
       const vals = await Promise.all(keys.map(k => readDomainDoc(k).catch(() => undefined)));
-      // LỖI ĐÃ SỬA (07/10/2026): TRƯỚC ĐÂY miền nào đọc lỗi/tồn tại trong mục lục
+      // Lỗi đã sửa (07/10/2026): trước đây miền nào đọc lỗi/tồn tại trong mục lục
       // mà doc bị mất đều bị BỎ QUA IM LẶNG → nút "Tải Từ Mây Về Máy" vẫn báo
       // "thành công" nhưng máy giữ dữ liệu CŨ (nguyên nhân "tải về vẫn khác số liệu").
       // Nay thu thập miền thiếu và NÉN LỖI lên người dùng (nút tải về bắt lỗi →
@@ -501,7 +534,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     }).catch(() => { fbShardCleanupCount = -1; });
   }
 
-  // ─── TƯỜNG LƯA ĐỊNH MỨC KHI ĐẨY (CHỈ ADMIN GHI ĐỊNH MỨC LÊN MÂY) ─────
+  // ─── Tường lưới định mức khi đẩy (chỉ admin ghi định mức lên mây) ─────
   // Máy khác có thể còn SỐ ĐỊNH MỨC CŨ trong localStorage; nếu cứ đẩy thế nào
   // thì chúng sẽ đè số của admin. Trước khi ghi, thay các miền định mức trong
   // payload bằng bản ĐANG CÓ trên mây (đọc trực tiếp) → máy không có quyền
@@ -576,7 +609,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     if (shieldedHashes) Object.assign(dh, shieldedHashes); // mục lục nói đúng bản mây đang có
     const done = (res) => {
       // Máy bị "che" định mức: băm cục bộ phải tính lại từ dữ liệu THẬT của máy
-      // (miền trong dh là băm MÂY) — nếu không lần so sánh sau sẽ so nhầm.
+      // (miền trong dh là băm mây) — nếu không lần so sánh sau sẽ so nhầm.
       if (shieldedHashes) fbLocalHashes = null;
       if (res && shieldedCount) res.shielded = shieldedCount; // báo số miền bị bỏ qua cho toast
       return res;
@@ -589,7 +622,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       return true;
     });
     if (stillOversize) return done(await writeLegacySnapshot(snap, dh));
-    // ƯU TIÊN 1 (17/10/2026): GHI BẰNG TRANSACTION — chỉ gộp bản ghi ĐÃ ĐỔI vào
+    // ƯU TIÊN 1 (17/10/2026): GHI BẰNG TRANSACTION — chỉ gộp bản ghi đã đổi vào
     // bản mây HIỆN TẠI, tăng `rev`. Đây là lớp chống "dữ liệu cũ đè dữ liệu đúng":
     // máy đang cũ mà lưu một thay đổi KHÔNG còn ghi đè cả miền bằng ảnh chụp cũ.
     try {
@@ -652,7 +685,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
         const cur = await cloudDocRef().get();
         if (cur && cur.exists) { curMeta = cur.data() || {}; prevRev = Number(curMeta.rev) || 0; }
       } catch (e) { prevRev = 0; curMeta = {}; }
-      // HỢP tombstone MÂY + MÁY (mốc muộn hơn thắng) → không xoá dấu vết xoá
+      // Hợp tombstone mây + máy (mốc muộn hơn thắng) → không xoá dấu vết xoá
       // của máy khác; đồng thời nạp tombstone mây vào máy này.
       mergedTomb = mergeTombMaps(curMeta.deletedIds, snap.deletedIds);
       dhOut = Object.assign({}, dh, { deletedIds: hashStr(JSON.stringify(mergedTomb)) });
@@ -675,8 +708,8 @@ export const RELEASE_SCHEMA_VERSION = 1;
     return { mode: 'delta-v1', changed: changed.length, size };
   }
 
-  // ─── GỘP BẢN GHI DIRTY VÀO BẢN MÂY HIỆN TẠI (không đè cả miền) ───────
-  // Chỉ những bản ghi máy này ĐÃ ĐỔI mới được ghi vào mảng mây; bản ghi khác
+  // ─── Gộp bản ghi dirty vào bản mây hiện tại (không đè cả miền) ───────
+  // Chỉ những bản ghi máy này đã đổi mới được ghi vào mảng mây; bản ghi khác
   // trên mây GIỮ NGUYÊN → máy đang cũ cũng KHÔNG thể xóa mất dữ liệu máy khác.
   // Xung đột thật (mây cũng đổi kể từ base của máy) → ghi vào sổ xung đột.
   function mergeDirtyIntoRemote(domain, remoteArr, localArr, d) {
@@ -727,7 +760,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   async function pushDirtyViaTransaction(snap, dh) {
     if (!fbDb || typeof fbDb.runTransaction !== 'function') return null;
     const dirty = dirtyDomains();
-    // Chỉ tin base khi mây ĐÃ có doc: nếu mây trống thì phải đẩy ĐỦ (lần đầu).
+    // Chỉ tin base khi mây đã có doc: nếu mây trống thì phải đẩy đủ (lần đầu).
     const hasBase = hasSyncBase() && fbRemoteDocExists;
     const remoteH = fbRemoteDomainHashes;
     const cloudIsDelta = fbRemoteIsDelta === true;
@@ -742,7 +775,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       : keys.filter(k => !cloudIsDelta || !remoteH || remoteH[k] !== dh[k])).filter(rateFilter);
     const deletedChanged = !remoteH || remoteH.deletedIds !== dh.deletedIds;
     if (!changed.length && !deletedChanged && cloudIsDelta) {
-      // Không có gì phải ghi: đồng nghĩa "cục bộ ĐÃ khớp mây" → cập nhật băm mây
+      // Không có gì phải ghi: đồng nghĩa "cục bộ đã khớp mây" → cập nhật băm mây
       // gần nhất để (a) lần sau không tính lại miền đã khớp, (b) pruneConvergedConflicts()
       // dọn được các dòng xung đột đã hội tụ.
       try { fbRemoteDomainHashes = Object.assign({}, remoteH || {}); } catch (e) { /* bỏ qua */ }
@@ -1080,6 +1113,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       } catch (e) {}
       saveSession();
       applyRoleToUI(role);
+      await ensureCloudReleaseApproved(role);
       await readCloudReleaseMetadata();
       setupFirestoreSync();
       checkAuthAndRenderFirebase();
@@ -1177,7 +1211,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     showToast('Bạn chưa được Quản Trị cấp quyền XỬ LÝ / CHỐT CÔNG. Liên hệ Quản Trị nếu cần.', 'error');
     return false;
   }
-  // ═══ KIỂM TRA KẾT NỐI MÂY THẬT + TRẠNG THÁI TRUNG THỰC (18/10/2026) ══════
+  // ═══ Kiểm tra kết nối mây thật + trạng thái trung thực (18/10/2026) ══════
   // SỬA LỖI "ẢO ONLINE": isFirebaseOnline() chỉ xem SDK đã nạp hay chưa. Wifi có
   // nhưng mất internet / Firestore bị chặn → app vẫn tưởng đã online, người dùng
   // vẫn sửa offline mà KHÔNG biết. Nay có phép thử THẬT (đọc mục lục từ server).
@@ -1220,7 +1254,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     return fbProbing;
   }
 
-  // ═══ DANH SÁCH "VIỆC CHƯA LÊN MÂY" (từng bản ghi) ══════════════════════
+  // ═══ Danh sách "Việc chưa lên mây" (từng bản ghi) ══════════════════════
   // Trước đây chỉ có badge chung ở header → không biết DÒNG NÀO đang chờ đẩy.
   let fbPendingCache = null;
   let fbPendingCacheAt = 0;
@@ -1299,7 +1333,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     el.hidden = !message;
   }
 
-  // ═══ PANEL "VIỆC CHƯA LÊN MÂY" — TỪNG BẢN GHI (18/10/2026) ══════════
+  // ═══ Panel "Việc chưa lên mây" — từng bản ghi (18/10/2026) ══════════
   // Badge ở header chỉ nói "đang chờ đẩy"; panel này chỉ ra ĐÚNG miền + id để
   // người dùng biết việc gì chưa lên mây (điều tra lệch số giữa 2 máy).
   function openPendingList() {
@@ -1600,9 +1634,9 @@ export const RELEASE_SCHEMA_VERSION = 1;
     };
   }
 
-    // ─── GỠ ẢNH BASE64 KHỎI PAYLOAD MÂY ──────────────────────────
+    // ─── Gỡ ảnh base64 khỏi payload mây ──────────────────────────
   // Ảnh thumb JPEG base64 nhét trong materialRecords.images chiếm ~674KB/800KB
-  // (84% payload) và là JPEG ĐÃ NÉN nên gzip không thu nhỏ được → MỌI lần đẩy
+  // (84% payload) và là JPEG đã nén nên gzip không thu nhỏ được → mọi lần đẩy
   // đều upload ~700KB → đồng bộ chậm. Mây chỉ cần ID ảnh:
   //   · thumb vẫn nằm trong localStorage máy ghi (hiển thị bình thường trên máy đó)
   //   · ảnh full vốn đã ở kho IndexedDB (js/photo-store.js) — chưa từng lên mây.
@@ -1643,14 +1677,14 @@ export const RELEASE_SCHEMA_VERSION = 1;
       return Object.assign({}, r, { images });
     });
   }
-  // Payload ĐẨY MÂY = snapshot thuần GỠ ảnh (materialRecords chỉ còn id ảnh)
+  // Payload đẩy mây = snapshot thuần gỡ ảnh (materialRecords chỉ còn id ảnh)
   function collectCloudPayload() {
     return Object.assign(collectCloudSnapshot(), {
       materialRecords: stripMaterialPhotoPayload(state.materialRecords || [])
     });
   }
 
-  // Lõi dữ liệu (bỏ meta) để so sánh — materialRecords so sánh ở dạng ĐÃ GỠ ảnh
+  // Lõi dữ liệu (bỏ meta) để so sánh — materialRecords so sánh ở dạng đã gỡ ảnh
   // (mây không mang base64 nên bắt buộc bỏ ảnh ở CẢ HAI phía, nếu không mọi echo
   // từ chính lần đẩy của mình đều bị coi là "dữ liệu khác" → gộp/vẽ lại vô tận)
   function cloudCore(obj) {
@@ -1732,7 +1766,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     });
   }
 
-  // ─── GỘP DỮ LIỆU TỪ MÂY (chống mất bản ghi khi nhiều máy cùng nhập) ──
+  // ─── Gộp dữ liệu từ mây (chống mất bản ghi khi nhiều máy cùng nhập) ──
   // Dấu thời gian so sánh bản ghi (ưu tiên updatedAt)
   function recStamp(r) {
     return String((r && (r.updatedAt || r.createdAt)) || '');
@@ -1745,7 +1779,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   // JSON.parse so với bản dựng tại máy) bị coi là KHÁC NHAU → (a) dirtyDomains()
   // báo "chưa đẩy" mãi mãi, (b) stripDirtyFromRemote ghi XUNG ĐỘT GIẢ dù hai bên
   // in giống hệt (đúng lỗi người dùng báo: sổ xung đột nào cũng thấy 2 bản
-  // "Bản trên MÁY" / "Bản trên MÂY" giống nhau). Nay băm theo khóa ĐÃ SẮP nên
+  // "Bản trên máy" / "Bản trên mây" giống nhau). Nay băm theo khóa đã sắp nên
   // thứ tự khóa không còn ảnh hưởng.
   function canonicalJson(v) {
     if (v === null || typeof v !== 'object') return JSON.stringify(v) || 'null';
@@ -1787,7 +1821,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     if (!o || typeof o !== 'object') o = {};
     if (!o.base || typeof o.base !== 'object') o.base = {};
     if (!Array.isArray(o.conflicts)) o.conflicts = [];
-    // Dòng ĐÃ XỬ LÝ không cần giữ trong bộ nhớ (chỉ làm phình key). Lọc ngay
+    // Dòng đã xử lý không cần giữ trong bộ nhớ (chỉ làm phình key). Lọc ngay
     // khi đọc; lần saveSyncState() kế tiếp sẽ ghi bản thu gọn xuống máy.
     if (o.conflicts.some(c => !c || c.resolved)) o.conflicts = o.conflicts.filter(c => c && !c.resolved);
     if (typeof o.lastRev !== 'number') o.lastRev = -1;
@@ -1861,7 +1895,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     st.conflicts = list.filter(c => c && !c.resolved).slice(-SYNC_CONFLICT_LIMIT);
     saveSyncState();
   }
-  // Dọn dòng xung đột ĐÃ HỘI TỤ: bản ghi (domain, recId) giờ đã khớp bản mây
+  // Dọn dòng xung đột đã hội tụ: bản ghi (domain, recId) giờ đã khớp bản mây
   // (băm miền cục bộ == băm miền mây gần nhất) thì coi như đã xử lý → bỏ khỏi
   // sổ. Gọi trong captureSyncBase() (sau mỗi lần đồng bộ/push thành công) nên
   // sổ luôn phản án đúng các lệch THỰC SỰ còn lại.
@@ -1951,7 +1985,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     try { pruneConvergedConflicts(); } catch (e) { /* bỏ qua */ }
     return base;
   }
-  // Miền/bản ghi máy này ĐÃ ĐỔI nhưng CHƯA lên mây
+  // Miền/bản ghi máy này đã đổi nhưng chưa lên mây
   function dirtyDomains() {
     const st = loadSyncState();
     const base = st.base || {};
@@ -2212,7 +2246,7 @@ function mergeRemoteReadOnly(remote) {
     for (const k of Object.keys(src)) if (!(k in out)) out[k] = src[k];
     return out;
   }
-  // Gộp dict MÂY THẮNG từng khóa (giữ thêm khóa chỉ máy này có) — dùng khi
+  // Gộp dict mây thắng từng khóa (giữ thêm khóa chỉ máy này có) — dùng khi
   // NHẬN dữ liệu mây cho các miền ĐỊNH MỨC/GIỜ SỰ CỐ. Bản cũ của mergeKeyedDict
   // "máy thắng" khiến số định mức máy khác không bao giờ được cập nhật.
   function mergeDictRemoteWins(localObj, remoteObj) {
@@ -2243,7 +2277,7 @@ function mergeRemoteReadOnly(remote) {
     , 'x2YieldRates'      // Định mức TỶ LỆ thu hồi (%) — thẻ Phụ Phẩm & Cân Đối
   ]);
 
-  // ─── CỜ "CÓ THAY ĐỔI CỤC BỘ CHƯA LÊN MÂY" (lưu xuống máy) ───────────
+  // ─── Cờ "Có thay đổi cục bộ chưa lên mây" (lưu xuống máy) ───────────
   // Khi NHẬN mây mà cờ này BẬT → máy đang giữ bản mình VỪA SỬA chưa kịp đẩy
   // (sửa khi offline, đang chờ debounce) → GIỮ giá trị máy, đừng để mây cuốn
   // mất. Cờ được LƯU localStorage nên TẢI LẠI TRANG vẫn nhớ. Chỉ đặt khi
@@ -2426,7 +2460,7 @@ function mergeRemoteReadOnly(remote) {
     if (remote.hrAttendance) state.hrAttendance = m(clean('hrAttendance', state.hrAttendance || []), clean('hrAttendance', remote.hrAttendance));
     if (remote.hrCheckins) state.hrCheckins = m(clean('hrCheckins', state.hrCheckins || []), clean('hrCheckins', remote.hrCheckins));
     if (remote.hrCiAcks) state.hrCiAcks = m(clean('hrCiAcks', state.hrCiAcks || []), clean('hrCiAcks', remote.hrCiAcks));
-    // DÒNG CÔNG ĐÃ XỬ LÝ + BẢN CHỐT CÔNG (20/10/2026) — gộp theo id, mới hơn thắng
+    // Dòng công đã xử lý + bản chốt công (20/10/2026) — gộp theo id, mới hơn thắng
     if (remote.hrPayRows) state.hrPayRows = m(clean('hrPayRows', state.hrPayRows || []), clean('hrPayRows', remote.hrPayRows));
     if (remote.hrPayLocks) state.hrPayLocks = m(clean('hrPayLocks', state.hrPayLocks || []), clean('hrPayLocks', remote.hrPayLocks));
     if (remote.hrRecruitment) state.hrRecruitment = m(clean('hrRecruitment', state.hrRecruitment || []), clean('hrRecruitment', remote.hrRecruitment));
@@ -2478,7 +2512,7 @@ function mergeRemoteReadOnly(remote) {
     // Thông Tin Nhà Cung (tab Nguyên Liệu)
     if (remote.suppliers) state.suppliers = m(clean('suppliers', state.suppliers || []), clean('suppliers', remote.suppliers));
     // ── ĐỊNH MỨC + GIỜ SỰ CỐ + SỐ LẦN THAN HÓA (dict theo tháng/ngày) ──
-    // Dùng dict() — khi NHẬN mây mà máy không có bản sửa chờ đẩy → MÂY THẮNG
+    // Dùng dict() — khi nhận mây mà máy không có bản sửa chờ đẩy → mây thắng
     // (bản cũ "máy thắng" khiến tab Công Đoạn luôn hiển thị số định mức cũ).
     // Định mức công suất cắt theo tháng (dict theo 'YYYY-MM')
     if (remote.x2CapRates) state.x2CapRates = dict(state.x2CapRates || {}, remote.x2CapRates);
@@ -2519,7 +2553,7 @@ function mergeRemoteReadOnly(remote) {
     if (remote.x2SayIncidents) state.x2SayIncidents = dict(state.x2SayIncidents || {}, remote.x2SayIncidents);
     // GIỜ SỰ CỐ CHO PHÉP theo (THẺ CÔNG ĐOẠN, NGÀY) — 7 thẻ Xưởng 2
     if (remote.x2StageIncidents) state.x2StageIncidents = dict(state.x2StageIncidents || {}, remote.x2StageIncidents);
-    // PHỤ PHẨM & BĂM + KIỂM KÊ BÃI + ĐỊNH MỨC TỶ LỆ (thẻ x2-phu-pham-card)
+    // Phụ phẩm & băm + kiểm kê bãi + định mức tỷ lệ (thẻ x2-phu-pham-card)
     if (remote.x2PhuPhamRecords) state.x2PhuPhamRecords = m(clean('x2PhuPhamRecords', state.x2PhuPhamRecords || []), clean('x2PhuPhamRecords', remote.x2PhuPhamRecords));
     if (remote.x2Stocktakes) state.x2Stocktakes = m(clean('x2Stocktakes', state.x2Stocktakes || []), clean('x2Stocktakes', remote.x2Stocktakes));
     if (remote.x2YieldRates) {
@@ -2739,6 +2773,17 @@ function mergeRemoteReadOnly(remote) {
     // ghi xong. Trước đây `return` luôn → nếu máy khác vừa sửa đúng lúc này thì
     // nhịp đó MẤT, phải tải lại trang mới thấy dữ liệu mới.
     if (fbApplying) { fbPendingPull = true; return Promise.resolve(null); }
+    // Nhanh trước cả nhánh release/read-only: snapshot echo có cùng __dh
+    // với máy thì không cần nạp/lắp/gộp payload dù release chưa đồng bộ.
+    if (snap.exists && !firstLoad && meta && meta.__dh &&
+      sameHashes(meta.__dh, localHashesNow(true))) {
+      markSynced(meta);
+      return Promise.resolve(true);
+    }
+    // Ghi nhận snapshot đầu tiên ngay cả trên đường xử lý 1-doc thường.
+    // Nếu không đặt cờ, mọi snapshot sau vẫn bị coi là "lần nạp đầu" và
+    // thoát nhanh theo __dh không bao giờ được kích hoạt.
+    if (firstLoad) fbDidLoadRemote = true;
     if (!isReleaseMatched()) {
       return Promise.resolve().then(async () => {
         let remote = null;
@@ -2894,7 +2939,7 @@ function mergeRemoteReadOnly(remote) {
         + '<span class="sync-conflict-time">' + esc(when) + '</span></div>'
         + '<div class="sync-conflict-cols">'
         + '<div><div class="sync-conflict-tag">Bản trên MÁY</div><pre class="sync-conflict-json">' + esc(c.localPreview) + '</pre></div>'
-        + '<div><div class="sync-conflict-tag">Bản trên MÂY</div><pre class="sync-conflict-json">' + esc(c.remotePreview) + '</pre></div>'
+        + '<div><div class="sync-conflict-tag">Bản trên mây</div><pre class="sync-conflict-json">' + esc(c.remotePreview) + '</pre></div>'
         + '</div>'
         + '<div class="sync-conflict-acts">'
         + '<button class="btn btn-outline sync-conflict-btn" data-sync-conflict="local" data-sync-id="' + esc(c.id) + '">Giữ bản máy</button>'
@@ -3112,6 +3157,8 @@ function mergeRemoteReadOnly(remote) {
         }
         return false;
       }
+      fbDidLoadRemote = true;
+      fbLastSyncOkAt = Date.now();
       setRemoteDataWarning('');
       settleInitialSync(true);
       if (snap && snap.exists) markSynced(meta);
@@ -3213,7 +3260,7 @@ function mergeRemoteReadOnly(remote) {
       }
       // PHIẾU KHO: nhận theo mây khi tải về (gộp theo tombstone — không hồi sinh phiếu đã xóa)
       if (data.khoNotes) state.khoNotes = clean('khoNotes', data.khoNotes);
-      // PHỤ PHẨM & BĂM + KIỂM KÊ BÃI (gộp theo tombstone) + ĐỊNH MỨC TỶ LỆ (mây thắng từng khóa)
+      // Phụ phẩm & băm + kiểm kê bãi (gộp theo tombstone) + định mức tỷ lệ (mây thắng từng khóa)
       if (data.x2PhuPhamRecords) state.x2PhuPhamRecords = clean('x2PhuPhamRecords', data.x2PhuPhamRecords);
       if (data.x2Stocktakes) state.x2Stocktakes = clean('x2Stocktakes', data.x2Stocktakes);
       if (data.x2YieldRates && typeof data.x2YieldRates === 'object' && !Array.isArray(data.x2YieldRates)) {
@@ -3233,7 +3280,7 @@ function mergeRemoteReadOnly(remote) {
         state.pressInventoryAdjustments = clean('pressInventoryAdjustments', data.pressInventoryAdjustments);
       }
       // ── NHẬT KÝ XƯỞNG 2 + DANH MỤC NHÀ CUNG (tab Công Đoạn / Nguyên Liệu) ──
-      // TRƯỚC ĐÂY THIẾU TOÀN BỘ NHÓM NÀY → nút "Tải Từ Mây Về Máy" báo thành
+      // Trước đây thiếu toàn bộ nhóm này → nút "Tải từ mây về máy" báo thành
       // công nhưng máy vẫn giữ dữ liệu/định mức CŨ (nguyên nhân chính của lỗi
       // "máy khác không cập nhật định mức – hiệu suất").
       if (data.xuong2CutRecords) state.xuong2CutRecords = clean('xuong2CutRecords', data.xuong2CutRecords);
@@ -3280,7 +3327,7 @@ function mergeRemoteReadOnly(remote) {
       // 3 KHÓA DỮ LIỆU THẺ THAN HÓA (số lần TH · giờ sự cố theo ngày/công đoạn):
       // NÚT THỦ CÔNG "Tải Từ Mây Về Máy" = CHẾ ĐỘ GHI ĐỀ → ghi ĐÈ TOÀN BỘ theo
       // mây. Trước đây gộp kiểu Object.assign (giữ khóa máy có mà mây đã xóa) →
-      // người dùng xóa số ở máy A, máy B tải về vẫn giữ số cũ → 2 máy MÃI KHÁC
+      // người dùng xóa số ở máy A, máy B tải về vẫn giữ số cũ → 2 máy mãi khác
       // số liệu (lỗi đã báo 07/10/2026). Khóa máy có mà mây không có sẽ bị gỡ —
       // đúng nghĩa "ghi đè dữ liệu máy". (Đồng bộ TỰ ĐỘNG ở mergeRemoteIntoLocal
       // vẫn gộp như cũ để không cuốn mất bản sửa đang chờ đẩy.)
@@ -3468,7 +3515,7 @@ function mergeRemoteReadOnly(remote) {
     el.hidden = !cloudInitialSyncPending();
   }
 
-  // ─── ĐẨY MÂY THEO CHUỖI VIỆC (idle-debounce) ──────────────────
+  // ─── Đẩy mây theo chuỗi việc (idle-debounce) ──────────────────
   // Trước đây debounce 600ms: mỗi lần lưu/xóa (thường cách nhau hơn 600ms vì có
   // bước confirm()) là 1 lần đẩy FULL payload — serialize ~800KB nhiều lần +
   // gzip + ghi Firestore + echo nhận/giải nén → chính là nguyên nhân web chậm
@@ -3703,7 +3750,7 @@ function mergeRemoteReadOnly(remote) {
       // bản ghi đã bị máy khác xóa KHÔNG bị đẩy ngược lại lên mây.
       let mergedFromCloud = false;
       // Đọc TRỰC TIẾP bản mây MỚI NHẤT (fbLastRemote chỉ có ở định dạng cũ và có
-      // thể ĐÃ CŨ nếu listener bị sót) — vừa để gộp khéo trước khi đẩy, vừa LÀM
+      // thể đã cũ nếu listener bị sót) — vừa để gộp khéo trước khi đẩy, vừa làm
       // MỚI chữ ký miền (fbRemoteDomainHashes) cho lần ghi delta: không thì lần
       // đẩy so nhầm cache cũ → BỎ GHI doc miền máy khác vừa đổi → máy khác tải
       // về vẫn khác số liệu (lỗi đã báo 07/10/2026).
@@ -3715,7 +3762,7 @@ function mergeRemoteReadOnly(remote) {
         mergedFromCloud = mergeRemoteIntoLocal(full, true);
       }
       const w = await writeCloudSnapshot();
-      treOk = true; // đẩy xong → tre GÃY
+      treOk = true; // đẩy xong → tre gãy
       fbDirty = false;
       clearPendingLocal(); // bản của máy này đã lên mây
       try { fbSeedCore = cloudCore(collectCloudSnapshot()); } catch (e) {}
@@ -3766,7 +3813,7 @@ function mergeRemoteReadOnly(remote) {
       showToast('Trên mây chưa có dữ liệu để tải về.', 'error');
       return;
     }
-    // LOADING "nông dân chặt tre" — tải mây về máy xong → tre GÃY
+    // Loading "nông dân chặt tre" — tải mây về máy xong → tre gãy
     showTreLoading('Đang tải dữ liệu từ mây về máy…');
     let treOk = false;
     try {
@@ -3865,6 +3912,7 @@ export {
   initFirebase,
   initLucide,
   isFirebaseOnline,
+  ensureCloudReleaseApproved,
   isReleaseMatched,
   isReleaseSyncAllowed,
   readCloudReleaseMetadata,

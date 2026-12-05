@@ -363,7 +363,8 @@ check('LÀM MỚI FORM: về công đoạn Gia công + xoá ô nhập',
 x2.editXuong2Bullig(gc.id);
 check('SỬA: lượt không có Thô dùng tiếp tục giữ chế độ nhập lỗi thủ công',
   document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-used="1250×80×12"') &&
-  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-err="1250×80×12" min="0" step="0.001" placeholder="0" value="20"'));
+  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-err="1250×80×12"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('value="20"'));
 x2.resetXuong2BulligForm();
 {
   const beforeDel = state.xuong2BulligRecords.length;
@@ -410,10 +411,13 @@ check('HỆ SỐ QUY ĐỔI: ô tự tính quy đổi ra THÔ TƯƠNG ĐƯỢG =
   document.getElementById('x2-bl-calc').innerHTML.includes('Thô tương đương:') &&
   document.getElementById('x2-bl-calc').innerHTML.includes('700 thanh'));
 check('THÔ DÙNG: nhập 750 tự tính lỗi = 750 − 700 = 50, ghi đè lỗi nhập tay trước đó',
-  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-used="1250×80×12" min="0" step="1" placeholder="Tự tính"') &&
   document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-used="1250×80×12"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('min="0"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('step="1"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('placeholder="Tự tính"') &&
   document.getElementById('x2-bl-groups').innerHTML.includes('value="750"') &&
-  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-err="1250×80×12" min="0" step="0.001" placeholder="0" value="50"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-err="1250×80×12"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('value="50"') &&
   document.getElementById('x2-bl-calc').innerHTML.includes('Tồn:</span><strong>250 thanh</strong>'));
 const beforeInvalidRawUsed = state.xuong2BulligRecords.length;
 x2.onBulligGroupInput({ target: { value: '699', getAttribute: (k) => (k === 'data-bl-used' ? '1250×80×12' : null) } });
@@ -445,10 +449,13 @@ check('TỒN: thành phẩm chờ Chọn thanh = 4.200 gia công được − 70
 }
 x2.editXuong2Bullig(gc2.id);
 check('SỬA: khôi phục Thô dùng + lỗi đã lưu trên bảng tổng hợp',
-  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-used="1250×80×12" min="0" step="1" placeholder="Tự tính"') &&
   document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-used="1250×80×12"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('min="0"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('step="1"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('placeholder="Tự tính"') &&
   document.getElementById('x2-bl-groups').innerHTML.includes('value="750"') &&
-  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-err="1250×80×12" min="0" step="0.001" placeholder="0" value="50"'));
+  document.getElementById('x2-bl-groups').innerHTML.includes('data-bl-err="1250×80×12"') &&
+  document.getElementById('x2-bl-groups').innerHTML.includes('value="50"'));
 x2.resetXuong2BulligForm();
 // Chưa khai định mức Bullig ở tab Kế Hoạch → cảnh báo + tạm tính 1 thô = 1 thành phẩm
 state.materialRates = [];

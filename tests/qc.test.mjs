@@ -70,6 +70,7 @@ const { state, STORAGE_KEY_PRESS_INVENTORY_ADJUSTMENTS, STORAGE_KEY_QC_EXPORTS }
 const qc = await import('../js/qc.js');
 const press = await import('../js/press.js');
 const cloud = await import('../js/cloud.js');
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', schemaVersion: 1, status: 'approved' });
 const perms = await import('../js/permissions.js');
 
 const ev = { preventDefault(){} };

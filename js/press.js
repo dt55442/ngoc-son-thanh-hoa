@@ -1162,12 +1162,13 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
   // Các lượt bố trí vị trí ÉP VÁN thật trong ngày → NHÓM THEO CA (giờ HC/TC
   // tách đúng cửa sổ ca). Mất bố trí thì khối ca không hiện (không bịa số).
   function epVanShiftGroups(date) {
-    const rows = hrAssignmentsOf(date)
-      .filter(a => a.start && isPressEpPos(hrPosName(a.positionId)))
-      .map(a => {
+    const rows = [];
+    hrAssignmentsOf(date).forEach(a => {
+      if (a.start && isPressEpPos(hrPosName(a.positionId))) {
         const h = hrSplitHoursHCDate(a.department || 'Xưởng 2', date, a.start, a.end, a.shiftIdx || 0);
-        return { shiftIdx: a.shiftIdx || 0, name: hrEmpNameOf(a.employeeId), hc: (h.hc || 0) / 60, tc: (h.tc || 0) / 60 };
-      });
+        rows.push({ shiftIdx: a.shiftIdx || 0, name: hrEmpNameOf(a.employeeId), hc: (h.hc || 0) / 60, tc: (h.tc || 0) / 60 });
+      }
+    });
     return shiftGroupRows(rows);
   }
 

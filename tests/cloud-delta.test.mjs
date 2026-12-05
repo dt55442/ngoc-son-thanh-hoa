@@ -232,6 +232,8 @@ function check(name, cond) {
   global.firebase = { apps: [], initializeApp(){}, firestore: () => fakeDb, auth: () => ({ onAuthStateChanged(){}, currentUser: null, signOut(){ return Promise.resolve(); } }) };
   const initPromise = cloud.initFirebase();
   check('E0: Firebase (fake) đã bật → chế độ online', cloud.isFirebaseOnline() === true);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'test-delta', schemaVersion: 1, status: 'approved' });
 
   state.pressRecords = [{ id: 'P1', qty: 10, updatedAt: '2030-01-01T00:00:00.000Z' }];
   state.hrEmployees = [{ id: 'E1', name: 'Nguyễn A', updatedAt: '2030-01-01T00:00:00.000Z' }];

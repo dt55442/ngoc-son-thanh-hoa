@@ -171,3 +171,9 @@
 - **Nguyên nhân:** Fixture yêu cầu chuỗi HTML quá cứng: `data-bl-used="1250×80×12" min="0" step="1" placeholder="Tự tính"` trong khi implementation chèn `data-row-key` và `data-key` giữa thuộc tính `data-bl-used` và `min`; thứ tự thuộc tính không làm thay đổi DOM/các thuộc tính.
 - **Cách sửa:** Bỏ chuỗi kề nhau phụ thuộc thứ tự thuộc tính, thay bằng kiểm tra độc lập `data-bl-used`, `min`, `step`, `placeholder`, `value="750"`, `data-bl-err` và `value="50"`.
 - **Retrospective:** Với HTML sinh động, assert thuộc tính riêng/lọc DOM thay vì chuỗi con quá chi tiết; giữ evidence runtime từ innerHTML và chỉ sửa fixture khi implementation đã đúng.
+
+- **Mô tả lỗi:** PWA/cache còn dừng ở v531 khi mã release mới đã được thêm, khiến máy cũ có thể giữ bundle/service worker cũ và các fixture release/static vẫn báo v531.
+- **Vị trí:** `js/state.js`, `sw.js`, `tests/*.test.mjs`, đặc biệt `tests/sync-conflict.test.mjs`.
+- **Nguyên nhân:** APP_VERSION/CACHE_NAME và exact fixture/metadata có thể bị bump không đồng bộ; script bump cache cập nhật cache + APP_VERSION nhưng không cập nhật mọi metadata/asserion `buildId`/literal.
+- **Cách sửa:** Chạy `node scripts/bump-cache.cjs v531 v532`, cập nhật toàn bộ exact literal PWA/release còn lại sang v532, thêm guard J15A kiểm tra export và thứ tự `ensureCloudReleaseApproved(role)` sau `state.currentUser` trước `setupFirestoreSync`.
+- **Retrospective:** Khi bump PWA/release, grep cả `v531`, `'531'`, cache name, APP_VERSION, `buildId`, label static và đếm export/call order; chạy focused sync rồi toàn bộ suite.

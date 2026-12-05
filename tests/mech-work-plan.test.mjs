@@ -141,7 +141,7 @@ check('Kế hoạch: tạo việc hợp lệ và lưu localStorage', mech.handle
 check('Đồng bộ: snapshot và cloudCore mang danh sách kế hoạch', cloud.collectCloudSnapshot().mechWorkPlans.length === 1 &&
   cloud.cloudCore(cloud.collectCloudSnapshot()).includes('"mechWorkPlans"'));
 const cloudPlan = { ...state.mechWorkPlans[0], title: 'Việc nhận từ mây' };
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v532', schemaVersion: 1, status: 'approved' });
 cloud.applyFireSnapshot({ mechWorkPlans: [cloudPlan] });
 check('Đồng bộ: nhận kế hoạch từ snapshot mây và lưu localStorage', state.mechWorkPlans[0]?.title === 'Việc nhận từ mây' &&
   JSON.parse(store.get(STORAGE_KEY_MECH_WORK_PLANS))[0]?.title === 'Việc nhận từ mây');
@@ -191,8 +191,8 @@ check('UI: hai màn hình Cơ điện dùng lớp phủ toàn màn hình, có t�
 check('Sự cố: thẻ Cơ điện mở chế độ riêng, vẫn nhóm phiếu theo ngày và giữ điểm mở cũ',
   incidentSource.includes('function openMechanicalIncidentCenter()') && incidentSource.includes('function incidentDayCardHtml') &&
   incidentSource.includes('byDate.get(dt)') && events.includes("safeOn('btn-incident-reports', 'click', () => openIncidentReports())"));
-check('PWA: cache v490 đồng bộ APP_VERSION và đưa module Cơ điện vào shell', sw.includes('nha-may-ngoc-son-v531') &&
-  sw.includes("'./js/mech-work.js'") && stateSource.includes("APP_VERSION = 'v531'"));
+check('PWA: cache v490 đồng bộ APP_VERSION và đưa module Cơ điện vào shell', sw.includes('nha-may-ngoc-son-v532') &&
+  sw.includes("'./js/mech-work.js'") && stateSource.includes("APP_VERSION = 'v532'"));
 
 console.log(`MECH-WORK-PLAN: ${passed} PASS, ${failed} FAIL`);
 if (failed) process.exitCode = 1;

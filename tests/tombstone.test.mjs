@@ -77,7 +77,7 @@ function check(name, cond) {
 const { state, STORAGE_KEY_DELETED_IDS } = await import('../js/state.js');
 const tomb = await import('../js/tombstone.js');
 const cloud = await import('../js/cloud.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v531', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v532', schemaVersion: 1, status: 'approved' });
 
 function storedTomb() {
   try { return JSON.parse(storeBacking.get(STORAGE_KEY_DELETED_IDS) || '{}'); } catch (e) { return {}; }

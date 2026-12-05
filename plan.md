@@ -1,6 +1,11 @@
 # 2026-12-05 — HR bounded cluster
 - [x] Timesheet/attendance/posneeds/board cloud and stale fixtures
 
+# 2026-12-05 — PWA v532 + release admin guard
+- [x] Bump exact PWA/cache literals v531→v532 with bump-cache script
+- [x] Update sync-conflict release metadata and static v532/J15 admin ensure guards
+- [x] Verify cloud ensure role order and run focused/full validation
+
 # 2026-12-05 — materials/QC/kiln/press/tombstone/autobackup cluster
 - [ ] Baseline 8 suites, inspect only failing assertions and listed implementation files
 - [ ] Fix real implementation gaps with exact evidence

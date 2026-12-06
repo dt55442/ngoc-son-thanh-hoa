@@ -189,3 +189,32 @@
 - **Nguyên nhân:** Script bump cache chỉ thay CACHE_NAME và APP_VERSION, không thay mọi exact `buildId` hoặc assertion release ngoài cache name.
 - **Cách sửa:** Chạy `node scripts/bump-cache.cjs v532 v533`, rồi thay toàn bộ literal test `v532` còn lại sang `v533`, đồng thời giữ các diagnostics ensure/retry trong `js/cloud.js`.
 - **Retrospective:** Sau mỗi bump, grep mọi phiên bản cũ ở code/test; xác nhận state, service worker, metadata fixture và static assertion đều cùng build.
+
+- **Mô tả lỗi:** Luồng sửa/xóa QC cập nhật state và lưu thành công, nhưng bảng lịch sử chưa được gọi render rõ ràng ở đúng nhánh thành công; ngày dd/mm/yyyy hoặc ISO có phần ngày không tồn tại vẫn có thể bị coi là ISO hợp lệ nếu chỉ kiểm 1–31.
+- **Vị trí:** `js/qc-final.js` `handleQcFinalSubmit`, `deleteQcFinalRecord`, `qcFinalDateISOOf`; `tests/qc-final.test.mjs`.
+- **Nguyên nhân:** Helper chỉ kiểm tra tháng 1–12 và ngày 1–31, thiếu kiểm tra số ngày thực theo tháng/năm nhuận; nhánh sửa/xóa phụ thuộc render gián tiếp qua `renderQcFinalCard` và không có test kiểm chứng DOM lịch sử sau thao tác thành công.
+- **Cách sửa:** Thêm kiểm tra lịch (năm nhuận, số ngày tháng), export helper để test trực tiếp, chuẩn hoá/khóa ngày trước khi lưu; gọi `renderQcFinalTable()` ngay sau lưu sửa và xóa thành công, thêm fixture hồi quy 1319−19=1300 và assertion DOM/xóa.
+- **Retrospective:** Với thao tác state theo async/lưu storage, render sau nhánh success thay vì mutation trước save; với date input, trả về ISO chỉ sau kiểm tra lịch đầy đủ và giữ cache PWA ngoài scope.
+
+- **Mô tả lỗi:** Khai báo một hàm vừa bằng `export function`, vừa lặp lại tên trong export block làm module dừng với `SyntaxError: Duplicate export`.
+- **Vị trí:** `js/xuong2.js`, nhóm hàm nhập Excel hàng loạt X1.
+- **Nguyên nhân:** Module đang dùng export block tập trung ở cuối tệp; thêm direct export cho hàm mới nhưng vẫn thêm cùng tên vào block.
+- **Cách sửa:** Giữ khai báo hàm thường và export tên đúng một lần trong block tập trung; chạy `node --check` và suite X1 focused.
+- **Retrospective:** Trước khi thêm API module, xác nhận export convention của tệp và tránh trộn direct exports với export block.
+
+- **Mô tả lỗi:** Nguồn Lọc Thanh đang mở nhưng bị ẩn khi lượng kg tính còn lại bằng 0; nhập kg phân bổ từng lô và checkbox toàn cục cũng khiến trạng thái hoàn tất bị gộp với đầu vào sản xuất.
+- **Vị trí:** `js/xuong2.js` lọc nguồn, form từng lô và `handleX1ChainSubmit`; `js/events.js` listeners; `index.html`, `styles.css`; `tests/xuong1-bo-lengths.test.mjs`.
+- **Nguyên nhân:** Dùng cân bằng kg để quyết định khả năng hiển thị nguồn và dùng cùng `qtyIn` cho allocation, session, đồng thời checkbox nhóm áp dụng lên toàn bộ lô đang chọn.
+- **Cách sửa:** Dùng `sourceRemainingForLocThanh` trả `1` cho lô mở/`0` cho lô đóng; allocation lưu `qtyIn=0`, session lấy tổng đầu ra; bỏ validate kg/potential nguồn; checkbox đóng/mở độc lập theo từng lô, vô hiệu hóa global checkbox ẩn.
+- **Retrospective:** Tách trạng thái nghiệp vụ khỏi cân bằng khối lượng; test riêng nguồn mở 0 kg, đầu ra khi nguồn không có potential, multi-lot, đóng/mở một phần và compatibility dữ liệu cũ; không bump PWA ngoài scope.
+- **Mô tả lỗi:** `node --test` không chỉ chạy thư mục `tests/` mà Node discovery quét cả `js/capacity_test.js` chứa placeholder.
+- **Vị trí:** `js/capacity_test.js:1257`, placeholder `NEW_FUNCTION_HEREfunction capAttendanceRateOf`.
+- **Nguyên nhân:** File test trong `js/` không phải module ứng dụng hợp lệ và không args dẫn Node 24 discovery quét nó.
+- **Cách sửa:** Với validation bounded, chạy đúng `node --test tests/dashboard-nan-ratio.test.mjs` hoặc các suite được liệt kê; không sửa placeholder trong lõi ứng dụng khi nhiệm vụ khác phạm vi.
+- **Retrospective:** Khi chạy `node --test`, kiểm tra discovery path trước nếu repo có file `_test.js` ngoài `tests/`; báo riêng lỗi discovery thay vì coi là regression implementation.
+
+- **Mô tả lỗi:** Thiết kế tỷ lệ nan ban đầu tạo hai Doughnut, title/card panel và cls đơn nên không đáp ứng yêu cầu UI gọn; legend phần trăm dễ phụ thuộc API generateLabels nội bộ.
+- **Vị trí:** `js/dashboard.js`, `js/state.js`, `index.html`, `styles.css`, `tests/dashboard-nan-ratio.test.mjs`.
+- **Nguyên nhân:** Panel tỷ lệ được render độc lập với panel thứ hai, state giữ `nanRatioCls` đơn, và toolbar chưa chứa tháng/chế độ/cls.
+- **Cách sửa:** Bỏ second canvas/instance/markup, giữ một canvas Loại nan trong suốt; chuyển month/mode/cls controls vào `.nan-inv-filters`; đổi state sang `nanRatioClasses` plain array mặc định all; gom độ dày theo selected cls; dựng legend label thủ công kèm phần trăm.
+- **Retrospective:** Với dashboard nhiều chart, kiểm soát một chart instance và state multi-select tường minh; không dùng card surface cho ratio panel; giữ 60/25/15 và test static bounded; không bump PWA hay đổi bar/KPI inventory.

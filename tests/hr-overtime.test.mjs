@@ -1282,11 +1282,30 @@ check('OT: Enter giữ popup, Escape đóng popup, Arrow và mousedown giữ com
 check('OT: đổi bộ phận xóa text nhân viên cũ và render lại gợi ý',
   overtimeComboboxEventsJs.includes("const otEmpInput = document.getElementById('ot-employee');")
   && overtimeComboboxEventsJs.includes("if (otEmpInput) otEmpInput.value = '';")
+  && overtimeComboboxEventsJs.includes("const otEmpHidden = document.getElementById('ot-employee-id');")
+  && overtimeComboboxEventsJs.includes("if (otEmpHidden) otEmpHidden.value = '';")
+  && overtimeComboboxEventsJs.includes("overtimeSelectedEmployeeIds().forEach(id => removeOvertimeSelectedEmployee(id))")
+  && overtimeComboboxEventsJs.includes('syncOvertimeDurationUI();')
   && overtimeComboboxEventsJs.includes('updateOvertimeDepartmentButton();')
   && overtimeComboboxEventsJs.includes('updateOvertimeDefaultTimes();')
   && overtimeComboboxEventsJs.includes('renderOvertimeEmployeeSuggestions();')
   && overtimeComboboxHrJs.includes('overtimeDepartmentEmployeeSuggestions(document.getElementById(\'ot-employee\')?.value || \'\')')
   && overtimeComboboxHrJs.includes('overtimeDepartmentEmployeeSuggestions,'));
+
+check('OT: bộ lọc vị trí dùng alias bộ phận và bộ phận duy nhất của nhân viên',
+  overtimeComboboxHrJs.includes("const deptAliasCandidate = hrDeptAliasOf(deptSelect?.value || '')")
+  && overtimeComboboxHrJs.includes('HR_DEPARTMENTS.includes(deptAliasCandidate)')
+  && overtimeComboboxHrJs.includes('HR_DEPARTMENTS.includes(employeeDepartment)')
+  && overtimeComboboxHrJs.includes('selectedDepartments.size === 1')
+  && overtimeComboboxHrJs.includes("const positionDepartment = hrDeptAliasOf(p.department || '')")
+  && overtimeComboboxHrJs.includes('positionDepartment && positionDepartment === departmentAlias')
+  && overtimeComboboxHrJs.includes('let positions = departmentAlias')
+  && overtimeComboboxHrJs.includes(': [];')
+  && overtimeComboboxHrJs.includes('positions.some(p => String(p.id) === keepId)'));
+check('OT: export bộ lọc vị trí tăng ca',
+  /populateOvertimeDepartmentOptions,\r?\n  populateOvertimePositionOptions,\r?\n/.test(overtimeComboboxHrJs));
+check('OT: đổi bộ phận reset vị trí theo bộ phận mới',
+  /updateOvertimeDefaultTimes\(\);\r?\n\s*populateOvertimePositionOptions\(''\);\r?\n\s*renderOvertimeEmployeeSuggestions\(\);/.test(overtimeComboboxEventsJs));
 
 console.log(`KẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

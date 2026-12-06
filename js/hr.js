@@ -2039,13 +2039,37 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function populateOvertimePositionOptions(currentId) {
     const select = document.getElementById('ot-overtime-position');
     if (!select) return;
-    const positions = (state.hrPositions || [])
-      .filter(p => p && p.id)
+    const deptSelect = document.getElementById('ot-department');
+    const deptAliasCandidate = hrDeptAliasOf(deptSelect?.value || '');
+    let departmentAlias = HR_DEPARTMENTS.includes(deptAliasCandidate) ? deptAliasCandidate : '';
+
+    if (!departmentAlias) {
+      const selectedDepartments = new Set();
+      (overtimeSelectedEmployeeIds() || []).forEach(employeeId => {
+        const employee = hrEmpById(employeeId);
+        const employeeDepartment = hrDeptAliasOf(employee?.department || '');
+        if (HR_DEPARTMENTS.includes(employeeDepartment)) selectedDepartments.add(employeeDepartment);
+      });
+      if (selectedDepartments.size === 1) {
+        departmentAlias = selectedDepartments.values().next().value || '';
+      }
+    }
+
+    let positions = departmentAlias
+      ? (state.hrPositions || [])
+        .filter(p => p && p.id)
+        .filter(p => {
+          const positionDepartment = hrDeptAliasOf(p.department || '');
+          return !!positionDepartment && positionDepartment === departmentAlias;
+        })
+      : [];
+    positions = positions
       .slice()
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
     select.innerHTML = '<option value="">Giữ theo phân công hiện tại</option>' + positions.map(p =>
       `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name || 'Vị trí chưa đặt tên')}</option>`).join('');
-    select.value = currentId || '';
+    const keepId = String(currentId || '');
+    select.value = positions.some(p => String(p.id) === keepId) ? keepId : '';
   }
 
   function overtimePositionFieldsFromModal() {
@@ -10780,6 +10804,7 @@ export {
   updateOvertimeDepartmentButton,
   selectOvertimeDepartmentEmployees,
   populateOvertimeDepartmentOptions,
+  populateOvertimePositionOptions,
   overtimeClockFromAbsMin,
   overtimeShiftEndFor,
   overtimeDefaultTimeFor,

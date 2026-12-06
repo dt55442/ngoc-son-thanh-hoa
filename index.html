@@ -131,44 +131,42 @@
       <nav class="main-nav" aria-label="Điều hướng chính">
         <div class="nav-group" role="group" aria-labelledby="nav-group-overview">
           <span class="nav-group-label" id="nav-group-overview">Điều hành</span>
-          <button type="button" class="nav-btn active" data-target="dashboard-view" id="nav-dashboard" data-tooltip="Tổng quan" title="Tổng Quan (Dashboard)" aria-label="Tổng Quan (Dashboard)" aria-controls="dashboard-view" aria-current="page">
+          <button type="button" class="nav-btn active" data-target="dashboard-view" id="nav-dashboard" data-tooltip="Tổng quan" aria-label="Tổng Quan (Dashboard)" aria-controls="dashboard-view" aria-current="page">
             <i data-lucide="bar-chart-3"></i>
             <span>Tổng quan</span>
           </button>
-          <button type="button" class="nav-btn" data-target="leadership-view" id="nav-leadership" data-tooltip="Lãnh đạo" style="display:none;" title="Lãnh Đạo" aria-label="Lãnh Đạo" aria-controls="leadership-view">
+          <button type="button" class="nav-btn" data-target="leadership-view" id="nav-leadership" data-tooltip="Lãnh đạo" style="display:none;" aria-label="Lãnh Đạo" aria-controls="leadership-view">
             <i data-lucide="briefcase-business"></i>
             <span>Lãnh đạo</span>
           </button>
         </div>
         <div class="nav-group" role="group" aria-labelledby="nav-group-production">
           <span class="nav-group-label" id="nav-group-production">Sản xuất</span>
-          <button type="button" class="nav-btn" data-target="kanban-view" id="nav-kanban" data-tooltip="Công đoạn" title="Công Đoạn SX" aria-label="Công Đoạn SX" aria-controls="kanban-view">
+          <button type="button" class="nav-btn" data-target="kanban-view" id="nav-kanban" data-tooltip="Công đoạn" aria-label="Công Đoạn SX" aria-controls="kanban-view">
             <i data-lucide="layout-grid"></i>
             <span>Công đoạn</span>
           </button>
-          <button type="button" class="nav-btn" data-target="planning-view" id="nav-planning" data-tooltip="Kế hoạch" title="Kế Hoạch Sản Xuất" aria-label="Kế Hoạch Sản Xuất" aria-controls="planning-view">
+          <button type="button" class="nav-btn" data-target="planning-view" id="nav-planning" data-tooltip="Kế hoạch" aria-label="Kế Hoạch Sản Xuất" aria-controls="planning-view">
             <i data-lucide="clipboard-list"></i>
             <span>Kế hoạch</span>
           </button>
-          <button type="button" class="nav-btn" data-target="materials-view" id="nav-materials" data-tooltip="Nguyên liệu" title="Nguyên Liệu" aria-label="Nguyên Liệu" aria-controls="materials-view">
+          <button type="button" class="nav-btn" data-target="materials-view" id="nav-materials" data-tooltip="Nguyên liệu" aria-label="Nguyên Liệu" aria-controls="materials-view">
             <i data-lucide="package-plus"></i>
             <span>Nguyên liệu</span>
           </button>
         </div>
         <div class="nav-group" role="group" aria-labelledby="nav-group-control">
           <span class="nav-group-label" id="nav-group-control">Kiểm soát</span>
-          <button type="button" class="nav-btn" data-target="qc-view" id="nav-qc" data-tooltip="QC + Cơ điện" title="QC + Cơ điện" aria-label="QC + Cơ điện" aria-controls="qc-view">
+          <button type="button" class="nav-btn" data-target="qc-view" id="nav-qc" data-tooltip="QC + Cơ điện" aria-label="QC + Cơ điện" aria-controls="qc-view">
             <i data-lucide="clipboard-check"></i>
             <span>QC + Cơ điện</span>
           </button>
-          <button type="button" class="nav-btn" data-target="hr-view" id="nav-hr" data-tooltip="Nhân sự" title="Nhân Sự" aria-label="Nhân Sự" aria-controls="hr-view">
+          <button type="button" class="nav-btn" data-target="hr-view" id="nav-hr" data-tooltip="Nhân sự" aria-label="Nhân Sự" aria-controls="hr-view">
             <i data-lucide="users"></i>
             <span>Nhân sự</span>
           </button>
         </div>
       </nav>
-      <div id="nav-rail-tooltip" role="tooltip" hidden></div>
-
       <!-- Action Tools & User Profile -->
       <div class="header-actions">
         <!-- File Storage Status -->
@@ -3103,16 +3101,32 @@
                     <div id="x1-loc-thanh-source-options" class="x1-lt-source-options" role="group" aria-label="Chọn một hoặc nhiều lô Bổ"></div>
                   </details>
                   <select id="x1-loc-thanh-src" hidden aria-hidden="true" tabindex="-1"></select>
-                  <small style="color:var(--text-muted);">Tích một hoặc nhiều lô — danh sách tự đóng khi bấm ra ngoài. Khối lượng lọc mặc định theo phần còn lại trên phiếu Bổ và có thể sửa.</small>
+                  <small style="color:var(--text-muted);">Tích một hoặc nhiều lô — danh sách tự đóng khi bấm ra ngoài. Đánh dấu “Đã xong” riêng từng lô ở dòng bên dưới.</small>
                 </div>
               </div>
-              <!-- Dòng gọn: MÃ LÔ + ô Kg lấy lọc/bó (chi tiết lô trong tooltip) -->
+              <!-- Mỗi dòng lô có checkbox hoàn tất riêng; không phân bổ kg đầu vào theo lô. -->
               <div id="x1-loc-thanh-source-rows" class="x1-lt-source-rows"></div>
+              <div class="x1-lt-batch-toolbar" role="group" aria-label="Nhập liệu hàng loạt"
+                style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
+                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-template">Tải mẫu</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-import">Nhập Excel</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-batch-paste">Paste Excel</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-paper">In phiếu</button>
+              </div>
+              <input type="file" id="x1-lt-import-file" accept=".xlsx,.xls,.xlsm" hidden>
+              <section id="x1-lt-batch-panel" hidden>
+                <label for="x1-lt-batch-text"><strong>Dán vùng dữ liệu Excel</strong></label>
+                <textarea id="x1-lt-batch-text" rows="7" style="width:100%;margin:6px 0"
+                  placeholder="Dán bảng có hàng tiêu đề. Mã lô và kg: V1:200kg;V2:300kg"></textarea>
+                <p>Chỉ xem trước và điền vào biểu mẫu; không tự phân bổ khối lượng cho từng lô. Việc lưu vẫn qua nút lưu phiếu hiện có.</p>
+                <div id="x1-lt-batch-preview" aria-live="polite"></div>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-x1-lt-batch-apply" disabled>Áp dụng vào biểu mẫu</button>
+              </section>
               <!-- CHỐT THEO LÔ BỔ: chốt thủ công, không lấy tổng lượt làm tỷ lệ từng lượt -->
-              <div class="x1-lt-done-row">
+              <div class="x1-lt-done-row" hidden aria-hidden="true">
                 <label for="x1-loc-thanh-done" title="Chốt thủ công theo từng lô Bổ/Sấy Sinh. Chỉ tính tỷ lệ sau khi xác nhận đóng lô; các lượt gom hỗn hợp không phân bổ thành phẩm theo lô.">
                   <input type="checkbox" id="x1-loc-thanh-done" data-perm="x1">
-                  Đã lọc/bó xong lô đã chọn — xác nhận đóng lô
+                  Trạng thái lô (tương thích cũ)
                 </label>
                 <span id="x1-loc-thanh-done-hint"></span>
               </div>
@@ -3511,7 +3525,40 @@
 
       <!-- Tồn nan theo quy cách Xưởng 2 -->
       <div class="planning-card nan-inventory-card" id="nan-inventory-card">
-        <canvas id="nan-inventory-chart"></canvas>
+        <div class="nan-inv-toolbar" aria-label="Bộ lọc tồn nan và tỷ lệ nan">
+          <div class="nan-inv-filters">
+            <label class="nan-ratio-month-chip" for="nan-ratio-month">
+              <span>Tháng</span>
+              <select id="nan-ratio-month" aria-label="Tháng dùng chung biểu đồ tỷ lệ nan"></select>
+            </label>
+            <div class="nan-ratio-mode-row" role="group" aria-label="Chế độ tỷ lệ Loại nan">
+              <button type="button" data-nan-ratio-mode="total">Tổng</button>
+              <button type="button" data-nan-ratio-mode="thickness">Độ dày</button>
+            </div>
+            <div class="nan-ratio-cls-row" role="group" aria-label="Chọn nhiều loại nan">
+              <button type="button" data-nan-ratio-cls="A">A</button>
+              <button type="button" data-nan-ratio-cls="A1">A1</button>
+              <button type="button" data-nan-ratio-cls="B">B</button>
+            </div>
+          </div>
+        </div>
+        <div class="nan-inv-layout">
+          <div class="nan-inv-chart-wrap" data-nan-inv-panel="chart"><canvas id="nan-inventory-chart"></canvas></div>
+          <div class="nan-ratio-layout" data-nan-inv-panel="ratio" aria-label="Tỷ lệ loại nan theo tháng">
+            <article class="nan-ratio-panel nan-ratio-type-panel">
+              <div class="nan-ratio-chart-box">
+                <canvas id="nan-ratio-type-chart" role="img" aria-label="Biểu đồ tròn tỷ lệ loại nan"></canvas>
+                <p class="nan-ratio-empty-state" id="nan-ratio-type-empty" hidden>Không có dữ liệu tháng này</p>
+                <p class="nan-ratio-chart-summary" id="nan-ratio-type-summary"></p>
+              </div>
+            </article>
+          </div>
+          <div class="nan-inv-kpis" aria-label="KPI tồn Xưởng 2">
+            <article class="nan-inv-kpi nan-inv-kpi-total"><span class="nan-inv-kpi-label">Tổng tồn</span><strong>—</strong><small>thanh</small></article>
+            <article class="nan-inv-kpi nan-inv-kpi-kho"><span class="nan-inv-kpi-label">Tồn bãi</span><strong>—</strong><small>kg</small></article>
+            <article class="nan-inv-kpi nan-inv-kpi-wip"><span class="nan-inv-kpi-label">Dở dang</span><strong>—</strong></article>
+          </div>
+        </div>
       </div>
 
       <!-- ======================================================= -->

@@ -82,6 +82,19 @@ const fsMod = await import('node:fs');
 
 function setVal(id, v) { const el = document.getElementById(id); el.value = v; return el; }
 
+check('NGÀY: chuẩn hoá ISO/dd-mm/dd/mm hợp lệ theo lịch', (() => {
+  return qcf.qcFinalDateISOOf('2026-09-23') === '2026-09-23' &&
+    qcf.qcFinalDateISOOf('23/09/2026') === '2026-09-23' &&
+    qcf.qcFinalDateISOOf('23-09-2026') === '2026-09-23' &&
+    qcf.qcFinalDateISOOf('29/02/2024') === '2024-02-29';
+})());
+check('NGÀY: từ chối ngày không tồn tại theo lịch', (() => {
+  return qcf.qcFinalDateISOOf('31/02/2026') === '' &&
+    qcf.qcFinalDateISOOf('31/04/2026') === '' &&
+    qcf.qcFinalDateISOOf('2026-02-29') === '' &&
+    qcf.qcFinalDateISOOf('2026-04-31') === '';
+})());
+
 // ─── DỮ LIỆU GIẢ ──────────────────────────────────────────────
 // Năm 2026: tuần 39 = 21/09–27/09 · tuần 40 = 28/09–04/10 · tuần 41 = 05/10–11/10
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
@@ -361,11 +374,16 @@ qcf.handleQcFinalSubmit({ preventDefault(){} });
 check('SỬA: đạt 380 → 400 (Tổng kiểm 500 · Tổng đạt 460 · vẫn 1 lượt · không tạo lượt mới)',
   state.qcFinalRecords.length === 1 && qcf.qcFinalDisplay(state.qcFinalRecords[0]).qtyPass === 460 &&
   qcf.qcFinalDisplay(state.qcFinalRecords[0]).qtyChecked === 500);
+check('SỬA: bảng lịch sử cập nhật ngay sau khi lưu thành công',
+  document.getElementById('qcf-day-cards').innerHTML.includes('400') &&
+  document.getElementById('qcf-day-cards').innerHTML.includes('data-qcf-edit'));
 qcf.editQcFinalRecord(rec1.id);
 qcf.deleteQcFinalRecord(rec1.id);
 check('XÓA: xóa lượt kiểm + ghi tombstone (qcFinalRecords)',
   state.qcFinalRecords.length === 0 &&
   state.deletedIds.qcFinalRecords && state.deletedIds.qcFinalRecords[rec1.id]);
+check('XÓA: bảng lịch sử cập nhật ngay sau khi xóa thành công',
+  document.getElementById('qcf-day-cards').innerHTML.includes('Chưa có lượt kiểm'));
 
 // ─── I. VỊ TRÍ XƯỞNG 1: "Sắp có" ──────────────────────────────
 setVal('qcf-workshop', 'x1');
@@ -517,7 +535,7 @@ check('XÓA LƯỢT BTP: không còn lượt nào + tồn trả lại 50',
   state.qcFinalRecords.length === 0 &&
   (qcf.qcFinalVanBtpStocks('2026-09-23').find(x => x.sizeKey === '1220×2440×9') || {}).remain === 50);
 state.pressRecords.push({
-  id: 'pb-old', date: '2026-09-15', week: '2026-W38', year: 2026,
+  id: 'pb-old', date: '23/09/2026', week: '2026-W38', year: 2026,
   productId: '', productName: '', finishedQty: 0, sticks: [],
   vanTho: [{ vtDim: '1220×2440×9', vtQty: 30 }]
 });
@@ -595,14 +613,14 @@ check('CẤU TRÚC (package.json): tests/qc-final.test.mjs đã vào npm test',
 
 // ─── J. CẬP NHẬT MỚI: tồn Thanh theo ngày + đổi Loại + xem trước ──
 state.xuong2BaoTinhRecords = [
-  { id: 'bt-date-a', date: '2026-09-20', kind: 'bao_thanh', inQty: 500,
+  { id: 'bt-date-a', date: '20/09/2026', kind: 'bao_thanh', inQty: 500,
     outSizeKey: '640×14×12', outDims: [640, 14, 12] },
-  { id: 'bt-date-b', date: '2026-09-25', kind: 'bao_thanh', inQty: 300,
+  { id: 'bt-date-b', date: '25-09-2026', kind: 'bao_thanh', inQty: 300,
     outSizeKey: '640×14×12', outDims: [640, 14, 12] }
 ];
 state.qcFinalRecords = [
-  { id: 'qc-date-a', date: '2026-09-21', kind: 'thanh', sizeKey: '640×14×12', inputQty: 200 },
-  { id: 'qc-date-b', date: '2026-09-26', kind: 'thanh', sizeKey: '640×14×12', inputQty: 100 },
+  { id: 'qc-date-a', date: '21/09/2026', kind: 'thanh', sizeKey: '640×14×12', inputQty: 200 },
+  { id: 'qc-date-b', date: '26-09-2026', kind: 'thanh', sizeKey: '640×14×12', inputQty: 100 },
   { id: 'qc-edit-ignore', date: '2026-09-22', kind: 'thanh', sizeKey: '640×14×12', inputQty: 50 }
 ];
 check('TỒN THANH THEO NGÀY: chỉ lấy lượt Bào/QC có ngày ≤ ngày kiểm',
@@ -913,6 +931,39 @@ check('TỒN XUẤT THEO TÊN: phiếu xuất name khớp tên chuẩn hoá và 
     return row && row.exported === 30 && row.remain === 70
       && qcf.qcFinalNormalizeName('Ván 1220×2440×9') === qcf.qcFinalNormalizeName('Ván 1220 x 2440 x 9');
   })());
+state.qcExports = [];
+
+const stock1319Id = 'stock-1200-340-33';
+const stock1319Name = 'Ván 1200x340x33';
+state.materialRates.push({ id: stock1319Id, product: stock1319Name, nanUse: 'Ván', unit: 'Tấm' });
+state.pressRecords = [
+  { id: 'p-1200-340-33', date: '2026-12-06', productId: stock1319Id,
+    productName: stock1319Name, finishedQty: 1319, vanTho: [], sticks: [] }
+];
+state.qcExports = [];
+state.qcFinalRecords = [
+  { id: 'qcf-1200-340-33', date: '06/12/2026', workshop: 'x2', kind: 'van',
+    productId: stock1319Id, productName: stock1319Name, inputQty: 19,
+    qtyOk: 19, qtyExcept: 0, qtyReject: 0 }
+];
+check('HỒI QUY TỒN THÀNH PHẨM 1200×340×33: 1319 ép + kiểm 19 = 1300, sửa/xóa cập nhật live',
+  (() => {
+    const added = qcf.qcFinalProductStocks('2026-12-06')
+      .find(row => row.productId === stock1319Id);
+    if (!added || added.total !== 1319 || added.used !== 19 || added.remain !== 1300) return false;
+    state.qcFinalRecords[0].inputQty = 10;
+    state.qcFinalRecords[0].qtyOk = 10;
+    const edited = qcf.qcFinalProductStocks('2026-12-06')
+      .find(row => row.productId === stock1319Id);
+    if (!edited || edited.used !== 10 || edited.remain !== 1309) return false;
+    state.qcFinalRecords = [];
+    const deleted = qcf.qcFinalProductStocks('2026-12-06')
+      .find(row => row.productId === stock1319Id);
+    return !!deleted && deleted.used === 0 && deleted.remain === 1319;
+  })());
+state.materialRates = state.materialRates.filter(rate => rate.id !== stock1319Id);
+state.pressRecords = [];
+state.qcFinalRecords = [];
 state.qcExports = [];
 state.pressRecords = [];
 state.materialRates = [];

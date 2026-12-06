@@ -2400,10 +2400,35 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
   }
 
   function isStockISODate(value) {
-    const date = String(value || '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-    const parsed = new Date(`${date}T00:00:00Z`);
-    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+    const date = pressDateISOOf(value);
+    return !!date;
+  }
+
+  function pressDateISOOf(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    const validCalendarDate = (y, mo, d) => {
+      if (!Number.isInteger(y) || y < 1 || !Number.isInteger(mo) || mo < 1 || mo > 12
+        || !Number.isInteger(d) || d < 1) return false;
+      const leap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));
+      const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return d <= days[mo - 1];
+    };
+    let m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (validCalendarDate(y, mo, d)) {
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+    }
+    m = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s].*)?$/);
+    if (m) {
+      const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+      if (validCalendarDate(y, mo, d)) {
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+    }
+    return '';
   }
 
   function isoWeekStartDate(year, week) {
@@ -2434,7 +2459,8 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
   }
 
   function pressRecordDateOf(record) {
-    if (isStockISODate(record && record.date)) return String(record.date);
+    const normalized = pressDateISOOf(record && record.date);
+    if (normalized) return normalized;
     const rawWeek = String((record && record.week) || '');
     const week = getWeekNumber(rawWeek);
     const match = rawWeek.match(/^(\d{4})-W/i);
@@ -2459,7 +2485,8 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
   }
 
   function pressExportDateOf(record) {
-    if (isStockISODate(record && record.exportDate)) return String(record.exportDate);
+    const normalized = pressDateISOOf(record && record.exportDate);
+    if (normalized) return normalized;
     return pressExportPeriodDateOf(record);
   }
 
@@ -2476,10 +2503,11 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     const events = [];
     const add = (date, productId, field, qty) => {
       const amount = Number(qty);
-      const period = isoWeekParts(date);
+      const normalizedDate = pressDateISOOf(date);
+      const period = isoWeekParts(normalizedDate);
       if (!period || !productId || !Number.isFinite(amount) ||
         (field === 'adjusted' ? amount === 0 : amount <= 0)) return;
-      events.push({ date, year: period.year, week: period.week, productId, field, qty: amount });
+      events.push({ date: normalizedDate, year: period.year, week: period.week, productId, field, qty: amount });
     };
 
     (state.pressRecords || []).forEach(record => {
@@ -2494,7 +2522,9 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     });
     (state.qcExports || []).forEach(record => {
       if (!record) return;
-      add(pressExportPeriodDateOf(record), pressStockProductId(record.productId, record.name), 'exported', record.qty);
+      const exportDate = pressExportDateOf(record);
+      add(pressExportPeriodDateOf(record) || exportDate,
+        pressStockProductId(record.productId, record.name), 'exported', record.qty);
     });
     (state.qcFinalRecords || []).forEach(record => {
       if (!record) return;
@@ -3704,6 +3734,7 @@ export {
   pressInventoryByWeek,
   savePressInventoryLive,
   filterPressInventoryProducts,
+  pressDateISOOf,
   pressRecordDateOf,
   pressExportDateOf,
   pressExportPeriodDateOf,

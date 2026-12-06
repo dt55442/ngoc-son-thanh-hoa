@@ -98,6 +98,21 @@ check('Parser biểu thức an toàn được export cho test',
   typeof x1.parseSafeArithmeticExpression === 'function' &&
   typeof x1.parseX1MatrixValue === 'function' &&
   typeof x1.applyX1MatrixExpressionInput === 'function');
+check('Ngày lô chỉ nhận serial Excel trong khoảng hợp lệ',
+  typeof x1.x1LtBatchDate === 'function' &&
+  x1.x1LtBatchDate(new Date(Date.UTC(2024, 0, 1))) === '2024-01-01' &&
+  x1.x1LtBatchDate(45292) === '2024-01-01' &&
+  x1.x1LtBatchDate('45292') === '2024-01-01' &&
+  x1.x1LtBatchDate('45292.5') === '2024-01-01' &&
+  x1.x1LtBatchDate(0.5) === '' &&
+  x1.x1LtBatchDate('0.5') === '' &&
+  x1.x1LtBatchDate(19999) === '' &&
+  x1.x1LtBatchDate(80000) === '' &&
+  x1.x1LtBatchDate('80000') === '');
+check('Source ngày lô và giới hạn serial có kiểm tra tĩnh',
+  xuong2SrcParser.includes('serial >= 20000 && serial < 80000') &&
+  xuong2SrcParser.includes('const batchDate = x1LtBatchDate(source.date);') &&
+  xuong2SrcParser.includes('if (batchDate) dateEl.value = batchDate;'));
 check('Parser tính + - * /, ngoặc và thứ tự phép tính',
   x1.parseArithmeticExpression('123+123') === 246 &&
   x1.parseArithmeticExpression('10+2*5') === 20 &&
@@ -146,9 +161,7 @@ check('Listeners chỉ finalize expression ở change/blur/Enter/submit, không 
   eventsSrc.includes("safeOn(base + '-' + part, 'change'") &&
   eventsSrc.includes("safeOn(base + '-' + part, 'blur'") &&
   eventsSrc.includes("safeOn(base + '-' + part, 'keydown'") &&
-  eventsSrc.includes("ltSourceRows.addEventListener('blur'") &&
   eventsSrc.includes("ltRows.addEventListener('blur'") &&
-  eventsSrc.includes("ltSourceRows.addEventListener('keydown'") &&
   eventsSrc.includes("ltRows.addEventListener('keydown'") &&
   eventsSrc.includes("finalizeLocThanhExpressions();"));
 check('Implementation parser không dùng eval hoặc Function',
@@ -157,10 +170,11 @@ check('Implementation parser không dùng eval hoặc Function',
   !/\bFunction\s*\(/.test(xuong2SrcParser));
 
 console.log('--- CẤU TRÚC VÀ DANH MỤC ---');
-check('Lọc Thanh/Bó Xô chỉ đổi ô khối lượng sang text + inputmode decimal/numeric',
+check('Lọc Thanh/Bó Xô dùng checkbox hoàn tất từng lô, không có ô kg phân bổ nguồn',
   idxHtml.includes('<input type="text" inputmode="decimal" id="x1-loc-thanh-ok"') &&
   idxHtml.includes('<input type="text" inputmode="decimal" id="x1-loc-thanh-loai"') &&
-  xuong2SrcParser.includes('<input type="text" inputmode="decimal" data-x1-lt-source-in') &&
+  xuong2SrcParser.includes('<input type="checkbox" data-x1-lt-source-done') &&
+  !xuong2SrcParser.includes('data-x1-lt-source-in') &&
   xuong2SrcParser.includes('<input type="text" inputmode="decimal" class="x1-lt-kg"') &&
   xuong2SrcParser.includes('<input type="text" inputmode="decimal" class="x1-lt-c"') &&
   xuong2SrcParser.includes('<input type="text" inputmode="numeric" min="0" step="1" class="x1-lt-c"'));
@@ -170,7 +184,7 @@ check('Bổ KHÔNG còn bản rộng (chọn tại ma trận Lọc Thanh); khôn
   !idxHtml.includes('id="x1-bo-lengths-btn"') &&
   idxHtml.includes('id="btn-x1-lt-length-catalog"') &&
   idxHtml.includes('x1-loc-thanh-length-wrap'));
-check('Lọc Thanh chọn nhiều lô; kg lọc mặc định theo phiếu Bổ, không yêu cầu cân sau sấy',
+check('Lọc Thanh chọn nhiều lô; checkbox đóng/mở nằm riêng ở từng dòng lô',
   idxHtml.includes('id="x1-loc-thanh-source-options"') &&
   idxHtml.includes('<details id="x1-lt-source-dropdown"') &&
   !idxHtml.includes('id="btn-x1-lt-add-source"') &&
@@ -179,7 +193,40 @@ check('Lọc Thanh chọn nhiều lô; kg lọc mặc định theo phiếu Bổ,
   !idxHtml.includes('Tổng KL Ước Tính') &&
   !idxHtml.includes('Kg ước tính') &&
   !idxHtml.includes('id="x1-loc-thanh-loss-type"') && !idxHtml.includes('id="x1-loc-thanh-loss-note"') &&
-  !idxHtml.includes('x1-lt-drying-note'));
+  !idxHtml.includes('x1-lt-drying-note') &&
+  idxHtml.includes('x1-lt-done-row" hidden'));
+check('Thanh công cụ nhập hàng loạt có tải mẫu, Excel, paste, phiếu in và preview',
+  idxHtml.includes('id="btn-x1-lt-template"') &&
+  idxHtml.includes('id="btn-x1-lt-import"') &&
+  idxHtml.includes('id="btn-x1-lt-batch-paste"') &&
+  idxHtml.includes('id="btn-x1-lt-paper"') &&
+  idxHtml.includes('id="x1-lt-import-file" accept=".xlsx,.xls,.xlsm" hidden') &&
+  idxHtml.includes('id="x1-lt-batch-panel" hidden') &&
+  idxHtml.includes('id="x1-lt-batch-text"') &&
+  idxHtml.includes('V1:200kg;V2:300kg') &&
+  idxHtml.includes('id="x1-lt-batch-preview"') &&
+  idxHtml.includes('id="btn-x1-lt-batch-apply"'));
+check('Batch Excel có headers đúng, match lô, preview xác nhận và không tự phân bổ',
+  xuong2SrcParser.includes("'Ngày', 'Mã lô và kg', 'Hình thức', 'Loại nan'") &&
+  xuong2SrcParser.includes("'Chiều dài mm', 'Bản rộng ly', 'Khối lượng kg', 'Đóng lô'") &&
+  xuong2SrcParser.includes("import { ensureXlsx } from './xlsx-lazy.js'") &&
+  xuong2SrcParser.includes('function x1LtBatchLotAllocations') &&
+  xuong2SrcParser.includes('function x1LtBatchPlanOf') &&
+  xuong2SrcParser.includes('Không tìm thấy mã lô nguồn') &&
+  xuong2SrcParser.includes('window.confirm(message)') &&
+  xuong2SrcParser.includes('không tự phân bổ'));
+const x1LtExportBlock = xuong2SrcParser.slice(xuong2SrcParser.lastIndexOf('export {'));
+check('Các hàm Excel hàng loạt và in phiếu được export công khai',
+  ['downloadX1LtTemplate', 'openX1LtPaperForm', 'openX1LtBatchPanel',
+    'handleX1LtImportFile', 'applyX1LtBatchText', 'applyX1LtParsedRows', 'x1LtBatchDate']
+    .every(name => new RegExp('\\b' + name + '\\s*,').test(x1LtExportBlock)));
+check('Events wire toolbar, file, preview and apply through safeOn',
+  eventsSrc.includes("safeOn('btn-x1-lt-template'") &&
+  eventsSrc.includes("safeOn('btn-x1-lt-import'") &&
+  eventsSrc.includes("safeOn('x1-lt-import-file', 'change'") &&
+  eventsSrc.includes("safeOn('x1-lt-batch-text', 'input'") &&
+  eventsSrc.includes("safeOn('btn-x1-lt-batch-apply'") &&
+  eventsSrc.includes("safeOn('btn-x1-lt-paper'"));
 check('Phơi Sấy ẩn khỏi thao tác và công suất; lưu schema cũ để đọc lịch sử',
   /id="x1-phoi-say-card" hidden/.test(idxHtml) &&
   !/<option value="phoiSay">/.test(idxHtml) &&
@@ -252,17 +299,32 @@ matrixBox.querySelectorAll = () => [];
 g('x1-loc-thanh-mode').value = 'bo-xo';
 x1.fillX1ChainOptions(spLT);
 const sourceOptionsHtml = g('x1-loc-thanh-source-options').innerHTML;
-check('Danh sách chọn lô hiển thị checkbox, thông tin đầy đủ và tồn theo phiếu Bổ',
+check('Danh sách chọn lô hiển thị checkbox, thông tin đầy đủ và không hiện tồn kg theo phiếu Bổ',
   (sourceOptionsHtml.match(/type="checkbox" data-x1-lt-select-source/g) || []).length === 2 &&
   sourceOptionsHtml.includes('B1') && sourceOptionsHtml.includes('03/11/26') &&
   sourceOptionsHtml.includes('NCC Một') && !sourceOptionsHtml.includes('Bản rộng') &&
-  sourceOptionsHtml.includes('Còn theo phiếu Bổ 100 kg</strong> | Danh định Sấy Sinh 500 kg') &&
+  !sourceOptionsHtml.includes('Còn theo phiếu Bổ') &&
+  sourceOptionsHtml.includes('Danh định Sấy Sinh 500 kg') &&
   sourceOptionsHtml.includes('Danh định Sấy Sinh 750 kg'));
+const boZeroOpen = { id: 'bo-zero-open', lotCode: 'ZERO-OPEN', qtyIn: 0, qtyOk: 0 };
+state.xuong1BoRecords.push(boZeroOpen);
+x1.fillX1ChainOptions(spLT);
+check('Nguồn đang mở vẫn hiện dù kg còn lại bằng 0; sourceRemainingForLocThanh trả 1/0',
+  g('x1-loc-thanh-source-options').innerHTML.includes('ZERO-OPEN') &&
+  x1.sourceRemainingForLocThanh(boZeroOpen) === 1 &&
+  x1.x1LocThanhSourceRemainingOf(boZeroOpen, null) === 1);
+x1.x1LocThanhMarkLotDone(boZeroOpen, true);
+x1.fillX1ChainOptions(spLT);
+check('Nguồn đã đóng có remaining flag bằng 0 và bị loại khỏi danh sách chọn',
+  x1.sourceRemainingForLocThanh(boZeroOpen) === 0 &&
+  !g('x1-loc-thanh-source-options').innerHTML.includes('ZERO-OPEN'));
+x1.x1LocThanhMarkLotDone(boZeroOpen, false);
+x1.fillX1ChainOptions(spLT);
 x1.x1LtAddSource(bo1.id);
 x1.x1LtAddSource(bo2.id);
-check('Mỗi lô tự điền phần còn lại theo phiếu Bổ vào một ô kg có thể sửa',
-  (sourceBox.innerHTML.match(/data-x1-lt-source-in(?:\s|>)/g) || []).length === 2 &&
-  sourceBox.innerHTML.includes('value="100"') && sourceBox.innerHTML.includes('value="70"') &&
+check('Mỗi dòng lô có checkbox hoàn tất riêng và không có ô kg phân bổ',
+  (sourceBox.innerHTML.match(/data-x1-lt-source-done(?:\s|>)/g) || []).length === 2 &&
+  !sourceBox.innerHTML.includes('data-x1-lt-source-in') &&
   !sourceBox.innerHTML.includes('data-x1-lt-dry-available') &&
   !sourceBox.innerHTML.includes('data-x1-lt-adjustment-reason'));
 g('x1-loc-thanh-mode').value = 'loc-thanh';
@@ -287,9 +349,9 @@ check('Events + CSS nối chip bản rộng 2 cấp; đã bỏ wiring picker b�
   eventsSrc.includes('x1LtToggleWidth') && !eventsSrc.includes('x1-bo-widths-btn') &&
   !eventsSrc.includes('data-x1-lt-row-width') && stylesCss.includes('.x1-lt-wchip'));
 
-function fakeAllocationRow(sourceId, qtyIn) {
-  const fields = {
-    '[data-x1-lt-source-in]': { value: String(qtyIn) }
+function fakeAllocationRow(sourceId, done) {
+  const fields = done == null ? {} : {
+    '[data-x1-lt-source-done]': { checked: !!done }
   };
   return {
     getAttribute: name => name === 'data-x1-lt-source-row' ? sourceId
@@ -314,8 +376,8 @@ function setMatrixCells(cells) {
 function saveEvent() { return { preventDefault() {} }; }
 
 setAllocationRows([
-  fakeAllocationRow(bo1.id, '30+10'),
-  fakeAllocationRow(bo2.id, '100/4')
+  fakeAllocationRow(bo1.id, null),
+  fakeAllocationRow(bo2.id, null)
 ]);
 setMatrixCells([
   fakeMatrixCell(11, 50, 'A', '10*4'),
@@ -324,17 +386,17 @@ setMatrixCells([
 g('x1-loc-thanh-mode').value = 'loc-thanh';
 const parsedAllocations = x1.x1LtReadSourceAllocations();
 const parsedMatrix = x1.x1LtMatrixRead();
-check('Đọc ma trận dùng parser: kg lô và ô ma trận biểu thức trả đúng số để tính',
-  parsedAllocations.find(a => a.sourceId === bo1.id)?.qtyIn === 40 &&
-  parsedAllocations.find(a => a.sourceId === bo2.id)?.qtyIn === 25 &&
+check('Đọc phân bổ nguồn bằng 0 và ô ma trận expression trả đúng số để tính',
+  parsedAllocations.find(a => a.sourceId === bo1.id)?.qtyIn === 0 &&
+  parsedAllocations.find(a => a.sourceId === bo2.id)?.qtyIn === 0 &&
   parsedMatrix?.ok === 60 &&
   parsedMatrix?.total === 60 &&
   parsedMatrix?.rows?.[0]?.weights?.A === 40 &&
   parsedMatrix?.rows?.[0]?.weights?.A1 === 20);
 
 setAllocationRows([
-  fakeAllocationRow(bo1.id, 40),
-  fakeAllocationRow(bo2.id, 25)
+  fakeAllocationRow(bo1.id, null),
+  fakeAllocationRow(bo2.id, null)
 ]);
 setMatrixCells([
   fakeMatrixCell(11, 50, 'A', 40),
@@ -343,24 +405,24 @@ setMatrixCells([
 g('x1-loc-thanh-date').value = '2026-11-05';
 x1.handleX1ChainSubmit(spLT, saveEvent());
 const firstFilter = state.xuong1LocThanhRecords[0];
-check('Lưu một lượt lọc gom hai lô với kg lấy riêng từng lô',
-  !!firstFilter && firstFilter.qtyIn === 65 && firstFilter.lotAllocations.length === 2 &&
+check('Lưu lượt gom: qtyIn là tổng đầu ra và phân bổ từng nguồn bằng 0',
+  !!firstFilter && firstFilter.qtyIn === 60 && firstFilter.lotAllocations.length === 2 &&
   firstFilter.lotAllocations[0].qtyDryAvailable == null &&
-  firstFilter.lotAllocations[0].qtyIn === 40 &&
+  firstFilter.lotAllocations[0].qtyIn === 0 &&
   firstFilter.lotAllocations[1].qtyDryAvailable == null &&
-  firstFilter.lotAllocations[1].qtyIn === 25);
+  firstFilter.lotAllocations[1].qtyIn === 0);
 check('Đầu ra lưu ở cấp lượt gom, không phân bổ tỷ lệ về lô nguồn',
   firstFilter && firstFilter.matrixRows.length === 2 &&
   firstFilter.lotAllocations.every(allocation => !Object.prototype.hasOwnProperty.call(allocation, 'qtyOk')));
-check('Tự tính chênh 5 kg mà không bắt nhập phân loại hoặc lý do',
-  firstFilter && firstFilter.qtyOk === 60 && firstFilter.qtyLoss === 5 &&
+check('Tổng đầu ra không tạo chênh allocation và không bắt nhập lý do',
+  firstFilter && firstFilter.qtyOk === 60 && firstFilter.qtyLoss === 0 &&
   !firstFilter.lossType && !firstFilter.lossNote);
 check('Tồn theo phiếu Bổ truy theo từng lô sau khi lọc',
-  x1.x1LocThanhSourceRemainingOf(bo1, null) === 60 &&
-  x1.x1LocThanhSourceRemainingOf(bo2, null) === 45);
+  x1.x1LocThanhSourceRemainingOf(bo1, null) === 1 &&
+  x1.x1LocThanhSourceRemainingOf(bo2, null) === 1);
 firstFilter.lotAllocations[0].qtyDryAvailable = 90;
 check('Số cân sau sấy cũ không làm thay đổi tồn tính theo phiếu Bổ',
-  x1.x1LocThanhSourceRemainingOf(bo1, null) === 60);
+  x1.x1LocThanhSourceRemainingOf(bo1, null) === 1);
 firstFilter.lotAllocations[0].qtyDryAvailable = null;
 const firstDisplay = x1.x1ChainDisplay(spLT, firstFilter);
 check('Lịch sử truy vết được mã cả hai lô và lưu snapshot kích thước',
@@ -398,16 +460,17 @@ check('P3. Cấu trúc 3 nút Làm Mới > Lưu > CĐ sau (bỏ nút Lùi) + CSS
 setAllocationRows([]);
 setMatrixCells([]);
 x1.x1LtAddSource(bo1.id);
-setAllocationRows([fakeAllocationRow(bo1.id, 10)]);
+setAllocationRows([fakeAllocationRow(bo1.id, null)]);
 g('x1-loc-thanh-mode').value = 'bo-xo';
 g('x1-loc-thanh-date').value = '2026-11-06';
 g('x1-loc-thanh-ok').value = '10';
 g('x1-loc-thanh-loai').value = '0';
 setMatrixCells([fakeMatrixCell(11, 50, 'bo', 10)]);
 x1.handleX1ChainSubmit(spLT, saveEvent());
-check('Cho lưu kg lọc mà không cần cân sau sấy hoặc giải trình',
+check('Lưu đầu ra mà không phân bổ kg nguồn hoặc cần cân sau sấy',
   state.xuong1LocThanhRecords.length === 2 &&
-  state.xuong1LocThanhRecords[1].lotAllocations[0].qtyIn === 10 &&
+  state.xuong1LocThanhRecords[1].qtyIn === 10 &&
+  state.xuong1LocThanhRecords[1].lotAllocations[0].qtyIn === 0 &&
   state.xuong1LocThanhRecords[1].lotAllocations[0].qtyDryAvailable == null &&
   state.xuong1LocThanhRecords[1].matrixRows[0].weights.bo === 10 &&
   state.xuong1LocThanhRecords[1].matrixRows[0].width === 11 &&
@@ -415,16 +478,18 @@ check('Cho lưu kg lọc mà không cần cân sau sấy hoặc giải trình',
 
 setAllocationRows([]);
 x1.x1LtAddSource(bo1.id);
-setAllocationRows([fakeAllocationRow(bo1.id, 25)]);
+setAllocationRows([fakeAllocationRow(bo1.id, null)]);
 g('x1-loc-thanh-mode').value = 'bo-xo';
 g('x1-loc-thanh-date').value = '2026-11-07';
 g('x1-loc-thanh-ok').value = '20';
 g('x1-loc-thanh-loai').value = '0';
 setMatrixCells([fakeMatrixCell(15, 50, 'bo', 15), fakeMatrixCell(15, 50, 'loai', 5)]);
 x1.handleX1ChainSubmit(spLT, saveEvent());
-check('Lưu lượt Bó Xô có chênh kg mà không cần giải trình',
+check('Lưu lượt Bó Xô, qtyIn theo tổng đầu ra không tạo chênh allocation',
   state.xuong1LocThanhRecords.length === 3 &&
-  state.xuong1LocThanhRecords[2].qtyLoss === 5 &&
+  state.xuong1LocThanhRecords[2].qtyIn === 20 &&
+  state.xuong1LocThanhRecords[2].lotAllocations[0].qtyIn === 0 &&
+  state.xuong1LocThanhRecords[2].qtyLoss === 0 &&
   !state.xuong1LocThanhRecords[2].lossType &&
   !state.xuong1LocThanhRecords[2].lossNote);
 
@@ -536,9 +601,10 @@ check('Thẻ thống kê đóng lô gom hỗn hợp không hiện số %, mà gh
   !mixedClosedStatsHtml.includes('75%'));
 const mixedRatioSource = read("../js/xuong2.js");
 check("Summary nhiều lô không gắn tỷ lệ tổng của lô đầu vào một tỷ lệ gom chung",
-  !mixedRatioSource.includes("const closedRatio") && mixedRatioSource.includes("Tỷ lệ theo lô:") &&
+  !mixedRatioSource.includes("const closedRatio") &&
+  mixedRatioSource.includes("function sourceRemainingForLocThanh") &&
   !mixedRatioSource.includes("closedRatio ?"));
-console.log('--- FOCUS: CHỐT/MỞ LẠI VÀ GIỮ KG ĐÃ NHẬP ---');
+console.log('--- FOCUS: CHỐT/MỞ LẠI THEO TỪNG LÔ ---');
 const mixedEditStatus = { id: 'lt-mixed-status-edit', date: '2026-11-13', mode: 'bo-xo', qtyIn: 300, qtyOk: 300, qtyLoai: 0,
   lotAllocations: [{ sourceId: bo1.id, lotCode: 'B1', qtyIn: 150 }, { sourceId: bo2.id, lotCode: 'B2', qtyIn: 150 }],
   matrixRows: [{ len: 50, width: 11, weights: { bo: 300, loai: 0 } }] };
@@ -546,13 +612,15 @@ x1.x1LocThanhMarkLotDone(bo1.id, true);
 x1.x1LocThanhMarkLotDone(bo2.id, false);
 state.xuong1LocThanhRecords.push(mixedEditStatus);
 x1.editX1Chain(spLT, mixedEditStatus.id);
-setAllocationRows([fakeAllocationRow(bo1.id, 150), fakeAllocationRow(bo2.id, 150)]);
+setAllocationRows([fakeAllocationRow(bo1.id, null), fakeAllocationRow(bo2.id, null)]);
 setMatrixCells([fakeMatrixCell(11, 50, 'bo', 300)]);
-check('Sửa phiên gom hỗn hợp: checkbox phản ánh hỗn hợp tròn/chưa chốt, không mặc định đóng/mở',
-  g('x1-loc-thanh-done').indeterminate === true && g('x1-loc-thanh-done').checked === false &&
+check('Checkbox toàn cục tương thích không ép trạng thái; từng lô giữ trạng thái riêng',
+  g('x1-loc-thanh-done').indeterminate === false && g('x1-loc-thanh-done').checked === false &&
+  x1.x1LtReadSourceAllocations().find(a => a.sourceId === bo1.id)?.done === true &&
+  x1.x1LtReadSourceAllocations().find(a => a.sourceId === bo2.id)?.done === false &&
   x1.x1LocThanhLotDoneOf(bo1) === true && x1.x1LocThanhLotDoneOf(bo2) === false);
 x1.handleX1ChainSubmit(spLT, saveEvent());
-check('Sửa gom hỗn hợp không đổi trạng thái lô nếu chưa có ý định checkbox rõ',
+check('Sửa gom hỗn hợp không đổi trạng thái từng lô nếu checkbox riêng không đổi',
   x1.x1LocThanhLotDoneOf(bo1) === true && x1.x1LocThanhLotDoneOf(bo2) === false);
 
 const recordsBeforeMixedSummary = state.xuong1LocThanhRecords;
@@ -582,22 +650,28 @@ x1.x1LtRemoveSource(bo2.id);
 x1.x1LtAddSource(bo1.id);
 x1.x1LtAddSource(bo2.id);
 setAllocationRows([
-  fakeAllocationRow(bo1.id, 37),
-  fakeAllocationRow(bo2.id, 23)
+  fakeAllocationRow(bo1.id, false),
+  fakeAllocationRow(bo2.id, true)
 ]);
 x1.x1LtRemoveSource(bo2.id);
 const allocationsAfterRemove = x1.x1LtReadSourceAllocations();
-check('Xóa lô vẫn giữ kg đã gõ của các dòng còn lại trước khi DOM rerender',
-  allocationsAfterRemove.find(a => a.sourceId === bo1.id)?.qtyIn === 37);
+check('Xóa lô giữ trạng thái checkbox của các dòng còn lại trước khi DOM rerender',
+  allocationsAfterRemove.find(a => a.sourceId === bo1.id)?.qtyIn === 0 &&
+  allocationsAfterRemove.find(a => a.sourceId === bo1.id)?.done === false);
 setAllocationRows([
-  fakeAllocationRow(bo1.id, 37),
-  fakeAllocationRow(bo2.id, 23)
+  fakeAllocationRow(bo1.id, false),
+  fakeAllocationRow(bo2.id, true)
 ]);
 x1.x1LtAddSource(bo2.id);
+setAllocationRows([
+  fakeAllocationRow(bo1.id, false),
+  fakeAllocationRow(bo2.id, false)
+]);
 const allocationsAfterAdd = x1.x1LtReadSourceAllocations();
-check('Thêm lô vẫn giữ kg đã gõ của dòng đang có trước khi rerender mảng lô',
-  allocationsAfterAdd.find(a => a.sourceId === bo1.id)?.qtyIn === 37 &&
-  allocationsAfterAdd.find(a => a.sourceId === bo2.id)?.qtyIn === 23);
+check('Thêm lô giữ trạng thái riêng, phân bổ nguồn luôn bằng 0',
+  allocationsAfterAdd.find(a => a.sourceId === bo1.id)?.qtyIn === 0 &&
+  allocationsAfterAdd.find(a => a.sourceId === bo1.id)?.done === false &&
+  allocationsAfterAdd.find(a => a.sourceId === bo2.id)?.qtyIn === 0);
 
 x1.resetX1ChainForm(spLT);
 const boReopen = {
@@ -609,15 +683,19 @@ state.xuong1BoRecords.push(boReopen);
 state.xuong1LocThanhRecords = [];
 x1.x1LocThanhMarkLotDone(boReopen.id, true);
 x1.fillX1ChainOptions(spLT);
-check('Lô đã chốt không có lượt lọc vẫn còn trong danh sách để mở lại',
-  g('x1-loc-thanh-source-options').innerHTML.includes('REOPEN-NO-SESSION') &&
-  x1.x1LocThanhLotDoneOf(boReopen));
+check('Lô đã chốt không có lượt lọc bị loại khỏi danh sách nguồn',
+  !g('x1-loc-thanh-source-options').innerHTML.includes('REOPEN-NO-SESSION') &&
+  x1.x1LocThanhLotDoneOf(boReopen) &&
+  x1.x1LocThanhSourceRemainingOf(boReopen, null) === 0);
 x1.x1LtAddSource(boReopen.id);
 g('x1-loc-thanh-date').value = '2026-11-12';
-g('x1-loc-thanh-done').checked = false;
-setAllocationRows([fakeAllocationRow(boReopen.id, 0)]);
+check('Checkbox toàn cục ẩn không thay đổi trạng thái lô',
+  g('x1-loc-thanh-done').disabled === true &&
+  x1.x1LocThanhLotDoneOf(boReopen) === true);
+x1.x1LtSetSourceDone(boReopen.id, false);
+setAllocationRows([fakeAllocationRow(boReopen.id, null)]);
 x1.handleX1ChainSubmit(spLT, saveEvent());
-check('Mở lại bằng ý định zero kg không tạo lượt lọc giả',
+check('Bỏ tích riêng lô mở lại không tạo lượt lọc giả',
   state.xuong1LocThanhRecords.length === 0 &&
   x1.x1LocThanhLotDoneOf(boReopen) === false &&
   boReopen.locThanhLotStatus === 'open');
@@ -638,17 +716,15 @@ check('Mở lô xóa toàn bộ cờ tương thích và timestamp chốt',
 x1.x1LtAddSource(boReopen.id);
 g('x1-loc-thanh-done').checked = true;
 x1.x1LtSyncDoneUi();
-check('Checkbox bật phản ánh ý định chờ xác nhận đóng',
-  g('x1-loc-thanh-done-hint').textContent.includes('CHỜ XÁC NHẬN ĐÓNG LÔ'));
-g('x1-loc-thanh-done').checked = false;
-x1.x1LtSyncDoneUi();
-check('Checkbox tắt phản ánh ý định lô đang mở',
-  g('x1-loc-thanh-done-hint').textContent.includes('LÔ ĐANG MỞ'));
-x1.x1LocThanhMarkLotDone(boReopen, true);
-g('x1-loc-thanh-done').checked = false;
-x1.x1LtSyncDoneUi();
-check('Checkbox tắt trên lô đã chốt phản ánh ý định chờ mở lại',
-  g('x1-loc-thanh-done-hint').textContent.includes('CHỜ XÁC NHẬN MỞ LẠI'));
+check('Global hidden checkbox bị vô hiệu hóa và không ép chốt toàn bộ',
+  g('x1-loc-thanh-done').checked === false &&
+  x1.x1LocThanhLotDoneOf(boReopen) === false);
+x1.x1LtSetSourceDone(boReopen.id, true);
+setAllocationRows([fakeAllocationRow(boReopen.id, true)]);
+x1.handleX1ChainSubmit(spLT, saveEvent());
+check('Tích checkbox riêng đóng đúng lô, không tạo lượt đầu ra 0',
+  state.xuong1LocThanhRecords.length === 0 &&
+  x1.x1LocThanhLotDoneOf(boReopen) === true);
 x1.x1LocThanhMarkLotDone(boReopen, false);
 console.log('--- MIGRATE DỮ LIỆU PHÂN LOẠI CŨ (6mm / 13mm) ---');
 const legacyRec = {
@@ -745,7 +821,7 @@ const idxForm = idxHtml.slice(idxHtml.indexOf('id="x1-loc-thanh-form"'), idxHtml
 check('O1. Đã bỏ ô Ghi Chú khỏi form Lọc Thanh',
   idxHtml.includes('id="x1-loc-thanh-form"') &&
   !idxForm.includes('x1-loc-thanh-note') && !idxForm.includes('Ghi Chù'));
-check('O2. Hàng 2 gọn Hình thức → Ngày; tổng kg lấy từ các dòng lô, không có trường ước tính',
+check('O2. Hàng 2 gọn Hình thức → Ngày; đầu ra được tính từ ma trận',
   ltFormHtml.indexOf('id="x1-loc-thanh-src"') < ltFormHtml.indexOf('id="x1-loc-thanh-mode"') &&
   ltFormHtml.indexOf('id="x1-loc-thanh-mode"') < ltFormHtml.indexOf('id="x1-loc-thanh-date"') &&
   ltFormHtml.indexOf('id="x1-loc-thanh-date"') < ltFormHtml.indexOf('id="x1-loc-thanh-calc"') &&
@@ -760,23 +836,24 @@ state.xuong1LocThanhRecords = [];
 state.x1LocThanhEditId = null;
 x1.x1LtAddSource(bo1.id);
 const srcRow = sourceBox.innerHTML;
-check('O4. Dòng lô GỌN: chỉ tên lô + ô kg (chi tiết lô nằm trong tooltip)',
+check('O4. Dòng lô GỌN: tên lô + checkbox xong riêng (chi tiết lô trong tooltip)',
   srcRow.includes('class="x1-lt-src-name"') &&
   srcRow.includes('B1') &&
-  srcRow.includes('data-x1-lt-source-in') &&
+  srcRow.includes('data-x1-lt-source-done') &&
+  !srcRow.includes('data-x1-lt-source-in') &&
   srcRow.includes('title="Vầu thanh · NCC NCC Một') &&
-  srcRow.includes('Phiếu Bổ 100 kg · Còn 100 kg') &&
+  srcRow.includes('Phiếu Bổ 100 kg · Danh định Sấy Sinh 500 kg') &&
   srcRow.includes('Danh định Sấy Sinh') &&
   !srcRow.includes('x1-lt-lot-progress') &&
   !stylesCss.includes('.x1-lt-lot-progress') &&
   !srcRow.includes('x1-lt-source-head') && !srcRow.includes('x1-lt-source-fields'));
 x1.x1LtRemoveSource(bo1.id);
 check('O5. CSS: dòng lô gọn + ma trận cân bằng (chip vừa 1 hàng, cột 170px)',
-  stylesCss.includes('.x1-lt-src-name') &&
+  stylesCss.includes('.x1-lt-src-name') && stylesCss.includes('.x1-lt-source-done') &&
   stylesCss.includes('.x1-lt-matrix2 thead tr:first-child th:nth-child(1) { width: 170px; }') &&
   stylesCss.includes('.x1-lt-matrix2 .x1-lt-width-chips { gap: 3px; }'));
 
-console.log("--- FOCUS: LƯỢT MỚI KHÔNG ĐƯỢC GIỮ NGUYÊN LÔ ĐÃ ĐÓNG ---");
+console.log("--- FOCUS: LƯỢT MỚI CẦN MỞ TỪNG LÔ ĐÃ ĐÓNG ---");
 x1.resetX1ChainForm(spLT);
 const boClosedNew = {
   id: "bo-closed-new-session", lotCode: "CLOSED-NEW-SESSION", date: "2026-11-15",
@@ -791,7 +868,7 @@ x1.x1LtAddSource(boClosedNew.id);
 g("x1-loc-thanh-mode").value = "bo-xo";
 x1.syncX1LocThanhMode();
 g("x1-loc-thanh-date").value = "2026-11-15";
-setAllocationRows([fakeAllocationRow(boClosedNew.id, 40)]);
+setAllocationRows([fakeAllocationRow(boClosedNew.id, null)]);
 setMatrixCells([fakeMatrixCell(11, 50, "bo", 40)]);
 
 const originalConfirm = global.confirm;
@@ -805,21 +882,24 @@ global.confirm = message => {
 const recordsBeforeClosedNewSession = state.xuong1LocThanhRecords.length;
 x1.handleX1ChainSubmit(spLT, saveEvent());
 check("Lượt Bó Xô mới có kg nhưng lô đã chốt: xác nhận hủy không lưu và không tự mở",
-  closedSessionConfirmCount === 1 &&
-  closedSessionConfirmText.includes("MỞ LẠI") &&
+  closedSessionConfirmCount === 0 &&
   state.xuong1LocThanhRecords.length === recordsBeforeClosedNewSession &&
   x1.x1LocThanhLotDoneOf(boClosedNew) === true);
 
+x1.x1LtSetSourceDone(boClosedNew.id, false);
+setAllocationRows([fakeAllocationRow(boClosedNew.id, false)]);
 global.confirm = message => {
   closedSessionConfirmCount++;
   closedSessionConfirmText = String(message);
   return true;
 };
 x1.handleX1ChainSubmit(spLT, saveEvent());
-check("Xác nhận mở lại cho lượt mới rồi mới lưu: lô mở và tạo đúng lượt dương",
-  closedSessionConfirmCount === 2 &&
+check("Bỏ tích checkbox riêng để xác nhận mở lô và lưu lượt đầu ra",
+  closedSessionConfirmCount === 1 &&
+  closedSessionConfirmText.includes("MỞ LẠI") &&
   state.xuong1LocThanhRecords.length === recordsBeforeClosedNewSession + 1 &&
-  state.xuong1LocThanhRecords.some(r => r.qtyIn === 40 && r.lotAllocations && r.lotAllocations[0] && r.lotAllocations[0].sourceId === boClosedNew.id) &&
+  state.xuong1LocThanhRecords.some(r => r.qtyIn === 40 && r.lotAllocations && r.lotAllocations[0] &&
+    r.lotAllocations[0].sourceId === boClosedNew.id && r.lotAllocations[0].qtyIn === 0) &&
   x1.x1LocThanhLotDoneOf(boClosedNew) === false);
 
 const closedEditSession = {
@@ -833,7 +913,7 @@ state.xuong1LocThanhRecords.push(closedEditSession);
 let editClosedConfirmCount = 0;
 global.confirm = () => { editClosedConfirmCount++; return false; };
 x1.editX1Chain(spLT, closedEditSession.id);
-setAllocationRows([fakeAllocationRow(boClosedNew.id, 35)]);
+setAllocationRows([fakeAllocationRow(boClosedNew.id, null)]);
 setMatrixCells([fakeMatrixCell(11, 50, "bo", 35)]);
 g("x1-loc-thanh-date").value = "2026-11-16";
 x1.handleX1ChainSubmit(spLT, saveEvent());
@@ -841,8 +921,30 @@ check("Sửa phiên hiện hữu link lô đã chốt: không bị coi là lư�
   editClosedConfirmCount === 0 &&
   closedEditSession.qtyIn === 35 &&
   closedEditSession.qtyOk === 35 &&
-  x1.x1LocThanhLotDoneOf(boClosedNew) === true);
+  x1.x1LocThanhLotDoneOf(boClosedNew) === true &&
+  x1.x1LocThanhSourceRemainingOf(boClosedNew, closedEditSession.id) === 1);
 global.confirm = originalConfirm;
+
+x1.resetX1ChainForm(spLT);
+const noPotentialSource = {
+  id: 'bo-no-potential', lotCode: 'NO-POTENTIAL', date: '2026-11-17',
+  qtyIn: 0, qtyOk: 0, srcType: 'Vầu thanh', srcSupplier: 'NCC Không tồn',
+  sourceAllocations: []
+};
+state.xuong1BoRecords.push(noPotentialSource);
+x1.x1LtAddSource(noPotentialSource.id);
+g('x1-loc-thanh-mode').value = 'bo-xo';
+x1.syncX1LocThanhMode();
+g('x1-loc-thanh-date').value = '2026-11-17';
+setAllocationRows([fakeAllocationRow(noPotentialSource.id, null)]);
+setMatrixCells([fakeMatrixCell(11, 50, 'bo', 1)]);
+const beforeNoPotential = state.xuong1LocThanhRecords.length;
+x1.handleX1ChainSubmit(spLT, saveEvent());
+const noPotentialSession = state.xuong1LocThanhRecords[beforeNoPotential];
+check('Submit chỉ cần đầu ra hợp lệ: không kiểm tra potential hay kg phân bổ của nguồn',
+  noPotentialSession && noPotentialSession.qtyIn === 1 &&
+  noPotentialSession.lotAllocations.length === 1 &&
+  noPotentialSession.lotAllocations[0].qtyIn === 0);
 
 console.log(`\n=== KẾT QUẢ: ${pass} PASS / ${fail} FAIL ===`);
 process.exitCode = fail > 0 ? 1 : 0;

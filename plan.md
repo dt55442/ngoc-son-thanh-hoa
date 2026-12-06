@@ -1,3 +1,78 @@
+# 2026-12-06 — Giản lược tỷ lệ nan thô
+- [x] Giữ một Doughnut “Loại nan”, bỏ Doughnut/markup Độ dày và title panel.
+- [x] Chuyển tháng, Tổng/Độ dày, cls A/A1/B vào `.nan-inv-toolbar`.
+- [x] Độ dày hỗ trợ multi-select cls, mặc định all, gom độ dày 7/8/9/10/11.
+- [x] Giữ layout 60/25/15 desktop, panel tỷ lệ trong suốt và synchronized 300px.
+- [x] Tooltip/legend/summary hiển thị phần trăm và cập nhật state plain array.
+- [x] Chạy node --check, focused test 34/34 và git diff --check.
+
+## Handoff giản lược tỷ lệ nan
+## Tác vụ
+Giảm tỷ lệ nan từ hai Doughnut xuống một Doughnut Loại nan, chuyển controls vào toolbar và thêm lọc cls đa chọn theo độ dày.
+## Kết quả
+Chỉ còn canvas tỷ lệ Loại nan; panel/heading không còn card surface; tháng dùng chung; cls A/A1/B lưu dạng plain array và mặc định all; degree 7-11 được gom theo cls chọn.
+## File đã thay đổi
+`js/dashboard.js`, `js/state.js`, `index.html`, `styles.css`, `tests/dashboard-nan-ratio.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke Chart.js/toolbar trên trình duyệt thực.
+## Bước tiếp theo đề xuất
+Mở dashboard và kiểm tra chọn nhiều cls, deselect all, đổi tháng, empty state và responsive toolbar.
+
+# 2026-12-06 — Tỷ lệ nan thô Dashboard (phiên bản trước khi giản lược)
+- [x] Thêm layout `.nan-ratio-layout` trong `#nan-inventory-card` với 2 Doughnut Chart.js.
+- [x] Thêm tháng dùng chung, mode Tổng/Độ dày, selector A/A1/B và nhóm độ dày 7-11.
+- [x] Thêm test static tập trung và chạy node --check/focused test.
+- [x] Thêm empty state visible “Không có dữ liệu tháng này” và ẩn canvas khi thiếu dữ liệu/Chart.js.
+
+## Handoff empty state tỷ lệ nan
+## Tác vụ
+Hiển thị rõ trạng thái không có dữ liệu cho cả hai Doughnut tỷ lệ nan theo tháng.
+## Kết quả
+Canvas được ẩn khi tháng không có bản ghi hợp lệ hoặc Chart.js chưa tải; hai panel đều hiện “Không có dữ liệu tháng này”. Giữ tháng/chế độ/loại nan và responsive 44px.
+## File đã thay đổi
+`js/dashboard.js`, `index.html`, `styles.css`, `tests/dashboard-nan-ratio.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+`node --test` không args bị discovery scan trúng `js/capacity_test.js` có placeholder `NEW_FUNCTION_HERE`; không liên quan empty state nan-ratio.
+## Bước tiếp theo đề xuất
+Chạy bộ test có mục tiêu hoặc sửa fixture/file placeholder capacity riêng trước khi dùng `node --test` làm cổng repo-wide.
+
+# 2026-12-06 — Lọc Thanh: nguồn mở, đầu ra và chốt từng lô
+- [x] Nguồn đang mở hiển thị độc lập với kg tồn; bỏ ô kg phân bổ từng lô.
+- [x] Ghi allocation `qtyIn=0`, session `qtyIn` theo tổng đầu ra; bỏ kiểm tra allocation kg/potential khi submit.
+- [x] Đóng/mở theo checkbox riêng từng lô; global checkbox ẩn, không ép trạng thái nhóm.
+- [x] Cập nhật hồi quy focused, syntax checks và `git diff --check`.
+
+## Handoff Lọc Thanh theo lô
+## Tác vụ
+Tách trạng thái mở/đóng lô và đầu ra khỏi phân bổ kg nguồn ở Lọc Thanh/Bó Xô.
+## Kết quả
+Hoàn tất; 96 assertion focused pass, không đổi PWA. SQL todo session database không khả dụng trong toolset.
+## File đã thay đổi
+`index.html`, `js/xuong2.js`, `js/events.js`, `styles.css`, `tests/xuong1-bo-lengths.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Không có lỗi implementation đã biết; chưa chạy browser smoke.
+## Bước tiếp theo đề xuất
+Browser smoke nguồn 0 kg đang mở, submit đầu ra, và đóng/mở từng lô độc lập.
+
+# 2026-12-06 — X1 batch entry / Excel preview / paper form
+- [x] Add the X1 toolbar, hidden Excel input, paste preview panel, template download, and printable ticket.
+- [x] Parse Vietnamese TSV/Excel headers, match source lot codes, and fill date/mode/source/done plus existing matrix inputs without auto-allocation.
+- [x] Require explicit confirmation before applying preview; add static regressions and pass focused X1 validation (93/93 assertions).
+
+## Handoff X1 batch entry
+## Tác vụ
+Hoàn thiện nhập hàng loạt, Excel preview, mẫu Excel và in phiếu cho Lọc Thanh/Bó Xô.
+## Kết quả
+Hoàn tất; không tự lưu phiếu hoặc phân bổ khối lượng ma trận theo lô. Xác nhận trước khi nạp preview.
+## File đã thay đổi
+`index.html`, `js/xuong2.js`, `js/events.js`, `tests/xuong1-bo-lengths.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Không có lỗi implementation đã biết; chưa chạy browser smoke để xác nhận tải tệp và popup in trên trình duyệt thực.
+## Bước tiếp theo đề xuất
+Browser smoke: tải mẫu, import/paste, kiểm tra nguồn-ngày-mode-đóng lô-ma trận và in phiếu.
+## Ghi chú
+Không thay đổi PWA. SQL todo session database không khả dụng trong toolset hiện tại (không có sqlite3/session DB interface).
+
 # 2026-12-05 — HR bounded cluster
 - [x] Timesheet/attendance/posneeds/board cloud and stale fixtures
 

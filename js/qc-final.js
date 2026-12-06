@@ -58,6 +58,33 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
     return d.toISOString().split('T')[0];
   }
+  // Chuẩn hoá ngày ISO/ISO có giờ/dd-mm-yyyy trước mọi so sánh tồn QC.
+  function qcFinalDateISOOf(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    const validCalendarDate = (y, mo, d) => {
+      if (!Number.isInteger(y) || y < 1 || !Number.isInteger(mo) || mo < 1 || mo > 12
+        || !Number.isInteger(d) || d < 1) return false;
+      const leap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));
+      const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return d <= days[mo - 1];
+    };
+    let m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (validCalendarDate(y, mo, d)) {
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+    }
+    m = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s].*)?$/);
+    if (m) {
+      const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+      if (validCalendarDate(y, mo, d)) {
+        return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+    }
+    return '';
+  }
   const qcFinalFmt = (v, d = 0) => (Number(v) || 0).toLocaleString('vi-VN', { maximumFractionDigits: d });
   // Năm của 1 ngày ISO ('2026-09-30' → 2026; sai định dạng → năm hiện tại)
   function qcFinalYearOf(dateStr) {
@@ -347,14 +374,15 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     return (Array.isArray(r.vanTho) ? r.vanTho : []).some(l => (parseFloat(l && l.vtQty) || 0) > 0);
   }
   // Tồn chưa kiểm theo thành phẩm đến ngày kiểm: sản lượng lũy kế trừ phần đã
-  // kiểm hoặc đã xuất. Xuất hàng thường là hàng đã kiểm; dùng max để không trừ
-  // hai lần cùng một lượng khi dữ liệu không gắn từng kiện với lượt kiểm.
+  // kiểm hoặc đã xuất. Xuất và QC dùng hợp nhất lượng đã dùng để không trừ hai
+  // lần phần giao nhau nhưng vẫn cập nhật khi nhập/sửa/xóa từng lượt kiểm.
   function qcFinalProductStocks(dateISO, excludeId) {
+    const asOf = qcFinalDateISOOf(dateISO) || String(dateISO || '').trim();
     const map = new Map();
     (state.pressRecords || []).forEach(record => {
       if (!record) return;
-      const producedDate = pressRecordDateOf(record);
-      if (!producedDate || producedDate > dateISO || qcFinalIsBtpPress(record)) return;
+      const producedDate = qcFinalDateISOOf(record.date) || pressRecordDateOf(record);
+      if (!producedDate || producedDate > asOf || qcFinalIsBtpPress(record)) return;
       const productId = String(record.productId || '').trim();
       const name = String(record.productName || '').trim()
         || String((state.materialRates || []).find(rate => rate.id === productId)?.product || '').trim();
@@ -366,7 +394,9 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
       map.set(key, row);
     });
     (state.qcFinalRecords || []).forEach(rec => {
-      if (!rec || rec.id === excludeId || qcFinalKindOf(rec.kind) !== 'van' || !rec.date || rec.date > dateISO) return;
+      if (!rec || rec.id === excludeId || qcFinalKindOf(rec.kind) !== 'van') return;
+      const recDate = qcFinalDateISOOf(rec.date);
+      if (!recDate || recDate > asOf) return;
       const rows = [...map.values()];
       const row = qcFinalResolveProduct(rec, rows);
       if (row) row.used += Number(rec.inputQty) || 0;
@@ -374,13 +404,20 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     const rows = [...map.values()];
     (state.qcExports || []).forEach(record => {
       if (!record) return;
-      const exportDate = pressExportDateOf(record);
-      if (!exportDate || exportDate > dateISO) return;
+      const exportDate = qcFinalDateISOOf(record.exportDate) || pressExportDateOf(record);
+      const exportISO = qcFinalDateISOOf(exportDate) || '';
+      if (!exportISO || exportISO > asOf) return;
       const row = qcFinalResolveProduct(record, rows);
       if (row) row.exported += Number(record.qty) || 0;
     });
     return [...map.values()]
-      .map(row => Object.assign(row, { remain: Math.max(0, row.total - Math.max(row.used, row.exported)) }))
+      .map(row => {
+        // Xuất và QC có thể trùng hoặc chồng một phần. Trừ hợp nhất lượng
+        // đã dùng để không trừ hai lần phần giao nhau nhưng vẫn ghi nhận cả QC.
+        const overlap = Math.min(row.used, row.exported);
+        const consumed = row.used + row.exported - overlap;
+        return Object.assign(row, { remain: Math.max(0, row.total - consumed) });
+      })
       .sort((a, b) => b.remain - a.remain || b.total - a.total);
   }
   // Danh sách THÀNH PHẨM Ép Ván của cặp 2 tuần chứa ngày kiểm: gộp finishedQty
@@ -421,12 +458,13 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
   // (sang "Kiểm Thanh") — tự phân biệt KHÔNG cần định mức.
   const QC_FINAL_BTP_PIECE_MAX_VOL = 0.0015; // m³ — GIỐNG BAO_THANH_PIECE_MAX_VOL (js/xuong2.js): 1200×18×15 = 0,000324 ⇒ thanh · 1220×2440×9 = 0,0268 ⇒ ván
   function qcFinalVanBtpStocks(dateISO, excludeId) {
-    if (!dateISO) return [];
+    const asOf = qcFinalDateISOOf(dateISO);
+    if (!asOf) return [];
     const map = new Map();
     (state.pressRecords || []).forEach(r => {
       if (!qcFinalIsBtpPress(r)) return;
-      const producedDate = pressRecordDateOf(r);
-      if (!producedDate || producedDate > dateISO) return;
+      const producedDate = qcFinalDateISOOf(r && r.date) || qcFinalDateISOOf(r && r.createdAt) || pressRecordDateOf(r);
+      if (!producedDate || producedDate > asOf) return;
       (Array.isArray(r.vanTho) ? r.vanTho : []).forEach(l => {
         const qty = parseFloat(l && l.vtQty) || 0;
         if (qty <= 0) return;
@@ -442,7 +480,9 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
       });
     });
     (state.qcFinalRecords || []).forEach(rec => {
-      if (!rec || rec.id === excludeId || qcFinalKindOf(rec.kind) !== 'van' || !rec.date || rec.date > dateISO) return;
+      if (!rec || rec.id === excludeId || qcFinalKindOf(rec.kind) !== 'van') return;
+      const recDate = qcFinalDateISOOf(rec.date) || qcFinalDateISOOf(rec.createdAt);
+      if (!recDate || recDate > asOf) return;
       const row = map.get(String(rec.sizeKey || '').trim());
       if (row) row.used += Number(rec.inputQty) || 0;
     });
@@ -604,20 +644,21 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     // Chấp nhận cả hai thứ tự gọi để giữ tương thích.
     let exclude = String(excludeId || '');
     let dateVal = String(dateISO || '');
-    if (/^\d{4}-\d{2}-\d{2}$/.test(exclude) && dateVal && !/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+    if (qcFinalDateISOOf(exclude) && dateVal && !qcFinalDateISOOf(dateVal)) {
       const oldExclude = exclude;
       exclude = dateVal;
       dateVal = oldExclude;
-    } else if (/^\d{4}-\d{2}-\d{2}$/.test(exclude) && !dateVal) {
+    } else if (qcFinalDateISOOf(exclude) && !dateVal) {
       dateVal = exclude;
       exclude = '';
     }
-    const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(dateVal);
+    dateVal = qcFinalDateISOOf(dateVal);
+    const dateValid = !!dateVal;
     const map = new Map();
     (state.xuong2BaoTinhRecords || []).forEach(r => {
       if (!r || r.kind !== 'bao_thanh') return;
       if (dateValid) {
-        const lotDate = String(r.date || r.createdAt || '').slice(0, 10);
+        const lotDate = qcFinalDateISOOf(r.date) || qcFinalDateISOOf(r.createdAt);
         if (!lotDate || lotDate > dateVal) return;
       }
       const key = String(r.outSizeKey || '').trim();
@@ -631,7 +672,7 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     (state.qcFinalRecords || []).forEach(r => {
       if (!r || r.kind !== 'thanh' || r.id === exclude) return;
       if (dateValid) {
-        const qcDate = String(r.date || r.createdAt || '').slice(0, 10);
+        const qcDate = qcFinalDateISOOf(r.date) || qcFinalDateISOOf(r.createdAt);
         if (!qcDate || qcDate > dateVal) return;
       }
       const cur = map.get(String(r.sizeKey || '').trim());
@@ -1459,10 +1500,13 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     const dateEl = document.getElementById('qcf-date');
     const wsEl = document.getElementById('qcf-workshop');
     const kindEl = document.getElementById('qcf-kind');
-    const date = (dateEl || {}).value || '';
+    const dateRaw = (dateEl || {}).value || '';
     const workshop = (wsEl && wsEl.value) || 'x2';
     const kind = qcFinalKindOf((kindEl && kindEl.value) || 'van');
-    if (!date) { showToast('Vui lòng chọn Ngày kiểm!', 'error'); return; }
+    if (!dateRaw) { showToast('Vui lòng chọn Ngày kiểm!', 'error'); return; }
+    const date = qcFinalDateISOOf(dateRaw);
+    if (!date) { showToast('Ngày kiểm không hợp lệ theo lịch!', 'error'); return; }
+    if (dateEl) dateEl.value = date;
     const inputQty = qcFinalNumOf('qcf-input-qty');
     const qtyOk = qcFinalNumOf('qcf-ok');
     const qtyExcept = qcFinalNumOf('qcf-except');
@@ -1565,6 +1609,7 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
         }
         resetQcFinalForm();
         renderQcFinalCard();
+        renderQcFinalTable();
         showToast(`Đã cập nhật lượt kiểm ${formatDateDDMMYY(date)}!`, 'success');
         return;
       }
@@ -1707,6 +1752,9 @@ import { escapeHTML, formatDateDDMMYY, getISOWeekString, shiftBreakdownHtml, shi
     if (qcFinalEditId === id) qcFinalEditId = null;
     updateQcFinalBanner();
     renderQcFinalCard();
+    renderQcFinalTable();
+    renderQcFinalProductList();
+    updateQcFinalPreview();
     showToast('Đã xóa lượt kiểm.', 'info');
   }
   // Ủy quyền click Sửa/Xóa trong bảng thẻ ngày (events.js gọi)
@@ -1873,6 +1921,7 @@ export {
   positionQcFinalPicker,
   qcFinalCardCount,
   qcFinalDayHoursOf,
+  qcFinalDateISOOf,
   qcFinalDisplay,
   qcFinalKindOf,
   qcFinalMaybeClosePicker,

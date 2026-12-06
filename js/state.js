@@ -351,6 +351,10 @@
     customCharts: [],
     customChartInstances: {},
     previewChartInstance: null,
+    nanRatioMonth: '',
+    nanRatioMode: 'total',
+    nanRatioClasses: ['A', 'A1', 'B'],
+    nanRatioTypeChartInstance: null,
     charts: {},
     // Kế hoạch sản xuất
     materialRates: [],

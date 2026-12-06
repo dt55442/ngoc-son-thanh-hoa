@@ -27,6 +27,254 @@ import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js'
     selectedThickness: ''
   };
 
+  // ─── TỶ LỆ NAN THÔ — CHỌN NAN THÔ XƯỞNG 2 (THEO THÁNG) ─────────
+  const NAN_RATIO_THICKNESS = [7, 8, 9, 10, 11];
+  const NAN_RATIO_EMPTY_TEXT = 'Không có dữ liệu tháng này';
+  const NAN_RATIO_CENTER_PLUGIN = {
+    id: 'nanRatioCenter',
+    afterDraw(chart) {
+      const cfg = chart.options?.plugins?.nanRatioCenter;
+      if (!cfg) return;
+      const area = chart.chartArea;
+      if (!area) return;
+      const cx = area.left + (area.right - area.left) / 2;
+      const cy = area.top + (area.bottom - area.top) / 2;
+      const ctx = chart.ctx;
+      const total = (chart.data.datasets[0]?.data || []).reduce((sum, value) => sum + (Number(value) || 0), 0);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#334155';
+      ctx.font = '900 13px "Inter", "Segoe UI", sans-serif';
+      ctx.fillText(cfg.label || '', cx, cy - 9);
+      ctx.fillStyle = '#0f766e';
+      ctx.font = '900 15px "Inter", "Segoe UI", sans-serif';
+      ctx.fillText(Math.round(total).toLocaleString('vi-VN'), cx, cy + 10);
+      ctx.restore();
+    }
+  };
+
+  function nanRatioNormalizeCls(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    if (raw === 'a1') return 'A1';
+    if (raw === 'b') return 'B';
+    if (raw === 'a') return 'A';
+    if (raw === 'reject' || raw === 'loại hẳn' || raw === 'loai han') return 'reject';
+    return '';
+  }
+
+  function nanRatioClsLabel(cls) {
+    return cls === 'reject' ? 'Loại hẳn' : cls;
+  }
+
+  function nanRatioValidRecord(record) {
+    if (!record) return false;
+    const date = String(record.date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}/.test(date)) return false;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (year >= 0 && year < 100) parsed.setUTCFullYear(year, month - 1, day);
+    if (parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 ||
+      parsed.getUTCDate() !== day) return false;
+    if (!nanRatioNormalizeCls(record.cls)) return false;
+    const qty = Number(record.quantity);
+    if (!(qty > 0)) return false;
+    const dims = Array.isArray(record.dims) ? record.dims : [];
+    return dims.length >= 3 &&
+      dims.slice(0, 3).every(value => Number(value) > 0);
+  }
+
+  function nanRatioMonthOptions() {
+    const months = new Set();
+    (Array.isArray(state.xuong2ChonNanThoRecords) ? state.xuong2ChonNanThoRecords : [])
+      .filter(nanRatioValidRecord)
+      .forEach(record => months.add(String(record.date).slice(0, 7)));
+    return [...months].sort((a, b) => b.localeCompare(a));
+  }
+
+  function ensureNanRatioMonth() {
+    const months = nanRatioMonthOptions();
+    if (!months.length) {
+      state.nanRatioMonth = '';
+      return '';
+    }
+    if (!months.includes(state.nanRatioMonth)) state.nanRatioMonth = months[0];
+    return state.nanRatioMonth;
+  }
+
+  function nanRatioFilteredRecords(month) {
+    return (Array.isArray(state.xuong2ChonNanThoRecords) ? state.xuong2ChonNanThoRecords : [])
+      .filter(nanRatioValidRecord)
+      .filter(record => String(record.date || '').slice(0, 7) === month);
+  }
+
+  function destroyNanRatioCharts() {
+    if (state.nanRatioTypeChartInstance) {
+      state.nanRatioTypeChartInstance.destroy();
+      state.nanRatioTypeChartInstance = null;
+    }
+  }
+
+  function ensureNanRatioClasses() {
+    const valid = new Set(['A', 'A1', 'B']);
+    const selected = Array.isArray(state.nanRatioClasses)
+      ? state.nanRatioClasses
+      : ['A', 'A1', 'B'];
+    state.nanRatioClasses = [...new Set(selected
+      .map(value => nanRatioNormalizeCls(value))
+      .filter(value => valid.has(value)))];
+    return state.nanRatioClasses;
+  }
+
+  function renderNanRatioLayout() {
+    const box = document.getElementById('nan-inventory-card');
+    if (!box) return false;
+    const layout = box.querySelector('.nan-ratio-layout');
+    if (!layout) return false;
+
+    const month = ensureNanRatioMonth();
+    if (!['total', 'thickness'].includes(state.nanRatioMode)) state.nanRatioMode = 'total';
+    const selectedClasses = ensureNanRatioClasses();
+
+    layout.innerHTML = `
+      <article class="nan-ratio-panel nan-ratio-type-panel">
+        <div class="nan-ratio-chart-box">
+          <canvas id="nan-ratio-type-chart" role="img" aria-label="Biểu đồ tròn tỷ lệ loại nan"></canvas>
+          <p class="nan-ratio-empty-state" id="nan-ratio-type-empty" hidden>${NAN_RATIO_EMPTY_TEXT}</p>
+          <p class="nan-ratio-chart-summary" id="nan-ratio-type-summary"></p>
+        </div>
+      </article>
+    `;
+
+    destroyNanRatioCharts();
+    const records = nanRatioFilteredRecords(month);
+    let typeLabels = [];
+    let typeData = [];
+    if (state.nanRatioMode === 'thickness') {
+      typeLabels = NAN_RATIO_THICKNESS.map(thickness => `${thickness}`);
+      typeData = NAN_RATIO_THICKNESS.map(thickness =>
+        records.reduce((sum, record) =>
+          selectedClasses.includes(nanRatioNormalizeCls(record.cls)) &&
+          Number(record.dims[2]) === thickness
+            ? sum + (Number(record.quantity) || 0)
+            : sum, 0)
+      );
+    } else {
+      const map = new Map();
+      records.forEach(record => {
+        const cls = nanRatioNormalizeCls(record.cls);
+        const label = nanRatioClsLabel(cls);
+        map.set(label, (map.get(label) || 0) + (Number(record.quantity) || 0));
+      });
+      typeLabels = [...map.keys()];
+      typeData = typeLabels.map(label => map.get(label));
+    }
+
+    const typeCanvas = layout.querySelector('#nan-ratio-type-chart');
+    const typeEmpty = layout.querySelector('#nan-ratio-type-empty');
+    const typeSummary = layout.querySelector('#nan-ratio-type-summary');
+    const compactSummary = (labels, data) => {
+      const total = data.reduce((sum, value) => sum + (Number(value) || 0), 0);
+      return labels.length
+        ? labels.map((label, index) => {
+            const value = Number(data[index]) || 0;
+            const percentage = total ? (value / total * 100) : 0;
+            return `${label}: ${Math.round(value).toLocaleString('vi-VN')} thanh (${percentage.toFixed(1).replace('.0', '')}%)`;
+          }).join('; ')
+        : NAN_RATIO_EMPTY_TEXT;
+    };
+    if (typeCanvas) typeCanvas.setAttribute('aria-label', `Biểu đồ tròn tỷ lệ loại nan${month ? ` tháng ${month}` : ''}`);
+    const chartUnavailable = !records.length ||
+      typeof Chart === 'undefined' ||
+      (state.nanRatioMode === 'thickness' && selectedClasses.length === 0) ||
+      typeData.every(value => !(Number(value) > 0));
+    if (chartUnavailable) {
+      if (typeCanvas) {
+        typeCanvas.hidden = true;
+        typeCanvas.setAttribute('aria-hidden', 'true');
+      }
+      if (typeEmpty) {
+        typeEmpty.hidden = false;
+        typeEmpty.textContent = NAN_RATIO_EMPTY_TEXT;
+      }
+      if (typeSummary) typeSummary.textContent = NAN_RATIO_EMPTY_TEXT;
+      return true;
+    }
+    if (typeCanvas) {
+      typeCanvas.hidden = false;
+      typeCanvas.removeAttribute('aria-hidden');
+    }
+    if (typeEmpty) typeEmpty.hidden = true;
+    if (typeSummary) typeSummary.textContent = compactSummary(typeLabels, typeData);
+    const doughnutOptions = (centerLabel) => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '58%',
+      plugins: {
+        legend: { position: 'bottom', labels: {
+          boxWidth: 10,
+          boxHeight: 10,
+          padding: 8,
+          font: { size: 11 },
+          generateLabels(chart) {
+            const data = chart.data.datasets[0]?.data || [];
+            const dataset = chart.data.datasets[0] || {};
+            const total = data.reduce((sum, value) => sum + (Number(value) || 0), 0);
+            return (chart.data.labels || []).map((label, index) => {
+              const value = Number(data[index]) || 0;
+              const percentage = total ? (value / total * 100) : 0;
+              const color = Array.isArray(dataset.backgroundColor)
+                ? dataset.backgroundColor[index]
+                : dataset.backgroundColor;
+              return {
+                text: `${label}: ${percentage.toFixed(1).replace('.0', '')}%`,
+                fillStyle: color,
+                strokeStyle: dataset.borderColor || color,
+                lineWidth: dataset.borderWidth || 0,
+                hidden: !chart.getDataVisibility(index),
+                index
+              };
+            });
+          }
+        } },
+        tooltip: { callbacks: {
+          label: item => {
+            const total = (item.dataset.data || []).reduce((sum, value) => sum + (Number(value) || 0), 0);
+            const value = Number(item.raw) || 0;
+            const percentage = total ? (value / total * 100) : 0;
+            return `${item.label}: ${Math.round(value).toLocaleString('vi-VN')} thanh (${percentage.toFixed(1).replace('.0', '')}%)`;
+          }
+        } },
+        nanRatioCenter: { label: centerLabel }
+      }
+    });
+    const clsColors = { A: '#0f766e', A1: '#2563eb', B: '#d97706', 'Loại hẳn': '#dc2626' };
+    const thicknessColors = ['#0ea5e9', '#14b8a6', '#22c55e', '#eab308', '#f97316'];
+
+    if (typeCanvas) {
+      state.nanRatioTypeChartInstance = new Chart(typeCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: typeLabels,
+          datasets: [{
+            data: typeData,
+            backgroundColor: typeLabels.map(label => clsColors[label] || thicknessColors[typeLabels.indexOf(label) % thicknessColors.length]),
+            borderColor: '#fff',
+            borderWidth: 2
+          }]
+        },
+        options: doughnutOptions('Loại nan'),
+        plugins: [NAN_RATIO_CENTER_PLUGIN]
+      });
+    }
+    return true;
+  }
+
   function positionFloatFilter(key) {
     const trigger = document.querySelector(`[data-nan-chip-toggle="${key}"]`);
     const float = document.getElementById('nan-inv-filter-float');
@@ -216,8 +464,8 @@ import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js'
         plugins: { legend: { position: 'top', labels: { boxWidth: 10, boxHeight: 10 } }, tooltip: { callbacks: {
           label: item => `${item.dataset.label}: ${nanInventoryState.unit === 'vol' ? Number(item.raw).toFixed(4) + ' m³' : Math.round(Number(item.raw)).toLocaleString('vi-VN') + ' thanh'}`
         } } },
-        scales: { x: { stacked: true, title: { display: true, text: nanInventoryState.selectedThickness ? `Dài×Rộng (độ dày ${nanInventoryState.selectedThickness} mm)` : 'Độ dày (mm)' } },
-          y: { stacked: true, beginAtZero: true, title: { display: true, text: nanInventoryState.unit === 'vol' ? 'm³' : 'Thanh' } } }
+        scales: { x: { stacked: true, grid: { display: false }, title: { display: true, text: nanInventoryState.selectedThickness ? `Dài×Rộng (độ dày ${nanInventoryState.selectedThickness} mm)` : 'Độ dày (mm)' } },
+          y: { stacked: true, beginAtZero: true, grid: { display: false }, title: { display: true, text: nanInventoryState.unit === 'vol' ? 'm³' : 'Thanh' } } }
       }
     });
     return true;
@@ -287,6 +535,30 @@ import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js'
         openFilterFloatHtml = `<div class="nan-inv-filter-float" id="nan-inv-filter-float"><div class="header"><strong>${escapeHTML(chip.label)}</strong><button type="button" class="nan-inv-filter-close" data-nan-filter-close aria-label="Đóng bộ lọc"><i data-lucide="x"></i></button></div><div class="nan-inv-filter-grid">${optionsHtml}</div></div>`;
       }
     }
+    const ratioMonth = ensureNanRatioMonth();
+    const ratioMonths = nanRatioMonthOptions();
+    const ratioMonthOptions = ratioMonths.map(value =>
+      `<option value="${escapeHTML(value)}"${value === ratioMonth ? ' selected' : ''}>${escapeHTML(value)}</option>`
+    ).join('');
+    const selectedRatioClasses = ensureNanRatioClasses();
+    if (!['total', 'thickness'].includes(state.nanRatioMode)) state.nanRatioMode = 'total';
+    const ratioControlsHtml = `
+      <label class="nan-ratio-month-chip" for="nan-ratio-month">
+        <span>Tháng</span>
+        <select id="nan-ratio-month" aria-label="Tháng dùng chung biểu đồ tỷ lệ nan" ${!ratioMonths.length ? 'disabled' : ''}>
+          ${ratioMonthOptions || '<option value="">Không có dữ liệu</option>'}
+        </select>
+      </label>
+      <div class="nan-ratio-mode-row" role="group" aria-label="Chế độ tỷ lệ Loại nan">
+        <button type="button" data-nan-ratio-mode="total" class="${state.nanRatioMode === 'total' ? 'active' : ''}">Tổng</button>
+        <button type="button" data-nan-ratio-mode="thickness" class="${state.nanRatioMode === 'thickness' ? 'active' : ''}">Độ dày</button>
+      </div>
+      ${state.nanRatioMode === 'thickness' ? `
+        <div class="nan-ratio-cls-row" role="group" aria-label="Chọn nhiều loại nan">
+          ${['A', 'A1', 'B'].map(cls => `<button type="button" data-nan-ratio-cls="${cls}" class="${selectedRatioClasses.includes(cls) ? 'active' : ''}" aria-pressed="${selectedRatioClasses.includes(cls) ? 'true' : 'false'}">${cls}</button>`).join('')}
+        </div>
+      ` : ''}
+    `;
 
     box.innerHTML = `
       <div class="nan-inv-toolbar">
@@ -299,11 +571,13 @@ import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js'
         <div class="nan-inv-filters">
           ${chipHtml}
           ${clearChipHtml}
+          ${ratioControlsHtml}
         </div>
       </div>
       ${openFilterFloatHtml}
       <div class="nan-inv-layout">
-        <div class="nan-inv-chart-wrap"><canvas id="nan-inventory-chart"></canvas></div>
+        <div class="nan-inv-chart-wrap" data-nan-inv-panel="chart"><canvas id="nan-inventory-chart"></canvas></div>
+        <div class="nan-ratio-layout" data-nan-inv-panel="ratio" aria-label="Tỷ lệ loại nan và độ dày theo tháng"></div>
         <div class="nan-inv-kpis" aria-label="KPI tồn Xưởng 2">
           <article class="nan-inv-kpi nan-inv-kpi-total">
             <span class="nan-inv-kpi-label"><i data-lucide="layers-3"></i> Tổng tồn</span>
@@ -328,6 +602,29 @@ import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js'
     box.querySelectorAll('[data-nan-unit]').forEach(btn => btn.onclick = () => {
       nanInventoryState.unit = btn.dataset.nanUnit;
       renderNanInventoryCard();
+    });
+    box.querySelector('#nan-ratio-month')?.addEventListener('change', event => {
+      state.nanRatioMonth = String(event.target.value || '');
+      renderNanRatioLayout();
+    });
+    box.querySelectorAll('[data-nan-ratio-mode]').forEach(button => {
+      button.addEventListener('click', () => {
+        state.nanRatioMode = button.dataset.nanRatioMode === 'thickness' ? 'thickness' : 'total';
+        renderNanInventoryCard();
+      });
+    });
+    box.querySelectorAll('[data-nan-ratio-cls]').forEach(button => {
+      button.addEventListener('click', () => {
+        const cls = ['A', 'A1', 'B'].includes(button.dataset.nanRatioCls)
+          ? button.dataset.nanRatioCls
+          : '';
+        if (!cls) return;
+        const selected = ensureNanRatioClasses();
+        state.nanRatioClasses = selected.includes(cls)
+          ? selected.filter(value => value !== cls)
+          : [...selected, cls];
+        renderNanInventoryCard();
+      });
     });
     box.querySelectorAll('[data-nan-chip-toggle]').forEach(btn => {
       const key = btn.dataset.nanChipToggle;
@@ -471,10 +768,11 @@ import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js'
         plugins: { legend: { position: 'top', labels: { boxWidth: 10, boxHeight: 10 } }, tooltip: { callbacks: {
           label: (item) => `${item.dataset.label}: ${nanInventoryState.unit === 'vol' ? Number(item.raw).toFixed(4) + ' m³' : Math.round(Number(item.raw)).toLocaleString('vi-VN') + ' thanh'}`
         } } },
-        scales: { x: { stacked: true, title: { display: true, text: nanInventoryState.selectedThickness ? `Dài×Rộng (độ dày ${nanInventoryState.selectedThickness} mm)` : 'Độ dày (mm)' } },
-          y: { stacked: true, beginAtZero: true, title: { display: true, text: nanInventoryState.unit === 'vol' ? 'm³' : 'Thanh' } } }
+        scales: { x: { stacked: true, grid: { display: false }, title: { display: true, text: nanInventoryState.selectedThickness ? `Dài×Rộng (độ dày ${nanInventoryState.selectedThickness} mm)` : 'Độ dày (mm)' } },
+          y: { stacked: true, beginAtZero: true, grid: { display: false }, title: { display: true, text: nanInventoryState.unit === 'vol' ? 'm³' : 'Thanh' } } }
       }
     });
+    renderNanRatioLayout();
     try { initLucide(); } catch (e) {}
     repositionOpenNanFilter();
     return true;
@@ -2132,6 +2430,9 @@ export {
   renderCustomCharts,
   renderDashboardCharts,
   renderNanInventoryCard,
+  nanRatioMonthOptions,
+  nanRatioFilteredRecords,
+  renderNanRatioLayout,
   renderDashboardZones,
   renderDashboardSummary,
   savedMsSelections,

@@ -9168,7 +9168,133 @@ body[data-theme="night"][data-fx="low"] .dropdown-menu { animation: none !import
 /* Tồn nan theo quy cách — dashboard */
 .nan-inventory-card { overflow: visible; border: 0; box-shadow: none; background: transparent; }
 .nan-inventory-card [hidden] { display: none !important; }
-.nan-inv-layout { display: grid; grid-template-columns: minmax(0, 76%) minmax(220px, 24%); align-items: start; gap: 14px; margin: 0 16px 16px; }
+.nan-ratio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  align-self: stretch;
+  background: transparent;
+}
+.nan-ratio-panel {
+  min-width: 0;
+  min-height: 300px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.nan-ratio-month-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: 132px;
+  border: 1px solid #0f766e;
+  border-radius: 999px;
+  padding: 5px 28px 5px 10px;
+  background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+  color: #0f766e;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15,118,110,.12);
+}
+.nan-ratio-month-chip span {
+  font-size: .78rem;
+  white-space: nowrap;
+  opacity: .82;
+}
+.nan-ratio-month-chip select {
+  appearance: none;
+  min-width: 0;
+  max-width: 82px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0f766e;
+  font-weight: 900;
+  cursor: pointer;
+}
+.nan-ratio-mode-row,
+.nan-ratio-cls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nan-ratio-mode-row button,
+.nan-ratio-cls-row button {
+  min-height: 30px;
+  border: 1px solid #94a3b8;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 5px 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.nan-ratio-mode-row button.active,
+.nan-ratio-cls-row button.active {
+  border-color: #0f766e;
+  background: linear-gradient(135deg, #0f766e, #0369a1);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(15,118,110,.18);
+}
+.nan-ratio-chart-box {
+  height: 300px;
+  min-height: 300px;
+  margin: 0;
+  position: relative;
+  background: transparent;
+}
+.nan-ratio-chart-box canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+.nan-ratio-chart-box [hidden] {
+  display: none !important;
+}
+.nan-ratio-empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--text-secondary);
+  font-size: .95rem;
+  font-weight: 800;
+  text-align: center;
+}
+.nan-ratio-chart-summary {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .nan-ratio-layout {
+    grid-template-columns: 1fr;
+    margin-inline: 0;
+  }
+  .nan-ratio-panel { min-height: 300px; }
+  .nan-ratio-chart-box { height: 300px; min-height: 300px; }
+  .nan-ratio-month-chip,
+  .nan-ratio-month-chip select,
+  .nan-ratio-mode-row button,
+  .nan-ratio-cls-row button {
+    min-height: 44px;
+  }
+}
+.nan-inv-layout { display: grid; grid-template-columns: minmax(0, 60%) minmax(0, 25%) minmax(0, 15%); align-items: start; gap: 10px; margin: 0 16px 16px; }
 .nan-inv-layout .nan-inv-chart-wrap { margin: 0; min-width: 0; border-right: 1px solid var(--border-color); padding-right: 14px; }
 .nan-inv-kpis { display: grid; grid-template-rows: repeat(3, minmax(72px, auto)); align-self: start; gap: 0; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--bg-card); box-shadow: 0 8px 18px rgba(15,23,42,.08); }
 .nan-inv-kpi {
@@ -9211,7 +9337,7 @@ body[data-theme="night"][data-fx="low"] .dropdown-menu { animation: none !import
   box-shadow: none;
   position: relative;
   overflow: visible;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 .nan-inv-workshop-switch {
   display: inline-flex;
@@ -9319,6 +9445,9 @@ body[data-theme="night"][data-fx="low"] .dropdown-menu { animation: none !import
 @media (max-width: 900px) {
   .nan-inv-filters { width: 100%; }
   .nan-inv-layout { grid-template-columns: minmax(0, 1fr); }
+  .nan-inv-layout .nan-inv-chart-wrap { border-right: 0; border-bottom: 1px solid var(--border-color); padding-right: 0; padding-bottom: 12px; }
+  .nan-inv-layout > .nan-ratio-layout { grid-column: 1; }
+  .nan-inv-layout > .nan-inv-kpis { grid-column: 1; }
   .nan-inv-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
   .nan-inv-kpi + .nan-inv-kpi { border-top: 0; border-left: 1px solid rgba(148, 163, 184, 0.55); }
 }
@@ -18603,6 +18732,7 @@ body[data-theme="night"] .bamboo-card.kb-compact.st-kho  { border-left-color: #1
 .x1-lt-done-row {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border, #d6c9a3); border-radius: 8px; background: var(--bg-subtle, #f8fafc); font-size: 0.78rem;
 }
+.x1-lt-done-row[hidden] { display: none !important; }
 .x1-lt-done-row label { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
 .x1-lt-done-row input { width: 17px; height: 17px; accent-color: #15803d; }
 .x1-lt-done-row #x1-loc-thanh-done-hint { color: var(--text-muted); line-height: 1.35; }
@@ -19112,25 +19242,19 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
 .x1-lt-matrix2 .x1-lt-none { padding: 8px 6px; font-size: 0.78rem; }
 .x1-lt-matrix2 .x1-lt-width-chips { gap: 3px; }
 .x1-lt-matrix2 .x1-lt-wchip { min-width: 26px; padding: 2px 6px; font-size: 0.78rem; }
-/* Ô số của form Lọc Thanh + "Kg lấy lọc / bó" — hẹp lại cho gọn gàng */
+/* Ô số của form Lọc Thanh */
 #x1-loc-thanh-form .x2-form-row input[type="number"] { max-width: 240px; }
-.x1-lt-source-fields input[data-x1-lt-source-in] { max-width: 220px; }
 
-/* ─── THẺ LỌC THANH X1 — ĐỢT 4 (14/11/2026): form 3 hàng gọn + dòng lô chỉ tên + ô kg ─── */
+/* ─── THẺ LỌC THANH X1 — checkbox hoàn tất riêng theo từng lô ─── */
 .x1-lt-source-rows { gap: 6px; }
 .x1-lt-source-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; }
 .x1-lt-src-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
-.x1-lt-source-row input[type="number"][data-x1-lt-source-in] {
-  flex: 0 0 140px; width: 140px; min-height: 38px; padding: 6px 8px;
-  border: 1px solid var(--border, #d6c9a3); border-radius: 6px;
-  background: var(--input-bg, #fff); font-size: 16px; text-align: right;
-}
+.x1-lt-source-done { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.x1-lt-source-done input { width: 18px; height: 18px; margin: 0; accent-color: #15803d; }
 @media (max-width: 639.98px) {
   .x1-lt-source-row { gap: 6px; padding: 6px 8px; }
   .x1-lt-src-name { flex: 1 1 auto; font-size: 0.84rem; }
-  .x1-lt-source-row input[type="number"][data-x1-lt-source-in] {
-    flex: 0 0 112px; width: 112px; min-height: 36px;
-  }
+  .x1-lt-source-done { gap: 4px; font-size: 0.74rem; }
   .x1-lt-done-row { padding: 6px 8px; font-size: 0.76rem; }
   .x1-lt-done-row label { gap: 6px; }
 }
@@ -19578,32 +19702,6 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
    - Rail điều hướng 64px bên phải, chỉ icon
    - Header còn hai cụm: logo và cụm trạng thái/tài khoản/menu
    ========================================================== */
-#nav-rail-tooltip {
-  position: fixed;
-  right: 76px;
-  top: 12px;
-  z-index: 10050;
-  width: max-content;
-  min-height: 44px;
-  max-width: calc(100vw - 32px);
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: #0f172a;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.15;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.24);
-}
-
-#nav-rail-tooltip[hidden] {
-  display: none !important;
-}
-
 @media (min-width: 1280px) {
   body {
     padding-bottom: 0;
@@ -19706,10 +19804,8 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    overflow-y: auto;
-    overflow-x: visible;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+    overflow: visible;
+    scrollbar-width: none;
     padding: 8px 10px;
     background: var(--bg-card);
     border: 0;
@@ -19718,7 +19814,7 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
   }
 
   .main-nav::-webkit-scrollbar {
-    width: 4px;
+    display: none;
   }
 
   .nav-group {
@@ -19765,6 +19861,38 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
 
   .nav-btn.active {
     box-shadow: inset 0 -3px 0 var(--tab-accent, var(--primary));
+  }
+
+  .nav-btn::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    right: 52px;
+    top: 50%;
+    z-index: 10050;
+    width: max-content;
+    min-height: 44px;
+    max-width: calc(100vw - 32px);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--tab-accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(8px, -50%);
+    pointer-events: none;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.24);
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+
+  .nav-btn:hover::before,
+  .nav-btn:focus-visible::before {
+    opacity: 1;
+    transform: translate(0, -50%);
   }
 
   .app-main {

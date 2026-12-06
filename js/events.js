@@ -27,7 +27,7 @@ import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutS
   x1SsOpenOldPanel, x1SsCloseReadyPanel, x1SsOldStep, x1SsOpenBocFor,
   X1_CHAIN_SPECS, x1ChainSpec, handleX1ChainSubmit, editX1Chain, deleteX1Chain, resetX1ChainForm, x1ChainSyncLinked, x1ChainCalc,
   x1KhoToggleDetail, x1KhoOpenExportForm, x1KhoCloseExportForm, x1KhoSaveExport, x1KhoDeleteExport, x1KhoSyncFormFields, x1KhoOpenDetail, x1KhoCloseDetail,
-  x1BoLengthsTogglePicker, x1BoLengthToggle, x1BoLengthAdd, x1BoNavigateStage, x1LocThanhNavigateStage, x1NavigateStage, x1LocThanhModeOf, renderX1LocThanhLengthRows, x1LocThanhReadLengthRows, syncX1LocThanhMode, x1LtOnSrcChange, x1LtAddSource, x1LtRemoveSource, x1LtLengthCatalogToggle, x1LtLengthToggle, x1LtLengthAdd, x1LtToggleWidth, applyX1MatrixExpressionInput,
+  x1BoLengthsTogglePicker, x1BoLengthToggle, x1BoLengthAdd, x1BoNavigateStage, downloadX1LtTemplate, openX1LtPaperForm, openX1LtBatchPanel, handleX1LtImportFile, applyX1LtBatchText, x1LocThanhNavigateStage, x1NavigateStage, x1LocThanhModeOf, renderX1LocThanhLengthRows, x1LocThanhReadLengthRows, syncX1LocThanhMode, x1LtOnSrcChange, x1LtAddSource, x1LtRemoveSource, x1LtSetSourceDone, x1LtLengthCatalogToggle, x1LtLengthToggle, x1LtLengthAdd, x1LtToggleWidth, applyX1MatrixExpressionInput,
   loadX1NanPlans, renderX1NanPlanCard, x1NanPlanStartForm, x1NanPlanCloseForm, x1NanPlanSaveForm, x1NanPlanSetYear, x1NanPlanSetViewMode, x1NanPlanSetPeriod, x1NanPlanShiftPeriod, x1NanPlanSetWeekValue, x1NanPlanSetChildWeekValue, x1NanPlanSetWeekPriority, x1NanPlanDelete,
   syncX2ShiftField, syncX2BaoThoThicknessInputs, isBoOngPos, isBaoThoPos, isChonNanPos, renderX2BulligCard,
   // ── SỔ NHÓM KHỐI LƯỢNG (18/10/2026): xe bốc ~600 kg + phiếu cân + 2 loại đầu vào Cắt Chọn ──
@@ -65,7 +65,7 @@ import { onQcPressTableClick, setQcPressFilter, setQcPressSearchQ } from './qc-p
 import { closeIncidentReports, handleIncidentSubmit, onIncidentChipClick, onIncidentFiltersChange, onIncidentReportsClick, openIncidentReports, openMechanicalIncidentCenter, resetIncidentForm, showMechanicalIncidentForm, syncIncidentHoursFromTimes } from './x2-incidents.js'; // BÁO CÁO SỰ CỐ (tab Công Đoạn SX)
 import { cancelMechWorkPlanEdit, closeMechWorkPlan, handleMechWorkPlanSubmit, onMechWorkPlanListClick, openMechWorkPlan, renderMechWorkPlanList, setMechWorkPlanDateToday, shiftMechWorkPlanDate, showAllMechWorkPlanDates, startMechWorkPlan } from './mech-work.js';
 import { openWorkerEvaluationAssignmentDate, openWorkerEvaluationAttendance } from './hr.js';
-import { applyAllCheckins, applyOvertimeSyncFromModal, applyOvertimeQuickTime, applyOvertimeReason, removeOvertimeSelectedEmployee, syncOvertimeDurationUI, markOvertimeTimeManual, updateOvertimeDefaultTimes, updateOvertimeDepartmentButton, selectOvertimeDepartmentEmployees, closeEmployeeImportModal, closeEmployeeModal, closeCheckinImportModal, closeLeaveModal, closePositionModal, closeRecruitmentModal, closePositionNeedModal, closeOvertimeAmendmentModal, closeOvertimeSyncModal, collectEmployeeSkills, deleteCheckin, deleteCheckinsAll, doCheckinImport, doEmployeeImport, handleCheckinImportFile, handleEmployeeImportFile, handleEmployeeSubmit, handleLeaveEmployeeKeydown, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleOvertimeSubmit, openOvertimeModal, closeOvertimeModal, openHrCalendarModal, closeHrCalendarModal, hrCalSetMonth, hrCalToggleDay, hrCalToggleWeekday, handleHrCalendarSubmit, syncEmployeeQuitDateRow, renderOvertimeEmployeeSuggestions, pickOvertimeEmployee, handleOvertimeEmployeeKeydown, hideOvertimeEmployeeSuggestions, handlePositionSubmit, handleRecruitmentSubmit, handlePositionNeedSubmit, openPositionNeedModal, deletePositionNeed, renderPositionNeedsTable, syncPositionNeedsFromEmployees, renderHrBoard, hrBoardSetDate, hrBoardShiftDay, hrBoardGoToday, hrBoardSetDept, hrBoardOpenAssign, closeBoardAssignModal, handleBoardAssignSubmit, hrBoardRemoveAssign, renderBoardAssignSuggestions, pickBoardAssignEmployee, openShiftModal, closeShiftModal, handleShiftSubmit, setShiftTypePreset, hideLeaveEmployeeSuggestions, hrAttGoToday, hrAttSetDate, hrAttSetMonth, hrAttShiftDay, hrOpenCard, hrCloseOpenCard, hrPositionDetailOverlay, openCheckinImportModal, openEmployeeImportModal, openEmployeeModal, openLeaveModal, openPositionModal, openRecruitmentModal, pickLeaveEmployee, syncLeaveDurationUI, renderEmployeeSkillsBox, renderHrAttendanceCard, renderHrAttendanceStats, renderWorkerEvaluation, renderHrEmployeesTable, renderHrRecruitmentTable, renderLeaveEmployeeSuggestions, renderHrView, setAttendanceNote, setAttendanceStatus, syncHrMiniActive, syncSkillsFromAssignments, toggleAttendancePosition, renderHrCheckinTable, ciShiftMonth, ciSaveUi, openCiEndfillModal, closeCiEndfillModal, renderCiEndfillList, applyCiEndfill, ciAckDay, ciUnackDay, hrDockToggle, hrDockOpenGroup, hrDockBack, hrDockClose, ciBulkSubmit, closeCiBulkModal, openCiBulkModal, ciPaySubmit, closeCiPayModal, openCiPayModal, syncCiPayForm, payApproveRow, payRejectRow, renderHrPayCard, openPayLockModal, closePayLockModal, payLockSubmit, openPayPrintModal, closePayPrintModal, doPayPrint, payMarkPaperSigned, renderPayPrintPreview, ciOnDayInput, ciShiftPeriod, ciGoToday, ciSetPeriodMode, ciOnChipClick, ciGotoDay, ciFilterByEmployee, hrDockState } from './hr.js';
+import { applyAllCheckins, applyOvertimeSyncFromModal, applyOvertimeQuickTime, applyOvertimeReason, overtimeSelectedEmployeeIds, removeOvertimeSelectedEmployee, syncOvertimeDurationUI, markOvertimeTimeManual, updateOvertimeDefaultTimes, updateOvertimeDepartmentButton, selectOvertimeDepartmentEmployees, populateOvertimePositionOptions, closeEmployeeImportModal, closeEmployeeModal, closeCheckinImportModal, closeLeaveModal, closePositionModal, closeRecruitmentModal, closePositionNeedModal, closeOvertimeAmendmentModal, closeOvertimeSyncModal, collectEmployeeSkills, deleteCheckin, deleteCheckinsAll, doCheckinImport, doEmployeeImport, handleCheckinImportFile, handleEmployeeImportFile, handleEmployeeSubmit, handleLeaveEmployeeKeydown, handleLeaveSubmit, handleOvertimeAmendmentSubmit, handleOvertimeSubmit, openOvertimeModal, closeOvertimeModal, openHrCalendarModal, closeHrCalendarModal, hrCalSetMonth, hrCalToggleDay, hrCalToggleWeekday, handleHrCalendarSubmit, syncEmployeeQuitDateRow, renderOvertimeEmployeeSuggestions, pickOvertimeEmployee, handleOvertimeEmployeeKeydown, hideOvertimeEmployeeSuggestions, handlePositionSubmit, handleRecruitmentSubmit, handlePositionNeedSubmit, openPositionNeedModal, deletePositionNeed, renderPositionNeedsTable, syncPositionNeedsFromEmployees, renderHrBoard, hrBoardSetDate, hrBoardShiftDay, hrBoardGoToday, hrBoardSetDept, hrBoardOpenAssign, closeBoardAssignModal, handleBoardAssignSubmit, hrBoardRemoveAssign, renderBoardAssignSuggestions, pickBoardAssignEmployee, openShiftModal, closeShiftModal, handleShiftSubmit, setShiftTypePreset, hideLeaveEmployeeSuggestions, hrAttGoToday, hrAttSetDate, hrAttSetMonth, hrAttShiftDay, hrOpenCard, hrCloseOpenCard, hrPositionDetailOverlay, openCheckinImportModal, openEmployeeImportModal, openEmployeeModal, openLeaveModal, openPositionModal, openRecruitmentModal, pickLeaveEmployee, syncLeaveDurationUI, renderEmployeeSkillsBox, renderHrAttendanceCard, renderHrAttendanceStats, renderWorkerEvaluation, renderHrEmployeesTable, renderHrRecruitmentTable, renderLeaveEmployeeSuggestions, renderHrView, setAttendanceNote, setAttendanceStatus, syncHrMiniActive, syncSkillsFromAssignments, toggleAttendancePosition, renderHrCheckinTable, ciShiftMonth, ciSaveUi, openCiEndfillModal, closeCiEndfillModal, renderCiEndfillList, applyCiEndfill, ciAckDay, ciUnackDay, hrDockToggle, hrDockOpenGroup, hrDockBack, hrDockClose, ciBulkSubmit, closeCiBulkModal, openCiBulkModal, ciPaySubmit, closeCiPayModal, openCiPayModal, syncCiPayForm, payApproveRow, payRejectRow, renderHrPayCard, openPayLockModal, closePayLockModal, payLockSubmit, openPayPrintModal, closePayPrintModal, doPayPrint, payMarkPaperSigned, renderPayPrintPreview, ciOnDayInput, ciShiftPeriod, ciGoToday, ciSetPeriodMode, ciOnChipClick, ciGotoDay, ciFilterByEmployee, hrDockState } from './hr.js';
 import { setWorkerEvaluationGrade, setWorkerEvaluationView } from './hr.js';
 import { hnmSelectDept, hnmBack, hnmTogglePos, hnmSetNeed, hnmToggleMode, hnmOpenBoard, hnmOpenAssign, hnmAddPosition, hnmHotPerson, hnmSetDate, hnmShiftDay, hnmToday, hnmSetSearch, hnmSetOnlyShort, hnmSetSkillLinks, hnmDrawLinks } from './hr.js'; // SƠ ĐỒ BONG BÓNG NHÂN SỰ 3 CẤP (21/10/2026)
 import { hrRefreshShiftEffectiveNote, hrRefreshShiftPreviews, hrSyncShiftBreakCells } from './hr.js'; // CÀI ĐẶT CA — mốc hiệu lực + giờ nghỉ + xem trước (11/2026)
@@ -1485,9 +1485,14 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('ot-department', 'change', () => {
       const otEmpInput = document.getElementById('ot-employee');
       if (otEmpInput) otEmpInput.value = '';
+      const otEmpHidden = document.getElementById('ot-employee-id');
+      if (otEmpHidden) otEmpHidden.value = '';
+      overtimeSelectedEmployeeIds().forEach(id => removeOvertimeSelectedEmployee(id));
       updateOvertimeDepartmentButton();
       updateOvertimeDefaultTimes();
+      populateOvertimePositionOptions('');
       renderOvertimeEmployeeSuggestions();
+      syncOvertimeDurationUI();
     });
     safeOn('ot-select-department', 'click', selectOvertimeDepartmentEmployees);
     document.querySelectorAll('[data-ot-preset]').forEach(btn => {
@@ -2628,6 +2633,16 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('btn-x1-boc-stage-next', 'click', () => x1NavigateStage('x1-boc-card', 1));
     safeOn('btn-x1-lt-stage-prev', 'click', () => x1LocThanhNavigateStage(-1));
     safeOn('btn-x1-lt-stage-next', 'click', () => x1LocThanhNavigateStage(1));
+    safeOn('btn-x1-lt-template', 'click', downloadX1LtTemplate);
+    safeOn('btn-x1-lt-import', 'click', () => {
+      const input = document.getElementById('x1-lt-import-file');
+      if (input && typeof input.click === 'function') input.click();
+    });
+    safeOn('x1-lt-import-file', 'change', handleX1LtImportFile);
+    safeOn('btn-x1-lt-batch-paste', 'click', openX1LtBatchPanel);
+    safeOn('x1-lt-batch-text', 'input', () => applyX1LtBatchText({ previewOnly: true }));
+    safeOn('btn-x1-lt-batch-apply', 'click', () => applyX1LtBatchText());
+    safeOn('btn-x1-lt-paper', 'click', openX1LtPaperForm);
     // ── NÚT TIẾN / LÙI CÁC THẺ X1 KHÁC (11/2026) ──
     safeOn('btn-x1-cat-ong-stage-prev', 'click', () => x1NavigateStage('x1-cat-ong-card', -1));
     safeOn('btn-x1-cat-ong-stage-next', 'click', () => x1NavigateStage('x1-cat-ong-card', 1));
@@ -2665,39 +2680,19 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
         // GIỮ dropdown MỞ để tích tiếp nhiều lô — chỉ đóng khi bấm RA NGOÀI (listener dưới)
       });
     }
+    const ltSourceRows = document.getElementById('x1-loc-thanh-source-rows');
+    if (ltSourceRows) {
+      ltSourceRows.addEventListener('change', e => {
+        const checkbox = e.target && e.target.closest
+          ? e.target.closest('[data-x1-lt-source-done]') : null;
+        if (!checkbox) return;
+        const changed = x1LtSetSourceDone(checkbox.value, checkbox.checked);
+        if (!changed) checkbox.checked = !checkbox.checked;
+      });
+    }
     if (ltSourceDropdown) {
       document.addEventListener('click', (e) => {
         if (ltSourceDropdown.open && !(e.target && e.target.closest && e.target.closest('#x1-lt-source-dropdown'))) ltSourceDropdown.open = false;
-      });
-    }
-    const ltSourceRows = document.getElementById('x1-loc-thanh-source-rows');
-    if (ltSourceRows) {
-      ltSourceRows.addEventListener('input', () => {
-        const sp = X1_CHAIN_SPECS.find(s => s.key === 'locThanh');
-        if (sp) x1ChainCalc(sp);
-      });
-      ltSourceRows.addEventListener('change', e => {
-        if (e && e.target) applyX1MatrixExpressionInput(e.target);
-        const sp = X1_CHAIN_SPECS.find(s => s.key === 'locThanh');
-        if (sp) x1ChainCalc(sp);
-      });
-      ltSourceRows.addEventListener('blur', e => {
-        if (e && e.target) applyX1MatrixExpressionInput(e.target);
-        const sp = X1_CHAIN_SPECS.find(s => s.key === 'locThanh');
-        if (sp) x1ChainCalc(sp);
-      }, true);
-      ltSourceRows.addEventListener('focusout', e => {
-        if (e && e.target) applyX1MatrixExpressionInput(e.target);
-        const sp = X1_CHAIN_SPECS.find(s => s.key === 'locThanh');
-        if (sp) x1ChainCalc(sp);
-      });
-      ltSourceRows.addEventListener('keydown', e => {
-        if (e && e.key === 'Enter' && e.target) {
-          e.preventDefault && e.preventDefault();
-          applyX1MatrixExpressionInput(e.target);
-          const sp = X1_CHAIN_SPECS.find(s => s.key === 'locThanh');
-          if (sp) x1ChainCalc(sp);
-        }
       });
     }
     const ltCatalog = document.getElementById('x1-lt-length-catalog');

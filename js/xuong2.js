@@ -20,6 +20,7 @@
 // Dữ liệu: state.xuong2BoOngRecords + state.x2BoOngRates.
 // ═══════════════════════════════════════════════════════════
 import { firePushSync, initLucide, requireEditPermission, requireRatePermission, warnOfflineWrite, pendingMarkHtml, claimEditLock, releaseEditLock, editLockWarnHtml } from './cloud.js';
+import { ensureXlsx } from './xlsx-lazy.js';
 import { captureAutoBackup } from './autobackup.js'; // chụp bản cất TRƯỚC khi rà soát/dọn sổ kho
 import { canArea, canEditTab } from './permissions.js';   // SỬA NHANH inline trong thẻ ngày (chỉ người có quyền tab Công Đoạn)
 import { pushUndo } from './events.js'; // hoàn tác khi thêm/sửa/xóa phiếu kho (chỉ dùng lúc chạy)
@@ -17806,8 +17807,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       )));
     const base = (spec.srcRecords() || []).filter(s =>
       (spec.srcVisible ? spec.srcVisible(s) : true) &&
-      (x1ChainRemainingOf(spec, s, editId) > 0 || linked(s) ||
-        (spec.key === 'locThanh' && x1LocThanhLotDoneOf(s))))
+      ((spec.key === 'locThanh'
+        ? sourceRemainingForLocThanh(s)
+        : x1ChainRemainingOf(spec, s, editId)) > 0 || linked(s)));
     const alt = spec.altSrcRecords
       ? (spec.altSrcRecords() || []).filter(s =>
           (spec.altSrcVisible ? spec.altSrcVisible(s) : true) && x1ChainRemainingOf(spec, s, editId) > 0 || linked(s))
@@ -17860,7 +17862,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         dryAdjustmentReason: String(a && a.dryAdjustmentReason || ''),
         legacy: !!(a && a.legacy),
         sourceKind: a && a.sourceKind ? String(a.sourceKind) : 'bo'
-      })).filter(a => a.sourceId && a.qtyIn > 0);
+      })).filter(a => a.sourceId);
     }
     const ps = record && record.phoiSayId
       ? (state.xuong1PhoiSayRecords || []).find(r => r.id === record.phoiSayId) : null;
@@ -17931,14 +17933,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
           : null;
         const linkedToEdit = editRecord && x1LocThanhAllocationsOfRecord(editRecord)
           .some(a => a.sourceId === src.id);
-        if (!linkedToEdit) return 0;
+        return linkedToEdit ? 1 : 0;
       }
-      return x1LocThanhPotentialOfBo(src, excludeId);
+      return 1;
     }
     return Math.max(0, (Number(src.qtyOk) || 0) -
       (state.xuong1LocThanhRecords || [])
         .filter(r => r.phoiSayId === src.id && r.id !== excludeId)
         .reduce((sum, r) => sum + (Number(r.qtyIn) || 0), 0));
+  }
+  function sourceRemainingForLocThanh(src) {
+    if (!src || !src.id) return 0;
+    return x1LocThanhLotDoneOf(src) ? 0 : 1;
   }
   function x1ChainRemainingOf(spec, src, excludeId) {
     if (!src) return 0;
@@ -20252,10 +20258,6 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // ─── THẺ LỌC THANH / BÓ XÔ: 2 hình thức + ma trận theo lô nguồn ──
   let ltSelectedLots = [];
   let ltLengthSnapshot = null;
-  // checkbox Đóng/Mở: null = chưa có ý định, boolean = ý định rõ của người dùng.
-  let ltDoneIntent = null;
-  let ltDoneBaselineChecked = null;
-  let ltDoneBaselineIndeterminate = false;
   const X1_LT_LENGTH_DEFAULTS = X1_BO_LENGTH_DEFAULTS;
   function x1LocThanhModeOf() {
     const el = document.getElementById('x1-loc-thanh-mode');
@@ -20308,7 +20310,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const box = document.getElementById('x1-loc-thanh-source-rows');
     if (!box) return;
     const editId = state.x1LocThanhEditId || null;
-    box.innerHTML = ltSelectedLots.map((allocation, index) => {
+    box.innerHTML = ltSelectedLots.map(allocation => {
       const source = (state.xuong1BoRecords || []).find(r => r.id === allocation.sourceId);
       if (!source) return '';
       const available = x1LocThanhPotentialOfBo(source, editId);
@@ -20325,15 +20327,17 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const closedText = progress.closed
         ? (progress.ratio != null ? 'Đã chốt · Tỷ lệ sau chốt ' + fmtRatio(progress.ratio) + '%' : x1LocThanhClosedNoRatioLabelOf(progress))
         : 'Chưa chốt · Tỷ lệ chưa tính';
-      // DÒNG GỌN (14/11/2026): chỉ MÃ LÔ + ô Kg lấy lọc/bó — chi tiết lô nằm trong tooltip
-      const srcTitle = materialType + ' · NCC ' + supplier + ' · ' + (source.date ? formatDateDDMMYY(source.date) : '') + ' · Phiếu Bổ ' + fmtKg(ticketQty) + ' kg · Còn ' + fmtKg(available) + ' kg · ' + progressText + ' · ' + finishedText + mixedText + ' · ' + closedText;
+      const srcTitle = materialType + ' · NCC ' + supplier + ' · ' + (source.date ? formatDateDDMMYY(source.date) : '') + ' · Phiếu Bổ ' + fmtKg(ticketQty) + ' kg · ' + progressText + ' · ' + finishedText + mixedText + ' · ' + closedText;
+      const done = allocation.doneIntent == null
+        ? x1LocThanhLotDoneOf(source) : !!allocation.doneIntent;
       return `<div class="x1-lt-source-row" data-x1-lt-source-row="${escapeHTML(source.id)}"
         data-x1-lt-available="${escapeHTML(String(available))}">
         <strong class="x1-lt-src-name" title="${escapeHTML(srcTitle)}">${escapeHTML(x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ')}</strong>
-        <input type="text" inputmode="decimal" data-x1-lt-source-in aria-label="Kg đem lọc / bó của lô ${escapeHTML(source.lotCode || '')}"
-          title="Kg đem lọc / bó — còn theo phiếu Bổ ${fmtKg(available)} kg"
-          value="${escapeHTML(String(allocation.qtyIn == null ? '' : allocation.qtyIn))}" placeholder="${fmtKg(available)}">
-        <input type="hidden" data-x1-lt-source-index value="${index}">
+        <label class="x1-lt-source-done" title="Đánh dấu lô này đã lọc/bó xong; bỏ tích để mở lại riêng lô này.">
+          <input type="checkbox" data-x1-lt-source-done value="${escapeHTML(source.id)}" data-perm="x1"
+            aria-label="Đóng lô ${escapeHTML(source.lotCode || '')}" ${done ? 'checked' : ''}>
+          <span>Đã xong</span>
+        </label>
       </div>`;
     }).join('');
     initLucide();
@@ -20358,90 +20362,15 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const row = document.querySelector('.x1-lt-done-row');
     const checkbox = document.getElementById('x1-loc-thanh-done');
     const hint = document.getElementById('x1-loc-thanh-done-hint');
-    if (!checkbox || !hint) return;
-    if (!ltSelectedLots.length) {
+    if (checkbox) {
       checkbox.checked = false;
       checkbox.indeterminate = false;
-      checkbox.disabled = false;
-      hint.textContent = 'Chọn ít nhất một lô Bổ để theo dõi và chốt.';
-      if (row) row.classList.remove('is-done');
-      ltDoneIntent = null;
-      ltDoneBaselineChecked = null;
-      ltDoneBaselineIndeterminate = false;
-      return;
+      checkbox.disabled = true;
     }
-    const progress = ltSelectedLots.map(item => {
-      const source = (state.xuong1BoRecords || []).find(r => r.id === item.sourceId);
-      return source ? { source, progress: x1LocThanhLotProgressOf(source, state.x1LocThanhEditId || null) } : null;
-    }).filter(Boolean);
-    const nominal = progress.reduce((sum, item) => sum + (item.progress.nominalKg != null ? item.progress.nominalKg : 0), 0);
-    const finished = progress.reduce((sum, item) => sum + item.progress.finishedKg, 0);
-    const selectedIds = progress.map(item => item.source.id);
-    const mixedSummary = x1LocThanhSelectedMixedSummaryOf(selectedIds, state.x1LocThanhEditId || null);
-    const allClosed = progress.length > 0 && progress.every(item => item.progress.closed);
-    const anyClosed = progress.length > 0 && progress.some(item => item.progress.closed);
-    const mixedStatus = progress.length > 0 && allClosed !== anyClosed;
-
-    if (ltDoneIntent == null) {
-      const desiredChecked = allClosed;
-      const desiredIndeterminate = mixedStatus;
-      const baselineSet = ltDoneBaselineChecked != null || ltDoneBaselineIndeterminate;
-      const userChanged = baselineSet && (checkbox.checked !== ltDoneBaselineChecked || !!checkbox.indeterminate !== ltDoneBaselineIndeterminate);
-      if (userChanged) {
-        ltDoneIntent = !!checkbox.checked;
-        checkbox.indeterminate = false;
-      } else {
-        checkbox.checked = desiredChecked;
-        checkbox.indeterminate = desiredIndeterminate;
-      }
-    } else {
-      const baselineSet = ltDoneBaselineChecked != null || ltDoneBaselineIndeterminate;
-      const userChanged = baselineSet && (checkbox.checked !== ltDoneBaselineChecked || !!checkbox.indeterminate !== ltDoneBaselineIndeterminate);
-      if (userChanged) ltDoneIntent = !!checkbox.checked;
-      checkbox.checked = ltDoneIntent === true;
-      checkbox.indeterminate = false;
-    }
-    ltDoneBaselineChecked = !!checkbox.checked;
-    ltDoneBaselineIndeterminate = !!checkbox.indeterminate;
-
-    const lotStatusText = progress.map(item => {
-      const code = x1TraceLotCodeOf(item.source) || item.source.lotCode || "Lô Bổ";
-      const p = item.progress;
-      return p.closed
-        ? (p.ratio != null ? `${code} ${fmtRatio(p.ratio)}%` : `${code} ` + x1LocThanhClosedNoRatioLabelOf(p))
-        : `${code} chưa chốt`;
-    }).join(" · ");
-    let intent = '';
-    if (checkbox.checked) {
-      intent = allClosed
-        ? 'GIỮ TRẠNG THÁI ĐÃ CHỐT — bỏ tích để mở lại.'
-        : anyClosed
-          ? 'Ý ĐỊNH CHỐT lô còn mở — bỏ tích để mở lại lô đã chốt.'
-          : 'CHỜ XÁC NHẬN ĐÓNG LÔ khi lưu.';
-    } else if (checkbox.indeterminate) {
-      intent = 'TRẠNG THÁI HỖN HỢP — chưa thay đổi; tích/bỏ tích để có ý định rõ.';
-    } else {
-      intent = allClosed
-        ? 'CHỜ XÁC NHẬN MỞ LẠI — bỏ tích là ý định mở lô đã chốt.'
-        : anyClosed
-          ? 'CHỜ MỞ lại lô đã chốt — lô còn mở giữ nguyên.'
-          : 'LÔ ĐANG MỞ — lưu lượt bình thường.';
-    }
-    const closeStatus = allClosed
-      ? 'Đã chốt'
-      : anyClosed
-        ? 'Có lô đã chốt và lô còn mở'
-        : 'Chưa chốt';
-    hint.textContent = ltSelectedLots.length + ' lô đã chọn · Danh định Sấy Sinh ' + fmtKg(nominal) + ' kg · Thành phẩm cộng dồn ' + fmtKg(finished) + ' kg' +
-      (mixedSummary.qtyKg > 1e-9 ? ' · Gom hỗn hợp ' + fmtKg(mixedSummary.qtyKg) + ' kg (' + mixedSummary.sessions + ' lượt chung, chưa phân bổ)' : '') + ' · ' +
-      closeStatus + ' · Tỷ lệ theo lô: ' + lotStatusText + ' · ' + intent;
-    if (row) row.classList.toggle('is-done', checkbox.checked);
+    if (hint) hint.textContent = 'Đóng/mở từng lô bằng checkbox “Đã xong” ở dòng lô tương ứng.';
+    if (row) row.classList.remove('is-done');
   }
   function x1LtMarkDoneIntent() {
-    const checkbox = document.getElementById('x1-loc-thanh-done');
-    if (!checkbox) return;
-    ltDoneIntent = !!checkbox.checked;
-    checkbox.indeterminate = false;
     x1LtSyncDoneUi();
   }
   function x1LtRenderSourceOptions(sources, editId) {
@@ -20458,7 +20387,6 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const lotCode = x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ';
       const supplier = x1SrcSupplierOf(source) || '—';
       const materialType = x1SrcTypeOf(source) || 'Vầu/nứa';
-      const remaining = x1LocThanhPotentialOfBo(source, editId);
       const initialInput = x1BoSaySinhInputOf(source);
       const initialInputLabel = initialInput == null ? 'chưa có dữ liệu' : `${fmtKg(initialInput)} kg`;
       const progress = x1LocThanhLotProgressOf(source, editId);
@@ -20471,7 +20399,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         <span class="x1-lt-source-option-details">
           <span class="x1-lt-source-option-title"><strong>${escapeHTML(lotCode)}</strong> · Ngày Bổ ${escapeHTML(source.date ? formatDateDDMMYY(source.date) : '—')}</span>
           <span class="x1-lt-source-option-meta">${escapeHTML(materialType)} · NCC ${escapeHTML(supplier)}</span>
-          <span class="x1-lt-source-option-stock"><strong>Còn theo phiếu Bổ ${fmtKg(remaining)} kg</strong> | Danh định Sấy Sinh ${initialInputLabel} | Thành phẩm cộng dồn ${fmtKg(progress.finishedKg)} kg${progress.mixedFinishedKg > 1e-9 ? ` · Gom hỗn hợp ${fmtKg(progress.mixedFinishedKg)} kg chưa phân bổ` : ''} | ${progressLabel}</span>
+          <span class="x1-lt-source-option-stock">Danh định Sấy Sinh ${initialInputLabel} | Thành phẩm cộng dồn ${fmtKg(progress.finishedKg)} kg${progress.mixedFinishedKg > 1e-9 ? ` · Gom hỗn hợp ${fmtKg(progress.mixedFinishedKg)} kg chưa phân bổ` : ''} | ${progressLabel}</span>
         </span>
       </label>`;
     }).join('');
@@ -20486,17 +20414,16 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (ltSelectedLots.some(item => item.sourceId === source.id)) {
       showToast('Lô này đã có trong lượt lọc!', 'error'); return false;
     }
-    const available = x1LocThanhPotentialOfBo(source, state.x1LocThanhEditId || null);
     ltSelectedLots.push({
       sourceId: source.id, qtyDryAvailable: null, dryAdjustment: null,
-      qtyIn: available > 0 ? available : '', dryAdjustmentReason: '', legacy: false
+      qtyIn: 0, doneIntent: null, dryAdjustmentReason: '', legacy: false
     });
-    ltDoneIntent = null;
-    ltDoneBaselineChecked = null;
-    ltDoneBaselineIndeterminate = false;
     if (sel) sel.value = source.id;
     const dateEl = document.getElementById('x1-loc-thanh-date');
-    if (dateEl && !dateEl.value && source.date) dateEl.value = source.date;
+    if (dateEl && !dateEl.value) {
+      const batchDate = x1LtBatchDate(source.date);
+      if (batchDate) dateEl.value = batchDate;
+    }
     x1LtRenderSourceRows();
     x1LtRefreshDimensions();
     x1ChainCalc(x1ChainSpecByKey('locThanh'));
@@ -20523,9 +20450,6 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         return false;
       }
     }
-    ltDoneIntent = null;
-    ltDoneBaselineChecked = null;
-    ltDoneBaselineIndeterminate = false;
     ltSelectedLots = ltSelectedLots.filter(item => item.sourceId !== sourceId);
     const sel = document.getElementById('x1-loc-thanh-src');
     if (sel) sel.value = ltSelectedLots[0] ? ltSelectedLots[0].sourceId : '';
@@ -20540,30 +20464,39 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     allocations.forEach(allocation => {
       const current = ltSelectedLots.find(item => item.sourceId === allocation.sourceId);
       if (!current) return;
-      current.qtyIn = allocation.qtyIn;
+      current.qtyIn = 0;
+      current.doneIntent = allocation.done;
       current.qtyDryAvailable = allocation.qtyDryAvailable;
       current.dryAdjustment = allocation.dryAdjustment;
       current.dryAdjustmentReason = allocation.dryAdjustmentReason || '';
       current.legacy = !!allocation.legacy;
     });
   }
+  function x1LtSetSourceDone(sourceId, done) {
+    if (!requireEditPermission()) return false;
+    const current = ltSelectedLots.find(item => item.sourceId === sourceId);
+    if (!current) return false;
+    current.doneIntent = !!done;
+    return true;
+  }
   function x1LtReadSourceAllocations() {
     const box = document.getElementById('x1-loc-thanh-source-rows');
     if (!box || typeof box.querySelectorAll !== 'function') return [];
     return Array.prototype.map.call(box.querySelectorAll('[data-x1-lt-source-row]') || [], row => {
       const read = selector => row.querySelector(selector);
-      const value = selector => {
-        const el = read(selector);
-        return el ? String(el.value == null ? '' : el.value).trim() : '';
-      };
       const sourceId = row.getAttribute('data-x1-lt-source-row') || '';
       const current = ltSelectedLots.find(item => item.sourceId === sourceId);
-      const inputText = value('[data-x1-lt-source-in]');
+      const source = (state.xuong1BoRecords || []).find(item => item.id === sourceId);
+      const doneInput = read('[data-x1-lt-source-done]');
+      const done = doneInput ? !!doneInput.checked
+        : current && current.doneIntent != null ? !!current.doneIntent
+          : x1LocThanhLotDoneOf(source);
       return {
         sourceId,
         qtyDryAvailable: current ? current.qtyDryAvailable : null,
         dryAdjustment: current ? current.dryAdjustment : null,
-        qtyIn: inputText === '' ? 0 : parseX1MatrixValue(inputText),
+        qtyIn: 0,
+        done,
         dryAdjustmentReason: current ? current.dryAdjustmentReason || '' : '',
         legacy: !!(current && current.legacy)
       };
@@ -20571,8 +20504,27 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   function x1LtUpdateInputTotal() {
     const allocations = x1LtReadSourceAllocations();
-    const qtyIn = allocations.reduce((sum, allocation) => sum +
-      (Number.isFinite(allocation.qtyIn) ? allocation.qtyIn : 0), 0);
+    let qtyIn = 0;
+    const mode = x1LocThanhModeOf();
+    if (ltMatrixUi) {
+      const matrix = x1LtMatrixRead();
+      if (matrix && Number.isFinite(matrix.total)) qtyIn = Math.max(0, matrix.total);
+      else if (mode === 'bo-xo' && state.x1LocThanhEditId) {
+        const existing = (state.xuong1LocThanhRecords || [])
+          .find(record => record.id === state.x1LocThanhEditId);
+        if (existing && (!Array.isArray(existing.matrixRows) || !existing.matrixRows.length)) {
+          qtyIn = Math.max(0,
+            parseX1MatrixValue((document.getElementById('x1-loc-thanh-ok') || {}).value) +
+            parseX1MatrixValue((document.getElementById('x1-loc-thanh-loai') || {}).value));
+        }
+      }
+    } else if (mode === 'loc-thanh') {
+      qtyIn = x1LocThanhReadLengthRows().reduce((sum, row) => sum + (Number(row.kg) || 0), 0);
+    } else {
+      const ok = parseX1MatrixValue((document.getElementById('x1-loc-thanh-ok') || {}).value);
+      const loai = parseX1MatrixValue((document.getElementById('x1-loc-thanh-loai') || {}).value);
+      qtyIn = Math.max(0, ok + loai);
+    }
     const input = document.getElementById('x1-loc-thanh-in');
     if (input) input.value = qtyIn > 0 ? String(qtyIn) : '';
     return { allocations, qtyIn };
@@ -21795,6 +21747,552 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (sp) x1ChainCalc(sp);
   }
 
+  const X1_LT_BATCH_COLUMNS = [
+    'Ngày', 'Mã lô và kg', 'Hình thức', 'Loại nan',
+    'Chiều dài mm', 'Bản rộng ly', 'Khối lượng kg', 'Đóng lô'
+  ];
+  let x1LtBatchPreview = null;
+  let x1LtImportSequence = 0;
+
+  function x1LtBatchKey(value) {
+    return String(value == null ? '' : value).trim()
+      .replace(/[đĐ]/g, 'd')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+  function x1LtBatchNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    let text = String(value == null ? '' : value).trim().replace(/\s/g, '');
+    if (!text) return null;
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(text)) {
+      text = text.replace(/\./g, '').replace(',', '.');
+    } else if (text.includes(',') && text.includes('.')) {
+      text = text.lastIndexOf(',') > text.lastIndexOf('.')
+        ? text.replace(/\./g, '').replace(',', '.')
+        : text.replace(/,/g, '');
+    } else if (text.includes(',')) {
+      text = text.replace(',', '.');
+    }
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    const number = Number(text);
+    return Number.isFinite(number) ? number : null;
+  }
+  function x1LtBatchDate(value) {
+    if (value instanceof Date && Number.isFinite(value.getTime())) {
+      return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
+    }
+    let serial = null;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      serial = value;
+    } else if (typeof value === 'string') {
+      const numericText = value.trim();
+      if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numericText)) {
+        const number = Number(numericText);
+        if (Number.isFinite(number)) serial = number;
+      }
+    }
+    if (serial !== null) {
+      if (serial >= 20000 && serial < 80000) {
+        const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+        return x1LtBatchDate(date);
+      }
+      return '';
+    }
+    const text = String(value == null ? '' : value).trim();
+    let match = text.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+    let year, month, day;
+    if (match) {
+      year = Number(match[1]); month = Number(match[2]); day = Number(match[3]);
+    } else {
+      match = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+      if (!match) return '';
+      day = Number(match[1]); month = Number(match[2]); year = Number(match[3]);
+      if (year < 100) year += year >= 70 ? 1900 : 2000;
+    }
+    if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return '';
+    const check = new Date(Date.UTC(year, month - 1, day));
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() + 1 !== month || check.getUTCDate() !== day) return '';
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+  function x1LtBatchMode(value) {
+    const key = x1LtBatchKey(value).replace(/-/g, ' ');
+    if (key === 'loc thanh' || key === 'loc thanh x1') return 'loc-thanh';
+    if (key === 'bo xo' || key === 'bo xo x1') return 'bo-xo';
+    return '';
+  }
+  function x1LtBatchClass(value, mode) {
+    const key = x1LtBatchKey(value);
+    if (key === 'loai' || key === 'kl loai' || key === 'loai nan') return 'loai';
+    if (mode === 'bo-xo') {
+      if (key === 'bo' || key === 'kl bo' || key === 'bo xo') return 'bo';
+      return '';
+    }
+    if (key === 'a') return 'A';
+    if (key === 'a1') return 'A1';
+    if (key === 'nonbt' || key === 'non banh te' || key === 'banh te') return 'nonbt';
+    if (key === 'bau' || key === 'cat dau') return 'bau';
+    if (key === 'b' || key === 'bnont' || key === 'b non top') return 'bnont';
+    return '';
+  }
+  function x1LtBatchDone(value, defaultValue) {
+    const key = x1LtBatchKey(value);
+    if (!key) return defaultValue == null ? false : defaultValue;
+    if (['1', 'co', 'dong', 'da dong', 'chot', 'true', 'yes'].includes(key)) return true;
+    if (['0', 'khong', 'mo', 'chua dong', 'false', 'no'].includes(key)) return false;
+    return null;
+  }
+  function x1LtBatchLotAllocations(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) return { allocations: [], error: 'Thiếu mã lô và khối lượng theo lô.' };
+    const allocations = [];
+    const seen = new Set();
+    for (const token of text.split(';')) {
+      const match = token.trim().match(/^(.+?)\s*:\s*([0-9][0-9.,]*)\s*(?:kg)?$/i);
+      if (!match) return { allocations: [], error: `Cú pháp lô không hợp lệ: "${token.trim()}". Dùng MãLô:200kg;MãLô2:300kg.` };
+      const code = match[1].trim();
+      const qtyKg = x1LtBatchNumber(match[2]);
+      const key = x1LtBatchKey(code);
+      if (!key || !Number.isFinite(qtyKg) || qtyKg <= 0) {
+        return { allocations: [], error: `Mã lô hoặc kg không hợp lệ: "${token.trim()}".` };
+      }
+      if (seen.has(key)) return { allocations: [], error: `Mã lô "${code}" bị lặp.` };
+      seen.add(key);
+      allocations.push({ code, qtyKg });
+    }
+    return allocations.length ? { allocations, error: '' } : { allocations: [], error: 'Chưa có mã lô hợp lệ.' };
+  }
+  function x1LtBatchParseTsv(text) {
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const input = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      if (quoted) {
+        if (char === '"' && input[i + 1] === '"') { cell += '"'; i++; }
+        else if (char === '"') quoted = false;
+        else cell += char;
+      } else if (char === '"' && !cell) {
+        quoted = true;
+      } else if (char === '\t') {
+        row.push(cell); cell = '';
+      } else if (char === '\r' || char === '\n') {
+        if (char === '\r' && input[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else {
+        cell += char;
+      }
+    }
+    row.push(cell);
+    if (row.some(value => String(value).trim())) rows.push(row);
+    return rows;
+  }
+  function x1LtBatchHeaderMap(headers) {
+    const aliases = {
+      date: ['ngay'],
+      lots: ['ma lo va kg', 'ma lo kg', 'ma lo'],
+      mode: ['hinh thuc'],
+      kind: ['loai nan', 'phan loai'],
+      length: ['chieu dai mm', 'chieu dai'],
+      width: ['ban rong ly', 'ban rong mm', 'ban rong'],
+      kg: ['khoi luong kg', 'khoi luong', 'kg'],
+      done: ['dong lo', 'chot lo']
+    };
+    const map = {};
+    Object.keys(aliases).forEach(field => {
+      map[field] = headers.findIndex(header => {
+        const key = x1LtBatchKey(header);
+        return aliases[field].some(alias => key === alias || key.startsWith(alias + ' '));
+      });
+    });
+    return Object.values(map).every(index => index >= 0) ? map : null;
+  }
+  function x1LtBatchParseRows(grid) {
+    if (!Array.isArray(grid) || !grid.length) return { rows: [], errors: ['Không tìm thấy dữ liệu trong tệp hoặc vùng dán.'] };
+    let headerIndex = -1, columns = null;
+    for (let i = 0; i < Math.min(grid.length, 20); i++) {
+      const candidate = x1LtBatchHeaderMap(Array.isArray(grid[i]) ? grid[i] : []);
+      if (candidate) { headerIndex = i; columns = candidate; break; }
+    }
+    if (!columns) {
+      return { rows: [], errors: ['Không tìm thấy đủ 8 cột tiêu đề tiếng Việt: Ngày, Mã lô và kg, Hình thức, Loại nan, Chiều dài mm, Bản rộng ly, Khối lượng kg, Đóng lô.'] };
+    }
+    const rows = [], errors = [];
+    const last = { date: '', lots: '', mode: '', done: null };
+    for (let i = headerIndex + 1; i < grid.length; i++) {
+      const raw = Array.isArray(grid[i]) ? grid[i] : [];
+      if (!raw.some(value => String(value == null ? '' : value).trim())) continue;
+      const read = key => raw[columns[key]];
+      const dateValue = read('date');
+      const dateText = String(dateValue == null ? '' : dateValue).trim();
+      const lotsText = String(read('lots') == null ? '' : read('lots')).trim();
+      const modeText = String(read('mode') == null ? '' : read('mode')).trim();
+      const doneText = String(read('done') == null ? '' : read('done')).trim();
+      if (dateValue instanceof Date || typeof dateValue === 'number' || dateText) last.date = dateValue;
+      if (lotsText) last.lots = lotsText;
+      if (modeText) last.mode = modeText;
+      const date = x1LtBatchDate(last.date);
+      const parsedLots = x1LtBatchLotAllocations(last.lots);
+      const mode = x1LtBatchMode(last.mode);
+      const done = x1LtBatchDone(doneText, last.done);
+      if (doneText) last.done = done;
+      const kind = x1LtBatchClass(read('kind'), mode);
+      const length = x1LtBatchNumber(read('length'));
+      const width = x1LtBatchNumber(read('width'));
+      const kg = x1LtBatchNumber(read('kg'));
+      const line = i + 1;
+      const rowErrors = [];
+      if (!date) rowErrors.push('Ngày trống hoặc không hợp lệ.');
+      if (parsedLots.error) rowErrors.push(parsedLots.error);
+      if (!mode) rowErrors.push('Hình thức phải là Lọc Thanh hoặc Bó Xô.');
+      if (!kind) rowErrors.push('Loại nan không khớp với hình thức đã chọn.');
+      if (!Number.isInteger(length) || length < 10 || length > 200) rowErrors.push('Chiều dài phải là số nguyên từ 10 đến 200 mm.');
+      if (!Number.isInteger(width) || width < 1 || width > 200) rowErrors.push('Bản rộng phải là số nguyên từ 1 đến 200 ly.');
+      if (!Number.isFinite(kg) || kg <= 0) rowErrors.push('Khối lượng phải lớn hơn 0 kg.');
+      if (done == null) rowErrors.push('Đóng lô chỉ nhận Có/Không, Đóng/Mở hoặc 1/0.');
+      if (rowErrors.length) {
+        if (errors.length < 30) errors.push(`Dòng ${line}: ${rowErrors.join(' ')}`);
+        continue;
+      }
+      rows.push({
+        date, lotAllocations: parsedLots.allocations, mode, classId: kind,
+        lengthMm: length, widthMm: width, kg, done
+      });
+    }
+    if (!rows.length && !errors.length) errors.push('Không có dòng nhập hợp lệ sau hàng tiêu đề.');
+    return { rows, errors };
+  }
+  function x1LtBatchPlanOf(rows) {
+    const errors = [];
+    if (!Array.isArray(rows) || !rows.length) return { plan: null, errors: ['Không có dòng xem trước để áp dụng.'] };
+    const first = rows[0];
+    if (!x1LtBatchDate(first && first.date) || x1LtBatchDate(first.date) !== first.date ||
+        !['loc-thanh', 'bo-xo'].includes(first.mode) || typeof first.done !== 'boolean') {
+      return { plan: null, errors: ['Ngày, hình thức hoặc trạng thái đóng lô không hợp lệ.'] };
+    }
+    const sourceSignature = allocations => (Array.isArray(allocations) ? allocations : []).map(item =>
+      `${x1LtBatchKey(item && item.code)}:${Number(item && item.qtyKg).toFixed(6)}`).sort().join(';');
+    const signature = sourceSignature(first.lotAllocations);
+    if (!Array.isArray(first.lotAllocations) || !first.lotAllocations.length) {
+      return { plan: null, errors: ['Phiếu cần ít nhất một mã lô nguồn.'] };
+    }
+    const dimensions = new Map();
+    let matrixTotal = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i] || {};
+      if (row.date !== first.date || row.mode !== first.mode ||
+          !!row.done !== !!first.done || sourceSignature(row.lotAllocations) !== signature) {
+        if (errors.length < 30) errors.push(`Dòng ${i + 1}: Ngày, lô, hình thức và trạng thái Đóng lô phải thống nhất trong một phiếu.`);
+      }
+      const classes = first.mode === 'bo-xo' ? X1_BO_XO_CLASSES : X1_LT_CLASSES;
+      if (!classes.some(item => item.id === row.classId)) {
+        if (errors.length < 30) errors.push(`Dòng ${i + 1}: Loại nan không hợp lệ với hình thức.`);
+        continue;
+      }
+      if (!Number.isInteger(row.lengthMm) || row.lengthMm < 10 || row.lengthMm > 200 ||
+          !Number.isInteger(row.widthMm) || row.widthMm < 1 || row.widthMm > 200 ||
+          !Number.isFinite(row.kg) || row.kg <= 0) {
+        if (errors.length < 30) errors.push(`Dòng ${i + 1}: Kích thước hoặc khối lượng không hợp lệ.`);
+        continue;
+      }
+      const key = `${row.widthMm}|${row.lengthMm}|${row.classId}`;
+      dimensions.set(key, (dimensions.get(key) || 0) + row.kg);
+      matrixTotal += row.kg;
+    }
+    const sourceRecords = Array.isArray(state.xuong1BoRecords) ? state.xuong1BoRecords : [];
+    const sources = [];
+    const seenSources = new Set();
+    first.lotAllocations.forEach(item => {
+      const codeKey = x1LtBatchKey(item && item.code);
+      if (!codeKey || seenSources.has(codeKey) || !Number.isFinite(Number(item && item.qtyKg)) || Number(item.qtyKg) <= 0) {
+        errors.push('Danh sách lô nguồn có mã trống, lặp hoặc khối lượng không hợp lệ.');
+        return;
+      }
+      seenSources.add(codeKey);
+      const matches = sourceRecords.filter(source => {
+        if (!source) return false;
+        const codes = [x1TraceLotCodeOf(source), source.lotCode, source.code]
+          .map(x1LtBatchKey).filter(Boolean);
+        return codes.includes(codeKey);
+      });
+      if (matches.length !== 1) {
+        errors.push(matches.length ? `Mã lô "${item.code}" khớp nhiều nguồn, cần kiểm tra.` : `Không tìm thấy mã lô nguồn "${item.code}".`);
+        return;
+      }
+      const source = matches[0];
+      if (!source.id) {
+        errors.push(`Mã lô "${item.code}" không có định danh nguồn hợp lệ.`);
+        return;
+      }
+      const available = Math.max(0, Number(x1LocThanhPotentialOfBo(source, state.x1LocThanhEditId || null)) || 0);
+      const qtyKg = Number(item.qtyKg);
+      if (qtyKg > available + 1e-9) {
+        errors.push(`Lô "${item.code}" còn ${fmtKg(available)} kg, thấp hơn số nhập ${fmtKg(qtyKg)} kg.`);
+        return;
+      }
+      sources.push({ sourceId: source.id, code: item.code, qtyKg });
+    });
+    const sourceTotal = sources.reduce((sum, item) => sum + item.qtyKg, 0);
+    if (matrixTotal > sourceTotal + 1e-9) errors.push('Tổng khối lượng ma trận vượt tổng kg đã ghi theo các lô nguồn.');
+    if (errors.length) return { plan: null, errors };
+    return {
+      plan: {
+        date: first.date, mode: first.mode, done: !!first.done, sources,
+        matrixRows: [...dimensions.entries()].map(([key, kg]) => {
+          const [width, length, classId] = key.split('|');
+          return { width: Number(width), length: Number(length), classId, kg };
+        }),
+        matrixTotal, sourceTotal
+      },
+      errors: []
+    };
+  }
+  function x1LtBatchRenderPreview(rows, errors) {
+    const box = document.getElementById('x1-lt-batch-preview');
+    const applyButton = document.getElementById('btn-x1-lt-batch-apply');
+    const list = Array.isArray(rows) ? rows : [];
+    const issues = Array.isArray(errors) ? errors : [];
+    x1LtBatchPreview = { rows: list, errors: issues };
+    if (applyButton) applyButton.disabled = issues.length > 0 || !list.length;
+    if (!box) return;
+    if (!list.length && !issues.length) {
+      box.innerHTML = '<p>Chưa có dữ liệu xem trước.</p>';
+      return;
+    }
+    const issueHtml = issues.length
+      ? `<div role="alert"><strong>Chưa thể áp dụng:</strong><ul>${issues.map(error => `<li>${escapeHTML(error)}</li>`).join('')}</ul></div>`
+      : '';
+    const shown = list.slice(0, 100);
+    const rowsHtml = shown.map(value => {
+      const row = value || {};
+      const allocations = Array.isArray(row.lotAllocations) ? row.lotAllocations : [];
+      return `<tr><td>${escapeHTML(row.date || '')}</td><td>${escapeHTML(allocations.map(item => `${item && item.code || ''}:${item && item.qtyKg || ''}kg`).join('; '))}</td><td>${row.mode === 'bo-xo' ? 'Bó Xô' : 'Lọc Thanh'}</td><td>${escapeHTML(row.classId || '')}</td><td>${escapeHTML(row.lengthMm == null ? '' : row.lengthMm)}</td><td>${escapeHTML(row.widthMm == null ? '' : row.widthMm)}</td><td>${escapeHTML(row.kg == null ? '' : row.kg)}</td><td>${row.done ? 'Đóng' : 'Mở'}</td></tr>`;
+    }).join('');
+    box.innerHTML = issueHtml + (list.length
+      ? `<p>${list.length} dòng${list.length > shown.length ? ` · đang hiển thị ${shown.length} dòng đầu` : ''}. Chỉ nạp vào biểu mẫu; không tự phân bổ khối lượng ma trận cho từng lô.</p><div style="overflow:auto"><table><thead><tr>${X1_LT_BATCH_COLUMNS.map(label => `<th>${escapeHTML(label)}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`
+      : '');
+  }
+  function openX1LtBatchPanel() {
+    x1LtImportSequence++;
+    const fileInput = document.getElementById('x1-lt-import-file');
+    if (fileInput) fileInput.value = '';
+    const panel = document.getElementById('x1-lt-batch-panel');
+    const text = document.getElementById('x1-lt-batch-text');
+    if (panel) { panel.hidden = false; panel.style.display = ''; }
+    if (text) {
+      text.value = '';
+      if (typeof text.focus === 'function') text.focus();
+    }
+    x1LtBatchRenderPreview([], []);
+    return !!panel;
+  }
+  function applyX1LtBatchText(options = {}) {
+    options = options || {};
+    const textInput = document.getElementById('x1-lt-batch-text');
+    const text = String(textInput && textInput.value || '').trim();
+    if (!text) {
+      const preview = x1LtBatchPreview;
+      if (preview && preview.rows.length && !preview.errors.length) {
+        return options.previewOnly ? true : applyX1LtParsedRows(preview.rows);
+      }
+      if (!options.previewOnly) showToast('Dán dữ liệu Excel hoặc nhập tệp để xem trước.', 'error');
+      return false;
+    }
+    const parsed = x1LtBatchParseRows(x1LtBatchParseTsv(text));
+    const planned = parsed.errors.length ? { errors: [] } : x1LtBatchPlanOf(parsed.rows);
+    const errors = parsed.errors.concat(planned.errors || []);
+    x1LtBatchRenderPreview(parsed.rows, errors);
+    if (options.previewOnly || errors.length) {
+      if (errors.length && !options.previewOnly) showToast(errors[0], 'error');
+      return !errors.length;
+    }
+    return applyX1LtParsedRows(parsed.rows);
+  }
+  function applyX1LtParsedRows(rows) {
+    const parsed = x1LtBatchPlanOf(rows);
+    if (parsed.errors.length || !parsed.plan) {
+      x1LtBatchRenderPreview(Array.isArray(rows) ? rows : [], parsed.errors);
+      showToast(parsed.errors[0] || 'Không có dữ liệu hợp lệ để nạp.', 'error');
+      return false;
+    }
+    const plan = parsed.plan;
+    x1LtBatchRenderPreview(rows, []);
+    const message = `XÁC NHẬN NẠP XEM TRƯỚC VÀO PHIẾU?\n\n${rows.length} dòng · ${plan.date} · ${plan.mode === 'bo-xo' ? 'Bó Xô' : 'Lọc Thanh'} · ${plan.sources.length} lô · ${fmtKg(plan.sourceTotal)} kg đầu vào.\n\nChỉ điền biểu mẫu hiện tại; chưa lưu và không tự phân bổ ma trận cho từng lô.`;
+    if (typeof window === 'undefined' || typeof window.confirm !== 'function' || !window.confirm(message)) {
+      showToast('Đã hủy nạp dữ liệu xem trước.', 'info');
+      return false;
+    }
+    if (!requireEditPermission()) return false;
+    const modeEl = document.getElementById('x1-loc-thanh-mode');
+    const dateEl = document.getElementById('x1-loc-thanh-date');
+    const sourceSelect = document.getElementById('x1-loc-thanh-src');
+    const sourceRows = document.getElementById('x1-loc-thanh-source-rows');
+    const matrixBox = document.getElementById('x1-loc-thanh-length-rows');
+    if (!modeEl || !dateEl || !sourceSelect || !sourceRows || !matrixBox) {
+      showToast('Thiếu vùng biểu mẫu Lọc Thanh/Bó Xô; chưa nạp dữ liệu.', 'error');
+      return false;
+    }
+    modeEl.value = plan.mode;
+    dateEl.value = plan.date;
+    ltSelectedLots = [];
+    ltWidthActive.clear();
+    ltLengthSnapshot = null;
+    sourceSelect.value = '';
+    const sourceOptions = document.getElementById('x1-loc-thanh-source-options');
+    if (sourceOptions && typeof sourceOptions.querySelectorAll === 'function') {
+      Array.prototype.forEach.call(sourceOptions.querySelectorAll('[data-x1-lt-select-source]') || [], input => { input.checked = false; });
+    }
+    syncX1LocThanhMode();
+    for (const item of plan.sources) {
+      if (!x1LtAddSource(item.sourceId)) {
+        showToast(`Không thể chọn lô "${item.code}". Kiểm tra quyền và thử lại.`, 'error');
+        return false;
+      }
+    }
+    if (sourceOptions && typeof sourceOptions.querySelectorAll === 'function') {
+      const selectedIds = new Set(plan.sources.map(item => item.sourceId));
+      Array.prototype.forEach.call(sourceOptions.querySelectorAll('[data-x1-lt-select-source]') || [], input => {
+        input.checked = selectedIds.has(input.value);
+      });
+    }
+    sourceSelect.value = plan.sources[0].sourceId;
+    plan.matrixRows.forEach(row => ltWidthActive.add(`${row.length}|${row.width}`));
+    renderX1LtMatrix();
+    const valueByCell = new Map(plan.matrixRows.map(row =>
+      [`${row.width}|${row.length}|${row.classId}`, row.kg]));
+    Array.prototype.forEach.call(matrixBox.querySelectorAll('input[data-x1-lt-c]') || [], input => {
+      const get = key => input.getAttribute(key);
+      const key = `${get('data-x1-lt-width')}|${get('data-x1-lt-len')}|${get('data-x1-lt-c')}`;
+      input.value = valueByCell.has(key) ? String(valueByCell.get(key)) : '';
+    });
+    const done = document.getElementById('x1-loc-thanh-done');
+    if (done) { done.checked = false; done.indeterminate = false; }
+    x1LtUpdateInputTotal();
+    x1LtRefreshRowTotals();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+    showToast(`Đã nạp ${rows.length} dòng vào biểu mẫu; chưa lưu phiếu.`, 'success');
+    return true;
+  }
+  async function handleX1LtImportFile(event) {
+    const input = event && event.target ? event.target : document.getElementById('x1-lt-import-file');
+    const file = input && input.files && input.files[0];
+    if (!file) return false;
+    openX1LtBatchPanel();
+    const sequence = ++x1LtImportSequence;
+    const preview = document.getElementById('x1-lt-batch-preview');
+    if (preview) preview.textContent = 'Đang đọc tệp Excel…';
+    try {
+      await ensureXlsx();
+      if (sequence !== x1LtImportSequence) return false;
+      const xlsx = typeof window !== 'undefined' ? window.XLSX : null;
+      if (!xlsx || !xlsx.utils || typeof xlsx.read !== 'function' || typeof xlsx.utils.sheet_to_json !== 'function') {
+        throw new Error('Thư viện Excel chưa sẵn sàng.');
+      }
+      let data;
+      if (typeof file.arrayBuffer === 'function') {
+        data = await file.arrayBuffer();
+      } else if (typeof FileReader !== 'undefined') {
+        data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Không đọc được tệp đã chọn.'));
+          reader.readAsArrayBuffer(file);
+        });
+      } else {
+        throw new Error('Trình duyệt không hỗ trợ đọc tệp Excel này.');
+      }
+      if (sequence !== x1LtImportSequence) return false;
+      const workbook = xlsx.read(data, { type: 'array', cellDates: true });
+      const sheetName = workbook && Array.isArray(workbook.SheetNames) ? workbook.SheetNames[0] : '';
+      const sheet = sheetName && workbook.Sheets && workbook.Sheets[sheetName];
+      if (!sheet) throw new Error('Tệp Excel không có trang tính dữ liệu.');
+      const grid = xlsx.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '' });
+      const parsed = x1LtBatchParseRows(grid);
+      const planned = parsed.errors.length ? { errors: [] } : x1LtBatchPlanOf(parsed.rows);
+      x1LtBatchRenderPreview(parsed.rows, parsed.errors.concat(planned.errors || []));
+      if (parsed.errors.length || (planned.errors || []).length) {
+        showToast('Tệp đã đọc nhưng có lỗi; kiểm tra phần xem trước.', 'error');
+      }
+      return !parsed.errors.length && !(planned.errors || []).length;
+    } catch (error) {
+      if (sequence === x1LtImportSequence) {
+        const message = error && error.message ? error.message : 'Lỗi không xác định.';
+        x1LtBatchRenderPreview([], [`Không thể nhập tệp Excel: ${message}`]);
+        showToast('Không thể nhập tệp Excel. Hãy thử lại hoặc dán dữ liệu.', 'error');
+      }
+      return false;
+    } finally {
+      if (sequence === x1LtImportSequence && input) input.value = '';
+    }
+  }
+  async function downloadX1LtTemplate() {
+    try {
+      await ensureXlsx();
+      const xlsx = typeof window !== 'undefined' ? window.XLSX : null;
+      if (!xlsx || !xlsx.utils || typeof xlsx.writeFile !== 'function') throw new Error('Thư viện Excel chưa sẵn sàng.');
+      const sheet = xlsx.utils.aoa_to_sheet([X1_LT_BATCH_COLUMNS]);
+      sheet['!cols'] = [{ wch: 16 }, { wch: 32 }, { wch: 18 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 14 }];
+      const book = xlsx.utils.book_new();
+      xlsx.utils.book_append_sheet(book, sheet, 'Nhap Loc Thanh');
+      xlsx.writeFile(book, 'mau-nhap-loc-thanh-bo-xo.xlsx');
+      return true;
+    } catch (error) {
+      showToast('Không tải được mẫu Excel. Kiểm tra kết nối rồi thử lại.', 'error');
+      return false;
+    }
+  }
+  function openX1LtPaperForm() {
+    if (typeof window === 'undefined' || typeof window.open !== 'function') {
+      showToast('Trình duyệt không hỗ trợ mở phiếu in.', 'error');
+      return false;
+    }
+    const printWindow = window.open('', '_blank');
+    if (!printWindow || !printWindow.document) {
+      showToast('Trình duyệt đang chặn cửa sổ in; hãy cho phép cửa sổ bật lên.', 'error');
+      return false;
+    }
+    const date = (document.getElementById('x1-loc-thanh-date') || {}).value || '';
+    const mode = x1LocThanhModeOf();
+    const done = !!(document.getElementById('x1-loc-thanh-done') || {}).checked;
+    const allocations = x1LtReadSourceAllocations().map(item => {
+      const source = (state.xuong1BoRecords || []).find(record => record.id === item.sourceId);
+      return {
+        code: source ? (x1TraceLotCodeOf(source) || source.lotCode || item.sourceId) : item.sourceId,
+        qtyKg: item.qtyIn
+      };
+    });
+    const matrix = x1LtMatrixRead();
+    const classes = mode === 'bo-xo' ? X1_BO_XO_CLASSES : X1_LT_CLASSES;
+    let matrixRows = [];
+    if (matrix && Array.isArray(matrix.rows)) {
+      matrix.rows.forEach(row => {
+        const values = row.weights || row.counts || {};
+        classes.forEach(kind => {
+          const kg = Number(values[kind.id]) || 0;
+          if (kg > 0) matrixRows.push(`<tr><td>${row.width == null ? '—' : escapeHTML(row.width)}</td><td>${escapeHTML(row.len)}</td><td>${escapeHTML(kind.label)}</td><td>${escapeHTML(kg)}</td></tr>`);
+        });
+      });
+    } else {
+      matrixRows = x1LocThanhReadLengthRows().map(row =>
+        `<tr><td>—</td><td>${escapeHTML(row.len)}</td><td>Khối lượng</td><td>${escapeHTML(row.kg)}</td></tr>`);
+    }
+    if (!matrixRows.length) matrixRows.push('<tr><td colspan="4">Chưa nhập ma trận</td></tr>');
+    const sourceRows = allocations.length
+      ? allocations.map(item => `<tr><td>${escapeHTML(item.code)}</td><td>${escapeHTML(item.qtyKg)}</td></tr>`).join('')
+      : '<tr><td colspan="2">Chưa chọn lô nguồn</td></tr>';
+    const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu Lọc Thanh / Bó Xô</title><style>body{font:14px Arial,sans-serif;color:#111;margin:24px}h1{text-align:center;font-size:20px}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #555;padding:6px;text-align:left}.sign{display:flex;justify-content:space-between;margin-top:48px}.sign div{width:30%;text-align:center}@media print{body{margin:12mm}}</style></head><body><h1>PHIẾU ${mode === 'bo-xo' ? 'BÓ XÔ' : 'LỌC THANH'}</h1><p><strong>Ngày:</strong> ${escapeHTML(date || '—')} &nbsp; <strong>Đóng lô:</strong> ${done ? 'Có' : 'Không'}</p><h2>Lô nguồn (Mã lô · kg)</h2><table><thead><tr><th>Mã lô</th><th>Kg lấy</th></tr></thead><tbody>${sourceRows}</tbody></table><h2>Chi tiết kích thước</h2><table><thead><tr><th>Bản rộng (ly)</th><th>Chiều dài (mm)</th><th>Loại nan</th><th>Khối lượng (kg)</th></tr></thead><tbody>${matrixRows.join('')}</tbody></table><div class="sign"><div>Người nhập<br><br><br>........................</div><div>Người kiểm tra<br><br><br>........................</div><div>Người xác nhận<br><br><br>........................</div></div><script>window.onload=function(){window.focus();window.print();};</script></body></html>`;
+    try {
+      printWindow.document.open();
+      printWindow.document.write(html);
+      printWindow.document.close();
+      return true;
+    } catch (error) {
+      try { printWindow.close(); } catch (_) { /* no-op */ }
+      showToast('Không thể tạo phiếu in.', 'error');
+      return false;
+    }
+  }
+
   function x1TraceLotCodeOf(record, seen = new Set()) {
     if (!record || seen.has(record)) return '';
     seen.add(record);
@@ -22249,7 +22747,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const stock = spec.key === 'bo'
         ? `Tồn ${fmtKg(rest)}/${fmtKg(initial)} kg`
         : spec.key === 'locThanh'
-          ? `Tồn ${fmtKg(rest)} kg | Tổng đầu vào Sấy Sinh cả lô ${sourceInputLabel}`
+          ? `Tổng đầu vào Sấy Sinh cả lô ${sourceInputLabel}`
           : `Tồn ${fmtKg(rest)} kg`;
       const label = spec.key === 'locThanh'
         ? `${lotCode ? `[${escapeHTML(lotCode)}]` : 'Lô Bổ'} · ${formatDateDDMMYY(s.date)} · NCC ${escapeHTML(supplier)} · ${escapeHTML(nm)} · ${stock}`
@@ -22319,29 +22817,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (spec.key === 'locThanh') {
       const sourceData = x1LtUpdateInputTotal();
       qtyIn = sourceData.qtyIn;
-      const editId = state[spec.editKey] || null;
-      const available = sourceData.allocations.reduce((sum, allocation) => {
-        const row = (state.xuong1BoRecords || []).find(item => item.id === allocation.sourceId);
-        return sum + (row ? x1LocThanhPotentialOfBo(row, editId) : 0);
-      }, 0);
-      const allocationsWithinAvailable = sourceData.allocations.every(allocation => {
-        const row = (state.xuong1BoRecords || []).find(item => item.id === allocation.sourceId);
-        return !!row && allocation.qtyIn <= x1LocThanhPotentialOfBo(row, editId) + 1e-9;
-      });
-      const inputColor = !allocationsWithinAvailable || qtyIn > available + 1e-9 ? '#dc2626' : 'inherit';
       if ((x1LocThanhModeOf() === 'loc-thanh' || x1LocThanhModeOf() === 'bo-xo') && ltMatrixUi) {
         x1LtRefreshRowTotals();
         const m = x1LtMatrixRead();
         const isKg = !m || m.unit === 'kg';
         const total = m ? m.total : 0;
         const boXo = x1LocThanhModeOf() === 'bo-xo';
+        const totalLabel = isKg ? `${fmtKg(qtyIn)} kg` : `${qtyIn} SL`;
         box.innerHTML = `
           <strong class="x1-lt-calc-primary">${isKg ? (boXo ? 'Tổng khối lượng bó xô theo bản rộng × kích thước' : 'Tổng khối lượng theo bản rộng × kích thước') : 'Tổng số lượng dữ liệu cũ'}:
             ${isKg ? `${fmtKg(total)} kg` : total}</strong>
-          ${isKg && total > qtyIn + 1e-9 ? '<span class="x1-lt-calc-warning">Tổng khối lượng vượt kg đem lọc.</span>' : ''}
-          ${!allocationsWithinAvailable ? '<span class="x1-lt-calc-warning">Kg lấy lọc vượt phần còn lại theo phiếu Bổ.</span>' : ''}
           <details class="x1-lt-reference"><summary>Đối chiếu đầu vào</summary><div class="x1-lt-reference-body">
-            <div>${sourceData.allocations.length} lô · Còn theo phiếu Bổ ${fmtKg(available)} kg · Đem lọc <span style="color:${inputColor};">${fmtKg(qtyIn)} kg</span></div>
+            <div>${sourceData.allocations.length} lô · Tổng đầu ra ghi nhận ${totalLabel}</div>
             <div>${boXo ? 'KL Bó' : 'Đạt'} ${isKg ? `${fmtKg(m ? m.ok : 0)} kg` : `${m ? m.ok : 0} SL`} · ${boXo ? 'KL Loại' : 'Loại'} ${isKg ? `${fmtKg(m ? m.loai : 0)} kg` : `${m ? m.loai : 0} SL`}</div>
           </div></details>`;
         return;
@@ -22351,9 +22838,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         const total = rows.reduce((sum, row) => sum + row.kg, 0);
         box.innerHTML = `
           <strong class="x1-lt-calc-primary">Tổng khối lượng theo kích thước: ${fmtKg(total)} kg</strong>
-          ${!allocationsWithinAvailable ? '<span class="x1-lt-calc-warning">Kg lấy lọc vượt phần còn lại theo phiếu Bổ.</span>' : ''}
           <details class="x1-lt-reference"><summary>Đối chiếu đầu vào</summary><div class="x1-lt-reference-body">
-            <div>${sourceData.allocations.length} lô · Còn theo phiếu Bổ ${fmtKg(available)} kg · Đem lọc ${fmtKg(qtyIn)} kg</div>
+            <div>${sourceData.allocations.length} lô · Tổng đầu ra ghi nhận ${fmtKg(qtyIn)} kg</div>
           </div></details>`;
         return;
       }
@@ -22361,10 +22847,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const qtyLoai = val(x1Id(spec, 'loai'));
       const outputSum = qtyOk + qtyLoai;
       box.innerHTML = `
-        <span>Nguồn: <strong>${sourceData.allocations.length} lô</strong> · Còn theo phiếu Bổ: <strong>${fmtKg(available)} kg</strong></span>
-        <span>Đem bó: <strong style="color:${inputColor};">${fmtKg(qtyIn)} kg</strong></span>
-        <span>Đạt + Loại: <strong style="color:${outputSum > qtyIn + 1e-9 ? '#dc2626' : '#16a34a'};">${fmtKg(outputSum)} / ${fmtKg(qtyIn)} kg</strong></span>
-        ${!allocationsWithinAvailable ? '<span style="color:#dc2626;">Kg lấy lọc vượt phần còn lại theo phiếu Bổ của một hoặc nhiều lô</span>' : ''}`;
+        <span>Nguồn: <strong>${sourceData.allocations.length} lô</strong></span>
+        <span>Tổng đầu ra: <strong style="color:#16a34a;">${fmtKg(outputSum)} kg</strong></span>`;
       return;
     }
     // Ma trận mới theo kg; ma trận lưu từ phiên bản cũ vẫn hiển thị theo số lượng.
@@ -22415,19 +22899,6 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const dateEl = document.getElementById(x1Id(spec, 'date'));
     const dateVal = (dateEl && dateEl.value) || '';
     if (!dateVal) { showToast(`Ngày ${spec.title.toLowerCase()} không được để trống!`, 'error'); return; }
-    if (spec.key === 'locThanh' && ltDoneIntent == null) {
-      const doneElAtSubmit = document.getElementById('x1-loc-thanh-done');
-      const submitBaselineSet = ltDoneBaselineChecked != null || ltDoneBaselineIndeterminate;
-      if (doneElAtSubmit && submitBaselineSet) {
-        const submitChanged = doneElAtSubmit.checked !== ltDoneBaselineChecked || !!doneElAtSubmit.indeterminate !== ltDoneBaselineIndeterminate;
-        if (submitChanged) ltDoneIntent = !!doneElAtSubmit.checked;
-      }
-    }
-    const explicitLocThanhDoneIntent = spec.key === 'locThanh' ? ltDoneIntent : null;
-    const wantLocThanhLotDone = explicitLocThanhDoneIntent === true;
-    const closeOnlySourceIds = spec.key === 'locThanh'
-      ? [...new Set(ltSelectedLots.map(item => item.sourceId).filter(Boolean))]
-      : [];
     const val = id => spec.key === 'locThanh'
       ? parseX1MatrixValue((document.getElementById(id) || {}).value)
       : Number((document.getElementById(id) || {}).value) || 0;
@@ -22435,61 +22906,56 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const qtyOk = spec.key === 'bo' ? qtyIn : val(x1Id(spec, 'ok'));
     const qtyLoai = spec.key === 'bo' ? 0 : val(x1Id(spec, 'loai'));
     const editId = state[spec.editKey] || null;
-    if (spec.key === 'locThanh' && explicitLocThanhDoneIntent === true && qtyIn <= 0 && closeOnlySourceIds.length) {
-      const closeOnlyOpenIds = closeOnlySourceIds.filter(sourceId => {
-        const source = (state.xuong1BoRecords || []).find(r => r.id === sourceId);
-        return !!source && !x1LocThanhLotProgressOf(source, editId).closed;
-      });
-      if (!closeOnlyOpenIds.length) {
+    const existing = (state[spec.stateKey] || []).find(r => r.id === editId);
+    const locThanhStatusChanges = spec.key === 'locThanh'
+      ? ltSourceData.allocations.map(allocation => {
+        const source = (state.xuong1BoRecords || []).find(r => r.id === allocation.sourceId);
+        return source ? { source, done: !!allocation.done } : null;
+      }).filter(change => change && change.done !== x1LocThanhLotDoneOf(change.source))
+      : [];
+    if (spec.key === 'locThanh' && qtyIn <= 0 && locThanhStatusChanges.length) {
+      const closes = locThanhStatusChanges.filter(change => change.done)
+        .map(change => x1TraceLotCodeOf(change.source) || change.source.lotCode || change.source.id);
+      const reopens = locThanhStatusChanges.filter(change => !change.done)
+        .map(change => x1TraceLotCodeOf(change.source) || change.source.lotCode || change.source.id);
+      const changesText = [
+        ...closes.map(code => `Đóng: ${code}`),
+        ...reopens.map(code => `Mở lại: ${code}`)
+      ];
+      if (!confirm(`XÁC NHẬN CẬP NHẬT TRẠNG THÁI TỪNG LÔ?\n\n${changesText.join('\n')}\n\nKhông tạo lượt sản xuất khi tổng đầu ra bằng 0.`)) {
+        showToast('Đã hủy thay đổi trạng thái lô.', 'info');
         return;
       }
-      const closeParts = closeOnlyOpenIds.map(sourceId => {
-        const source = (state.xuong1BoRecords || []).find(r => r.id === sourceId);
-        if (!source) return '';
-        const progress = x1LocThanhLotProgressOf(source, editId);
-        const code = x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ';
-        const nominal = progress.nominalKg == null ? 'danh định Sấy Sinh chưa có dữ liệu' : `danh định ${fmtKg(progress.nominalKg)} kg`;
-        return `${code}: ${nominal}; thành phẩm cộng dồn ${fmtKg(progress.finishedKg)} kg${progress.mixedFinishedKg > 1e-9 ? `; gom hỗn hợp ${fmtKg(progress.mixedFinishedKg)} kg chưa phân bổ` : ''}`;
-      }).filter(Boolean);
-      if (!confirm(`XÁC NHẬN ĐÓNG LÔ LỌC THANH/BÓ XÔ?
-
-${closeParts.join('\n')}
-
-Sau xác nhận mới tính tỷ lệ danh định của từng lô.
-Các lượt gom nhiều lô KHÔNG phân bổ thành phẩm chính xác theo từng lô.`)) {
-        showToast('Đã hủy đóng lô — không lưu thay đổi.', 'info');
-        return;
-      }
-      closeOnlyOpenIds.forEach(sourceId => x1LocThanhMarkLotDone(sourceId, true));
-      resetX1ChainForm(spec);
-      renderX1ChainCard(spec);
-      showToast(`Đã đóng ${closeOnlyOpenIds.length} lô Lọc Thanh/Bó Xô.`, 'success');
-      return;
-    }
-    if (spec.key === 'locThanh' && explicitLocThanhDoneIntent === false && qtyIn <= 0 && closeOnlySourceIds.length) {
-      const reopenIds = closeOnlySourceIds.filter(sourceId => {
-        const source = (state.xuong1BoRecords || []).find(r => r.id === sourceId);
-        return !!source && x1LocThanhLotProgressOf(source, editId).closed;
-      });
-      if (reopenIds.length) {
-        const reopenParts = reopenIds.map(sourceId => {
-          const source = (state.xuong1BoRecords || []).find(r => r.id === sourceId);
-          return source ? (x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ') : '';
-        }).filter(Boolean);
-        if (!confirm('MỞ LẠI LÔ LỌC THANH/BÓ XÔ?\n\n' + reopenParts.join('\n') + '\n\nBấm OK để mở lại lô và cho phép tiếp tục lọc/bó. Không tạo lượt sản xuất với khối lượng 0.')) {
-          showToast('Đã hủy mở lại lô — không lưu thay đổi.', 'info');
+      for (const change of locThanhStatusChanges) {
+        if (!x1LocThanhMarkLotDone(change.source.id, change.done)) {
+          showToast(`Không thể cập nhật trạng thái lô ${change.source.lotCode || change.source.id}.`, 'error');
           return;
         }
-        reopenIds.forEach(sourceId => x1LocThanhMarkLotDone(sourceId, false));
-        resetX1ChainForm(spec);
-        renderX1ChainCard(spec);
-        showToast('Đã mở lại ' + reopenIds.length + ' lô Lọc Thanh/Bó Xô.', 'success');
+      }
+      resetX1ChainForm(spec);
+      renderX1ChainCard(spec);
+      showToast(`Đã cập nhật trạng thái ${locThanhStatusChanges.length} lô.`, 'success');
+      return;
+    }
+    if (spec.key === 'locThanh' && !editId && qtyIn > 0) {
+      const stillClosed = ltSourceData.allocations.filter(allocation => {
+        const source = (state.xuong1BoRecords || []).find(r => r.id === allocation.sourceId);
+        return source && x1LocThanhLotDoneOf(source) && allocation.done;
+      });
+      if (stillClosed.length) {
+        const names = stillClosed.map(allocation => {
+          const source = (state.xuong1BoRecords || []).find(r => r.id === allocation.sourceId);
+          return source ? (x1TraceLotCodeOf(source) || source.lotCode || source.id) : '';
+        }).filter(Boolean);
+        showToast(`Lô đang đóng: ${names.join(' · ')}. Bỏ tích “Đã xong” ở từng lô cần mở lại trước khi ghi lượt mới.`, 'error');
         return;
       }
     }
-    if (qtyIn <= 0) { showToast(`${spec.inLabel} phải lớn hơn 0!`, 'error'); return; }
+    if (qtyIn <= 0) {
+      showToast(spec.key === 'locThanh' ? 'Tổng đầu ra phải lớn hơn 0!' : `${spec.inLabel} phải lớn hơn 0!`, 'error');
+      return;
+    }
     if (qtyIn < 0 || qtyOk < 0 || qtyLoai < 0) { showToast('Các khối lượng phải là số không âm!', 'error'); return; }
-    const existing = (state[spec.stateKey] || []).find(r => r.id === editId);
     const ltMatrixMode = spec.key === 'locThanh' && ltMatrixUi &&
       (x1LocThanhModeOf() === 'loc-thanh' || x1LocThanhModeOf() === 'bo-xo');
     let ltMatrixData = null;
@@ -22514,12 +22980,8 @@ Các lượt gom nhiều lô KHÔNG phân bổ thành phẩm chính xác theo t�
         showToast('Bó xô cần nhập ít nhất KL Bó hoặc KL Loại theo kích thước/bản rộng!', 'error');
         return;
       }
-      if (ltMatrixData.unit === 'kg' && ltMatrixData.total > qtyIn + 1e-9) {
-        showToast(`Tổng khối lượng ma trận (${fmtKg(ltMatrixData.total)} kg) vượt KL đem lọc (${fmtKg(qtyIn)} kg)!`, 'error');
-        return;
-      }
     }
-    if (!ltMatrixMode && qtyOk + qtyLoai > qtyIn + 1e-9) {
+    if (spec.key !== 'locThanh' && !ltMatrixMode && qtyOk + qtyLoai > qtyIn + 1e-9) {
       showToast(`${spec.okLabel} (${fmtKg(qtyOk)}) + ${spec.loaiLabel} (${fmtKg(qtyLoai)}) vượt ${spec.inLabel} (${fmtKg(qtyIn)}) — kiểm tra lại!`, 'error');
       return;
     }
@@ -22540,15 +23002,6 @@ Các lượt gom nhiều lô KHÔNG phân bổ thành phẩm chính xác theo t�
           return;
         }
         sourceIds.add(source.id);
-        if (!Number.isFinite(allocation.qtyIn) || allocation.qtyIn <= 0) {
-          showToast('Mỗi lô phải có khối lượng lấy lọc lớn hơn 0 kg!', 'error');
-          return;
-        }
-        const potential = x1LocThanhPotentialOfBo(source, editId);
-        if (allocation.qtyIn > potential + 1e-9) {
-          showToast(`Kg lấy lọc của lô ${source.lotCode || source.id} vượt phần còn lại theo phiếu Bổ (${fmtKg(potential)} kg).`, 'error');
-          return;
-        }
         locThanhAllocations.push({
           sourceId: source.id,
           lotCode: x1TraceLotCodeOf(source) || source.lotCode || '',
@@ -22556,14 +23009,10 @@ Các lượt gom nhiều lô KHÔNG phân bổ thành phẩm chính xác theo t�
           srcType: x1SrcTypeOf(source),
           supplier: x1SrcSupplierOf(source),
           qtyDryAvailable: allocation.qtyDryAvailable,
-          qtyIn: allocation.qtyIn, dryAdjustment: allocation.dryAdjustment,
+          qtyIn: 0, dryAdjustment: allocation.dryAdjustment,
           dryAdjustmentReason: allocation.dryAdjustmentReason || '',
           legacy: false, sourceKind: 'bo'
         });
-      }
-      if (locThanhAllocations.reduce((sum, allocation) => sum + allocation.qtyIn, 0) > qtyIn + 1e-9) {
-        showToast('Tổng kg lấy theo từng lô không khớp tổng kg đem lọc; hãy kiểm tra lại.', 'error');
-        return;
       }
     }
     if (spec.key !== 'locThanh' && qtyIn > rest + 1e-9) {
@@ -22654,39 +23103,14 @@ Các lượt gom nhiều lô KHÔNG phân bổ thành phẩm chính xác theo t�
       payload.lengths = mode === 'loc-thanh' ? x1LocThanhLengthsForForm() : [];
     }
     if (spec.key === 'locThanh') {
-      const closeIds = [...new Set(locThanhAllocations.map(a => a.sourceId).filter(Boolean))];
-      const closeStates = closeIds.map(sourceId => {
-        const source = (state.xuong1BoRecords || []).find(r => r.id === sourceId);
-        return source ? { source, progress: x1LocThanhLotProgressOf(source, editId) } : null;
-      }).filter(Boolean);
-      const reopenForNewSessionIds = new Set();
-      if (!editId && qtyIn > 0) {
-        const closedForNewSession = closeStates.filter(item => item.progress.closed);
-        if (closedForNewSession.length) {
-          const reopenParts = closedForNewSession.map(item => {
-            const source = item.source;
-            return x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ';
-          });
-          if (!confirm("LÔ ĐÃ CHỐT — KHÔNG THỂ LƯU LƯỢT LỌC/BÓ XÔ MỚI KHI GIỮ NGUYÊN TRẠNG THÁI ĐÓNG.\n\n" + reopenParts.join("\n") + "\n\nBấm OK để MỞ LẠI lô trước khi lưu lượt mới.\nBấm Hủy để giữ lô đã chốt và không lưu lượt mới.")) {
-            showToast('Không lưu lượt mới — lô đang chốt. Hãy mở lại lô rồi ghi lượt mới.', 'error');
-            return;
-          }
-          for (const item of closedForNewSession) {
-            if (x1LocThanhMarkLotDone(item.source.id, false)) {
-              reopenForNewSessionIds.add(item.source.id);
-            } else {
-              showToast("Không thể mở lại lô " + (x1TraceLotCodeOf(item.source) || item.source.lotCode || item.source.id) + "; lượt mới chưa được lưu.", "error");
-              return;
-            }
-          }
-        }
-      }
-      const closeTargetIds = explicitLocThanhDoneIntent === true
-        ? closeStates.filter(item => !item.progress.closed && !reopenForNewSessionIds.has(item.source.id)).map(item => item.source.id)
-        : [];
-      const reopenTargetIds = explicitLocThanhDoneIntent === false
-        ? closeStates.filter(item => item.progress.closed && !reopenForNewSessionIds.has(item.source.id)).map(item => item.source.id)
-        : [];
+      const closeStates = locThanhStatusChanges.map(change => ({
+        source: change.source,
+        progress: x1LocThanhLotProgressOf(change.source, editId)
+      }));
+      const closeTargetIds = locThanhStatusChanges.filter(change => change.done)
+        .map(change => change.source.id);
+      const reopenTargetIds = locThanhStatusChanges.filter(change => !change.done)
+        .map(change => change.source.id);
       if (closeTargetIds.length) {
         const parts = closeStates.filter(item => closeTargetIds.includes(item.source.id)).map(item => {
           const source = item.source;
@@ -22777,9 +23201,6 @@ Bấm OK để MỞ LẠI lô: ${reopenParts.join(" · ")} và cho phép lọc/b
     if (!rec) return;
     state[spec.editKey] = id;
     if (spec.key === 'locThanh') {
-      ltDoneIntent = null;
-      ltDoneBaselineChecked = null;
-      ltDoneBaselineIndeterminate = false;
       ltSelectedLots = x1LocThanhRecordAllocations(rec);
       const savedLengths = Array.isArray(rec.lengths) && rec.lengths.length
         ? rec.lengths
@@ -22806,9 +23227,6 @@ Bấm OK để MỞ LẠI lô: ${reopenParts.join(" · ")} và cho phép lọc/b
     const note = document.getElementById(x1Id(spec, 'note'));
     if (note) note.value = rec.note || '';
     if (spec.key === 'locThanh') {
-      ltDoneIntent = null;
-      ltDoneBaselineChecked = null;
-      ltDoneBaselineIndeterminate = false;
       x1LtRenderSourceRows();
       x1LtSyncDoneUi();
     }
@@ -22852,9 +23270,6 @@ Bấm OK để MỞ LẠI lô: ${reopenParts.join(" · ")} và cho phép lọc/b
     x1ResetKeepingSelect(f, x1Id(spec, 'src'));
     state[spec.editKey] = null;
     if (spec.key === 'locThanh') {
-      ltDoneIntent = null;
-      ltDoneBaselineChecked = null;
-      ltDoneBaselineIndeterminate = false;
       ltSelectedLots = [];
       ltLengthSnapshot = null;
       ltWidthActive.clear();
@@ -23306,6 +23721,12 @@ export {
   loadX1BoLengthOptions,
   saveX1BoLengthOptions,
   loadX1BoWidthOptions,
+  downloadX1LtTemplate,
+  openX1LtPaperForm,
+  openX1LtBatchPanel,
+  handleX1LtImportFile,
+  applyX1LtBatchText,
+  applyX1LtParsedRows,
   x1BoLengthAll,
   x1BoLengthsOfRec,
   x1BoWidthsOfRec,
@@ -23325,6 +23746,7 @@ export {
   x1LocThanhModeOf,
   x1LocThanhSourceDimensions,
   x1LocThanhSourceRemainingOf,
+  sourceRemainingForLocThanh,
   x1LocThanhPotentialOfBo,
   x1LocThanhKnownDryStockOfBo,
   x1LocThanhAllocationsOfRecord,
@@ -23339,8 +23761,10 @@ export {
   x1LtNormMatrixRows,
   x1LtMatrixRead,
   x1LtOnSrcChange,
+  x1LtBatchDate,
   x1LtAddSource,
   x1LtRemoveSource,
+  x1LtSetSourceDone,
   x1LtReadSourceAllocations,
   x1LtSyncDoneUi,
   x1LtMarkDoneIntent,

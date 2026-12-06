@@ -349,6 +349,12 @@ check('TỒN XUẤT: tuần giao quyết định kỳ xuất; ngày cụ thể c
   press.pressExportPeriodDateOf(actualDateExport) === '2026-08-30' &&
   press.pressInventoryByWeek(2026, 34).find(r => r.productId === 'rate-2')?.exported === 7 &&
   press.pressInventoryByWeek(2026, 35).find(r => r.productId === 'rate-2')?.exported === 22);
+check('NGÀY TỒN ÉP/XUẤT: chuẩn hoá dd/mm, dd-mm và từ chối ngày 31/02',
+  press.pressDateISOOf('06/12/2026') === '2026-12-06' &&
+  press.pressDateISOOf('06-12-2026') === '2026-12-06' &&
+  press.pressDateISOOf('31/02/2026') === '' &&
+  press.pressRecordDateOf({ date: '06/12/2026' }) === '2026-12-06' &&
+  press.pressExportDateOf({ exportDate: '06-12-2026' }) === '2026-12-06');
 state.planVsPressSpan = 1;
 state.planVsPressWeek = 34;
 press.renderPlanVsPressChart();

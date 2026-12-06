@@ -17,11 +17,68 @@ import { MATERIAL_LOCATIONS, materialPlanWeekOptions, renderMaterialPlanChart } 
 import { loadPvChartMode, renderPlanVsPressChart, renderPlanCapacityChart } from './press.js';
 import { STAGES, state } from './state.js';
 import { renderTraceCard } from './trace.js';
-import { escapeHTML, formatDateDDMMYY, showToast } from './utils.js';
+import { calculateVolume, escapeHTML, formatDateDDMMYY, khoFifoAllocation, khoLotRemainingOf, showToast } from './utils.js';
+import { x2OngDatAvailable, x2PoolSnapshot, x2TicketTotals } from './x2-pool.js';
+
+  const nanInventoryState = {
+    unit: 'qty',
+    filter: { useFor: [], dim: [], thickness: [], bambooType: [], stage: [] },
+    openFilters: new Set(),
+    selectedThickness: ''
+  };
+
+  function positionFloatFilter(key) {
+    const trigger = document.querySelector(`[data-nan-chip-toggle="${key}"]`);
+    const float = document.getElementById('nan-inv-filter-float');
+    if (!trigger || !float) return;
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = window.visualViewport?.height || document.documentElement.clientHeight || window.innerHeight;
+    float.style.position = 'fixed';
+    float.style.zIndex = '99999';
+    float.style.width = `${Math.min(520, Math.max(0, viewportWidth - 24))}px`;
+    float.style.maxWidth = 'calc(100vw - 24px)';
+    const floatRect = float.getBoundingClientRect();
+    const height = floatRect.height;
+    const width = floatRect.width;
+    let left = rect.left;
+    left = Math.max(12, Math.min(left, viewportWidth - width - 12));
+    const preferredTop = rect.bottom + 6;
+    const maxTop = Math.max(12, viewportHeight - height - 12);
+    const top = Math.max(12, Math.min(preferredTop, maxTop));
+    float.style.left = `${left}px`;
+    float.style.top = `${top}px`;
+  }
+
+  function repositionOpenNanFilter() {
+    const openKey = [...nanInventoryState.openFilters][0];
+    if (openKey) positionFloatFilter(openKey);
+  }
+
+  if (!document.documentElement.dataset.nanInventoryFloatFilterWired) {
+    document.documentElement.dataset.nanInventoryFloatFilterWired = 'true';
+    window.addEventListener('resize', repositionOpenNanFilter);
+    window.addEventListener('scroll', repositionOpenNanFilter, true);
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    const float = document.getElementById('nan-inv-filter-float');
+    if (!nanInventoryState.openFilters.size || !float) return;
+    if (event.target instanceof Element &&
+      (float.contains(event.target) || event.target.closest('[data-nan-chip-toggle]'))) return;
+    nanInventoryState.openFilters.clear();
+    renderNanInventoryCard();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !nanInventoryState.openFilters.size) return;
+    nanInventoryState.openFilters.clear();
+    renderNanInventoryCard();
+  });
 
   // ─── NHẬP DASHBOARD: LUỒNG + CÁC VÙNG BIỂU ĐỒ ────────────────
   function renderDashboardCharts() {
     renderDashboardSummary();
+    renderNanInventoryCard();
     // Thẻ GỘP 2 biểu đồ: nạp chế độ đã nhớ theo máy TRƯỚC khi vẽ
     // (mỗi hàm render tự bỏ qua nếu không phải chế độ đang xem)
     loadPvChartMode();
@@ -87,6 +144,341 @@ import { escapeHTML, formatDateDDMMYY, showToast } from './utils.js';
   // LUỒNG CÔNG ĐOẠN (Kanban pipeline) ĐÃ GỠ — hàng "Phân bổ khối lượng theo công
   // đoạn" nằm trong 3 thẻ KPI cuối tab Công Đoạn đã bị bỏ (số Bào Tinh tính từ lô
   // stage 'bao_tinh' dữ liệu cũ, mâu thuẫn với thẻ Bào Tinh của cấu trúc mới).
+  function updateNanInventoryFilteredContent() {
+    const batches = (Array.isArray(state.batches) ? state.batches : []).filter(b => b &&
+      ['say1', 'say2', 'kho'].includes(String(b.stage || '').toLowerCase()));
+    const alloc = khoFifoAllocation();
+    const f = nanInventoryState.filter;
+    const filtered = batches.filter(b => {
+      if (f.useFor.length && !f.useFor.includes(String(b.useFor || ''))) return false;
+      if (f.dim.length && !f.dim.includes(`${Number(b.length) || 0}×${Number(b.width) || 0}`)) return false;
+      if (f.thickness.length && !f.thickness.includes(String(Number(b.thickness) || b.thickness || ''))) return false;
+      if (f.bambooType.length && !f.bambooType.includes(String(b.bambooType || ''))) return false;
+      if (f.stage.length && !f.stage.includes(String(b.stage || '').toLowerCase())) return false;
+      return true;
+    });
+    const qtyOf = b => b.stage === 'kho' ? khoLotRemainingOf(b, alloc) : (Number(b.quantity) || 0);
+    const volOf = b => calculateVolume(b.length, b.width, b.thickness, qtyOf(b));
+    const valueOf = b => nanInventoryState.unit === 'vol' ? volOf(b) : qtyOf(b);
+    const totalQty = filtered.reduce((sum, b) => sum + qtyOf(b), 0);
+    const totalVol = filtered.reduce((sum, b) => sum + volOf(b), 0);
+    const totalEl = document.getElementById('x2-kpi-total');
+    const totalUnitEl = document.getElementById('x2-kpi-total-unit');
+    if (totalEl) totalEl.textContent = nanInventoryState.unit === 'vol'
+      ? totalVol.toFixed(4) : Math.round(totalQty).toLocaleString('vi-VN');
+    if (totalUnitEl) totalUnitEl.textContent = nanInventoryState.unit === 'vol' ? 'm³' : 'thanh';
+
+    if (state.nanInventoryChartInstance) {
+      state.nanInventoryChartInstance.destroy();
+      state.nanInventoryChartInstance = null;
+    }
+    const canvas = document.getElementById('nan-inventory-chart');
+    if (!canvas || typeof Chart === 'undefined') return false;
+    const stages = ['say1', 'say2', 'kho'];
+    const stageLabel = { say1: 'Sấy 1', say2: 'Sấy 2', kho: 'Kho' };
+    const stageColors = { say1: '#f59e0b', say2: '#3b82f6', kho: '#10b981' };
+    const visibleStages = f.stage.length ? stages.filter(s => f.stage.includes(s)) : stages;
+    let labels = [];
+    let datasets = [];
+    if (nanInventoryState.selectedThickness) {
+      const t = nanInventoryState.selectedThickness;
+      const dimMap = new Map();
+      filtered.filter(b => String(Number(b.thickness) || b.thickness || '') === t).forEach(b => {
+        const dim = `${Number(b.length) || 0}×${Number(b.width) || 0}`;
+        if (!dimMap.has(dim)) dimMap.set(dim, Object.fromEntries(visibleStages.map(s => [s, 0])));
+        const s = String(b.stage || '').toLowerCase();
+        if (dimMap.get(dim)[s] !== undefined) dimMap.get(dim)[s] += valueOf(b);
+      });
+      labels = [...dimMap.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
+      datasets = visibleStages.map(s => ({
+        label: stageLabel[s], data: labels.map(dim => dimMap.get(dim)[s]),
+        backgroundColor: stageColors[s], stack: 'nan'
+      }));
+    } else {
+      const thicknessMap = new Map();
+      filtered.forEach(b => {
+        const t = String(Number(b.thickness) || b.thickness || '—');
+        if (!thicknessMap.has(t)) thicknessMap.set(t, Object.fromEntries(visibleStages.map(s => [s, 0])));
+        const s = String(b.stage || '').toLowerCase();
+        if (thicknessMap.get(t)[s] !== undefined) thicknessMap.get(t)[s] += valueOf(b);
+      });
+      labels = [...thicknessMap.keys()].sort((a, b) => Number(a) - Number(b));
+      datasets = visibleStages.map(s => ({
+        label: stageLabel[s], data: labels.map(t => thicknessMap.get(t)[s]),
+        backgroundColor: stageColors[s], stack: 'nan'
+      }));
+    }
+    state.nanInventoryChartInstance = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, boxHeight: 10 } }, tooltip: { callbacks: {
+          label: item => `${item.dataset.label}: ${nanInventoryState.unit === 'vol' ? Number(item.raw).toFixed(4) + ' m³' : Math.round(Number(item.raw)).toLocaleString('vi-VN') + ' thanh'}`
+        } } },
+        scales: { x: { stacked: true, title: { display: true, text: nanInventoryState.selectedThickness ? `Dài×Rộng (độ dày ${nanInventoryState.selectedThickness} mm)` : 'Độ dày (mm)' } },
+          y: { stacked: true, beginAtZero: true, title: { display: true, text: nanInventoryState.unit === 'vol' ? 'm³' : 'Thanh' } } }
+      }
+    });
+    return true;
+  }
+
+  function renderNanInventoryCard() {
+    const box = document.getElementById('nan-inventory-card');
+    if (!box) return false;
+    const f = nanInventoryState.filter;
+    const batches = (Array.isArray(state.batches) ? state.batches : []).filter(b => b &&
+      ['say1', 'say2', 'kho'].includes(String(b.stage || '').toLowerCase()));
+    const alloc = khoFifoAllocation();
+    const uniq = (arr) => [...new Set(arr.filter(v => v !== null && v !== undefined && String(v).trim() !== ''))]
+      .sort((a, b) => String(a).localeCompare(String(b), 'vi'));
+    const filtered = batches.filter(b => {
+      if (f.useFor.length && !f.useFor.includes(String(b.useFor || ''))) return false;
+      if (f.dim.length && !f.dim.includes(`${Number(b.length) || 0}×${Number(b.width) || 0}`)) return false;
+      if (f.thickness.length && !f.thickness.includes(String(Number(b.thickness) || b.thickness || ''))) return false;
+      if (f.bambooType.length && !f.bambooType.includes(String(b.bambooType || ''))) return false;
+      if (f.stage.length && !f.stage.includes(String(b.stage || '').toLowerCase())) return false;
+      return true;
+    });
+    const stages = ['say1', 'say2', 'kho'];
+    const stageLabel = { say1: 'Sấy 1', say2: 'Sấy 2', kho: 'Kho' };
+    const stageColors = { say1: '#f59e0b', say2: '#3b82f6', kho: '#10b981' };
+    const visibleStages = f.stage.length ? stages.filter(s => f.stage.includes(s)) : stages;
+    const qtyOf = (b) => b.stage === 'kho' ? khoLotRemainingOf(b, alloc) : (Number(b.quantity) || 0);
+    const volOf = (b) => calculateVolume(b.length, b.width, b.thickness, qtyOf(b));
+    const valueOf = (b) => nanInventoryState.unit === 'vol' ? volOf(b) : qtyOf(b);
+
+    const totalQty = filtered.reduce((sum, b) => sum + qtyOf(b), 0);
+    const totalVol = filtered.reduce((sum, b) => sum + volOf(b), 0);
+    const pool = x2PoolSnapshot(null);
+    const yardPendingKg = Number(x2TicketTotals('cay').kg) || 0;
+    const cutKg = (Number(pool.cartKg) || 0) + (Number(pool.ongKg) || 0);
+    const boKg = Number(x2OngDatAvailable()) || 0;
+
+    const chipDefs = [
+      { key: 'useFor', label: 'Mục đích', values: uniq(batches.map(b => b.useFor)) },
+      { key: 'dim', label: 'Dài × Rộng', values: uniq(batches.map(b => `${Number(b.length) || 0}×${Number(b.width) || 0}`)) },
+      { key: 'thickness', label: 'Độ dày', values: uniq(batches.map(b => String(Number(b.thickness) || b.thickness || ''))) },
+      { key: 'bambooType', label: 'Loại nan', values: uniq(batches.map(b => b.bambooType)) },
+      { key: 'stage', label: 'Công đoạn', values: stages, labels: stageLabel }
+    ];
+    const chipHtml = chipDefs.map(chip => {
+      const selected = nanInventoryState.filter[chip.key];
+      const count = selected.length;
+      const summary = count ? `${chip.label} · ${count}` : chip.label;
+      const open = nanInventoryState.openFilters.has(chip.key);
+      return `<button type="button" data-nan-chip-toggle="${chip.key}" class="nan-inv-chip-summary${count || open ? ' selected' : ''}" aria-expanded="${open ? 'true' : 'false'}">${escapeHTML(summary)} <i data-lucide="chevron-down"></i></button>`;
+    }).join('');
+    const selectedTotal = chipDefs.reduce((sum, chip) => sum + nanInventoryState.filter[chip.key].length, 0);
+    const clearChipHtml = selectedTotal > 0
+      ? `<button type="button" class="nan-inv-clear-chip" data-nan-clear-all><i data-lucide="x"></i> Bỏ bộ lọc</button>`
+      : '';
+    let openFilterFloatHtml = '<div class="nan-inv-filter-float" id="nan-inv-filter-float" hidden></div>';
+    const openKey = [...nanInventoryState.openFilters][0];
+    if (openKey) {
+      const chip = chipDefs.find(item => item.key === openKey);
+      if (chip) {
+        const selected = nanInventoryState.filter[chip.key];
+        const optionsHtml = chip.values.map(value => {
+          const text = chip.labels ? chip.labels[value] : value;
+          const isSelected = selected.includes(String(value));
+          return `<button type="button" data-nan-filter="${chip.key}" value="${escapeHTML(value)}" class="nan-inv-filter-button${isSelected ? ' selected' : ''}" aria-pressed="${isSelected ? 'true' : 'false'}">${escapeHTML(text)}</button>`;
+        }).join('');
+        openFilterFloatHtml = `<div class="nan-inv-filter-float" id="nan-inv-filter-float"><div class="header"><strong>${escapeHTML(chip.label)}</strong><button type="button" class="nan-inv-filter-close" data-nan-filter-close aria-label="Đóng bộ lọc"><i data-lucide="x"></i></button></div><div class="nan-inv-filter-grid">${optionsHtml}</div></div>`;
+      }
+    }
+
+    box.innerHTML = `
+      <div class="nan-inv-toolbar">
+        <button type="button" class="nan-inv-workshop-switch" aria-label="Chọn xưởng" title="Xưởng 2"><i data-lucide="factory"></i><span>Xưởng 2</span></button>
+        <div class="nan-inv-unit" role="group" aria-label="Đơn vị tồn">
+          <button type="button" data-nan-unit="qty" class="${nanInventoryState.unit === 'qty' ? 'active' : ''}">Thanh</button>
+          <button type="button" data-nan-unit="vol" class="${nanInventoryState.unit === 'vol' ? 'active' : ''}">m³</button>
+        </div>
+        ${nanInventoryState.selectedThickness ? `<button type="button" class="nan-inv-back" data-nan-back><i data-lucide="arrow-left"></i> Quay lại độ dày</button>` : ''}
+        <div class="nan-inv-filters">
+          ${chipHtml}
+          ${clearChipHtml}
+        </div>
+      </div>
+      ${openFilterFloatHtml}
+      <div class="nan-inv-layout">
+        <div class="nan-inv-chart-wrap"><canvas id="nan-inventory-chart"></canvas></div>
+        <div class="nan-inv-kpis" aria-label="KPI tồn Xưởng 2">
+          <article class="nan-inv-kpi nan-inv-kpi-total">
+            <span class="nan-inv-kpi-label"><i data-lucide="layers-3"></i> Tổng tồn</span>
+            <strong id="x2-kpi-total">${nanInventoryState.unit === 'vol' ? totalVol.toFixed(4) : Math.round(totalQty).toLocaleString('vi-VN')}</strong>
+            <small id="x2-kpi-total-unit">${nanInventoryState.unit === 'vol' ? 'm³' : 'thanh'}</small>
+          </article>
+          <article class="nan-inv-kpi nan-inv-kpi-kho">
+            <span class="nan-inv-kpi-label"><i data-lucide="warehouse"></i> Tồn bãi</span>
+            <strong id="x2-kpi-kho">${Math.round(yardPendingKg).toLocaleString('vi-VN')}</strong>
+            <small>kg</small>
+          </article>
+          <article class="nan-inv-kpi nan-inv-kpi-wip" title="Xe luồng cây + luồng ống chờ cắt">
+            <span class="nan-inv-kpi-label" title="Xe luồng cây + luồng ống chờ cắt"><i data-lucide="hourglass"></i> Dở dang</span>
+            <div class="nan-inv-kpi-split">
+              <div><small>Cắt Chọn</small><strong id="x2-kpi-cut">${Math.round(cutKg).toLocaleString('vi-VN')} kg</strong></div>
+              <div><small>Bổ ống</small><strong id="x2-kpi-bo">${Math.round(boKg).toLocaleString('vi-VN')} kg</strong></div>
+            </div>
+          </article>
+        </div>
+      </div>`;
+
+    box.querySelectorAll('[data-nan-unit]').forEach(btn => btn.onclick = () => {
+      nanInventoryState.unit = btn.dataset.nanUnit;
+      renderNanInventoryCard();
+    });
+    box.querySelectorAll('[data-nan-chip-toggle]').forEach(btn => {
+      const key = btn.dataset.nanChipToggle;
+      btn.addEventListener('click', () => {
+        const wasOpen = nanInventoryState.openFilters.has(key);
+        nanInventoryState.openFilters.clear();
+        if (!wasOpen) nanInventoryState.openFilters.add(key);
+        renderNanInventoryCard();
+        if (!wasOpen) {
+          requestAnimationFrame(() => {
+            positionFloatFilter(key);
+            requestAnimationFrame(() => positionFloatFilter(key));
+          });
+        }
+      });
+    });
+    box.querySelector('[data-nan-clear-all]')?.addEventListener('click', () => {
+      Object.keys(nanInventoryState.filter).forEach(key => { nanInventoryState.filter[key] = []; });
+      nanInventoryState.openFilters.clear();
+      renderNanInventoryCard();
+    });
+    box.querySelectorAll('[data-nan-filter-close]').forEach(btn => {
+      btn.onclick = () => {
+        nanInventoryState.openFilters.clear();
+        renderNanInventoryCard();
+      };
+    });
+    box.querySelectorAll('[data-nan-filter]').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.nanFilter;
+        const value = String(btn.value);
+        const arr = nanInventoryState.filter[key];
+        if (arr.includes(value)) {
+          nanInventoryState.filter[key] = arr.filter(v => v !== value);
+        } else if (!arr.includes(value)) {
+          arr.push(value);
+        }
+        nanInventoryState.openFilters.add(key);
+        btn.classList.toggle('selected', arr.includes(value));
+        btn.setAttribute('aria-pressed', arr.includes(value) ? 'true' : 'false');
+        const chipBtn = box.querySelector(`[data-nan-chip-toggle="${key}"]`);
+        if (chipBtn) {
+          const chip = [
+            { key: 'useFor', label: 'Mục đích' }, { key: 'dim', label: 'Dài × Rộng' },
+            { key: 'thickness', label: 'Độ dày' }, { key: 'bambooType', label: 'Loại nan' },
+            { key: 'stage', label: 'Công đoạn' }
+          ].find(item => item.key === key);
+          chipBtn.innerHTML = `${escapeHTML(chip && chip.label ? (arr.length ? `${chip.label} · ${arr.length}` : chip.label) : key)} <i data-lucide="chevron-down"></i>`;
+          chipBtn.classList.toggle('selected', arr.length > 0 || nanInventoryState.openFilters.has(key));
+        }
+        const filtersEl = box.querySelector('.nan-inv-filters');
+        if (filtersEl) {
+          const selectedTotal = Object.values(nanInventoryState.filter).reduce((sum, values) => sum + (Array.isArray(values) ? values.length : 0), 0);
+          let clearBtn = filtersEl.querySelector('[data-nan-clear-all]');
+          if (selectedTotal > 0 && !clearBtn) {
+            clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'nan-inv-clear-chip';
+            clearBtn.setAttribute('data-nan-clear-all', '');
+            clearBtn.innerHTML = '<i data-lucide="x"></i> Bỏ bộ lọc';
+            clearBtn.addEventListener('click', () => {
+              Object.keys(nanInventoryState.filter).forEach(filterKey => { nanInventoryState.filter[filterKey] = []; });
+              nanInventoryState.openFilters.clear();
+              renderNanInventoryCard();
+            });
+            filtersEl.appendChild(clearBtn);
+            try { initLucide(); } catch (e) {}
+          } else if (selectedTotal === 0 && clearBtn) {
+            clearBtn.remove();
+          }
+        }
+        updateNanInventoryFilteredContent();
+        requestAnimationFrame(() => {
+          positionFloatFilter(key);
+          requestAnimationFrame(() => positionFloatFilter(key));
+        });
+        try { initLucide(); } catch (e) {}
+      };
+    });
+    box.querySelector('[data-nan-back]')?.addEventListener('click', () => {
+      nanInventoryState.selectedThickness = '';
+      renderNanInventoryCard();
+    });
+
+    if (state.nanInventoryChartInstance) {
+      state.nanInventoryChartInstance.destroy();
+      state.nanInventoryChartInstance = null;
+    }
+    const canvas = document.getElementById('nan-inventory-chart');
+    if (!canvas || typeof Chart === 'undefined') {
+      repositionOpenNanFilter();
+      return true;
+    }
+    const ctx = canvas.getContext('2d');
+    let labels = [];
+    let datasets = [];
+    if (nanInventoryState.selectedThickness) {
+      const t = nanInventoryState.selectedThickness;
+      const dimMap = new Map();
+      filtered.filter(b => String(Number(b.thickness) || b.thickness || '') === t).forEach(b => {
+        const dim = `${Number(b.length) || 0}×${Number(b.width) || 0}`;
+        if (!dimMap.has(dim)) dimMap.set(dim, Object.fromEntries(visibleStages.map(s => [s, 0])));
+        const s = String(b.stage || '').toLowerCase();
+        if (dimMap.get(dim)[s] !== undefined) dimMap.get(dim)[s] += valueOf(b);
+      });
+      labels = [...dimMap.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
+      datasets = visibleStages.map(s => ({
+        label: stageLabel[s],
+        data: labels.map(dim => dimMap.get(dim)[s]),
+        backgroundColor: stageColors[s],
+        stack: 'nan'
+      }));
+    } else {
+      const thicknessMap = new Map();
+      filtered.forEach(b => {
+        const t = String(Number(b.thickness) || b.thickness || '—');
+        if (!thicknessMap.has(t)) thicknessMap.set(t, Object.fromEntries(visibleStages.map(s => [s, 0])));
+        const s = String(b.stage || '').toLowerCase();
+        if (thicknessMap.get(t)[s] !== undefined) thicknessMap.get(t)[s] += valueOf(b);
+      });
+      labels = [...thicknessMap.keys()].sort((a, b) => Number(a) - Number(b));
+      datasets = visibleStages.map(s => ({
+        label: stageLabel[s],
+        data: labels.map(t => thicknessMap.get(t)[s]),
+        backgroundColor: stageColors[s],
+        stack: 'nan'
+      }));
+    }
+    state.nanInventoryChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (event, elements) => {
+          if (!nanInventoryState.selectedThickness && elements.length) {
+            const t = String(labels[elements[0].index] || '');
+            if (t) { nanInventoryState.selectedThickness = t; renderNanInventoryCard(); }
+          }
+        },
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, boxHeight: 10 } }, tooltip: { callbacks: {
+          label: (item) => `${item.dataset.label}: ${nanInventoryState.unit === 'vol' ? Number(item.raw).toFixed(4) + ' m³' : Math.round(Number(item.raw)).toLocaleString('vi-VN') + ' thanh'}`
+        } } },
+        scales: { x: { stacked: true, title: { display: true, text: nanInventoryState.selectedThickness ? `Dài×Rộng (độ dày ${nanInventoryState.selectedThickness} mm)` : 'Độ dày (mm)' } },
+          y: { stacked: true, beginAtZero: true, title: { display: true, text: nanInventoryState.unit === 'vol' ? 'm³' : 'Thanh' } } }
+      }
+    });
+    try { initLucide(); } catch (e) {}
+    repositionOpenNanFilter();
+    return true;
+  }
   // ─── HIỂN THỊ GIÁ TRỊ / TỶ LỆ % TRÊN BIỂU ĐỒ ─────────────────
   function formatChartValue(v) {
     v = Number(v) || 0;
@@ -106,6 +498,37 @@ import { escapeHTML, formatDateDDMMYY, showToast } from './utils.js';
         if (chart.options && chart.options.plugins && chart.options.plugins.bambooDataLabels === false) return;
         const ctx = chart.ctx;
         const chartType = chart.config.type;
+
+        // Nhãn riêng cho biểu đồ Tồn Nan: không ảnh hưởng biểu đồ tùy chỉnh hay chart cột khác.
+        if (chart.canvas?.id === 'nan-inventory-chart') {
+          const isHorizontal = chartType === 'bar' && chart.options.indexAxis === 'y';
+          const yTitle = chart.options?.scales?.y?.title?.text;
+          const isVolume = yTitle === 'm³';
+          for (const [dIdx, dataset] of chart.data.datasets.entries()) {
+            if (dIdx > 2) continue;
+            const meta = chart.getDatasetMeta(dIdx);
+            if (!meta || !meta.data) continue;
+            for (const [i, el] of meta.data.entries()) {
+              const val = Number(dataset.data[i]) || 0;
+              if (val <= 0) continue;
+              const label = isVolume
+                ? `${val.toFixed(2)} m³`
+                : Math.round(val).toLocaleString('vi-VN');
+              ctx.save();
+              ctx.font = 'bold 10px "Inter", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillStyle = '#1f2937';
+              if (isHorizontal) {
+                ctx.fillText(label, el.x - (el.width || 0) / 2, el.y);
+              } else {
+                ctx.fillText(label, el.x, el.y + (el.height || 0) / 2);
+              }
+              ctx.restore();
+            }
+          }
+          return;
+        }
 
         // ── Biểu đồ tròn / vành khăn: hiển thị % của 100% ──
         if (chartType === 'pie' || chartType === 'doughnut') {
@@ -1708,6 +2131,7 @@ export {
   renderChartCard,
   renderCustomCharts,
   renderDashboardCharts,
+  renderNanInventoryCard,
   renderDashboardZones,
   renderDashboardSummary,
   savedMsSelections,

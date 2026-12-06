@@ -233,7 +233,7 @@ check('C13. CSS ẩn nút theo data-pay-perms',
   cssSrc.includes('body:not([data-pay-perms~="apply"]) [data-pay="apply"]') &&
   cssSrc.includes('body:not([data-pay-perms~="lock"]) [data-pay="lock"]'));
 check('C14. Cache + APP_VERSION = v490',
-  swSrc.includes("nha-may-ngoc-son-v533") && stateSrc.includes("'v533'"));
+  swSrc.includes("nha-may-ngoc-son-v551") && stateSrc.includes("'v533'"));
 check('C15. hr.js xuất các hàm bulk/phụ trợ cho test',
   hrSrc.includes('openCiBulkModal,') && hrSrc.includes('closeCiBulkModal,') &&
   hrSrc.includes('ciBulkSubmit,') && hrSrc.includes('ciPayLockOfMonth,'));

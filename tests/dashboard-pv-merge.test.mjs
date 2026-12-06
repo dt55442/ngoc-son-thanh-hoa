@@ -173,6 +173,10 @@ const jsPress = fs.readFileSync(new URL('../js/press.js', import.meta.url), 'utf
 const jsState = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
 const jsEvents = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 const jsDash = fs.readFileSync(new URL('../js/dashboard.js', import.meta.url), 'utf8');
+const nanLabelBranchStart = jsDash.indexOf("chart.canvas?.id === 'nan-inventory-chart'");
+const nanLabelBranch = nanLabelBranchStart >= 0
+  ? jsDash.slice(nanLabelBranchStart, jsDash.indexOf('return;', nanLabelBranchStart) + 'return;'.length)
+  : '';
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 check('CẤU TRÚC (index.html): Số lượng + 2 tuần là các lựa chọn ban đầu đang active',
   /class="pv-unit-btn active" id="pv-unit-qty"/.test(idxHtml) &&
@@ -183,6 +187,23 @@ check('CẤU TRÚC (index.html): 2 biểu đồ nằm trong MỘT thẻ #plan-vs
   idxHtml.includes('id="plan-vs-press-card"') && idxHtml.includes('data-pv-mode="plan"'));
 check('CẤU TRÚC (index.html): thẻ cũ #plan-capacity-card đã XÓA HẲN',
   !idxHtml.includes('id="plan-capacity-card"'));
+check('CẤU TRÚC (index.html): thẻ Tồn Nan nằm ngay sau thẻ Kế Hoạch vs Đã Ép',
+  idxHtml.includes('id="nan-inventory-card"') &&
+  idxHtml.indexOf('id="nan-inventory-card"') > idxHtml.indexOf('id="plan-vs-press-card"'));
+check('CẤU TRÚC (index.html): Tồn Nan dùng canvas Chart.js',
+  idxHtml.includes('id="nan-inventory-chart"') &&
+  !idxHtml.includes('<table class="data-table nan-inv-table'));
+check('DASHBOARD: plugin nhãn Tồn Nan có guard canvas và chỉ vẽ giá trị > 0',
+  jsDash.includes("chart.canvas?.id === 'nan-inventory-chart'") &&
+    /if \(chart\.canvas\?\.id === 'nan-inventory-chart'\) \{[\s\S]*?\n\s*return;\s*\n\s*\}/.test(jsDash) &&
+  jsDash.includes('if (val <= 0) continue') &&
+    !jsDash.includes('segmentSize < 20') &&
+    !jsDash.includes('#4a260b') &&
+    nanLabelBranch.includes("ctx.fillStyle = '#1f2937'") &&
+    nanLabelBranch.includes('ctx.fillText(label, el.x, el.y + (el.height || 0) / 2)') &&
+    nanLabelBranch.includes('ctx.fillText(label, el.x - (el.width || 0) / 2, el.y)') &&
+    !nanLabelBranch.includes('#ffffff') &&
+    jsDash.includes("toLocaleString('vi-VN')"));
 check('CẤU TRÚC (index.html): nút chuyển đổi = TÊN biểu đồ (#pv-mode-toggle + #pv-mode-label + icon ⇄)',
   idxHtml.includes('id="pv-mode-toggle"') && idxHtml.includes('id="pv-mode-label"') &&
   idxHtml.includes('pv-mode-swap') && idxHtml.includes('pv-mode-ico-plan') && idxHtml.includes('pv-mode-ico-cap'));
@@ -212,6 +233,125 @@ check('CẤU TRÚC (styles.css): hidden của toolbar/khung/gợi ý THẮNG dis
   cssHtml.includes('.pv-toolbar[hidden],') && cssHtml.includes('display: none !important'));
 check('CẤU TRÚC (styles.css): tôn trọng chế độ giảm hiệu ứng (data-fx="low")',
   cssHtml.includes('body[data-fx="low"] .pv-mode-btn'));
+check('CẤU TRÚC (dashboard.js): Tồn Nan dùng 5 chip lọc nhiều chọn, không dùng <select>',
+  jsDash.includes("key: 'useFor'") &&
+  jsDash.includes("key: 'dim'") &&
+  jsDash.includes("key: 'thickness'") &&
+  jsDash.includes("key: 'bambooType'") &&
+  jsDash.includes("key: 'stage'") &&
+  jsDash.includes('nanInventoryState.openFilters') &&
+  jsDash.includes('filter: { useFor: [], dim: [], thickness: [], bambooType: [], stage: [] }') &&
+  jsDash.includes('nan-inv-chip') &&
+  !/<select[^>]*data-nan-filter/.test(jsDash));
+check('CẤU TRÚC (dashboard.js): bộ lọc Tồn Nan hỗ trợ đơn vị thanh và m³',
+  jsDash.includes('data-nan-unit="qty"') &&
+  jsDash.includes('data-nan-unit="vol"'));
+check('DASHBOARD: Tồn Nan dùng visibleStages theo bộ lọc và stageColors theo khóa công đoạn',
+  jsDash.includes('const stageColors = { say1:') &&
+  jsDash.includes("f.stage.length ? stages.filter(s => f.stage.includes(s)) : stages") &&
+  jsDash.includes('visibleStages.map(s =>') &&
+  jsDash.includes('backgroundColor: stageColors[s]'));
+
+check('CẤU TRÚC (dashboard.js): Tồn Nan dùng Chart, FIFO, ba công đoạn và drill-down độ dày',
+  jsDash.includes('khoLotRemainingOf') &&
+  jsDash.includes('khoFifoAllocation') &&
+  jsDash.includes("state.nanInventoryChartInstance") &&
+  jsDash.includes("selectedThickness") &&
+  jsDash.includes("type: 'bar'") &&
+  jsDash.includes('data-nan-back') &&
+  jsDash.includes('Quay lại độ dày') &&
+  !jsDash.includes('Back / Tất cả độ dày') &&
+  jsDash.includes("['say1', 'say2', 'kho']"));
+check('CẤU TRÚC (styles.css): chip gọn, float fixed, clear chip và khung Tồn Nan cao 300px',
+  cssHtml.includes('.nan-inv-filters') &&
+  cssHtml.includes('.nan-inv-chart-wrap') &&
+  cssHtml.includes('height: 300px') &&
+  cssHtml.includes('.nan-inv-filter-float') &&
+  cssHtml.includes('position: fixed') &&
+  cssHtml.includes('z-index: 99999') &&
+  cssHtml.includes('width: 520px') &&
+  cssHtml.includes('max-width: calc(100vw - 24px)') &&
+  cssHtml.includes('max-height: min(360px, calc(100dvh - 24px))') &&
+  cssHtml.includes('overflow-y: auto') &&
+  cssHtml.includes('.nan-inv-clear-chip') &&
+  cssHtml.includes('.nan-inv-filter-button.selected') &&
+  cssHtml.includes('.nan-inv-chip') &&
+  cssHtml.includes('.nan-inv-workshop-switch') &&
+  cssHtml.includes('.nan-inv-filter-grid') &&
+  !cssHtml.includes('.nan-inv-filter-panel') &&
+  !cssHtml.includes('.nan-inv-chip-menu') &&
+  !cssHtml.includes('.nan-inv-table'));
+check('CẤU TRÚC (dashboard.js): chip render float fixed, giữ open key, clear all và không dùng checkbox/panel',
+  jsDash.includes('data-nan-chip-toggle="${chip.key}"') &&
+  jsDash.includes('class="nan-inv-filter-float"') &&
+  jsDash.includes('id="nan-inv-filter-float"') &&
+  jsDash.includes('positionFloatFilter(key)') &&
+  jsDash.includes("float.style.zIndex = '99999'") &&
+  jsDash.includes("float.style.left = `${left}px`") &&
+  jsDash.includes("float.style.top = `${top}px`") &&
+  jsDash.includes('window.visualViewport?.height || document.documentElement.clientHeight || window.innerHeight') &&
+  jsDash.includes('const maxTop = Math.max(12, viewportHeight - height - 12);') &&
+  jsDash.includes('updateNanInventoryFilteredContent();') &&
+  !jsDash.includes('renderNanInventoryCard();\n        updateNanInventoryFilteredContent();') &&
+  jsDash.includes('data-nan-clear-all') &&
+  jsDash.includes('Bỏ bộ lọc') &&
+  jsDash.includes('data-nan-filter-close') &&
+  jsDash.includes('nan-inv-filter-grid') &&
+  jsDash.includes('nanInventoryState.openFilters.add(key)') &&
+  jsDash.includes('data-nan-filter="${chip.key}"') &&
+  jsDash.includes('aria-pressed="${isSelected') &&
+  jsDash.includes('nan-inv-filter-button${isSelected') &&
+  jsDash.includes('nanInventoryState.filter[key] = [];') &&
+  jsDash.includes("Object.values(nanInventoryState.filter).reduce((sum, values) => sum + (Array.isArray(values) ? values.length : 0), 0)") &&
+  jsDash.includes("filtersEl.querySelector('[data-nan-clear-all]')") &&
+  jsDash.includes("clearBtn.className = 'nan-inv-clear-chip'") &&
+  jsDash.includes("clearBtn.setAttribute('data-nan-clear-all', '')") &&
+  jsDash.includes("clearBtn.remove()") &&
+  jsDash.includes("btn.dataset.nanFilter") &&
+  !jsDash.includes('<input type="checkbox" data-nan-filter') &&
+  jsDash.includes("nanInventoryState.openFilters.clear();") &&
+  !jsDash.includes('nan-inv-chip-menu') &&
+  !jsDash.includes('<details'));
+check('XƯỞNG 2 DASHBOARD: thẻ đổi tiêu đề Xưởng 2 và giữ chart dưới plan-vs-press',
+  jsDash.includes('class="nan-inv-workshop-switch"') &&
+  jsDash.includes('<i data-lucide="factory"></i><span>Xưởng 2</span>') &&
+  idxHtml.indexOf('id="nan-inventory-card"') > idxHtml.indexOf('id="plan-vs-press-card"'));
+check('XƯỞNG 2 DASHBOARD: chart trái 76% và 24% KPI bên phải',
+  cssHtml.includes('grid-template-columns: minmax(0, 76%) minmax(220px, 24%)') &&
+  cssHtml.includes('nan-inv-kpis') &&
+  cssHtml.includes('repeat(3, minmax(72px, auto))') &&
+  cssHtml.includes('border-right: 1px solid var(--border-color); padding-right: 14px'));
+check('XƯỞNG 2 DASHBOARD: toolbar rail nổi, workshop đầu trái, chip 32px và KPI Lucide',
+  cssHtml.includes('.nan-inv-toolbar') &&
+  cssHtml.includes('border: 0;') &&
+  cssHtml.includes('background: transparent') &&
+  cssHtml.includes('box-shadow: none') &&
+  cssHtml.includes('padding: 0 16px') &&
+  cssHtml.includes('min-height: 32px') &&
+  cssHtml.includes('border-top: 4px solid var(--kpi-accent)') &&
+  cssHtml.includes('nan-inv-kpi-label svg') &&
+  jsDash.includes('layers-3') &&
+  jsDash.includes('warehouse') &&
+  jsDash.includes('hourglass'));
+check('XƯỞNG 2 DASHBOARD: import snapshot + ống đạt và tính đủ 3 KPI',
+  jsDash.includes("from './x2-pool.js'") &&
+  jsDash.includes('x2TicketTotals') &&
+  jsDash.includes('x2PoolSnapshot') &&
+  jsDash.includes('x2OngDatAvailable') &&
+  jsDash.includes('x2-kpi-total') &&
+  jsDash.includes('x2-kpi-kho') &&
+  jsDash.includes('yardPendingKg') &&
+  jsDash.includes("pool.cartKg") &&
+  jsDash.includes("pool.ongKg") &&
+  jsDash.includes("const yardPendingKg = Number(x2TicketTotals('cay').kg) || 0;") &&
+  !jsDash.includes('const yardPendingKg = Number(pool.cartKg) || 0;') &&
+  jsDash.includes('(Number(pool.cartKg) || 0) + (Number(pool.ongKg) || 0)') &&
+  jsDash.includes('<strong id="x2-kpi-kho">${Math.round(yardPendingKg).toLocaleString(\'vi-VN\')}</strong>') &&
+  jsDash.includes('<small>kg</small>') &&
+  !jsDash.includes("totalKhoVol.toFixed") &&
+  !jsDash.includes("Math.round(totalKhoQty)") &&
+  jsDash.includes('Cắt Chọn') &&
+  jsDash.includes('Bổ ống'));
 
 // ─── 7. CẤU TRÚC: js — guard theo state.pvChartMode + nối sự kiện + resize đúng biểu đồ ───
 check('CẤU TRÚC (press.js): 2 hàm render TỰ BỎ QUA khi không phải chế độ đang xem',
@@ -228,7 +368,8 @@ check('CẤU TRÚC (dashboard.js): nạp chế độ đã nhớ trước khi v�
 check('CẤU TRÚC (press.js): hiệu ứng trượt cửa sổ tuần Khả Năng dùng khung MỚI (#pv-chart-box-cap)',
   jsPress.includes("document.getElementById('pv-chart-box-cap')"));
 check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME (PWA không dùng cache cũ)',
-  /nha-may-ngoc-son-v533/.test(swJs));
+  /nha-may-ngoc-son-v553/.test(swJs) &&
+  jsState.includes("APP_VERSION = 'v553'"));
 
 // ─── 8. TRỢ GIÚP DASHBOARD: ẩn ghi chú + tooltip + nút "?" + modal ───
 console.log('--- 8. TRỢ GIÚP DASHBOARD ---');

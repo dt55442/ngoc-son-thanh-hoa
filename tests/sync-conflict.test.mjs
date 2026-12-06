@@ -355,7 +355,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: đường NHẬN không còn dùng add-only (mọi bản sửa đều được xét)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v533/.test(sw));
+  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v551/.test(sw));
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');
@@ -635,7 +635,7 @@ await (async () => {
     /dropMissing:\s*false/.test(hrSrc));
   check('J10: PWA v533 khớp state và service worker',
     /APP_VERSION = 'v533'/.test(stateSrc) &&
-    /nha-may-ngoc-son-v533/.test(swSrc));
+    /nha-may-ngoc-son-v551/.test(swSrc));
   check('J11: release gate đọc settings/release và export schema v1',
     /doc\(['"]release['"]\)/.test(cloudSrc) &&
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(cloudSrc) &&

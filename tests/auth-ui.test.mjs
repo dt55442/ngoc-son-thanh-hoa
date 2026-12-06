@@ -211,7 +211,7 @@ check('E19: CSS có spinner + thanh chạy + ẩn panel bằng [hidden] !importa
 check('E20: ngoặc CSS cân bằng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
 check('E21: sw.js v533 + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v533'") && swJs.includes("'./js/auth-ui.js'"));
+  swJs.includes("'nha-may-ngoc-son-v551'") && swJs.includes("'./js/auth-ui.js'"));
 check('E22: APP_VERSION = v533 (khớp CACHE_NAME — quy tắc 73)',
   rd('js/state.js').includes("APP_VERSION = 'v533'"));
 check('E23: tests/auth-ui.test.mjs đã nằm trong chuỗi npm test',

@@ -339,7 +339,7 @@ check('I6b: tay nắm cuộn dọc bảng QC rõ, tương phản và đủ lớn
   && cssSrc.includes('#qc-detail-content .table-responsive::-webkit-scrollbar-thumb')
   && cssSrc.includes('min-height: 64px')
   && !fs.readFileSync('js/utils.js', 'utf8').includes('setupVScrollControls'));
-check('I7: sw.js có js/sys-settings.js + cache v490', swSrc.includes("'./js/sys-settings.js'") && swSrc.includes('nha-may-ngoc-son-v533'));
+check('I7: sw.js có js/sys-settings.js + cache v490', swSrc.includes("'./js/sys-settings.js'") && swSrc.includes('nha-may-ngoc-son-v551'));
 check('I8: state.js có key riêng + APP_VERSION v490',
   stSrc.includes('bamboo_tracker_sys_settings_v1') && stSrc.includes("APP_VERSION = 'v533'"));
 check('I9: nối đủ cloud / storage / history / main',

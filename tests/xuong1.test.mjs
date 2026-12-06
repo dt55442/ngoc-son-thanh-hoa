@@ -467,7 +467,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v533/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v551/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('title="Công Đoạn SX"'));
@@ -1556,7 +1556,7 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   mainSrc.includes('loadX1NanPlans()'));
 check('L13: PWA/cache + APP_VERSION khá»›p v490',
   APP_VERSION === 'v533' &&
-  swJs.includes('nha-may-ngoc-son-v533') &&
+  swJs.includes('nha-may-ngoc-son-v551') &&
   fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v533'"));
 check('L14: quyền + mapping export + báo cáo kế hoạch X1 đúng',
   (() => {

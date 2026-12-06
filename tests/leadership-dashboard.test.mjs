@@ -521,7 +521,7 @@ try {
   assert.ok(moduleSource.includes('x2YardStockAsOf') && moduleSource.includes('x2OngChuaBoAsOf'));
   assert.ok(styles.includes('.leadership-consumption-grid'));
   assert.ok(!styles.includes('.leadership-data-notes'));
-  assert.ok(sw.includes("'nha-may-ngoc-son-v533'"));
+  assert.ok(sw.includes("'nha-may-ngoc-son-v551'"));
   assert.ok(sw.includes("'./js/leadership-dashboard.js'"));
   assert.ok(fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v533'"));
 

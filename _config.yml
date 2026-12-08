@@ -1,0 +1,17 @@
+encoding: UTF-8
+exclude:
+  - plan.md
+  - patterns/
+  - node_modules/
+  - vendor/
+  - tests/
+  - tmp*.txt
+  - backups/
+  - .github/
+  - .vscode/
+  - .venv/
+  - .agents/
+  - .unslop-anything/
+  - viewer.agent.md
+  - package*.json
+  - bamboo_data.json

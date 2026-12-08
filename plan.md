@@ -327,17 +327,17 @@ Suite `kho.test.mjs` còn 2 assertion PWA cache v533/v551 chỉ do không bump c
 ### Bước tiếp theo đề xuất
 Browser smoke chuyển Cắt → Xẻ → Bào → Chà → Bó Tóp và kiểm tra field Công đoạn không trùng/không rơi khỏi form trên desktop/mobile.
 
-# Handoff ki?m th? L?c ?ng � 2026-12-07
-## T�c v?
-Ki?m tra change theo 4 di?u ki?n; kh�ng s?a production/test code.
-## K?t qu?
-DOM d� c� S�t M?t tru?c ?ng �?t; logic nh?p/t�nh/clamp hi?n d�ng. xuong1.test.mjs: 191 pass/5 fail; fail PWA/nav/legacy kh�ng li�n quan. x2-form-keep-selection.test.mjs: 48 pass/1 fail; fail PWA cache. Bug src change l�m � �?t kh�ng d?ng b?.
-## File d� thay d?i
-Kh�ng d?i code. C?p nh?t patterns/errors.md, plan.md.
-## L?i c�n l?i
-js/events.js src change kh�ng g?i updateLocOngOk; m?c Trung b�nh.
-## Bu?c ti?p theo d? xu?t
-Sau src sync g?i c?p nh?t � �?t; rerun hai suite focused.
+# Handoff kiểm tra Lọc Ống — 2026-12-07
+## Tác vụ
+Kiểm tra thay đổi theo 4 điều kiện; không sửa production/test code.
+## Kết quả
+DOM đã có Sót Mắt trước Ống Đạt; logic nhập/tính/clamp hiện đúng. xuong1.test.mjs: 191 pass/5 fail; fail PWA/nav/legacy không liên quan. x2-form-keep-selection.test.mjs: 48 pass/1 fail; fail PWA cache. Bug src change làm Ống Đạt không đồng bộ.
+## File đã thay đổi
+Không đổi code. Cập nhật patterns/errors.md, plan.md.
+## Lỗi còn lại
+js/events.js src change không gọi updateLocOongOk; mức trung bình.
+## Bước tiếp theo đề xuất
+Sau src sync gọi cập nhật Ống Đạt; rerun hai suite focused.
 
 # 2026-12-07 — Bố trí form Lọc Ống Xưởng 1
 - [x] Đưa Ngày Lọc lên hàng 1 trước Lượt Bốc (nguồn).

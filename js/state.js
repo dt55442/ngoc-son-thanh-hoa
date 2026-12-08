@@ -384,6 +384,7 @@
     hrAssignments: [], // Bố trí theo ngày; end là mốc hiệu lực, _hrEndBase giữ giờ gốc khi tự nối công đoạn kế tiếp
     hrBoardDate: '',   // ngày đang xem của bảng bố trí ('yyyy-mm-dd')
     hrBoardDept: '',   // bộ phận đang xem của bảng bố trí (mặc định 'Xưởng 2')
+    hrBoardShiftMode: 'auto', // 'auto'|'day'|'night'|'all' — thuần UI, chỉ lọc render bảng bố trí
     hrPositions: [],   // [{ id, name, department, note, createdAt, updatedAt }] — danh mục vị trí làm việc của xưởng
     hrAttendance: [],  // [{ id, date, employeeId, status 'work'|'absent', positions[], note, createdAt, updatedAt }] — chấm công & phân vị theo ngày (sparse)
     hrAttDate: '',     // ngày đang xem của bảng chấm công ('YYYY-MM-DD')

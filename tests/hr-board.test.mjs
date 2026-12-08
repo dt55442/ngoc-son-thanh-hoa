@@ -85,6 +85,7 @@ state.hrPositionNeeds = [
 state.hrShifts = [];
 state.hrAssignments = [];
 state.hrAttendance = [];
+state.hrBoardShiftMode = 'auto';
 
 // ─── A. HELPERS ────────────────────────────────────────────────
 check('BOARD: hrShortName "Hà Văn Chiến" -> "H.V.Chiến"', hr.hrShortName('Hà Văn Chiến') === 'H.V.Chiến');
@@ -103,6 +104,7 @@ state.hrBoardDate = '2026-09-15';
 hr.renderHrView();
 check('BOARD: mặc định mở Xưởng 2', state.hrBoardDept === 'Xưởng 2');
 check('BOARD: tab bộ phận render đủ 5 bộ phận (Lò Hơi đã gộp vào Cơ Điện)', (document.getElementById('hr-board-dept-tabs').innerHTML.match(/data-board-dept/g) || []).length === 5);
+check('BOARD: control ca chỉ xuất hiện khi bộ phận làm ca', !document.getElementById('hr-board-dept-tabs').innerHTML.includes('btn-board-shift-toggle'));
 const boardHTML = document.getElementById('hr-board').innerHTML;
 check('BOARD: lưới thẻ — 2 cột vị trí (board-col)', (boardHTML.match(/board-col-head/g) || []).length === 2);
 check('BOARD: 5 ô trống "?" (cần 3 + 2, chưa gán ai)', (boardHTML.match(/slot empty/g) || []).length === 5);
@@ -147,9 +149,42 @@ check('BOARD: hrAssignTimesOf trả giờ làm sắp theo bắt đầu', times.l
 
 // ─── E. CÀI ĐẶT CA: LÀM CA -> 2 CỘT ────────────────────────────
 state.hrShifts = [{ id: 'Xưởng 2', type: 'lamca', shifts: [{ name: 'Ca ngày', start: '07:00', end: '19:00' }, { name: 'Ca đêm', start: '19:00', end: '07:00' }] }];
+state.hrBoardShiftMode = 'auto';
+hr.renderHrBoard();
+const autoLamcaTabs = document.getElementById('hr-board-dept-tabs').innerHTML;
+check('BOARD: auto hiển thị đúng 1 nút ca resolved, không hiển thị Tự động', (autoLamcaTabs.match(/id="btn-board-shift-toggle"/g) || []).length === 1 && autoLamcaTabs.includes('title="Tự động theo giờ; bấm chuyển ca') && (autoLamcaTabs.includes('>Ca ngày</span>') || autoLamcaTabs.includes('>Ca đêm</span>')) && !autoLamcaTabs.includes('>Tự động<'));
+hr.hrBoardSetShiftMode('all');
 hr.renderHrBoard();
 check('BOARD: Làm ca -> 2 cột (Ca ngày / Ca đêm)', document.getElementById('hr-board').innerHTML.includes('Ca ngày') && document.getElementById('hr-board').innerHTML.includes('Ca đêm'));
 check('BOARD: bản ghi gán trước (cột 0) vẫn hiển thị sau đổi ca', document.getElementById('hr-board').innerHTML.includes('H.V.Chiến'));
+const lamcaTabs = document.getElementById('hr-board-dept-tabs').innerHTML;
+check('BOARD: control làm ca chỉ có đúng 1 nút chuyển ca', (lamcaTabs.match(/id="btn-board-shift-toggle"/g) || []).length === 1);
+check('BOARD: control làm ca không còn 4 nút mode', !lamcaTabs.includes('data-board-shift') && !lamcaTabs.includes('Tự động') && !lamcaTabs.includes('Tất cả'));
+check('BOARD: nút chuyển ca có class/id và thuộc tính aria/title', lamcaTabs.includes('class="hr-board-shift-switch"') && lamcaTabs.includes('aria-label=') && lamcaTabs.includes('aria-pressed=') && lamcaTabs.includes('title='));
+check('BOARD: export hrBoardCycleShiftMode tồn tại', typeof hr.hrBoardCycleShiftMode === 'function');
+hr.hrBoardSetShiftMode('day');
+hr.hrBoardCycleShiftMode();
+check('BOARD: cycle day -> night', state.hrBoardShiftMode === 'night');
+hr.hrBoardCycleShiftMode();
+check('BOARD: cycle night -> all', state.hrBoardShiftMode === 'all');
+hr.hrBoardCycleShiftMode();
+check('BOARD: cycle all -> day', state.hrBoardShiftMode === 'day');
+state.hrAssignments.push({ id: 'board-night-test', date: state.hrBoardDate, employeeId: 'empC', positionId: 'px2', shiftIdx: 1, start: '19:00', end: '23:00' });
+const lamcaAssignmentsWithNight = JSON.stringify(state.hrAssignments);
+hr.hrBoardSetShiftMode('day');
+const dayHTML = document.getElementById('hr-board').innerHTML;
+check('BOARD: mode day chỉ render shiftIdx 0', dayHTML.includes('Ca ngày') && !dayHTML.includes('Ca đêm') && dayHTML.includes('H.V.Chiến') && !dayHTML.includes('T.T.C'));
+check('BOARD: ô trống mode day tính theo need ca ngày', (dayHTML.match(/slot empty/g) || []).length === 1);
+hr.hrBoardSetShiftMode('night');
+const nightHTML = document.getElementById('hr-board').innerHTML;
+check('BOARD: mode night chỉ render shiftIdx 1', nightHTML.includes('Ca đêm') && !nightHTML.includes('Ca ngày') && nightHTML.includes('T.T.C') && !nightHTML.includes('H.V.Chiến'));
+check('BOARD: ô trống mode night tính theo need ca đêm', (nightHTML.match(/slot empty/g) || []).length === 1);
+hr.hrBoardSetShiftMode('all');
+const allHTML = document.getElementById('hr-board').innerHTML;
+check('BOARD: mode all render đúng cả shiftIdx 0/1', allHTML.includes('Ca ngày') && allHTML.includes('Ca đêm') && allHTML.includes('H.V.Chiến') && allHTML.includes('T.T.C'));
+check('BOARD: ô trống mode all cộng đúng hai ca', (allHTML.match(/slot empty/g) || []).length === 2);
+check('BOARD: chuyển mode không thay hrAssignments', JSON.stringify(state.hrAssignments) === lamcaAssignmentsWithNight);
+state.hrAssignments = state.hrAssignments.filter(a => a.id !== 'board-night-test');
 state.hrShifts = [];
 
 // ─── E2. KÉO SANG VỊ TRÍ KHÁC: GIỮ LỊCH SỬ TẠI VỊ TRÍ CŨ ───────

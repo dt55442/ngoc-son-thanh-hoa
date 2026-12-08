@@ -552,6 +552,16 @@ await (async () => {
     !/mergeCloudHrOnlySnapshot[\s\S]{0,1800}persistAllLocal/.test(cloudSrc) &&
     !/mergeCloudHrOnlySnapshot[\s\S]{0,1800}markSynced/.test(cloudSrc) &&
     !/mergeCloudHrOnlySnapshot[\s\S]{0,1800}dropMissing/.test(cloudSrc));
+  {
+    const localUsers = [{ id: 'local-user', username: 'local' }];
+    state.users = localUsers;
+    cloud.mergeRemoteReadOnly({ users: [{ id: 'remote-user', username: 'remote' }] });
+    check('J7A: mergeRemoteReadOnly giữ nguyên danh sách tài khoản local',
+      state.users === localUsers &&
+      state.users.length === 1 &&
+      state.users[0].id === 'local-user' &&
+      !state.users.some(user => user && user.id === 'remote-user'));
+  }
   check('J7B: mergeRemoteReadOnly giữ local same-ID, bổ sung cloud-only và bảo toàn HR',
     /function mergeRemoteReadOnly/.test(cloudSrc) &&
     /const localIds = new Set/.test(cloudSrc) &&
@@ -619,6 +629,13 @@ await (async () => {
         !/\bconst before\b/.test(merge) &&
         !/\bconst after\b/.test(merge) &&
         /return changed;/.test(merge);
+    })());
+  check('J7I: merge loop explicitly skips key users',
+    (() => {
+      const start = cloudSrc.indexOf('function mergeRemoteReadOnly');
+      const end = cloudSrc.indexOf('// Lưu union chỉ đọc', start);
+      const merge = cloudSrc.slice(start, end < 0 ? cloudSrc.length : end);
+      return /if \(key === 'hrShifts' \|\| key === 'users'\) return;/.test(merge);
     })());
   check('J7G: mismatch listener đọc snapshot và gọi mergeRemoteReadOnly',
     /onSnapshot[\s\S]{0,1800}handleRemoteSnapshot\(snap\)/.test(cloudSrc) &&

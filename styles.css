@@ -2166,6 +2166,21 @@ a:focus-visible {
 }
 .hr-board-tab:hover { border-color: var(--primary); color: var(--primary); }
 .hr-board-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
+.hr-board-shift-switch {
+  display: inline-flex; align-items: center; gap: 7px; margin-left: auto;
+  min-height: 34px; padding: 5px 12px; border: 1px solid var(--border-color); border-radius: 999px;
+  background: var(--bg-card); color: var(--text-muted); font-size: 0.78rem;
+  font-weight: 700; cursor: pointer; transition: var(--transition-fast);
+}
+.hr-board-shift-switch i, .hr-board-shift-switch svg { width: 15px; height: 15px; }
+.hr-board-shift-switch:hover { color: var(--primary); border-color: var(--primary); background: rgba(37, 99, 235, 0.08); }
+.hr-board-shift-switch:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  #hr-board-dept-tabs.hr-board-tabs { gap: 6px; }
+  .hr-board-shift-switch { margin-left: auto; min-height: 32px; padding: 5px 10px; }
+}
 
 /* Lưới các cột vị trí — cuộn ngang khi nhiều vị trí */
 .board-grid {

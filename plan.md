@@ -383,3 +383,23 @@ Kiểm tra trực quan tab chung Cắt/Xẻ và dropdown/stock bar trên dữ li
 - [x] Thêm ô ca cho Ép Ván, Cắt Chọn, Bốc Luồng, Bào Tinh, Bào Ván, Cắt Ván, Bullig và Bó Thanh Tóp; giữ kho/launcher không có record.
 - [ ] Kiểm tra suite shift-split sau khi cập nhật fixture legacy; lần chạy gần nhất còn 1 assertion J6 số công suất do fixture cũ.
 
+# 2026-12-08 — Selector ca trên bảng bố trí HR
+- [x] Thêm state/view `hrBoardShiftMode` và helper resolve/filter/render selector cho ca làm việc.
+- [x] Delegate control trong hàng tab, CSS scoped responsive, export/hook hnmOpenBoard theo shiftIdx.
+- [x] Cập nhật focused HR board test không đổi dữ liệu assignment/PWA/cache.
+- [x] Chạy node --check, node --test tests/hr-board.test.mjs, git diff --check.
+
+## Handoff selector ca bảng bố trí HR
+one shared button, toggles Ca ngày -> Ca đêm -> Cả hai, no per-card or 4-button segmented control, and default auto.
+## File đã thay đổi
+`js/state.js`, `js/hr.js`, `js/events.js`, `styles.css`, `tests/hr-board.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke selector trên viewport thật.
+## Bước tiếp theo đề xuất
+Kiểm tra responsive hàng tab/control và chuyển ca trong giờ thực tế/ngoài giờ.
+
+# 2026-12-08 — Guard tài khoản trong release mismatch
+- [x] `mergeRemoteReadOnly` bỏ qua users: snapshot HR có thể đọc nhưng không xóa/sửa danh sách tài khoản local.
+- [x] Tài khoản local giữ nguyên trong nhánh merge read-only; không chạm user records trong `js/cloud.js`.
+- [x] J7A/J7I pass; các failure còn lại trong sync suite là PWA/cache cũ v533/v551, không phải xóa tài khoản.
+

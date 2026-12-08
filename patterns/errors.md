@@ -306,3 +306,10 @@
 - **Nguyên nhân:** Helper dùng empty option và sync/xử lý record cũ giữ `null`/`''`; một số snapshot không nhận `shiftIdx` theo công đoạn.
 - **Cách sửa:** Giữ đúng 2 option index 0/1, sync mới mặc định 0, edit nạp 0 khi record thiếu ca, truyền `shiftIdx`/lọc snapshot cho thẻ có record sản lượng. Không đổi chart tổng ngày Ép Ván.
 - **Retrospective:** Mọi ô ca mới phải đi qua `shiftOptionsHtml`/`syncX2ShiftField`, kiểm tra save/edit và legacy default; không thêm ca cho thẻ kho/launcher/phụ trợ.
+
+# HR/Cloud — merge read-only không được chạm danh sách tài khoản
+- **Mô tả lỗi:** Merge snapshot read-only có thể vô tình ghi đè hoặc xóa `users` local khi áp dụng dữ liệu HR.
+- **Vị trí:** `js/cloud.js` hàm `mergeRemoteReadOnly`.
+- **Nguyên nhân:** Merge xử lý snapshot dạng chung nên nhánh dữ liệu tài khoản không được chặn như các vùng HR khác.
+- **Cách sửa:** Tách/skip key `users` trong `mergeRemoteReadOnly`; giữ nguyên users local và không xóa/sửa account records trong nhánh read-only.
+- **Retrospective:** Tài khoản là dữ liệu auth/user riêng, không thuộc payload HR merge; test J7A/J7I guard cùng suite và không dùng PWA/cache mismatch để kết luận user bị xóa.

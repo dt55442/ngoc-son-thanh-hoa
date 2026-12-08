@@ -7482,7 +7482,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     if (n <= 0) return Array.from({ length: cols }, () => 0);
     const base = Math.floor(n / cols);
     const rem = n % cols;
-    return Array.from({ length: cols }, (_, i) => Math.max(HR_NEED_MIN_PER_SHIFT, base + (i < rem ? 1 : 0)));
+    return Array.from({ length: cols }, (_, i) => base + (i < rem ? 1 : 0));
   }
   function hrNeedModeOf(row) { return (row && row.needMode === 'each') ? 'each' : 'even'; }
   function hrNeedColCount(dept) {
@@ -8045,11 +8045,14 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     try { renderHrBoard(); } catch (e) { /* bảng bố trí đang đóng */ }
   }
   // Mở Bảng bố trí đúng NGÀY + BỘ PHẬN của vị trí (bấm từ pill)
-  function hnmOpenBoard(posId) {
+  function hnmOpenBoard(posId, shiftIdx) {
     const pos = posId ? hrPosById(posId) : null;
     state.hrBoardDate = hrNeedDateISO();
     if (pos && pos.department) state.hrBoardDept = hrDeptAliasOf(pos.department);
     else if (HR_DEPARTMENTS.includes(hrNeedReadUi().dept)) state.hrBoardDept = hrNeedReadUi().dept;
+    if (shiftIdx != null && Number.isFinite(Number(shiftIdx))) {
+      state.hrBoardShiftMode = Number(shiftIdx) === 1 ? 'night' : 'day';
+    }
     revealHrBoardInline();
   }
   function hnmOpenAssign(posId, shiftIdx) {
@@ -8058,6 +8061,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     state.hrBoardDate = hrNeedDateISO();
     if (pos && pos.department) state.hrBoardDept = hrDeptAliasOf(pos.department);
     else if (HR_DEPARTMENTS.includes(hrNeedReadUi().dept)) state.hrBoardDept = hrNeedReadUi().dept;
+    state.hrBoardShiftMode = Number(shiftIdx) === 1 ? 'night' : 'day';
     try { renderHrBoard(); } catch (e) {}
     try { hrBoardOpenAssign(posId, Number(shiftIdx) || 0, ''); } catch (e) {}
   }
@@ -8476,6 +8480,28 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     let endMin = toM(s.end);
     if (!endMin || endMin <= startMin) endMin += 1440;   // ca đêm vắt qua nửa đêm
     return { start: s.start, end: s.end, label: s.name, brkH: hrShiftBrkH(cfg, idx), startMin, endMin };
+  }
+  function hrBoardResolveShiftMode(cfg) {
+    const mode = ['auto', 'day', 'night', 'all'].includes(state.hrBoardShiftMode)
+      ? state.hrBoardShiftMode : 'auto';
+    if (!cfg || cfg.type !== 'lamca' || !Array.isArray(cfg.shifts) || !cfg.shifts.length) {
+      return { mode: 'all', visible: [0], shiftIdx: 0 };
+    }
+    const count = Math.max(1, cfg.shifts.length);
+    if (mode === 'day') return { mode, visible: [0], shiftIdx: 0 };
+    if (mode === 'night') return { mode, visible: [count > 1 ? 1 : 0], shiftIdx: count > 1 ? 1 : 0 };
+    if (mode === 'all') return { mode, visible: Array.from({ length: count }, (_, i) => i), shiftIdx: 0 };
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    let shiftIdx = 0;
+    for (let i = 0; i < count; i++) {
+      const range = hrShiftRange(cfg, i);
+      const active = range.endMin > 1440
+        ? (nowMin >= range.startMin || nowMin < range.endMin - 1440)
+        : (nowMin >= range.startMin && nowMin < range.endMin);
+      if (active) { shiftIdx = i; break; }
+    }
+    return { mode: 'auto', visible: [shiftIdx], shiftIdx };
   }
   const HR_ASSIGN_END_BASE = '_hrEndBase';
 
@@ -9023,29 +9049,52 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     if (!board) return;
     if (!state.hrBoardDate) state.hrBoardDate = hrTodayISO();
     if (!state.hrBoardDept) state.hrBoardDept = 'Xưởng 2';
+    if (!['auto', 'day', 'night', 'all'].includes(state.hrBoardShiftMode)) state.hrBoardShiftMode = 'auto';
     const dateInput = document.getElementById('hr-board-date');
     if (dateInput && dateInput.value !== state.hrBoardDate) dateInput.value = state.hrBoardDate;
     renderHrBoardAssignmentAlert(state.hrBoardDate);
-    const deptTabs = document.getElementById('hr-board-dept-tabs');
-    if (deptTabs) {
-      deptTabs.innerHTML = HR_DEPARTMENTS.map(d =>
-        `<button type="button" class="hr-board-tab${d === state.hrBoardDept ? ' on' : ''}" data-board-dept="${escapeHTML(d)}">${escapeHTML(d)}</button>`).join('');
-    }
     const dept = state.hrBoardDept;
     const cfg = hrShiftCfg(dept, state.hrBoardDate);
-    const colCount = cfg.type === 'lamca' ? Math.max(1, cfg.shifts.length) : 1;
+    const shiftView = hrBoardResolveShiftMode(cfg);
+    const deptTabs = document.getElementById('hr-board-dept-tabs');
+    if (deptTabs) {
+      const deptButtons = HR_DEPARTMENTS.map(d =>
+        `<button type="button" class="hr-board-tab${d === state.hrBoardDept ? ' on' : ''}" data-board-dept="${escapeHTML(d)}">${escapeHTML(d)}</button>`).join('');
+      let shiftSwitch = '';
+      if (cfg.type === 'lamca') {
+        const isAuto = state.hrBoardShiftMode === 'auto';
+        let label = 'Cả hai';
+        let icon = 'columns-2';
+        if (shiftView.mode === 'day' || (isAuto && shiftView.shiftIdx === 0)) {
+          label = 'Ca ngày';
+          icon = 'sun';
+        } else if (shiftView.mode === 'night' || (isAuto && shiftView.shiftIdx !== 0)) {
+          label = 'Ca đêm';
+          icon = 'moon';
+        } else if (shiftView.mode === 'all') {
+          label = 'Cả hai';
+          icon = 'columns-2';
+        }
+        const title = isAuto ? 'Tự động theo giờ; bấm chuyển ca' : `Chuyển sang chế độ ca tiếp theo; hiện ${label}`;
+        shiftSwitch =
+          `<button type="button" id="btn-board-shift-toggle" class="hr-board-shift-switch" ` +
+          `aria-label="Chế độ hiển thị ca: ${label}" aria-pressed="${isAuto ? 'false' : 'true'}" title="${escapeHTML(title)}">` +
+          `<i data-lucide="${icon}"></i><span>${label}</span></button>`;
+      }
+      deptTabs.innerHTML = deptButtons + shiftSwitch;
+    }
+    const allShiftCount = cfg.type === 'lamca' ? Math.max(1, cfg.shifts.length) : 1;
+    const visibleShiftIndices = shiftView.visible;
+    const colCount = visibleShiftIndices.length;
     const positions = (state.hrPositions || []).filter(p => hrDeptAliasOf(p.department) === dept);
     const posNeedOf = pid => (state.hrPositionNeeds || []).find(r => r.positionId === pid);
-    // NHU CẦU CHIA THEO CA (21/10/2026): needQty = suất CẢ NGÀY ⇒ chia đều cho
-    // các ca (mỗi ca tối thiểu 1 khi need > 0) hoặc "mỗi ca đủ N" tuỳ dòng.
-    const needSplitOf = p => {
-      const row = posNeedOf(p.id);
-      const needDay = Math.max(0, parseInt(row && row.needQty, 10) || 1);
-      return hrNeedSplitOf(needDay, colCount, hrNeedModeOf(row));
-    };
+    const visibleShiftSet = new Set(visibleShiftIndices);
     const dayAssignments = hrAssignmentsOf(state.hrBoardDate);
-    const schedule = hrAssignmentScheduleOf(dayAssignments);
-    const assigns = dayAssignments.filter(a => positions.some(p => p.id === a.positionId));
+    const visibleAssignments = dayAssignments.filter(a =>
+      visibleShiftSet.has(a.shiftIdx || 0) &&
+      positions.some(p => p.id === a.positionId));
+    const schedule = hrAssignmentScheduleOf(visibleAssignments);
+    const assigns = visibleAssignments;
 
     // Tóm tắt số người của bộ phận, không đếm trùng công đoạn.
     const countEl = document.getElementById('hr-board-count');
@@ -9057,7 +9106,12 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       const assignedEmployeeCount = new Set(assigns
         .filter(assignment => assignment.employeeId && departmentEmployeeIds.has(String(assignment.employeeId)))
         .map(assignment => String(assignment.employeeId))).size;
-      const shiftLabel = cfg.type === 'lamca' ? `${colCount} ca` : 'Hành chính';
+      const resolvedLabel = cfg.type === 'lamca'
+        ? (shiftView.mode === 'all'
+          ? 'Tất cả ca'
+          : (cfg.shifts[shiftView.shiftIdx]?.name || `Ca ${shiftView.shiftIdx + 1}`))
+        : 'Hành chính';
+      const shiftLabel = cfg.type === 'lamca' ? resolvedLabel : 'Hành chính';
       countEl.innerHTML =
         `<span class="hr-stat-chip" title="Chế độ ca làm việc của bộ phận"><i data-lucide="${cfg.type === 'lamca' ? 'moon-star' : 'sun'}"></i> ${shiftLabel}</span>` +
         `<span class="hr-stat-chip" title="Số nhân viên của bộ phận đã được bố trí ít nhất một vị trí / tổng nhân viên tính đến ngày đã chọn"><i data-lucide="users"></i> Đã bố trí <strong>${assignedEmployeeCount}</strong>/${departmentEmployees.length} người</span>`;
@@ -9073,12 +9127,15 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     }
 
     board.innerHTML = positions.map(p => {
-      const needPerShift = needSplitOf(p);
+      const row = posNeedOf(p.id);
+      const needDay = Math.max(0, parseInt(row && row.needQty, 10) || 1);
+      const needPerAllShift = hrNeedSplitOf(needDay, allShiftCount, hrNeedModeOf(row));
+      const needPerShift = visibleShiftIndices.map(si => needPerAllShift[si] || 0);
       const need = needPerShift.reduce((s, n) => s + n, 0);
       let complete = true;
-      const shifts = Array.from({ length: colCount }, (_, si) => {
+      const shifts = visibleShiftIndices.map((si, ci) => {
         const range = hrShiftRange(cfg, si);
-        const needSi = needPerShift[si] || 0;
+        const needSi = needPerAllShift[si] || 0;
         const mine = assigns.filter(a => a.positionId === p.id && (a.shiftIdx || 0) === si)
           .sort((a, b) => hrAssignmentStartMin(a) - hrAssignmentStartMin(b));
         if (mine.length < needSi) complete = false;
@@ -9086,7 +9143,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
           const emp = hrEmpById(a.employeeId);
           const end = schedule.endById.get(a.id) || '';
           const timeTxt = `${fmtHour(a.start)}${end ? '–' + fmtHour(end) : ' → hết ca'}`;
-          const sameEmployee = dayAssignments.filter(x => x.employeeId === a.employeeId);
+          const sameEmployee = assigns.filter(x => x.employeeId === a.employeeId);
           const repeatCount = sameEmployee.length;
           const repeatTxt = sameEmployee.map(x => {
             const xEnd = schedule.endById.get(x.id) || '';
@@ -9120,7 +9177,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         slots.push(`<button type="button" class="slot add" title="Thêm nhân viên cho vị trí này"
           onclick="app.hrBoardOpenAssign('${p.id}', ${si}, '')"><i data-lucide="plus"></i><span>Thêm người</span></button>`);
         return `<div class="board-shift">
-          <div class="board-shift-name">${escapeHTML(colCount > 1 ? (cfg.shifts[si]?.name || ('Ca ' + (si + 1))) : 'Hành chính')}<span>${fmtHour(range.start)}–${fmtHour(range.end)}${range.brkH ? ' · nghỉ ' + fmtHm(range.brkH * 60) : ''}</span></div>
+          <div class="board-shift-name">${escapeHTML(cfg.type === 'lamca' ? (cfg.shifts[si]?.name || ('Ca ' + (si + 1))) : 'Hành chính')}<span>${fmtHour(range.start)}–${fmtHour(range.end)}${range.brkH ? ' · nghỉ ' + fmtHm(range.brkH * 60) : ''}</span></div>
           <div class="board-slots">${slots.join('')}</div>
         </div>`;
       }).join('');
@@ -9140,6 +9197,20 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function hrBoardShiftDay(days) { state.hrBoardDate = hrShiftDateISO(state.hrBoardDate || hrTodayISO(), days); renderHrBoard(); }
   function hrBoardGoToday() { state.hrBoardDate = hrTodayISO(); renderHrBoard(); }
   function hrBoardSetDept(dept) { if (!dept) return; state.hrBoardDept = dept; renderHrBoard(); }
+  function hrBoardSetShiftMode(mode) {
+    state.hrBoardShiftMode = ['auto', 'day', 'night', 'all'].includes(mode) ? mode : 'auto';
+    renderHrBoard();
+  }
+  function hrBoardCycleShiftMode() {
+    const cfg = hrShiftCfg(state.hrBoardDept || 'Xưởng 2', state.hrBoardDate);
+    let mode = state.hrBoardShiftMode;
+    if (!['day', 'night', 'all'].includes(mode)) {
+      const resolved = hrBoardResolveShiftMode(cfg);
+      mode = resolved.shiftIdx === 0 ? 'day' : 'night';
+    }
+    state.hrBoardShiftMode = mode === 'day' ? 'night' : (mode === 'night' ? 'all' : 'day');
+    renderHrBoard();
+  }
 
   // ── MODAL GÁN NGƯỜI VÀO Ô (3 bước: nhân viên → giờ bắt đầu → giờ kết thúc) ──
   // mode: '' = thêm mới (bấm ô trống) | id bản ghi = sửa | 'move:<id>' = kéo ô
@@ -10894,6 +10965,8 @@ export {
   hrBoardShiftDay,
   hrBoardGoToday,
   hrBoardSetDept,
+  hrBoardSetShiftMode,
+  hrBoardCycleShiftMode,
   hrBoardOpenAssign,
   closeBoardAssignModal,
   handleBoardAssignSubmit,

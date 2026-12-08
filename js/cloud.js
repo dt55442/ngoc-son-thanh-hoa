@@ -2258,7 +2258,7 @@ function mergeRemoteReadOnly(remote) {
   }
 
   Object.keys(remote).forEach(key => {
-    if (key === 'hrShifts') return;
+    if (key === 'hrShifts' || key === 'users') return;
     const remoteVal = remote[key];
     if (Array.isArray(remoteVal)) {
       const localVal = Array.isArray(state[key]) ? state[key] : [];

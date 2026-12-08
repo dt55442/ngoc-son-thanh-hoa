@@ -104,11 +104,12 @@ hr.hrNeedWriteUi({ dept: '', date: DAY, onlyShort: false, showSkillLinks: false,
 check('CHIA CA: 2 ca · 4 → 2+2', hr.hrNeedSplitOf(4, 2, 'even').join('+') === '2+2');
 check('CHIA CA: 2 ca · 3 → 2+1 (dư dồn ca đầu)', hr.hrNeedSplitOf(3, 2, 'even').join('+') === '2+1');
 check('CHIA CA: 2 ca · 5 → 3+2', hr.hrNeedSplitOf(5, 2, 'even').join('+') === '3+2');
-check('CHIA CA: 2 ca · 1 → 1+1 (mỗi ca tối thiểu 1)', hr.hrNeedSplitOf(1, 2, 'even').join('+') === '1+1');
+check('CHIA CA: 2 ca · 1 → 1+0 (giữ đúng tổng)', hr.hrNeedSplitOf(1, 2, 'even').join('+') === '1+0');
 check('CHIA CA: need 0 → 0+0 (không tự bịa 1)', hr.hrNeedSplitOf(0, 2, 'even').join('+') === '0+0');
 check('CHIA CA: 1 ca → giữ nguyên', hr.hrNeedSplitOf(3, 1, 'even').join('+') === '3');
 check('CHIA CA: chế độ "mỗi ca đủ N" → 3+3', hr.hrNeedSplitOf(3, 2, 'each').join('+') === '3+3');
 check('CHIA CA: 3 ca · 4 → 2+1+1', hr.hrNeedSplitOf(4, 3, 'even').join('+') === '2+1+1');
+check('CHIA CA: 3 ca · 2 → 1+1+0 (giữ đúng tổng)', hr.hrNeedSplitOf(2, 3, 'even').join('+') === '1+1+0');
 
 // ─── B. SỐ LIỆU LIVE TỪ BẢNG BỐ TRÍ ────────────────────────────
 const all = hr.hrNeedAllRows(DAY);
@@ -120,8 +121,8 @@ check('LIVE: đọc được 4 lượt bố trí của ngày', ctx.assigns.lengt
 check('LIVE: Ép ván cần 3 → chia 2+1', r1.needPerShift.join('+') === '2+1' && r1.needTotal === 3);
 check('LIVE: Ép ván có 1 người ca 1 + 1 người ca 2', r1.counts.join('+') === '1+1' && r1.assignedTotal === 2);
 check('LIVE: Ép ván thiếu 1 (theo ca, KHÔNG theo unique)', r1.shortage === 1 && r1.status === 'short');
-check('LIVE: Cắt chọn cần 1 → 1+1 = 2 suất', r2.needPerShift.join('+') === '1+1' && r2.needTotal === 2);
-check('LIVE: Cắt chọn đủ 2 suất', r2.shortage === 0 && r2.covered === 2);
+check('LIVE: Cắt chọn cần 1 → 1+0 = 1 suất', r2.needPerShift.join('+') === '1+0' && r2.needTotal === 1);
+check('LIVE: Cắt chọn đủ 1 suất', r2.shortage === 0 && r2.covered === 1);
 check('LIVE: QC chưa bố trí ai → thiếu 1', rq.shortage === 1 && rq.assignedTotal === 0);
 check('KỸ NĂNG: Ép ván 3 người (bỏ NV đã nghỉ)', r1.skilled === 3 && r1.skilledSame === 2);
 check('KỸ NĂNG: 1 người 2 kỹ năng KHÔNG bị đếm thành 2 người ở 1 vị trí', r1.skilled === 3 && r2.skilled === 2);
@@ -133,11 +134,11 @@ check('CHƯA KHAI KỸ NĂNG: không bị kết luận "ngoài kỹ năng"', !r1
 
 // ─── C. TỔNG HỢP + BONG BÓNG BỘ PHẬN ────────────────────────────
 const t2 = hr.hrNeedTotalsOf(all.rows, 'Xưởng 2');
-check('TỔNG Xưởng 2: cần 5 suất (3 + 1+1)', t2.need === 5);
+check('TỔNG Xưởng 2: cần 4 suất (3 + 1+0)', t2.need === 4);
 check('TỔNG Xưởng 2: bố trí 4 · thiếu 1', t2.assigned === 4 && t2.shortage === 1);
 check('TỔNG: 1 người dùng chung · 1 người ngoài kỹ năng', t2.shared === 1 && t2.unskilled === 1);
 const tAll = hr.hrNeedTotalsOf(all.rows);
-check('TỔNG toàn bộ: cần 6 · thiếu 2 (QC thiếu 1)', tAll.need === 6 && tAll.shortage === 2);
+check('TỔNG toàn bộ: cần 5 · thiếu 2 (QC thiếu 1)', tAll.need === 5 && tAll.shortage === 2);
 const sums = hr.hrNeedDeptSummaries(all.rows, ctx);
 check('BONG BÓNG: đúng 5 bộ phận (Lò Hơi đã gộp)', sums.length === 5 && hr.HR_DEPARTMENTS.length === 5);
 check('BONG BÓNG: Xưởng 2 = short, QC = short, Văn Phòng = empty', sums.find(s => s.dept === 'Xưởng 2').status === 'short' && sums.find(s => s.dept === 'QC').status === 'short' && sums.find(s => s.dept === 'Văn Phòng').status === 'empty');
@@ -158,10 +159,11 @@ check('MARKUP: cột phải liệt kê "Người làm nhiều vị trí"', share
 const sharedSkill = hr.hnmSharedColHtml(all.rows, ctx, 'Xưởng 2', Object.assign({}, ui0, { showSkillLinks: true }));
 check('MARKUP: bật "Đường kỹ năng" -> node dự bị e4 + data vị trí', sharedSkill.includes('is-reserve') && sharedSkill.includes('data-hnm-reserve-pos="p1"'));
 
+hr.hrBoardSetShiftMode('all');
 hr.renderHrBoard();
 const boardHtml = document.getElementById('hr-board').innerHTML;
 check('BOARD: Ép ván "cần 3 → 2+1"', boardHtml.includes('cần 3 → 2+1'));
-check('BOARD: Cắt chọn "cần 2 → 1+1"', boardHtml.includes('cần 2 → 1+1'));
+check('BOARD: Cắt chọn "cần 1 → 1+0"', boardHtml.includes('cần 1 → 1+0'));
 check('BOARD: chỉ còn 1 ô trống (Ép ván ca 1 thiếu 1)', (boardHtml.match(/slot empty/g) || []).length === 1);
 state.hrPositionNeeds.find(r => r.id === 'n1').needMode = 'each';
 hr.renderHrBoard();
@@ -174,11 +176,11 @@ state.hrPositionNeeds.find(r => r.id === 'n1').needMode = 'even';
 hr.renderHrNeedCard();
 check('RENDER: 5 bong bóng trong #hnm-dept-bubbles', (document.getElementById('hnm-dept-bubbles').innerHTML.match(/data-hnm-dept=/g) || []).length === 5);
 check('RENDER: KPI có "đang bố trí" + "còn thiếu"', document.getElementById('hnm-kpi').innerHTML.includes('đang bố trí') && document.getElementById('hnm-kpi').innerHTML.includes('còn thiếu'));
-check('RENDER: chip tổng "cần 6 suất · đang bố trí 4 · còn thiếu 2"', document.getElementById('hr-posneed-count').textContent.includes('cần 6 suất') && document.getElementById('hr-posneed-count').textContent.includes('đang bố trí 4') && document.getElementById('hr-posneed-count').textContent.includes('còn thiếu 2'));
+check('RENDER: chip tổng "cần 5 suất · đang bố trí 4 · còn thiếu 2"', document.getElementById('hr-posneed-count').textContent.includes('cần 5 suất') && document.getElementById('hr-posneed-count').textContent.includes('đang bố trí 4') && document.getElementById('hr-posneed-count').textContent.includes('còn thiếu 2'));
 check('RENDER: bảng chi tiết có cột "Có Kỹ Năng" + "Dùng Chung"', document.getElementById('hr-posneed-body').innerHTML.includes('hnm-shared-tag'));
 hr.hnmSelectDept('Xưởng 2');
 check('RENDER: chọn bộ phận -> data-dept + 2 pill vị trí', document.getElementById('hr-need-map').dataset.dept === 'Xưởng 2' && (document.getElementById('hnm-pos-col').innerHTML.match(/hnm-pos-pill/g) || []).length === 2);
-check('RENDER: chọn bộ phận -> chip tổng theo bộ phận (cần 5 suất)', document.getElementById('hr-posneed-count').textContent.includes('cần 5 suất'));
+check('RENDER: chọn bộ phận -> chip tổng theo bộ phận (cần 4 suất)', document.getElementById('hr-posneed-count').textContent.includes('cần 4 suất'));
 hr.hnmSetDate(NO_DAY);
 const rowsNo = hr.hrNeedAllRows(NO_DAY).rows;
 check('NO-DATA: ngày chưa bố trí -> mọi vị trí "no-data", thiếu = 0', rowsNo.every(r => r.status === 'no-data' && r.shortage === 0 && r.covered === 0));

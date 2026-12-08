@@ -794,7 +794,17 @@ check('CẤU TRÚC (PWA): APP_VERSION v533 khớp CACHE_NAME v533',
   jsState.includes("APP_VERSION = 'v533'") && /nha-may-ngoc-son-v551/.test(swJs));
 check('CẤU TRÚC: thẻ Xử lý lỗi có markup id và export render',
   idxHtml.includes('id="x2-xu-ly-loi-card"') &&
-  jsXuong2.includes('renderX2XuLyLoiCard'));
+  jsXuong2.includes('renderX2XuLyLoiCard') &&
+  jsXuong2.includes('x2-xl-kind-slot-top') &&
+  jsXuong2.includes('x2-day-card') &&
+  jsXuong2.includes('x2-day-head') &&
+  jsXuong2.includes('x2-day-table') &&
+  jsXuong2.includes('Công suất thực') &&
+  cssCss.includes('.x2-day-card') &&
+  cssCss.includes('.x2-day-head') &&
+  cssCss.includes('.x2-day-table') &&
+  cssCss.includes('.x2-xl-top-totals') &&
+  !jsXuong2.includes('x2-top-history-table'));
 check('CẤU TRÚC: biểu đồ Ép Ván có dữ liệu hourValues và line Giờ Ép trên yHours',
   jsPress.includes('hourValues') &&
   jsPress.includes("label: 'Giờ Ép'") &&

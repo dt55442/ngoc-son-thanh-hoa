@@ -144,9 +144,14 @@ check('BANNER: đang ghi mới → ẩn', document.getElementById('x2-blg-edit-b
 
 // ─── D. CẤU TRÚC index.html + popup ĐỊNH MỨC ─────────────────────
 const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 check('HTML: form có 3 ô Ngày · Đầu vào · Khối lượng thực tế + nút Định mức',
   idxHtml.includes('id="x2-blg-date"') && idxHtml.includes('id="x2-blg-material"') &&
   idxHtml.includes('id="x2-blg-qty"') && idxHtml.includes('id="btn-x2-blg-rate"'));
+check('HTML: ô Ca có index rộng 140px',
+  /id="x2-blg-shift-wrap"[^>]*style="[^"]*flex:0 0 140px/.test(idxHtml));
+check('CSS: dòng nguồn source-row dùng display:flex và flex-wrap',
+  /#x2-blg-form\s*>\s*\.x2-blg-source-row\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/.test(stylesCss));
 check('HTML: có vùng THẺ NGÀY (x2-blg-day-cards) + nút thu gọn',
   idxHtml.includes('id="x2-blg-day-cards"') && idxHtml.includes('id="btn-toggle-x2blg-table"'));
 check('HTML: popup định mức cấp trang modal-x2-blg-rate + ô tháng/số/nút Lưu/chip',
@@ -338,7 +343,7 @@ check('NỐI (export): nguồn "boluong" + cột + nhánh dựng bảng',
   jsXlsx.includes("id: 'boluong'") && jsXlsx.includes("source === 'boluong'") &&
   jsXlsx.includes('boluongDisplay'));
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('CẤU TRÚC (sw.js): CACHE_NAME đã tăng v490', /nha-may-ngoc-son-v551/.test(swSrc));
+check('CẤU TRÚC (sw.js): CACHE_NAME đã tăng v559', /nha-may-ngoc-son-v559/.test(swSrc));
 
 // ─── M. BẢNG TỔNG HỢP CÔNG SUẤT ĐỌC ĐÚC DỮ LIỆU THẺ ────────────
 const cap = await import('../js/capacity.js');

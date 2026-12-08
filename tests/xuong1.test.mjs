@@ -275,8 +275,17 @@ check('C9: X1_CHAIN_SPECS mô tả đủ 5 công đoạn đuôi theo đúng th�
   x1.X1_CHAIN_SPECS.every(s => s.storeKey && s.stateKey && s.rateKind && s.cardId));
 check('C10: form Lọc Ống đổi tên KL sót mắt và gom 3 ô KL theo kích thước gọn',
   /id="x1-loc-ong-card"[\s\S]*?KL Sót Mắt \(kg\)/.test(idxHtml) &&
+  idxHtml.indexOf('for="x1-loc-ong-loai"') < idxHtml.indexOf('for="x1-loc-ong-ok"') &&
+  idxHtml.indexOf('for="x1-loc-ong-date"') < idxHtml.indexOf('for="x1-loc-ong-src"') &&
+  idxHtml.indexOf('for="x1-loc-ong-in"') < idxHtml.indexOf('for="x1-loc-ong-note"') &&
+  eventsSrc.includes("sp.key !== 'locOng'") &&
+  eventsSrc.includes("part !== 'in' && part !== 'loai'") &&
+  eventsSrc.includes('Math.min(safeQtyIn, Math.max(0, safeQtyIn - safeQtyLoai))') &&
   (idxHtml.match(/class="form-group x1-loc-ong-qty-group"/g) || []).length === 3 &&
   stylesCss.includes('.x2-form-row .form-group.x1-loc-ong-qty-group { flex: 0 0 160px; }') &&
+  stylesCss.includes('#x1-loc-ong-card #x1-loc-ong-form > .x2-form-row:first-child') &&
+  stylesCss.includes('grid-template-columns: 155px minmax(220px, 1fr);') &&
+  stylesCss.includes('grid-template-columns: 160px 160px 160px minmax(180px, 1fr);') &&
   stylesCss.includes('flex: 1 1 calc(50% - 4px) !important;'));
 
 // ─── D. CHUỖI LIÊN KẾT: lô NL X1 → CẮT ỐNG → SẤY SINH → BỐC ─────

@@ -625,6 +625,10 @@
                   <label for="x2-cut-date">Ngày Cắt/Chọn <span class="required">*</span></label>
                   <input type="date" id="x2-cut-date" required>
                 </div>
+                <div class="form-group x2-shift-field" id="x2-cut-shift-wrap" style="flex:0 0 190px; display:none;">
+                  <label for="x2-cut-shift">Ca</label>
+                  <select id="x2-cut-shift"></select>
+                </div>
                 <!-- ① XE LUỒNG CÂY: Số xe × KL/xe (ô số tối đa 6 chữ số) -->
                 <div id="x2-cut-cart-group" class="x2-form-row" style="flex:2; gap:10px; margin:0;">
                   <div class="form-group x2-num6">
@@ -769,6 +773,10 @@
                   <label for="x2-blg-date">Ngày Bốc <span class="required">*</span></label>
                   <input type="date" id="x2-blg-date" required>
                 </div>
+                <div class="form-group x2-shift-field" id="x2-blg-shift-wrap" style="flex:0 0 140px; display:none;">
+                  <label for="x2-blg-shift">Ca</label>
+                  <select id="x2-blg-shift"></select>
+                </div>
                 <div class="form-group x2-ticket-field" style="flex:1; min-width:240px;">
                   <label>Phiếu Cân Nguồn ("Luồng cây") <span class="required">*</span> <span class="x2-field-help" title="Chọn 1 hoặc NHIỀU phiếu cân chuyến (VD NCC A 12.000 kg + NCC B 8.000 kg). Mỗi phiếu mặc định lấy HẾT phần còn lại — chỉ lấy một phần thì sửa số trong danh sách. Bấm nút để mở danh sách, bấm Xong để thu gọn.">(?)</span></label>
                   <button type="button" class="x2-ticket-trigger" id="x2-blg-tickets-btn" aria-expanded="false" aria-controls="x2-blg-tickets-sheet">
@@ -879,7 +887,7 @@
                   <input type="date" id="x2-bo-ong-date" required>
                 </div>
                 <div class="form-group x2-shift-field" id="x2-bo-ong-shift-wrap" style="flex:0 0 190px; display:none;">
-                  <label for="x2-bo-ong-shift">Ca <span class="x2-shift-field-hint" title="Ô này CHỈ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chọn ca để giờ + công suất + hiệu suất của lượt tính riêng theo ca đó (so sánh được ca nào làm tốt hơn). Để trống = Cả ngày / chưa rõ ca.">(?)</span></label>
+                  <label for="x2-bo-ong-shift">Ca <span class="x2-shift-field-hint" title="Ô này CHỈ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chọn Ca ngày hoặc Ca đêm để tính riêng giờ + công suất + hiệu suất của lượt. Bản ghi cũ thiếu ca mặc định Ca ngày.">(?)</span></label>
                   <select id="x2-bo-ong-shift"></select>
                 </div>
                 <div class="form-group x2-num6">
@@ -975,7 +983,7 @@
                   <input type="date" id="x2-bao-tho-date" required>
                 </div>
                 <div class="form-group x2-shift-field" id="x2-bao-tho-shift-wrap" style="flex:0 0 190px; display:none;">
-                  <label for="x2-bao-tho-shift">Ca <span class="x2-shift-field-hint" title="Ô này CHỈ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chọn ca để giờ + công suất + hiệu suất của lượt tính riêng theo ca đó (so sánh được ca nào làm tốt hơn). Để trống = Cả ngày / chưa rõ ca.">(?)</span></label>
+                  <label for="x2-bao-tho-shift">Ca <span class="x2-shift-field-hint" title="Ô này CHỈ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chọn Ca ngày hoặc Ca đêm để tính riêng giờ + công suất + hiệu suất của lượt. Bản ghi cũ thiếu ca mặc định Ca ngày.">(?)</span></label>
                   <select id="x2-bao-tho-shift"></select>
                 </div>
               </div>
@@ -1069,7 +1077,7 @@
                   <input type="date" id="x2-cn-date" required>
                 </div>
                 <div class="form-group x2-shift-field" id="x2-cn-shift-wrap" style="flex:0 0 190px; display:none;">
-                  <label for="x2-cn-shift">Ca <span class="x2-shift-field-hint" title="Ô này CHỈ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chọn ca để giờ + công suất + hiệu suất của lượt tính riêng theo ca đó; số thanh của ca được cộng sang đúng ca của thẻ Bào Thô. Để trống = Cả ngày / chưa rõ ca.">(?)</span></label>
+                  <label for="x2-cn-shift">Ca <span class="x2-shift-field-hint" title="Ô này CHỈ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chọn Ca ngày hoặc Ca đêm để tính riêng giờ + công suất + hiệu suất của lượt; số thanh được cộng đúng ca của thẻ Bào Thô. Bản ghi cũ thiếu ca mặc định Ca ngày.">(?)</span></label>
                   <select id="x2-cn-shift"></select>
                 </div>
               </div>
@@ -1776,6 +1784,10 @@
                   <label for="x2-btinh-date">Ngày Bào <span class="required">*</span></label>
                   <input type="date" id="x2-btinh-date" required>
                 </div>
+                <div class="form-group x2-shift-field" id="x2-btinh-shift-wrap" style="flex:0 0 190px; display:none;">
+                  <label for="x2-btinh-shift">Ca</label>
+                  <select id="x2-btinh-shift"></select>
+                </div>
                 <div class="form-group x2-btinh-kind-g">
                   <label for="x2-btinh-kind">Loại Bào <span class="required">*</span></label>
                   <select id="x2-btinh-kind">
@@ -2020,6 +2032,10 @@
                   <label for="x2-bl-date">Ngày <span class="required">*</span></label>
                   <input type="date" id="x2-bl-date" required>
                 </div>
+                <div class="form-group x2-shift-field" id="x2-bl-shift-wrap" style="flex:0 0 190px; display:none;">
+                  <label for="x2-bl-shift">Ca</label>
+                  <select id="x2-bl-shift"></select>
+                </div>
                 <div class="form-group" style="flex:1; min-width:190px;">
                   <label for="x2-bl-kind" title="Gia công lấy thanh thô từ lô Bullig ở Kho; Chọn thanh phân loại thành phẩm đạt và lỗi.">Công Đoạn <span class="required">*</span></label>
                   <select id="x2-bl-kind" title="Gia công lấy thanh thô từ lô Bullig ở Kho; Chọn thanh phân loại thành phẩm đạt và lỗi.">
@@ -2144,24 +2160,14 @@
             <span id="x2-mini-count-cat-van" hidden></span>
             <span id="x2-mini-count-bao-van" hidden></span>
           </div>
-          <div class="x2-xl-kind-row">
-            <div class="form-group">
-              <label for="x2-xl-kind">Công Đoạn <span class="required">*</span></label>
-              <select id="x2-xl-kind">
-                <option value="cat">Cắt ván</option>
-                <option value="xe">Xẻ thanh</option>
-                <option value="bao">Bào</option>
-                <option value="cha">Chà thùng</option>
-                <option value="top">Bó Thanh Tóp</option>
-              </select>
-            </div>
-          </div>
+          <input type="hidden" id="x2-cv-kind" value="cat">
+          <input type="hidden" id="x2-bv-kind" value="bao">
           <div id="x2-cat-van-card" class="x2-error-panel" data-x2-error-panel="cat">
 
-          <!-- THANH TỒN: ván thô + thành phẩm theo KỲ (1/2 tuần) -->
+          <!-- THANH TỒN Xẻ thanh: 3 vùng riêng — Ván thô / Thành phẩm / Loại/Lỗi QC -->
           <div class="x2-stock-bar" id="x2-cv-stock-bar"></div>
 
-          <!-- FORM: Ngày + Công đoạn (Cắt ván / Xẻ thanh) + Kỳ tồn + nút Thêm (tương lai) -->
+          <!-- FORM: Ngày > Công đoạn (Cắt ván / Xẻ thanh) -->
           <div class="x2-zone" data-zone="1">
             <div class="x2-zone-head" title="Khung nhập liệu của công đoạn — điền thông tin rồi bấm Lưu; giải thích chi tiết từng ô hiện khi rê chuột."><span class="x2-zone-no">1</span><i data-lucide="pencil"></i> Nhập Liệu</div>
           <div class="x2-cut-form-wrap">
@@ -2169,44 +2175,38 @@
               <i data-lucide="pencil"></i> <span id="x2-cv-edit-text"></span>
             </div>
             <form id="x2-cv-form">
-              <!-- HÀNG 1: Ngày + Công đoạn + Kỳ tồn (1/2 tuần) + nút THÊM (tương lai) -->
+              <!-- HÀNG 1: Ngày > Công đoạn -->
               <div class="x2-form-row">
                 <div class="form-group" style="flex:0 0 155px;">
                   <label for="x2-cv-date">Ngày <span class="required">*</span></label>
                   <input type="date" id="x2-cv-date" required>
                 </div>
-                <div class="form-group" style="flex:1.4; min-width:210px;">
-                  <label for="x2-cv-kind">Công Đoạn <span class="required">*</span></label>
-                  <select id="x2-cv-kind">
-                    <option value="cat">Cắt ván (ván Ép Ván → số tấm cắt)</option>
-                    <option value="xe">Xẻ thanh (ván Ép Ván → kích thước thanh)</option>
+                <div class="form-group x2-shift-field" id="x2-cv-shift-wrap" style="flex:0 0 190px; display:none;">
+                  <label for="x2-cv-shift">Ca</label>
+                  <select id="x2-cv-shift"></select>
+                </div>
+                <div class="form-group" id="x2-xl-kind-slot-cat" style="flex:0 0 190px;">
+                  <label for="x2-xl-kind">Công Đoạn <span class="required">*</span></label>
+                  <select id="x2-xl-kind">
+                    <option value="cat">Cắt ván</option>
+                    <option value="xe">Xẻ thanh</option>
+                    <option value="bao">Bào</option>
+                    <option value="cha">Chà thùng</option>
+                    <option value="top">Bó Thanh Tóp</option>
                   </select>
-                  <small style="color:var(--text-muted);"><strong>Cắt ván</strong>: nhập Số lượng cắt (tấm) · <strong>Xẻ thanh</strong>: thêm Kích thước Đầu ra + Số lượng thanh ra.</small>
-                </div>
-                <div class="form-group" style="flex:0 0 auto; min-width:160px;">
-                  <label title="Kỳ TỒN đầu vào — 1 tuần = tuần của Ngày Cắt · 2 tuần = cặp tuần lẻ–chẵn (VD 41–42)">Kỳ Tồn</label>
-                  <div class="x2-cv-span-btns" id="x2-cv-span-btns">
-                    <button type="button" class="x2-cv-span-btn active" data-x2-cv-span="1" aria-pressed="true">1 tuần</button>
-                    <button type="button" class="x2-cv-span-btn" data-x2-cv-span="2" aria-pressed="false">2 tuần</button>
-                  </div>
-                  <small style="color:var(--text-muted);"><strong id="x2-cv-period-label">—</strong></small>
-                </div>
-                <div class="form-group" style="flex:0 0 auto;">
-                  <label>&nbsp;</label>
-                  <button type="button" class="btn btn-outline" id="btn-x2-cv-add" title="Công đoạn nhỏ mới sẽ được bổ sung sau — nút dành cho TƯƠNG LAI"><i data-lucide="plus"></i> Thêm</button>
                 </div>
               </div>
-              <!-- HÀNG 2: ĐẦU VÀO (ván ở Ép Ván theo kỳ) + SỐ LƯỢNG VÁN VÀO -->
+              <!-- HÀNG 2: ĐẦU VÀO (Cắt = ván Ép Ván lũy kế / Xẻ = sản phẩm đơn vị Tấm) + SỐ LƯỢNG TẤM VÀO -->
               <div class="x2-form-row">
                 <div class="form-group" style="flex:2; min-width:270px;">
-                  <label for="x2-cv-source">Đầu Vào — Ván ở Ép Ván (trong kỳ) <span class="required">*</span></label>
+                  <label for="x2-cv-source">Đầu Vào — Ván thô / Thành phẩm / Loại/Lỗi (chỉ sản phẩm đơn vị Tấm) <span class="required">*</span></label>
                   <select id="x2-cv-source" required></select>
-                  <small style="color:var(--text-muted);">2 nhóm RIÊNG: <strong>Ván thô</strong> + <strong>Thành phẩm</strong> của lượt ép trong kỳ — ĐÃ trừ phần đã cắt/xẻ, hết hàng tự ẩn.</small>
+                  <small style="color:var(--text-muted);"><strong>Cắt:</strong> Ván thô + Thành phẩm lũy kế đã trừ phần đã Cắt/Xẻ. <strong>Xẻ:</strong> chỉ sản phẩm/biến thể đơn vị Tấm ở Ép Ván hoặc Loại/Lỗi sau kiểm sản xuất; không nhận đơn vị Thanh.</small>
                 </div>
                 <div class="form-group" style="flex:1;">
-                  <label for="x2-cv-qty">Số Lượng Ván Vào (tấm) <span class="required">*</span></label>
+                  <label for="x2-cv-qty">Số Lượng Tấm Vào <span class="required">*</span></label>
                   <input type="number" id="x2-cv-qty" min="0" step="1" placeholder="VD: 12">
-                  <small style="color:var(--text-muted);">Cắt ván: = số tấm cắt · Xẻ thanh: số tấm đem xẻ (KHÔNG vượt tồn kỳ).</small>
+                  <small style="color:var(--text-muted);">Cắt: số tấm cắt, không vượt tồn ván lũy kế · Xẻ: số sản phẩm đơn vị Tấm đem xẻ, không vượt tồn nguồn hợp lệ.</small>
                 </div>
               </div>
               <!-- HÀNG 3 (CHỈ XẺ THANH): ĐẦU RA = kích thước thanh + SỐ LƯỢNG THANH RA -->
@@ -2266,10 +2266,10 @@
 
           <div id="x2-bao-van-card" class="x2-error-panel" data-x2-error-panel="bao" hidden>
 
-          <!-- THANH TỒN: ván thô + thành phẩm theo KỲ (1/2 tuần) — sổ riêng -->
+          <!-- THANH TỒN: ván thô + thành phẩm Ép Ván lũy kế — sổ riêng Bào/Chà -->
           <div class="x2-stock-bar" id="x2-bv-stock-bar"></div>
 
-          <!-- FORM: Ngày + Công đoạn (Bào / Chà thùng) + Kỳ tồn + nút Thêm (tương lai) -->
+          <!-- FORM: Ngày > Công đoạn (Bào / Chà thùng) -->
           <div class="x2-zone" data-zone="1">
             <div class="x2-zone-head" title="Khung nhập liệu của công đoạn — điền thông tin rồi bấm Lưu; giải thích chi tiết từng ô hiện khi rê chuột."><span class="x2-zone-no">1</span><i data-lucide="pencil"></i> Nhập Liệu</div>
           <div class="x2-cut-form-wrap">
@@ -2277,44 +2277,31 @@
               <i data-lucide="pencil"></i> <span id="x2-bv-edit-text"></span>
             </div>
             <form id="x2-bv-form">
-              <!-- HÀNG 1: Ngày + Công đoạn + Kỳ tồn (1/2 tuần) + nút THÊM (tương lai) -->
+              <!-- HÀNG 1: Ngày > Công đoạn -->
               <div class="x2-form-row">
                 <div class="form-group" style="flex:0 0 155px;">
                   <label for="x2-bv-date">Ngày <span class="required">*</span></label>
                   <input type="date" id="x2-bv-date" required>
                 </div>
-                <div class="form-group" style="flex:1.4; min-width:210px;">
-                  <label for="x2-bv-kind">Công Đoạn <span class="required">*</span></label>
-                  <select id="x2-bv-kind">
-                    <option value="bao">Bào (ván Ép Ván → số tấm bào)</option>
-                    <option value="cha">Chà thùng (ván Ép Ván → số tấm chà)</option>
-                  </select>
-                  <small style="color:var(--text-muted);"><strong>Cả 2 công đoạn CHỈ cần Đầu vào + Số lượng</strong> — số lượng xử lý = số tấm ván vào (đơn vị tấm).</small>
+                <div class="form-group x2-shift-field" id="x2-bv-shift-wrap" style="flex:0 0 190px; display:none;">
+                  <label for="x2-bv-shift">Ca</label>
+                  <select id="x2-bv-shift"></select>
                 </div>
-                <div class="form-group" style="flex:0 0 auto; min-width:160px;">
-                  <label title="Kỳ TỒN đầu vào — 1 tuần = tuần của Ngày · 2 tuần = cặp tuần lẻ–chẵn (VD 41–42)">Kỳ Tồn</label>
-                  <div class="x2-cv-span-btns" id="x2-bv-span-btns">
-                    <button type="button" class="x2-cv-span-btn active" data-x2-bv-span="1" aria-pressed="true">1 tuần</button>
-                    <button type="button" class="x2-cv-span-btn" data-x2-bv-span="2" aria-pressed="false">2 tuần</button>
-                  </div>
-                  <small style="color:var(--text-muted);"><strong id="x2-bv-period-label">—</strong></small>
-                </div>
-                <div class="form-group" style="flex:0 0 auto;">
-                  <label>&nbsp;</label>
-                  <button type="button" class="btn btn-outline" id="btn-x2-bv-add" title="Công đoạn nhỏ mới sẽ được bổ sung sau — nút dành cho TƯƠNG LAI"><i data-lucide="plus"></i> Thêm</button>
+                <div class="form-group" id="x2-xl-kind-slot-bao" style="flex:0 0 190px;">
+                  <label for="x2-xl-kind">Công Đoạn <span class="required">*</span></label>
                 </div>
               </div>
-              <!-- HÀNG 2: ĐẦU VÀO (ván ở Ép Ván theo kỳ) + SỐ LƯỢNG (tấm) -->
+              <!-- HÀNG 2: ĐẦU VÀO (ván ở Ép Ván lũy kế) + SỐ LƯỢNG (tấm) -->
               <div class="x2-form-row">
                 <div class="form-group" style="flex:2; min-width:270px;">
-                  <label for="x2-bv-source">Đầu Vào — Ván ở Ép Ván (trong kỳ) <span class="required">*</span></label>
+                  <label for="x2-bv-source">Đầu Vào — Ván ở Ép Ván (lũy kế) <span class="required">*</span></label>
                   <select id="x2-bv-source" required></select>
-                  <small style="color:var(--text-muted);">2 nhóm RIÊNG: <strong>Ván thô</strong> + <strong>Thành phẩm</strong> của lượt ép trong kỳ — ĐÃ trừ phần đã bào/chà (sổ riêng của thẻ này), hết hàng tự ẩn.</small>
+                  <small style="color:var(--text-muted);">2 nhóm RIÊNG: <strong>Ván thô</strong> + <strong>Thành phẩm</strong> lũy kế — ĐÃ trừ phần đã Bào/Chà (sổ riêng của thẻ này), hết hàng tự ẩn.</small>
                 </div>
                 <div class="form-group" style="flex:1;">
                   <label for="x2-bv-qty">Số Lượng Ván Vào (tấm) <span class="required">*</span></label>
                   <input type="number" id="x2-bv-qty" min="0" step="1" placeholder="VD: 24">
-                  <small style="color:var(--text-muted);">= số tấm Bào / Chà trong lượt này (KHÔNG vượt tồn kỳ).</small>
+                  <small style="color:var(--text-muted);">= số tấm Bào / Chà trong lượt này (không vượt tồn ván lũy kế).</small>
                 </div>
               </div>
               <!-- Ô TỰ TÍNH -->
@@ -2368,6 +2355,15 @@
                       <label for="x2-xl-top-date">Ngày <span class="required">*</span></label>
                       <input type="date" id="x2-xl-top-date" required>
                     </div>
+                    <div class="form-group x2-shift-field" id="x2-xl-top-shift-wrap" style="flex:0 0 190px; display:none;">
+                      <label for="x2-xl-top-shift">Ca</label>
+                      <select id="x2-xl-top-shift"></select>
+                    </div>
+                    <div class="form-group" id="x2-xl-kind-slot-top" style="flex:0 0 190px;">
+                      <label for="x2-xl-kind">Công Đoạn <span class="required">*</span></label>
+                    </div>
+                  </div>
+                  <div class="x2-form-row">
                     <div class="form-group" style="flex:1; min-width:240px;">
                       <label>Thanh Tóp Theo Kích Thước Trước Bào</label>
                       <div class="x2-xl-top-stock" id="x2-xl-top-stock"></div>
@@ -2837,34 +2833,31 @@
             </div>
             <form id="x1-loc-ong-form">
               <div class="x2-form-row">
-                <div class="form-group" style="flex:1.5;">
-                  <label for="x1-loc-ong-src">Lượt Bốc (nguồn) <span class="required">*</span></label>
-                  <select id="x1-loc-ong-src" required></select>
-                  <small style="color:var(--text-muted);">Chỉ hiện lượt Bốc còn CHƯA lọc hết</small>
-                </div>
-                <div class="form-group" style="flex:1;">
-                  <label for="x1-loc-ong-note">Ghi Chú</label>
-                  <input type="text" id="x1-loc-ong-note" placeholder="VD: lọc bỏ ống cong, gãy...">
-                </div>
-              </div>
-              <div class="x2-form-row">
-                <div class="form-group" style="flex:0 0 155px;">
+                <div class="form-group x1-loc-ong-date-group">
                   <label for="x1-loc-ong-date">Ngày Lọc <span class="required">*</span></label>
                   <input type="date" id="x1-loc-ong-date" required>
                 </div>
+                <div class="form-group x1-loc-ong-source-group">
+                  <label for="x1-loc-ong-src" title="Chỉ hiện lượt Bốc còn CHƯA lọc hết">Lượt Bốc (nguồn) <span class="required">*</span></label>
+                  <select id="x1-loc-ong-src" required title="Chỉ hiện lượt Bốc còn CHƯA lọc hết"></select>
+                </div>
               </div>
-              <div class="x2-form-row">
+              <div class="x2-form-row x1-loc-ong-details-row">
                 <div class="form-group x1-loc-ong-qty-group">
                   <label for="x1-loc-ong-in">KL Ống Đem Lọc (kg)</label>
                   <input type="number" id="x1-loc-ong-in" step="any" min="0" placeholder="0">
                 </div>
                 <div class="form-group x1-loc-ong-qty-group">
+                  <label for="x1-loc-ong-loai">KL Sót Mắt (kg)</label>
+                  <input type="number" id="x1-loc-ong-loai" step="any" min="0" placeholder="0">
+                </div>
+                <div class="form-group x1-loc-ong-qty-group">
                   <label for="x1-loc-ong-ok">KL Ống Đạt (kg)</label>
                   <input type="number" id="x1-loc-ong-ok" step="any" min="0" placeholder="0">
                 </div>
-                <div class="form-group x1-loc-ong-qty-group">
-                  <label for="x1-loc-ong-loai">KL Sót Mắt (kg)</label>
-                  <input type="number" id="x1-loc-ong-loai" step="any" min="0" placeholder="0">
+                <div class="form-group x1-loc-ong-note-group">
+                  <label for="x1-loc-ong-note">Ghi Chú</label>
+                  <input type="text" id="x1-loc-ong-note" placeholder="VD: lọc bỏ ống cong, gãy...">
                 </div>
               </div>
               <div class="x2-cut-calc" id="x1-loc-ong-calc"></div>
@@ -3083,7 +3076,14 @@
         </div>
 
         <div class="planning-card x2-card-hidden" id="x1-loc-thanh-card">
-          <div class="planning-card-header"><h4><i data-lucide="package-check"></i> Lọc Thanh / Bó Xô — Xưởng 1</h4></div>
+          <div class="planning-card-header">
+            <h4><i data-lucide="package-check"></i> Lọc Thanh / Bó Xô — Xưởng 1</h4>
+            <div class="x1-lt-card-actions">
+              <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-paper" title="In phiếu">
+                <i data-lucide="printer"></i><span>In phiếu</span>
+              </button>
+            </div>
+          </div>
           <div class="x2-stock-bar" id="x1-loc-thanh-stock-bar"></div>
           <div class="x2-zone" data-zone="1">
             <div class="x2-zone-head" title="Khung nhập liệu của công đoạn — điền thông tin rồi bấm Lưu; giải thích chi tiết từng ô hiện khi rê chuột."><span class="x2-zone-no">1</span><i data-lucide="pencil"></i> Nhập Liệu</div>
@@ -3092,26 +3092,44 @@
               <i data-lucide="pencil"></i> <span id="x1-loc-thanh-edit-text"></span>
             </div>
             <form id="x1-loc-thanh-form">
-              <!-- HÀNG 1: chọn nguồn (tích NHIỀU lô — dropdown chỉ đóng khi bấm ra ngoài) -->
-              <div class="x2-form-row">
-                <div class="form-group" style="flex:1;">
-                  <label>Chọn lô Bổ đã phơi/sấy</label>
-                  <details id="x1-lt-source-dropdown" class="x1-lt-source-dropdown">
-                    <summary class="x1-lt-source-trigger"><span id="x1-lt-source-summary">Chọn một hoặc nhiều lô Bổ</span></summary>
-                    <div id="x1-loc-thanh-source-options" class="x1-lt-source-options" role="group" aria-label="Chọn một hoặc nhiều lô Bổ"></div>
-                  </details>
+              <div class="x1-lt-compact-header">
+              <!-- HÀNG GỌN: Ngày Lọc · Hình thức · Chọn lô nguồn -->
+              <div class="x1-lt-compact-top">
+                <div class="form-group x1-lt-header-date">
+                  <label for="x1-loc-thanh-date">Ngày Lọc <span class="required">*</span></label>
+                  <input type="date" id="x1-loc-thanh-date" required>
+                </div>
+                <div class="form-group x1-lt-header-mode">
+                  <label for="x1-loc-thanh-mode">Hình thức</label>
+                  <select id="x1-loc-thanh-mode" title="Lọc thanh: ma trận khối lượng theo bản rộng × chiều dài và phân loại Vầu (kg) · Bó xô: ma trận khối lượng theo bản rộng × chiều dài, chỉ có KL Bó và KL Loại">
+                    <option value="bo-xo" selected>Bó xô (theo kg)</option>
+                    <option value="loc-thanh">Lọc thanh (theo kg)</option>
+                  </select>
+                </div>
+                <div class="form-group x1-lt-header-source">
+                  <label>Chọn lô nguồn</label>
+                  <div id="x1-lt-source-dropdown" class="x1-lt-source-dropdown">
+                    <button type="button" id="x1-lt-source-trigger" class="x1-lt-source-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="x1-loc-thanh-source-options">
+                      <span id="x1-lt-source-summary">Chọn một hoặc nhiều lô Bổ</span>
+                    </button>
+                    <div id="x1-loc-thanh-source-options" class="x1-lt-source-options" role="group" aria-label="Chọn một hoặc nhiều lô Bổ" hidden></div>
+                  </div>
                   <select id="x1-loc-thanh-src" hidden aria-hidden="true" tabindex="-1"></select>
-                  <small style="color:var(--text-muted);">Tích một hoặc nhiều lô — danh sách tự đóng khi bấm ra ngoài. Đánh dấu “Đã xong” riêng từng lô ở dòng bên dưới.</small>
                 </div>
               </div>
-              <!-- Mỗi dòng lô có checkbox hoàn tất riêng; không phân bổ kg đầu vào theo lô. -->
+              <!-- Mỗi lô chọn thành chip gọn; Hết tính riêng từng lô, không phân bổ kg đầu vào theo lô. -->
               <div id="x1-loc-thanh-source-rows" class="x1-lt-source-rows"></div>
-              <div class="x1-lt-batch-toolbar" role="group" aria-label="Nhập liệu hàng loạt"
-                style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
-                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-template">Tải mẫu</button>
-                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-import">Nhập Excel</button>
-                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-batch-paste">Paste Excel</button>
-                <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-paper">In phiếu</button>
+              <div class="x1-lt-batch-toolbar" role="group" aria-label="Nhập liệu hàng loạt">
+                <div id="x1-lt-excel-menu" class="x1-lt-excel-menu">
+                  <button type="button" class="btn btn-sm btn-outline" id="x1-lt-excel-menu-button" aria-haspopup="menu" aria-expanded="false" aria-controls="x1-lt-excel-menu-list">
+                    Excel <span aria-hidden="true">▾</span>
+                  </button>
+                  <div id="x1-lt-excel-menu-list" class="x1-lt-excel-menu-list" role="menu" hidden>
+                    <button type="button" role="menuitem" id="btn-x1-lt-template">Tải mẫu</button>
+                    <button type="button" role="menuitem" id="btn-x1-lt-import">Nhập file</button>
+                    <button type="button" role="menuitem" id="btn-x1-lt-batch-paste">Dán từ Excel</button>
+                  </div>
+                </div>
               </div>
               <input type="file" id="x1-lt-import-file" accept=".xlsx,.xls,.xlsm" hidden>
               <section id="x1-lt-batch-panel" hidden>
@@ -3130,21 +3148,7 @@
                 </label>
                 <span id="x1-loc-thanh-done-hint"></span>
               </div>
-              <!-- HÀNG 2: Hình thức · Ngày · Tổng KL -->
-              <div class="x2-form-row">
-                <div class="form-group" style="flex:1;">
-                  <label for="x1-loc-thanh-mode">Hình thức</label>
-                  <select id="x1-loc-thanh-mode" title="Lọc thanh: ma trận khối lượng theo bản rộng × chiều dài và phân loại Vầu (kg) · Bó xô: ma trận khối lượng theo bản rộng × chiều dài, chỉ có KL Bó và KL Loại">
-                    <option value="bo-xo" selected>Bó xô (theo kg)</option>
-                    <option value="loc-thanh">Lọc thanh (theo kg)</option>
-                  </select>
-                </div>
-                <div class="form-group" style="flex:0 0 155px;">
-                  <label for="x1-loc-thanh-date">Ngày Lọc <span class="required">*</span></label>
-                  <input type="date" id="x1-loc-thanh-date" required>
-                </div>
-                <input type="hidden" id="x1-loc-thanh-in" value="">
-              </div>
+              <input type="hidden" id="x1-loc-thanh-in" value="">
               <div class="x2-form-row" id="x1-loc-thanh-okrow">
                 <div class="form-group" style="flex:1;">
                   <label for="x1-loc-thanh-ok">KL Thành Phẩm (kg)</label>
@@ -3155,15 +3159,25 @@
                   <input type="text" inputmode="decimal" id="x1-loc-thanh-loai" placeholder="0">
                 </div>
               </div>
+              </div>
               <div class="x1-lt-length-wrap" id="x1-loc-thanh-length-wrap" hidden>
                 <div class="x1-lt-length-head">
-                  <strong id="x1-loc-thanh-matrix-title">Ma trận khối lượng</strong>
+                  <strong id="x1-loc-thanh-matrix-title">Phiếu Lọc Thanh / Bó Xô</strong>
                   <span class="x2-row-note" id="x1-loc-thanh-matrix-note">Mỗi kích thước bật được 0/1/nhiều bản rộng (6/11/13/15/21 ly) — mỗi bản rộng 1 dòng nhập riêng.</span>
                   <button type="button" class="btn btn-sm btn-outline" id="btn-x1-lt-length-catalog" aria-haspopup="true" aria-expanded="false" aria-controls="x1-lt-length-catalog" data-perm="x1" title="Xem danh mục chiều dài và thêm kích thước dùng chung"><i data-lucide="ruler"></i> Kích thước</button>
                   <button type="button" class="btn btn-sm btn-outline" id="x1-lt-add-row" data-perm="x1" title="Chỉ dùng ở giao diện dòng kg (bản cũ) — ma trận tự sinh theo lô nguồn"><i data-lucide="plus"></i> Thêm dòng</button>
                 </div>
                 <div class="x1-lt-length-catalog" id="x1-lt-length-catalog" hidden></div>
-                <div id="x1-loc-thanh-length-rows"></div>
+                <div class="x1-lt-workspace">
+                  <section class="x1-lt-ticket-editor" aria-label="Nhập liệu theo phiếu">
+                    <h5>Phiếu nhập</h5>
+                    <div id="x1-loc-thanh-length-rows"></div>
+                  </section>
+                  <section class="x1-lt-preview-pane" aria-label="Ma trận tổng hợp">
+                    <h5>Ma trận tổng hợp</h5>
+                    <div id="x1-loc-thanh-matrix-preview" aria-live="polite"></div>
+                  </section>
+                </div>
               </div>
               <div class="x2-cut-calc" id="x1-loc-thanh-calc"></div>
               <button type="button" class="btn btn-outline x1-lt-rate-btn" id="btn-x1-loc-thanh-rate" hidden data-perm="x1" data-admin-only title="Mở bảng ĐỊNH MỨC công suất Lọc Thanh / Bó Xô theo tháng (kg/h) — CHỈ Quản Trị sửa"><i data-lucide="target"></i> Định mức</button>
@@ -4164,6 +4178,10 @@
                   <label for="press-date">Ngày Ép <span class="required">*</span> <span class="press-week-hint" id="press-week-hint"></span></label>
                   <input type="date" id="press-date" required title="Ngày ép — tuần tự động theo ngày đã chọn">
                 </div>
+                <div class="form-group x2-shift-field" id="press-shift-wrap" style="display:none;">
+                  <label for="press-shift">Ca</label>
+                  <select id="press-shift"></select>
+                </div>
                 <div class="form-group" title="Công nhân ép tự động từ phân vị Ép theo Ngày Ép (tab Nhân Sự)">
                   <label>Công Nhân Ép</label>
                   <div id="press-workers-auto" class="press-workers-auto muted">Chọn <strong>Ngày Ép</strong> để xem danh sách công nhân tự động.</div>
@@ -4772,7 +4790,7 @@
               <div class="form-group qcf-g-in" id="qcf-in-group">
                 <label for="qcf-input-qty">Số đang đưa kiểm (<span id="qcf-unit-in">tấm</span>) <span class="required">*</span></label>
                 <div class="qcf-in-controls">
-                  <button type="button" class="btn btn-outline al-picker-btn" id="qcf-picker-btn" aria-controls="qcf-picker" aria-expanded="false" title="Kiểm Ván: tồn chưa kiểm lũy kế đến ngày kiểm — ① VÁN THÔ BTP (lượt ép chỉ điền khối 'Ván Thô Tạo Ra', KHÔNG điền thành phẩm; tự LOẠI thanh BTP theo THỂ TÍCH < 0,0015 m³, VD 1200×18×15) ② THÀNH PHẨM Ép Ván (LOẠI mục ĐVT = Thanh theo định mức như 640x14x12 — ĐVT chỉ phân biệt khi đã là thành phẩm); hàng đã kiểm đạt vẫn còn tồn vật lý nhưng không hiện lại cho QC. Kiểm Thanh: danh sách CỠ thanh ĐẦU RA của công đoạn Bào thanh còn chờ kiểm.">
+                  <button type="button" class="btn btn-outline al-picker-btn" id="qcf-picker-btn" aria-controls="qcf-picker" aria-expanded="false" title="Kiểm Ván: tồn chưa kiểm lũy kế đến ngày kiểm — ① KHỐI VÁN THÔ BTP (lượt ép chỉ điền khối 'Ván Thô Tạo Ra', KHÔNG điền thành phẩm; tự LOẠI cỡ thanh BTP theo THỂ TÍCH < 0,0015 m³, VD 1200×18×15) ② THÀNH PHẨM Ép Ván (LOẠI mục ĐVT = Thanh theo định mức như 640x14x12 — ĐVT chỉ phân biệt khi đã là thành phẩm); hàng đã kiểm đạt vẫn còn tồn vật lý nhưng không hiện lại cho QC. Kiểm Thanh: danh sách CỠ thanh ĐẦU RA của công đoạn Bào thanh còn chờ kiểm.">
                     <i data-lucide="list-checks"></i>
                     <span id="qcf-picker-text">Ván thô Ép Ván</span>
                     <span class="al-picked-count" id="qcf-picked-count">Chưa chọn</span>
@@ -6955,7 +6973,7 @@
               </div>
               <!-- Ô CHỌN CA (Giai đoạn 2) — chỉ hiện khi Xưởng 2 để chế độ "Làm ca" -->
               <div class="form-group x2-shift-field" id="al-shift-wrap" style="display:none;">
-                <label for="al-shift" title="Ca của lần than hóa này — chỉ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Giờ + công suất + hiệu suất của lần sẽ tính RIÊNG theo ca này (bảng thống kê tách 2 ca). Để trống = chưa rõ ca.">Ca <span class="ck-opt">Tùy chọn</span> <span class="x2-shift-field-hint">(?)</span></label>
+                <label for="al-shift" title="Ca của lần than hóa này — chỉ hiện khi bộ phận Xưởng 2 đặt chế độ 'Làm ca' ở tab Nhân Sự. Chỉ chọn Ca ngày hoặc Ca đêm; bản ghi cũ thiếu ca mặc định Ca ngày.">Ca <span class="ck-opt">Làm ca</span> <span class="x2-shift-field-hint">(?)</span></label>
                 <select id="al-shift"></select>
               </div>
               <!-- Ô CHỌN LẦN THAN HÓA — gộp lô này vào LẦN ĐÃ CÓ trên bảng thống kê -->

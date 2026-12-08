@@ -21,7 +21,7 @@ import { renderAll, setActiveMobileStage, switchView } from './main.js';
 import { preloadModulesForView } from './module-loader.js';
 import { showMoreX2ChonNan } from './xuong2.js';
 import { closeMaterialRateModal, closeMatrixTraceModal, closePlanningEditModal, closePlanningItemModal, dimUseKey, getUniqueNanTypes, handleMaterialRateSubmit, handlePlanningEditSubmit, handlePlanningItemSubmit, openMaterialRateModal, openMatrixTraceModal, openPlanningItemModal, planHistOnHideDone, planHistOnMonth, planHistOnQuarter, planHistOnRowClick, planHistOnSearch, renderPlanningMatrix, savePlanningForecast, savePlanningStock, toggleRateTableCollapse } from './planning.js';
-import { addPressLine, addPressStick, closePressModal, closePressNoteModal, closePressWorkersModal, handlePressInventoryAdjustment, filterPressInventoryProducts, handlePressNoteDelete, handlePressNoteSubmit, handlePressRecordSubmit, hidePressNotePopover, handleX2EpVanRateSave, openPressModal, openPressNoteModal, openPressWorkersModal, populatePressWeekFilter, pressToggleSec, recalcPressQuantities, refreshPressProductSelect, refreshPressSecChecks, refreshPressStickHints, refreshPressWorkersPreview, renderPlanCapacityChart, renderPlanVsPressChart, renderPressChart, renderX2EpVanDayCards, renderX2EpVanRateBar, showPressNotePopover, setPlanVsPressSpan, setPlanVsPressTotal, setPlanVsPressUnit, setPvChartMode, shiftPlanCapacityWindow, shiftPlanVsPressWeek, suggestPressMaterialFields, shiftPressWeekFilter, switchX2EpVanFrame, togglePlanVsPressMode, togglePressNotesExpanded, openEpvHelp, closeEpvHelp } from './press.js';
+import { addPressLine, addPressStick, closePressModal, closePressNoteModal, closePressWorkersModal, handlePressInventoryAdjustment, filterPressInventoryProducts, handlePressNoteDelete, handlePressNoteSubmit, handlePressRecordSubmit, hidePressNotePopover, handleX2EpVanRateSave, openPressModal, openPressNoteModal, openPressWorkersModal, populatePressWeekFilter, pressToggleSec, recalcPressQuantities, refreshPressProductSelect, refreshPressSecChecks, refreshPressStickHints, refreshPressWorkersPreview, syncPressShiftField, renderPlanCapacityChart, renderPlanVsPressChart, renderPressChart, renderX2EpVanDayCards, renderX2EpVanRateBar, showPressNotePopover, setPlanVsPressSpan, setPlanVsPressTotal, setPlanVsPressUnit, setPvChartMode, shiftPlanCapacityWindow, shiftPlanVsPressWeek, suggestPressMaterialFields, shiftPressWeekFilter, switchX2EpVanFrame, togglePlanVsPressMode, togglePressNotesExpanded, openEpvHelp, closeEpvHelp } from './press.js';
 import { addMaterialPlanWeek, closeMaterialModal, closeMaterialPhotoModal, deleteMaterial, handleMaterialImageSelect, handleMaterialPlanInput, handleMaterialSubmit, materialPhotoNav, mpTotalsViewOf, openMaterialModal, openMaterialPhotoModal, refreshMaterialTypeSuggestions, removeMaterialPlanWeek, renderMaterialImagePreviews, renderMaterialPlanChart, renderMaterialPlanTable, renderMaterialTotals, renderMaterialView, setMpTotalsMode, setMpTotalsPeriod, shiftMaterialPlanChartWeek, shiftMpTotalsPeriod, toggleMpView, updateMaterialWeight } from './materials.js';
 import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutSize, baoTinhInputPool, setBaoThanhInput, setBaoThanhOut, toggleBaoThanhInputPicker, toggleBaoThanhOutPicker, renderBaoThanhInputList, renderX2BaoThanhForm, openX2BaoTinhRateModal, closeX2BaoTinhRateModal, renderX2BaoTinhRateModal, handleX2BaoTinhRateAddMonth, handleX2BaoTinhRateRowSave, handleX2BaoTinhRateRowReset, setX2BaoTinhFilterMode, shiftX2BaoTinhFilter, deleteXuong2BaoTho, deleteXuong2BoOng, deleteXuong2ChonNan, deleteXuong2Bullig, deleteXuong2Cut, deleteXuong2Boluong, deleteXuong2BaoTinh, editXuong2BaoTho, editXuong2BoOng, editXuong2ChonNan, onChonNanInlineEdit, nanSay1UseOf, editXuong2Bullig, editXuong2Cut, editXuong2Boluong, editXuong2BaoTinh, handleX2BaoThoRateSave, handleX2BoOngRateSave, handleX2BulligRateSave, handleX2CapRateSave, handleX2BoluongRateSave, handleX2ChonNanRateSave, handleXuong2BaoThoSubmit, handleXuong2BaoTinhSubmit, handleXuong2BoOngSubmit, handleXuong2BulligSubmit, handleXuong2ChonNanSubmit, handleXuong2CutSubmit, handleXuong2BoluongSubmit, onBaoTinhListClick, onBaoTinhGroupInput, onBaoTinhGroupClick, onBulligListClick, onBulligGroupInput, renderX2BulligGroups, renderX2BaoThoCalc, renderX2BaoTinhCalc, renderX2BaoTinhGroups, renderX2BaoThoRateBar, renderX2BoOngRateBar, renderX2BoluongRateBar, renderX2BulligCalc, renderX2BulligRateBar, renderX2BulligLotList, renderX2ChonNanCalc, renderX2ChonNanRateBar, resetXuong2BaoThoForm, resetXuong2BaoTinhForm, resetXuong2BoOngForm, resetXuong2BulligForm, resetXuong2ChonNanForm, resetXuong2CutForm, resetXuong2BoluongForm, syncX2BulligKindRows, syncX2ChonNanExternalFields, toggleX2BaoThoTable, toggleX2BaoTinhTable, toggleX2BoOngTable, toggleX2BulligTable, toggleX2ChonNanTable, toggleX2CutTable, toggleX2BoluongTable, toggleX2HoTroTable, toggleX2KanbanBoard, handleXuong2HoTroSubmit, editXuong2HoTro, deleteXuong2HoTro, resetXuong2HoTroForm, fillXuong2HoTroWorkers, hoTroPickAll, hoTroPickNone, updateXuong2HoTroCalc, onSayTimesChange, onSayIncidentChange, onSayIncidentInput, onStageIncidentChange, onStageIncidentInput, closeX2SayRateModal, handleX2SayRateAddMonth, handleX2SayRateRowReset, handleX2SayRateRowSave, openX2SayRateModal, renderX2SayRateModal, updateXuong2BaoThoLinked, baoThoLotSelectAll, baoThoLotSelectNone, X2_RATE_POPUPS, openX2RatePopup, closeX2RatePopup, updateXuong2BaoTinhLinked, updateXuong2BoOngLinked, updateXuong2ChonNanLinked, updateXuong2CutLinked, updateXuong2BoluongLinked, x2BaoTinhTogglePicker, x2FloatHideAll, x2FloatMaybeClose, x2FloatRepositionAll, x2CloseOpenCard, x2OpenCard, x2OpenCardExportSource, x2OpenCardHistoryDomain, x2PositionDetailOverlay, switchX2SayFrame, setStageWs, toggleStageWs, handleX1CatOngSubmit, handleX1SaySinhSubmit, handleX1BocSubmit, editX1CatOng, editX1SaySinh, editX1Boc, deleteX1CatOng, deleteX1SaySinh, deleteX1Boc, resetX1CatOngForm, resetX1SaySinhForm, resetX1BocForm, x1CatOngSyncLinked, x1SaySinhSyncLinked, x1BocSyncLinked, x1CatOngCalc, x1SaySinhCalc, x1BocCalc, openX1RatePopup, closeX1RatePopup, renderX1RatePopup, handleX1RateSave, handleX1RateReset,
   x1SsOpenOldPanel, x1SsCloseReadyPanel, x1SsOldStep, x1SsOpenBocFor,
@@ -29,7 +29,7 @@ import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutS
   x1KhoToggleDetail, x1KhoOpenExportForm, x1KhoCloseExportForm, x1KhoSaveExport, x1KhoDeleteExport, x1KhoSyncFormFields, x1KhoOpenDetail, x1KhoCloseDetail,
   x1BoLengthsTogglePicker, x1BoLengthToggle, x1BoLengthAdd, x1BoNavigateStage, downloadX1LtTemplate, openX1LtPaperForm, openX1LtBatchPanel, handleX1LtImportFile, applyX1LtBatchText, x1LocThanhNavigateStage, x1NavigateStage, x1LocThanhModeOf, renderX1LocThanhLengthRows, x1LocThanhReadLengthRows, syncX1LocThanhMode, x1LtOnSrcChange, x1LtAddSource, x1LtRemoveSource, x1LtSetSourceDone, x1LtLengthCatalogToggle, x1LtLengthToggle, x1LtLengthAdd, x1LtToggleWidth, applyX1MatrixExpressionInput,
   loadX1NanPlans, renderX1NanPlanCard, x1NanPlanStartForm, x1NanPlanCloseForm, x1NanPlanSaveForm, x1NanPlanSetYear, x1NanPlanSetViewMode, x1NanPlanSetPeriod, x1NanPlanShiftPeriod, x1NanPlanSetWeekValue, x1NanPlanSetChildWeekValue, x1NanPlanSetWeekPriority, x1NanPlanDelete,
-  syncX2ShiftField, syncX2BaoThoThicknessInputs, isBoOngPos, isBaoThoPos, isChonNanPos, renderX2BulligCard,
+  syncX2ShiftField, syncX2BaoThoThicknessInputs, isCutSelectPos, isBocLuongPos, isBoOngPos, isBaoThoPos, isChonNanPos, isThanHoaPos, isBaoTinhPos, isBulligGcPos, isBulligCtPos, isCatVanPos, isXeThanhPos, isBaoVanPos, isChaThungPos, isBoThanhTopPos, renderX2BulligCard,
   // ── SỔ NHÓM KHỐI LƯỢNG (18/10/2026): xe bốc ~600 kg + phiếu cân + 2 loại đầu vào Cắt Chọn ──
   setX2CutInputKind, onX2BoluongTicketToggle, onX2BoluongTicketKg,
   onX2CutTicketToggle, onX2CutTicketKg,
@@ -37,7 +37,7 @@ import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutS
   renderX2BoluongCalc, renderX2CutCalc,
   // ── THẺ CẮT VÁN (Cắt ván + Xẻ thanh — tồn theo kỳ 1/2 tuần) ──
   handleXuong2CatVanSubmit, editXuong2CatVan, deleteXuong2CatVan, resetXuong2CatVanForm,
-  renderX2CatVanSource, renderX2CatVanCalc, renderX2CatVanRateBar, handleX2CatVanRateSave,
+  renderX2CatVanSource, renderX2CatVanStockBar, renderX2CatVanCalc, renderX2CatVanRateBar, handleX2CatVanRateSave,
   setX2CatVanSpan, syncX2CatVanKindRows, syncX2CatVanSpanDom, toggleX2CatVanTable,
   // ── THẺ BÀO VÁN (Bào + Chà thùng — tồn theo kỳ 1/2 tuần) ──
   handleXuong2BaoVanSubmit, editXuong2BaoVan, deleteXuong2BaoVan, resetXuong2BaoVanForm,
@@ -47,6 +47,7 @@ import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutS
   addX2TopBundleRow, onX2TopBundleStockClick } from './xuong2.js';
 import { handleKhoNoteSubmit, resetX2KhoNoteForm, setKhoNoteType, setKhoPeriodMode, khoSetShowUsed, khoToggleLotsPanel, khoOnLotsPanelClick, khoOnLotsQtyInput, khoBulkAddRow, khoBulkOnClick, khoBulkOnPaste, toggleKhoBulkEntry, khoSetLotsQuery, khoSetLotsQtyQuery, khoPickLot, khoSetLotQty, khoOnPendingClick, khoOnLedgerClick, khoOnWipClick, khoApprovePicked, khoPickAllPending, toggleX2KhoTable, toggleX2KhoStockTable, renderX2KhoCalc, khoOnPurposeChange, fillX2KhoSizeSuggestions, syncX2KhoTopSizeFields, khoOnTopPickerClick, renderX2KhoLedger, khoBackfillFromLegacy, openKhoWarnModal, closeKhoWarnModal, khoAckOverAlloc, khoClearOverAck, saveKhoNotes } from './xuong2.js'; // THẺ KHO NAN — phiếu kho + sổ nhập/xuất + chi tiết cảnh báo/chốt lệch
 import { setX1SaySinhQcStatus, setX1SsViewMode, x1SsUpdateSulfurHint, x1SsMarkCodeManualEdit, x1SsMarkSulfurManualEdit, x1SsOpenInputModal, x1SsCloseInputModal, x1SsToggleTimeline, renderX1SsHistory } from './xuong2.js';
+import { x1LtTicketAdd, x1LtTicketDelete, x1LtTicketSelect, x1LtTicketSelectLength, x1LtTicketToggleLength, x1LtTicketToggleRare, x1LtTicketToggleWidth } from './xuong2.js';
 import { x2OngDatAvailable } from './x2-pool.js'; // SỔ NHÓM: tồn ống đạt chờ bổ (nút "Lấy Hết Tồn")
 import {
   handleX2PhuPhamSubmit, editX2PhuPham, deleteX2PhuPham, resetX2PhuPhamForm, onX2PhuPhamCalc,
@@ -1156,6 +1157,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
       const dateVal = document.getElementById('press-date')?.value;
       const weekHint = document.getElementById('press-week-hint');
       if (weekHint) weekHint.textContent = dateVal ? getISOWeekString(dateVal) : '';
+      syncPressShiftField(dateVal);
       refreshPressProductSelect();
       refreshPressWorkersPreview();
       recalcPressQuantities();
@@ -2247,6 +2249,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // (Nút "Ghi Cắt/Chọn" ở header đã BỎ — form luôn hiển thị sẵn;
     //  Người cắt + Thời gian + Số giờ cắt TỰ ĐỘNG từ Bảng bố trí Nhân Sự)
     safeOn('btn-cancel-x2-cut', 'click', () => resetXuong2CutForm());
+    safeOn('x2-cut-date', 'change', () => syncX2ShiftField('x2-cut-shift', 'Xưởng 2', (document.getElementById('x2-cut-date') || {}).value || '', isCutSelectPos));
     safeOn('x2-cut-material', 'change', updateXuong2CutLinked);
     safeOn('x2-cut-form', 'submit', handleXuong2CutSubmit);
     // ── SỔ NHÓM: 2 LOẠI ĐẦU VÀO + PHIẾU CÂN + SỐ XE (18/10/2026) ──
@@ -2267,6 +2270,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('x2-blg-tickets-btn', 'click', () => toggleX2TicketSheet('boluong'));
     safeOn('x2-blg-tickets-close', 'click', () => closeX2TicketSheet('boluong'));
     safeOn('btn-cancel-x2-blg', 'click', () => resetXuong2BoluongForm());
+    safeOn('x2-blg-date', 'change', () => syncX2ShiftField('x2-blg-shift', 'Xưởng 2', (document.getElementById('x2-blg-date') || {}).value || '', isBocLuongPos));
     safeOn('x2-blg-material', 'change', updateXuong2BoluongLinked);
     safeOn('x2-blg-form', 'submit', handleXuong2BoluongSubmit);
     // Bảng lịch sử (thẻ ngày): thu gọn / mở rộng + lưu Định mức công suất (kg/h)
@@ -2558,27 +2562,49 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
       safeOn('btn-cancel-' + base, 'click', () => resetX1ChainForm(sp));
       safeOn(base + '-src', 'change', () => {
         if (sp.key === 'locThanh') x1LtOnSrcChange();
-        else x1ChainSyncLinked(sp, true);
+        else {
+          x1ChainSyncLinked(sp, true);
+          updateLocOngOk('in');
+        }
       });
+      const updateLocOngOk = part => {
+        if (sp.key !== 'locOng' || (part !== 'in' && part !== 'loai')) return;
+        const readQty = id => {
+          const el = document.getElementById(id);
+          if (!el || String(el.value == null ? '' : el.value).trim() === '') return 0;
+          const value = Number(el.value);
+          return Number.isFinite(value) ? value : 0;
+        };
+        const qtyIn = readQty(base + '-in');
+        const qtyLoai = readQty(base + '-loai');
+        const safeQtyIn = Math.max(0, qtyIn);
+        const safeQtyLoai = Math.max(0, qtyLoai);
+        const qtyOk = document.getElementById(base + '-ok');
+        if (qtyOk) qtyOk.value = String(Math.min(safeQtyIn, Math.max(0, safeQtyIn - safeQtyLoai)));
+      };
       ['in', 'ok', 'loai'].forEach(part =>
         safeOn(base + '-' + part, 'input', e => {
+          updateLocOngOk(part);
           x1ChainCalc(sp);
         }));
       ['in', 'ok', 'loai'].forEach(part => {
         safeOn(base + '-' + part, 'change', e => {
           if (sp.key === 'locThanh') applyX1MatrixExpressionInput(e && e.target);
+          updateLocOngOk(part);
           x1ChainCalc(sp);
         });
         safeOn(base + '-' + part, 'blur', e => {
           if (sp.key === 'locThanh') applyX1MatrixExpressionInput(e && e.target);
+          updateLocOngOk(part);
           x1ChainCalc(sp);
         });
         safeOn(base + '-' + part, 'keydown', e => {
           if (sp.key === 'locThanh' && e && e.key === 'Enter') {
             e.preventDefault && e.preventDefault();
             applyX1MatrixExpressionInput(e.target);
-            x1ChainCalc(sp);
           }
+          updateLocOngOk(part);
+          x1ChainCalc(sp);
         });
       });
       safeOn('btn-' + base + '-rate', 'click', () => openX1RatePopup(sp.rateKind));
@@ -2667,7 +2693,19 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('x1-loc-thanh-mode', 'change', () => syncX1LocThanhMode());
     safeOn('btn-x1-lt-length-catalog', 'click', () => x1LtLengthCatalogToggle());
     const ltSourceDropdown = document.getElementById('x1-lt-source-dropdown');
+    const ltSourceTrigger = document.getElementById('x1-lt-source-trigger');
     const ltSourceOptions = document.getElementById('x1-loc-thanh-source-options');
+    const setLtSourceOpen = open => {
+      if (ltSourceDropdown) ltSourceDropdown.classList.toggle('is-open', !!open);
+      if (ltSourceOptions) ltSourceOptions.hidden = !open;
+      if (ltSourceTrigger) ltSourceTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    if (ltSourceTrigger) {
+      ltSourceTrigger.addEventListener('click', () => {
+        const open = !!ltSourceOptions && ltSourceOptions.hidden;
+        setLtSourceOpen(open);
+      });
+    }
     if (ltSourceOptions) {
       ltSourceOptions.addEventListener('change', e => {
         const checkbox = e.target && e.target.closest
@@ -2677,7 +2715,8 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
           ? x1LtAddSource(checkbox.value)
           : x1LtRemoveSource(checkbox.value);
         if (!changed) checkbox.checked = !checkbox.checked;
-        // GIỮ dropdown MỞ để tích tiếp nhiều lô — chỉ đóng khi bấm RA NGOÀI (listener dưới)
+        // Multi-select: giữ popover mở để tích tiếp nhiều lô.
+        setLtSourceOpen(true);
       });
     }
     const ltSourceRows = document.getElementById('x1-loc-thanh-source-rows');
@@ -2689,12 +2728,47 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
         const changed = x1LtSetSourceDone(checkbox.value, checkbox.checked);
         if (!changed) checkbox.checked = !checkbox.checked;
       });
-    }
-    if (ltSourceDropdown) {
-      document.addEventListener('click', (e) => {
-        if (ltSourceDropdown.open && !(e.target && e.target.closest && e.target.closest('#x1-lt-source-dropdown'))) ltSourceDropdown.open = false;
+      ltSourceRows.addEventListener('click', e => {
+        const removeButton = e.target && e.target.closest
+          ? e.target.closest('[data-x1-lt-source-remove]') : null;
+        if (!removeButton) return;
+        x1LtRemoveSource(removeButton.getAttribute('data-x1-lt-source-remove'));
       });
     }
+    const ltExcelMenu = document.getElementById('x1-lt-excel-menu');
+    const ltExcelMenuButton = document.getElementById('x1-lt-excel-menu-button');
+    const ltExcelMenuList = document.getElementById('x1-lt-excel-menu-list');
+    const setLtExcelMenuOpen = open => {
+      if (ltExcelMenuList) ltExcelMenuList.hidden = !open;
+      if (ltExcelMenuButton) ltExcelMenuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    if (ltExcelMenuButton) {
+      ltExcelMenuButton.addEventListener('click', () => {
+        setLtExcelMenuOpen(!!ltExcelMenuList && ltExcelMenuList.hidden);
+      });
+    }
+    if (ltExcelMenuList) {
+      ltExcelMenuList.addEventListener('click', e => {
+        if (e.target && e.target.closest && e.target.closest('[role="menuitem"]')) setLtExcelMenuOpen(false);
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (ltSourceDropdown && ltSourceOptions && !ltSourceOptions.hidden &&
+          !(e.target && e.target.closest && e.target.closest('#x1-lt-source-dropdown'))) setLtSourceOpen(false);
+      if (ltExcelMenu && ltExcelMenuList && !ltExcelMenuList.hidden &&
+          !(e.target && e.target.closest && e.target.closest('#x1-lt-excel-menu'))) setLtExcelMenuOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (ltSourceOptions && !ltSourceOptions.hidden) {
+        setLtSourceOpen(false);
+        if (ltSourceTrigger) ltSourceTrigger.focus();
+      }
+      if (ltExcelMenuList && !ltExcelMenuList.hidden) {
+        setLtExcelMenuOpen(false);
+        if (ltExcelMenuButton) ltExcelMenuButton.focus();
+      }
+    });
     const ltCatalog = document.getElementById('x1-lt-length-catalog');
     if (ltCatalog) {
       ltCatalog.addEventListener('change', e => {
@@ -2716,6 +2790,12 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
         if (sp) x1ChainCalc(sp);
       });
       ltRows.addEventListener('change', e => {
+        const lengthSelect = e.target && e.target.closest
+          ? e.target.closest('[data-x1-lt-ticket-length]') : null;
+        if (lengthSelect) {
+          x1LtTicketSelectLength(lengthSelect.value);
+          return;
+        }
         if (e && e.target) applyX1MatrixExpressionInput(e.target);
         const sp = X1_CHAIN_SPECS.find(s => s.key === 'locThanh');
         if (sp) x1ChainCalc(sp);
@@ -2739,6 +2819,18 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
         }
       });
       ltRows.addEventListener('click', (e) => {
+        const addTicket = e.target && e.target.closest ? e.target.closest('[data-x1-lt-ticket-add]') : null;
+        if (addTicket) { x1LtTicketAdd(); return; }
+        const deleteTicket = e.target && e.target.closest ? e.target.closest('[data-x1-lt-ticket-delete]') : null;
+        if (deleteTicket) { x1LtTicketDelete(); return; }
+        const ticket = e.target && e.target.closest ? e.target.closest('[data-x1-lt-ticket]') : null;
+        if (ticket) { x1LtTicketSelect(ticket.getAttribute('data-x1-lt-ticket')); return; }
+        const ticketLengthChip = e.target && e.target.closest ? e.target.closest('[data-x1-lt-ticket-length-chip]') : null;
+        if (ticketLengthChip) { x1LtTicketToggleLength(ticketLengthChip.getAttribute('data-x1-lt-ticket-length-chip')); return; }
+        const ticketWidth = e.target && e.target.closest ? e.target.closest('[data-x1-lt-ticket-width]') : null;
+        if (ticketWidth) { x1LtTicketToggleWidth(ticketWidth.getAttribute('data-x1-lt-ticket-width')); return; }
+        const rare = e.target && e.target.closest ? e.target.closest('[data-x1-lt-ticket-rare]') : null;
+        if (rare) { x1LtTicketToggleRare(); return; }
         // BẬT/TẮT bản rộng của 1 kích thước (chip 6/11/13/15/21) — 1 kích thước được nhiều bản rộng
         const chip = e.target && e.target.closest ? e.target.closest('[data-x1-lt-chip]') : null;
         if (chip) {
@@ -2869,7 +2961,12 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // Form: Ngày + Công đoạn nhỏ (Gia công / Chọn thanh); Gia công → nút mở danh sách
     // thẻ lô Bullig ở Kho (chọn được nhiều) + SL x/tổng + K.thước thành phẩm (gợi ý);
     // Chọn thanh → Loại thanh + SL đạt/lỗi (Tổng tự tính). Người làm/giờ TỰ ĐỘNG.
-    safeOn('x2-bl-kind', 'change', () => { syncX2BulligKindRows(); renderX2BulligCalc(); });
+    safeOn('x2-bl-kind', 'change', () => {
+      const kind = (document.getElementById('x2-bl-kind') || {}).value === 'ct' ? 'ct' : 'gc';
+      syncX2ShiftField('x2-bl-shift', 'Xưởng 2', (document.getElementById('x2-bl-date') || {}).value || '', kind === 'ct' ? isBulligCtPos : isBulligGcPos);
+      syncX2BulligKindRows();
+      renderX2BulligCalc();
+    });
     safeOn('x2-bl-gc-btn', 'click', () => {
       // Mở/đóng DANH SÁCH THẺ LÔ (cờ UI state.x2BulligLotOpen — vẽ lại thẻ không tự mở)
       state.x2BulligLotOpen = !state.x2BulligLotOpen;
@@ -2887,6 +2984,10 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     });
     safeOn('x2-bl-ct-size', 'change', renderX2BulligCalc);
     safeOn('x2-bl-out', 'input', renderX2BulligCalc);
+    safeOn('x2-bl-date', 'change', () => {
+      const kind = (document.getElementById('x2-bl-kind') || {}).value === 'ct' ? 'ct' : 'gc';
+      syncX2ShiftField('x2-bl-shift', 'Xưởng 2', (document.getElementById('x2-bl-date') || {}).value || '', kind === 'ct' ? isBulligCtPos : isBulligGcPos);
+    });
     safeOn('x2-bl-form', 'submit', handleXuong2BulligSubmit);
     safeOn('btn-cancel-x2-bl', 'click', () => resetXuong2BulligForm());
     safeOn('btn-toggle-x2bl-table', 'click', toggleX2BulligTable);
@@ -2907,7 +3008,14 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // Form: Ngày + Công đoạn nhỏ (Cắt ván / Xẻ thanh) + Kỳ tồn (1/2 tuần);
     // Đầu vào = ván ở Ép Ván trong kỳ (trừ phần đã cắt/xẻ). Xẻ thanh thêm
     // 2 ô: Kích thước Đầu ra + Số thanh ra. Người làm TỰ ĐỘNG từ Nhân Sự.
-    safeOn('x2-cv-kind', 'change', () => { syncX2CatVanKindRows(); renderX2CatVanCalc(); });
+    safeOn('x2-cv-kind', 'change', () => {
+      const kind = (document.getElementById('x2-cv-kind') || {}).value === 'xe' ? 'xe' : 'cat';
+      syncX2ShiftField('x2-cv-shift', 'Xưởng 2', (document.getElementById('x2-cv-date') || {}).value || '', kind === 'xe' ? isXeThanhPos : isCatVanPos);
+      syncX2CatVanKindRows();
+      renderX2CatVanSource();
+      renderX2CatVanStockBar();
+      renderX2CatVanCalc();
+    });
     // Uỷ nhiệm cho 2 nút Kỳ "1 tuần / 2 tuần" (#x2-cv-span-btns — data-x2-cv-span)
     safeOn('x2-cv-span-btns', 'click', (e) => {
       const b = e && e.target && e.target.closest ? e.target.closest('[data-x2-cv-span]') : null;
@@ -2917,6 +3025,8 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     });
     // Đổi Ngày → nguồn theo kỳ mới (kỳ tính từ ngày) + cập nhật nhãn kỳ
     safeOn('x2-cv-date', 'change', () => {
+      const kind = (document.getElementById('x2-cv-kind') || {}).value === 'xe' ? 'xe' : 'cat';
+      syncX2ShiftField('x2-cv-shift', 'Xưởng 2', (document.getElementById('x2-cv-date') || {}).value || '', kind === 'xe' ? isXeThanhPos : isCatVanPos);
       syncX2CatVanSpanDom();
       renderX2CatVanSource();
       renderX2CatVanStockBar();
@@ -2939,7 +3049,11 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // ── Vị trí BÀO VÁN (thẻ launcher Xưởng 2 — tab Công Đoạn) ──
     // Form CHỈ có Đầu vào + Số lượng (như Cắt ván — không ô Đầu ra);
     // 2 công đoạn nhỏ: Bào / Chà thùng · kỳ 1/2 tuần · tồn sổ RIÊNG.
-    safeOn('x2-bv-kind', 'change', renderX2BaoVanCalc);
+    safeOn('x2-bv-kind', 'change', () => {
+      const kind = (document.getElementById('x2-bv-kind') || {}).value === 'cha' ? 'cha' : 'bao';
+      syncX2ShiftField('x2-bv-shift', 'Xưởng 2', (document.getElementById('x2-bv-date') || {}).value || '', kind === 'cha' ? isChaThungPos : isBaoVanPos);
+      renderX2BaoVanCalc();
+    });
     // Uỷ nhiệm cho 2 nút Kỳ "1 tuần / 2 tuần" (#x2-bv-span-btns — data-x2-bv-span)
     safeOn('x2-bv-span-btns', 'click', (e) => {
       const b = e && e.target && e.target.closest ? e.target.closest('[data-x2-bv-span]') : null;
@@ -2949,6 +3063,8 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     });
     // Đổi Ngày → nguồn theo kỳ mới (kỳ tính từ ngày) + cập nhật nhãn kỳ
     safeOn('x2-bv-date', 'change', () => {
+      const kind = (document.getElementById('x2-bv-kind') || {}).value === 'cha' ? 'cha' : 'bao';
+      syncX2ShiftField('x2-bv-shift', 'Xưởng 2', (document.getElementById('x2-bv-date') || {}).value || '', kind === 'cha' ? isChaThungPos : isBaoVanPos);
       syncX2BaoVanSpanDom();
       renderX2BaoVanSource();
       renderX2BaoVanStockBar();
@@ -2972,6 +3088,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('x2-xl-top-rows', 'click', onX2TopBundleStockClick);
     safeOn('x2-xl-top-add-row', 'click', () => addX2TopBundleRow());
     safeOn('x2-xl-top-form', 'submit', handleX2TopBundleSubmit);
+    safeOn('x2-xl-top-date', 'change', () => syncX2ShiftField('x2-xl-top-shift', 'Xưởng 2', (document.getElementById('x2-xl-top-date') || {}).value || '', isBoThanhTopPos));
     safeOn('btn-x2-xl-top-reset', 'click', resetX2TopBundleForm);
     // ── Vị trí BÀO TINH (thẻ launcher Xưởng 2 — tab Công Đoạn) ──
     // Form: Ngày bào + Loại bào (Bào tinh / Bào tinh hạ cấp / Bào thanh) + Chọn
@@ -3025,7 +3142,11 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // → nguồn đầu vào lọc lại (KHÔNG lọc theo tuần)
     safeOn('x2-btinh-bt-in-search', 'input', renderBaoThanhInputList);
     safeOn('x2-btinh-bt-in-qty-search', 'input', renderBaoThanhInputList);
-    safeOn('x2-btinh-date', 'change', () => { renderX2BaoThanhForm(); renderX2BaoTinhList(); });
+    safeOn('x2-btinh-date', 'change', () => {
+      syncX2ShiftField('x2-btinh-shift', 'Xưởng 2', (document.getElementById('x2-btinh-date') || {}).value || '', isBaoTinhPos);
+      renderX2BaoThanhForm();
+      renderX2BaoTinhList();
+    });
     safeOn('x2-btinh-form', 'submit', handleXuong2BaoTinhSubmit);
     safeOn('btn-cancel-x2-btinh', 'click', () => resetXuong2BaoTinhForm());
     // Bảng lịch sử bào tinh: thu gọn / mở rộng

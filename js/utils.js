@@ -995,16 +995,18 @@ import { flagOn } from './sys-settings.js';
   }
 
   // Options cho Ô "CA" của các form nhập (chỉ dùng khi bộ phận đang ở chế độ
-  // "Làm ca"). meta = shiftMetaOf(dept) = { 0: {name,start,end}, 1: {...} }.
-  // Mục rỗng = "Cả ngày / chưa rõ ca" — Giai đoạn 2 cho phép lưu lượt không ghi
-  // ca (không cản sản xuất) và gom riêng để minh bạch, KHÔNG tự gán bừa.
+  // "Làm ca"). Chỉ giữ đúng 2 ca chuẩn: index 0 = Ca ngày, index 1 = Ca đêm.
+  // Không tạo option rỗng/“Cả ngày / chưa rõ ca”; record cũ thiếu ca mặc định 0
+  // ở nơi nạp/sync form.
   function shiftOptionsHtml(meta, selected, emptyLabel) {
-    const sel = (selected == null || selected === '') ? '' : String(Number(selected));
-    const opts = [`<option value=""${sel === '' ? ' selected' : ''}>${escapeHTML(emptyLabel || '— Chọn ca —')}</option>`];
-    Object.keys(meta || {}).sort((a, b) => Number(a) - Number(b)).forEach(k => {
-      const m = meta[k] || {};
-      const label = `${m.name || ('Ca ' + (Number(k) + 1))}${(m.start || m.end) ? ` (${m.start || ''}–${m.end || ''})` : ''}`;
-      opts.push(`<option value="${escapeHTML(k)}"${sel === String(k) ? ' selected' : ''}>${escapeHTML(label)}</option>`);
+    const raw = Number(selected);
+    const sel = Number.isFinite(raw) && raw >= 0 && raw <= 1 ? raw : 0;
+    const labels = ['Ca ngày', 'Ca đêm'];
+    const opts = [];
+    [0, 1].forEach(k => {
+      const m = (meta || {})[k] || {};
+      const time = (m.start || m.end) ? ` (${m.start || ''}–${m.end || ''})` : '';
+      opts.push(`<option value="${k}"${sel === k ? ' selected' : ''}>${escapeHTML(labels[k] + time)}</option>`);
     });
     return opts.join('');
   }

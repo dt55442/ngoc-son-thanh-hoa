@@ -168,6 +168,25 @@ check('Implementation parser không dùng eval hoặc Function',
   !xuong2SrcParser.includes('eval(') &&
   !/new\s+Function/.test(xuong2SrcParser) &&
   !/\bFunction\s*\(/.test(xuong2SrcParser));
+check('Helper đầu ra Lọc Thanh: đạt+loại có ưu tiên; fallback ma trận kg/dòng dài kg; không dùng qtyIn',
+  typeof x1.x1LocThanhOutputQtyOf === 'function' &&
+  x1.x1LocThanhOutputQtyOf({ qtyOk: 60 }) === 60 &&
+  x1.x1LocThanhOutputQtyOf({ qtyLoai: 10 }) === 10 &&
+  x1.x1LocThanhOutputQtyOf({ qtyIn: 100, qtyOk: 60, qtyLoai: 10 }) === 70 &&
+  x1.x1LocThanhOutputQtyOf({ qtyIn: 100, matrixRows: [{ weights: { bo: 60, loai: 10 } }] }) === 70 &&
+  x1.x1LocThanhOutputQtyOf({ qtyIn: 100, lengthRows: [{ kg: 60 }, { kg: 10 }] }) === 70 &&
+  (() => {
+    const start = xuong2SrcParser.indexOf('function x1LocThanhOutputQtyOf(r)');
+    if (start < 0) return false;
+    const end = xuong2SrcParser.indexOf('\n  function ', start + 1);
+    const body = xuong2SrcParser.slice(start, end < 0 ? xuong2SrcParser.length : end);
+    return !body.includes('r.qtyIn');
+  })());
+check('Card Lọc Thanh dùng helper qtyOf; capacity dùng helper riêng cho locThanh và giữ d.qtyIn ở 3 X1 đầu',
+  xuong2SrcParser.includes("qtyOf: r => spec.key === 'locThanh'") &&
+  xuong2SrcParser.includes('x1LocThanhOutputQtyOf(r)') &&
+  capacitySrc.includes("qty: c.spec === 'locThanh' ? x1LocThanhOutputQtyOf(r) : d.qtyIn") &&
+  capacitySrc.includes('x1LocThanhOutputQtyOf'));
 
 console.log('--- CẤU TRÚC VÀ DANH MỤC ---');
 check('Lọc Thanh/Bó Xô dùng checkbox hoàn tất từng lô, không có ô kg phân bổ nguồn',
@@ -184,21 +203,27 @@ check('Bổ KHÔNG còn bản rộng (chọn tại ma trận Lọc Thanh); khôn
   !idxHtml.includes('id="x1-bo-lengths-btn"') &&
   idxHtml.includes('id="btn-x1-lt-length-catalog"') &&
   idxHtml.includes('x1-loc-thanh-length-wrap'));
-check('Lọc Thanh chọn nhiều lô; checkbox đóng/mở nằm riêng ở từng dòng lô',
+check('Lọc Thanh chọn nhiều lô bằng popover; chip gọn có số còn và Hết riêng từng lô',
   idxHtml.includes('id="x1-loc-thanh-source-options"') &&
-  idxHtml.includes('<details id="x1-lt-source-dropdown"') &&
+  idxHtml.includes('id="x1-lt-source-dropdown"') &&
+  idxHtml.includes('id="x1-lt-source-trigger"') &&
+  idxHtml.includes('aria-controls="x1-loc-thanh-source-options"') &&
   !idxHtml.includes('id="btn-x1-lt-add-source"') &&
   !idxHtml.includes('>Thêm lô</button>') &&
   idxHtml.includes('id="x1-loc-thanh-source-rows"') &&
+  xuong2SrcParser.includes('data-x1-lt-source-remove') &&
+  xuong2SrcParser.includes('Đã chọn ${sources.length} lô · ${doneCount} lô hết') &&
   !idxHtml.includes('Tổng KL Ước Tính') &&
   !idxHtml.includes('Kg ước tính') &&
   !idxHtml.includes('id="x1-loc-thanh-loss-type"') && !idxHtml.includes('id="x1-loc-thanh-loss-note"') &&
   !idxHtml.includes('x1-lt-drying-note') &&
   idxHtml.includes('x1-lt-done-row" hidden'));
-check('Thanh công cụ nhập hàng loạt có tải mẫu, Excel, paste, phiếu in và preview',
-  idxHtml.includes('id="btn-x1-lt-template"') &&
-  idxHtml.includes('id="btn-x1-lt-import"') &&
-  idxHtml.includes('id="btn-x1-lt-batch-paste"') &&
+check('Thanh công cụ nhập hàng loạt dùng menu Excel; phiếu in ở header; preview giữ logic cũ',
+  idxHtml.includes('id="x1-lt-excel-menu-button"') &&
+  idxHtml.includes('Excel <span') &&
+  idxHtml.includes('>Tải mẫu</button>') &&
+  idxHtml.includes('>Nhập file</button>') &&
+  idxHtml.includes('>Dán từ Excel</button>') &&
   idxHtml.includes('id="btn-x1-lt-paper"') &&
   idxHtml.includes('id="x1-lt-import-file" accept=".xlsx,.xls,.xlsm" hidden') &&
   idxHtml.includes('id="x1-lt-batch-panel" hidden') &&
@@ -226,7 +251,10 @@ check('Events wire toolbar, file, preview and apply through safeOn',
   eventsSrc.includes("safeOn('x1-lt-import-file', 'change'") &&
   eventsSrc.includes("safeOn('x1-lt-batch-text', 'input'") &&
   eventsSrc.includes("safeOn('btn-x1-lt-batch-apply'") &&
-  eventsSrc.includes("safeOn('btn-x1-lt-paper'"));
+  eventsSrc.includes("safeOn('btn-x1-lt-paper'") &&
+  eventsSrc.includes("setLtSourceOpen(false)") &&
+  eventsSrc.includes("setLtExcelMenuOpen(false)") &&
+  eventsSrc.includes('data-x1-lt-source-remove'));
 check('Phơi Sấy ẩn khỏi thao tác và công suất; lưu schema cũ để đọc lịch sử',
   /id="x1-phoi-say-card" hidden/.test(idxHtml) &&
   !/<option value="phoiSay">/.test(idxHtml) &&
@@ -235,7 +263,7 @@ check('Phơi Sấy ẩn khỏi thao tác và công suất; lưu schema cũ để
 check('Events và CSS nối đủ giao diện nhiều lô, danh mục và ma trận kho',
   eventsSrc.includes('data-x1-lt-select-source') &&
   eventsSrc.includes('x1LtAddSource') && eventsSrc.includes('x1LtRemoveSource') &&
-  eventsSrc.includes('ltSourceDropdown.open = false') &&
+  eventsSrc.includes('setLtSourceOpen(false)') &&
   eventsSrc.includes('x1LtLengthAdd') && stylesCss.includes('.x1-lt-source-options') &&
   stylesCss.includes('.x1-lt-source-trigger') &&
   stylesCss.includes('.x1-lt-source-rows') &&
@@ -329,20 +357,21 @@ check('Mỗi dòng lô có checkbox hoàn tất riêng và không có ô kg phâ
   !sourceBox.innerHTML.includes('data-x1-lt-adjustment-reason'));
 g('x1-loc-thanh-mode').value = 'loc-thanh';
 x1.syncX1LocThanhMode();
-check('Ma trận 2 cấp: đủ 12 kích thước, mỗi kích thước có dải 5 chip bản rộng (không phụ thuộc lô Bổ)',
-  (matrixBox.innerHTML.match(/data-x1-lt-chip=/g) || []).length === 60 &&
-  !matrixBox.innerHTML.includes('<option') &&
-  matrixBox.innerHTML.includes('— chọn bản rộng') &&
-  matrixBox.innerHTML.includes('120 mm') && !matrixBox.innerHTML.includes('20 ly'));
+check('Workspace ticket đã được render thay cho ma trận 60 chip cũ',
+  matrixBox.innerHTML.includes('x1-lt-ticket-toolbar') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-add') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-chip') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-width') &&
+  !matrixBox.innerHTML.includes('<select data-x1-lt-ticket-length'));
 g('x1-loc-thanh-mode').value = 'bo-xo';
 x1.syncX1LocThanhMode();
-x1.x1LtToggleWidth(50, 11);
+x1.x1LtTicketToggleLength(50);
+x1.x1LtTicketToggleWidth('11');
 check('Bó xô dùng ma trận kích thước/bản rộng nhưng chỉ còn hai cột khối lượng',
   matrixBox.innerHTML.includes('KL Bó') && matrixBox.innerHTML.includes('KL Loại') &&
   !matrixBox.innerHTML.includes('>A1<') && !matrixBox.innerHTML.includes('Bánh tẻ') &&
   matrixBox.innerHTML.includes('data-x1-lt-c="bo"') &&
   matrixBox.innerHTML.includes('data-x1-lt-c="loai"'));
-x1.x1LtToggleWidth(50, 11);
 g('x1-loc-thanh-mode').value = 'loc-thanh';
 x1.syncX1LocThanhMode();
 check('Events + CSS nối chip bản rộng 2 cấp; đã bỏ wiring picker bản rộng Bổ và ô select cũ',
@@ -762,40 +791,46 @@ check('Lô đóng có ma trận cũ theo số lượng và danh định Sấy Si
 console.log('--- N. BẬT/TẮT CHIP BẢN RỘNG (14/11/2026 — sửa lỗi bấm chip không ăn) ---');
 g('x1-loc-thanh-mode').value = 'loc-thanh';
 x1.syncX1LocThanhMode();
-x1.renderX1LtMatrix();
-check('N1. Ma trận mới trống: đủ 60 chip, chưa có dòng nhập nào',
-  (matrixBox.innerHTML.match(/data-x1-lt-chip=/g) || []).length === 60 &&
-  !matrixBox.innerHTML.includes('data-x1-lt-width='));
-x1.x1LtToggleWidth(50, 11);
-check('N2. Bấm chip 11 ly của 50 mm → hiện dòng nhập + đúng 1 chip bật',
+check('N1. Workspace ticket đã được render',
+  matrixBox.innerHTML.includes('x1-lt-ticket-toolbar') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-add') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-chip') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-width') &&
+  !matrixBox.innerHTML.includes('<select data-x1-lt-ticket-length'));
+check('N2. Phiếu mới không bật chip chiều dài; chip 50 được chọn sau',
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-chip="50"') &&
+  !matrixBox.innerHTML.includes('x1-lt-lchip is-on') &&
+  !matrixBox.innerHTML.includes('data-x1-lt-ticket-length-row="50"'));
+x1.x1LtTicketToggleLength(50);
+x1.x1LtTicketToggleWidth('11');
+check('N3. Bấm chip 11 ly → áp dụng cho chiều dài đã chọn và hiện dòng nhập',
   matrixBox.innerHTML.includes('data-x1-lt-width="11"') &&
   matrixBox.innerHTML.includes('data-x1-lt-len="50"') &&
   (matrixBox.innerHTML.match(/class="x1-lt-wchip is-on"/g) || []).length === 1);
-x1.renderX1LtMatrix();
-check('N3. Vẽ lại ma trận (đồng bộ mây) giữ dòng vừa bật dù chưa nhập số',
-  matrixBox.innerHTML.includes('data-x1-lt-width="11"') &&
-  matrixBox.innerHTML.includes('data-x1-lt-len="50"'));
-x1.x1LtToggleWidth(50, 6);
-check('N4. Bật thêm 6 ly cùng kích thước → 2 dòng 50 mm (ô kích thước gộp rowspan="2")',
-  (matrixBox.innerHTML.match(/data-x1-lt-width="(?:6|11)"/g) || []).length >= 2 &&
-  matrixBox.innerHTML.includes('rowspan="2"'));
-setMatrixCells([fakeMatrixCell(11, 50, 'A', 30)]);
-x1.renderX1LtMatrix();
-check('N5. Số đã nhập được giữ khi vẽ lại (11 ly · 50 mm → A 30 kg)',
-  matrixBox.innerHTML.includes('value="30"'));
-x1.x1LtToggleWidth(50, 11); // stub confirm trả true → đồng ý xoá số
-check('N6. Tắt chip có số (đã xác nhận) → dòng 11 ly biến mất, còn dòng 6 ly',
-  !matrixBox.innerHTML.includes('data-x1-lt-width="11"') &&
-  matrixBox.innerHTML.includes('data-x1-lt-width="6"'));
-setMatrixCells([]);
-x1.renderX1LtMatrix();
-check('N7. Vẽ lại sau khi tắt — dòng 11 ly KHÔNG hồi sinh',
-  !matrixBox.innerHTML.includes('data-x1-lt-width="11"') &&
-  matrixBox.innerHTML.includes('data-x1-lt-width="6"'));
-x1.x1LtToggleWidth(50, 6);
-check('N8. Tắt chip không có số → không hỏi, dòng biến mất sạch',
-  !matrixBox.innerHTML.includes('data-x1-lt-width="6"') &&
+x1.x1LtTicketToggleLength(60);
+check('N4. Bật thêm chiều dài 60 mm; 11 ly được áp dụng cho tất cả chiều dài đã chọn',
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-row="50"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-row="60"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-len="50"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-len="60"') &&
+  (matrixBox.innerHTML.match(/data-x1-lt-width="11"/g) || []).length >= 2);
+x1.x1LtTicketToggleWidth('11');
+check('N5. Tắt 11 ly trên nhiều chiều dài → xóa cả hai dòng',
   !matrixBox.innerHTML.includes('data-x1-lt-width="11"'));
+x1.x1LtTicketToggleWidth('6');
+check('N6. Bật 6 ly cho cả 50 mm và 60 mm',
+  matrixBox.innerHTML.includes('data-x1-lt-len="50"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-len="60"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-width="6"'));
+x1.x1LtTicketToggleLength(50);
+check('N7. Tắt chiều dài 50 mm không làm 60 mm biến mất',
+  !matrixBox.innerHTML.includes('data-x1-lt-ticket-length-row="50"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-row="60"'));
+x1.x1LtTicketToggleWidth('6');
+check('N8. Tắt chip 6 ly không có số → chiều dài còn lại không bị mất',
+  !matrixBox.innerHTML.includes('data-x1-lt-width="11"') &&
+  !matrixBox.innerHTML.includes('data-x1-lt-width="6"') &&
+  matrixBox.innerHTML.includes('data-x1-lt-ticket-length-row="60"'));
 
 console.log('--- MA TRẬN 2 CẤP + PIVOT KHO ---');
 x1.renderX1LtMatrix([
@@ -821,17 +856,56 @@ const idxForm = idxHtml.slice(idxHtml.indexOf('id="x1-loc-thanh-form"'), idxHtml
 check('O1. Đã bỏ ô Ghi Chú khỏi form Lọc Thanh',
   idxHtml.includes('id="x1-loc-thanh-form"') &&
   !idxForm.includes('x1-loc-thanh-note') && !idxForm.includes('Ghi Chù'));
-check('O2. Hàng 2 gọn Hình thức → Ngày; đầu ra được tính từ ma trận',
-  ltFormHtml.indexOf('id="x1-loc-thanh-src"') < ltFormHtml.indexOf('id="x1-loc-thanh-mode"') &&
-  ltFormHtml.indexOf('id="x1-loc-thanh-mode"') < ltFormHtml.indexOf('id="x1-loc-thanh-date"') &&
-  ltFormHtml.indexOf('id="x1-loc-thanh-date"') < ltFormHtml.indexOf('id="x1-loc-thanh-calc"') &&
+check('O2. Header gọn theo thứ tự Ngày Lọc → Hình thức → Chọn lô nguồn; đầu ra được tính từ ma trận',
+  ltFormHtml.includes('class="x1-lt-compact-top"') &&
+  ltFormHtml.indexOf('id="x1-loc-thanh-date"') < ltFormHtml.indexOf('id="x1-loc-thanh-mode"') &&
+  ltFormHtml.indexOf('id="x1-loc-thanh-mode"') < ltFormHtml.indexOf('id="x1-loc-thanh-src"') &&
+  ltFormHtml.indexOf('id="x1-loc-thanh-src"') < ltFormHtml.indexOf('id="x1-loc-thanh-calc"') &&
+  (ltFormHtml.match(/id="x1-loc-thanh-mode"/g) || []).length === 1 &&
+  (ltFormHtml.match(/id="x1-loc-thanh-date"/g) || []).length === 1 &&
   !ltFormHtml.includes('Ước Tính') &&
   !ltFormHtml.includes('kg tươi') &&
   idxHtml.includes('type="hidden" id="x1-loc-thanh-in"'));
-check('O3. Dropdown nguồn KHÔNG tự đóng sau mỗi lần tích — chỉ đóng khi bấm ra ngoài',
-  eventsSrc.includes('ltSourceDropdown.open = false') &&
+check('O3. Popover nguồn giữ mở khi multi-select và đóng ra ngoài/Escape',
+  eventsSrc.includes('setLtSourceOpen(true)') &&
   eventsSrc.includes("e.target.closest('#x1-lt-source-dropdown')") &&
-  !eventsSrc.includes('else if (ltSourceDropdown) ltSourceDropdown.open = false;'));
+  eventsSrc.includes("e.key !== 'Escape'") &&
+  stylesCss.includes('.x1-lt-source-options') &&
+  stylesCss.includes('position: absolute'));
+check('P1. Phiếu ticket chuẩn hóa nhiều chiều dài và export hàm bật/tắt chip',
+  typeof x1.x1LtTicketToggleLength === 'function' &&
+  typeof x1.x1LtTicketSelectLength === 'function' &&
+  xuong2SrcParser.includes('lengths: len > 0 ? [len] : []') &&
+  xuong2SrcParser.includes('lengths,') &&
+  xuong2SrcParser.includes('function x1LtTicketToggleLength') &&
+  xuong2SrcParser.includes('x1LtTicketSelectedLengths') &&
+  !/<select\b[^>]*data-x1-lt-ticket-length(?:["\s])/i.test(
+    xuong2SrcParser.slice(
+      xuong2SrcParser.indexOf('function x1LtTicketRenderWorkspace'),
+      xuong2SrcParser.indexOf('function x1LtTicketSelectLength'))));
+check('P2. Events nối chip chiều dài và chip bản rộng áp dụng theo phiếu',
+  eventsSrc.includes('x1LtTicketToggleLength') &&
+  eventsSrc.includes('[data-x1-lt-ticket-length-chip]') &&
+  eventsSrc.includes('[data-x1-lt-ticket-width]') &&
+  xuong2SrcParser.includes('data-x1-lt-ticket-length-row') &&
+  xuong2SrcParser.includes('Áp dụng bản rộng'));
+check('P3. Refresh và đổi nguồn ưu tiên workspace ticket, không quay lại ma trận cũ',
+  (xuong2SrcParser.match(/if \(ltEntryUi\) \{\s*x1LtTicketRenderWorkspace\(\);/g) || []).length >= 2 &&
+  xuong2SrcParser.includes('function x1LtRefreshDimensions') &&
+  xuong2SrcParser.includes('function x1LtOnSrcChange'));
+check('P4. CSS 55/45, chip bọc dòng và mobile thu gọn',
+  stylesCss.includes('grid-template-columns: minmax(0, 55fr) minmax(0, 45fr)') &&
+  stylesCss.includes('.x1-lt-length-chips') &&
+  stylesCss.includes('flex-wrap: wrap') &&
+  stylesCss.includes('.x1-lt-compact-top') &&
+  stylesCss.includes('@media (max-width: 639.98px)'));
+check('P5. Phiếu mới luôn tạo blank, không clone chiều dài/bản rộng/số liệu hiện tại',
+  xuong2SrcParser.includes('function x1LtTicketCreate(length = 0)') &&
+  xuong2SrcParser.includes('ltEntryTickets = [x1LtTicketCreate(0)]') &&
+  xuong2SrcParser.includes('const ticket = x1LtTicketCreate(0);') &&
+  !xuong2SrcParser.includes('x1LtTicketCreate(current ? current.length : 0)') &&
+  !xuong2SrcParser.includes('x1LtTicketCreate(ticket.length)') &&
+  !xuong2SrcParser.includes('x1LtTicketCreate(defaultChoices[0]'));
 state.xuong1LocThanhRecords = [];
 state.x1LocThanhEditId = null;
 x1.x1LtAddSource(bo1.id);
@@ -848,10 +922,10 @@ check('O4. Dòng lô GỌN: tên lô + checkbox xong riêng (chi tiết lô tron
   !stylesCss.includes('.x1-lt-lot-progress') &&
   !srcRow.includes('x1-lt-source-head') && !srcRow.includes('x1-lt-source-fields'));
 x1.x1LtRemoveSource(bo1.id);
-check('O5. CSS: dòng lô gọn + ma trận cân bằng (chip vừa 1 hàng, cột 170px)',
+check('O5. CSS: dòng lô gọn + workspace phiếu và khung xem trước',
   stylesCss.includes('.x1-lt-src-name') && stylesCss.includes('.x1-lt-source-done') &&
-  stylesCss.includes('.x1-lt-matrix2 thead tr:first-child th:nth-child(1) { width: 170px; }') &&
-  stylesCss.includes('.x1-lt-matrix2 .x1-lt-width-chips { gap: 3px; }'));
+ stylesCss.includes('.x1-lt-workspace { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);') &&
+ stylesCss.includes('.x1-lt-ticket-editor,') && stylesCss.includes('.x1-lt-preview-pane'));
 
 console.log("--- FOCUS: LƯỢT MỚI CẦN MỞ TỪNG LÔ ĐÃ ĐÓNG ---");
 x1.resetX1ChainForm(spLT);
@@ -945,6 +1019,30 @@ check('Submit chỉ cần đầu ra hợp lệ: không kiểm tra potential hay 
   noPotentialSession && noPotentialSession.qtyIn === 1 &&
   noPotentialSession.lotAllocations.length === 1 &&
   noPotentialSession.lotAllocations[0].qtyIn === 0);
+
+console.log('--- X1 PHIẾU NHẬP / MA TRẬN GỘP ---');
+const repeatedTicketMatrix = x1.x1LtTicketAggregateRows([
+  { rows: [{ len: 50, width: 11, classId: 'A', value: 12 }] },
+  { rows: [{ len: 50, width: 11, classId: 'A', value: 28 }] }
+], 'loc-thanh', 'kg');
+check('Tổ hợp lặp giữa hai phiếu được cộng dồn bình thường',
+  repeatedTicketMatrix.rows.length === 1 &&
+  repeatedTicketMatrix.rows[0].len === 50 &&
+  repeatedTicketMatrix.rows[0].width === 11 &&
+  repeatedTicketMatrix.rows[0].weights.A === 40 &&
+  repeatedTicketMatrix.total === 40);
+check('Workspace có editor/preview 55:45 và class rare ẩn qua nút mắt',
+  idxHtml.includes('class="x1-lt-workspace"') &&
+  idxHtml.includes('id="x1-loc-thanh-matrix-preview"') &&
+  stylesCss.includes('grid-template-columns: minmax(0, 55fr) minmax(0, 45fr)') &&
+  xuong2SrcParser.includes('data-x1-lt-ticket-rare') &&
+  xuong2SrcParser.includes("{ id: 'bau', label: 'Cắt đầu'") &&
+  xuong2SrcParser.includes("{ id: 'nonbt', label: 'Bánh tẻ'"));
+check('Delegated ticket events và legacy matrixRows/lengthRows vẫn được hỗ trợ',
+  eventsSrc.includes('ltRows.addEventListener') &&
+  eventsSrc.includes('x1LtTicketToggleWidth') &&
+  xuong2SrcParser.includes('record.entryTickets') &&
+  xuong2SrcParser.includes('record.lengthRows'));
 
 console.log(`\n=== KẾT QUẢ: ${pass} PASS / ${fail} FAIL ===`);
 process.exitCode = fail > 0 ? 1 : 0;

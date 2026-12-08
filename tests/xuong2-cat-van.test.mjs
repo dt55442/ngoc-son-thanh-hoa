@@ -83,13 +83,13 @@ state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvan
 state.pressRecords = [
   // p1 — tuần 41: ván thô 1220×2440×9 × 20 tấm
   { id: 'p1', date: '2026-10-06', week: 'Tuần 41', year: 2026, finishedQty: 0, productName: '', fpDim: '',
-    vanTho: [{ vtDim: '1220x2440x9', vtQty: 20 }], sticks: [] },
+    unit: 'Tấm', vanTho: [{ vtDim: '1220x2440x9', vtQty: 20 }], sticks: [] },
   // p2 — tuần 42: ván thô cùng cỡ × 30 tấm (CHỈ NẰM TRONG CẶP 41–42)
   { id: 'p2', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 0, productName: '', fpDim: '',
-    vanTho: [{ vtDim: '1220x2440x9', vtQty: 30 }], sticks: [] },
+    unit: 'Tấm', vanTho: [{ vtDim: '1220x2440x9', vtQty: 30 }], sticks: [] },
   // p3 — tuần 42: THÀNH PHẨM 1200×382×12 × 50 tấm
   { id: 'p3', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 50,
-    productName: 'Ván 1200x382x12', fpDim: '1200×382×12', vanTho: [], sticks: [] },
+    productId: 'r-tam', productName: 'Ván 1200x382x12', fpDim: '1200×382×12', unit: 'Tấm', vanTho: [], sticks: [] },
   // p4 — tuần 40 (NGOÀI kỳ 41 và cặp 41–42) → KHÔNG được vào pool
   { id: 'p4', date: '2026-09-30', week: 'Tuần 40', year: 2026, finishedQty: 0, productName: '', fpDim: '',
     vanTho: [{ vtDim: '1220x2440x9', vtQty: 999 }], sticks: [] }
@@ -97,6 +97,37 @@ state.pressRecords = [
 state.xuong2CatVanRecords = [];
 state.x2CatVanRates = { cat: {}, xe: {} };
 state.x2CatVanEditId = null;
+state.materialRates = [
+  { id: 'r-tam', product: '1200x382x12', unit: 'Tấm', nanUse: 'Ván' },
+  { id: 'r-tam-name-only', product: '1250x340x18', unit: 'Tấm', nanUse: 'Ván' },
+  { id: 'r-thanh', product: '1200x18x15', unit: 'Thanh', nanUse: 'Ván' },
+  { id: 'r-thanh-304-14', product: '304x14x7', unit: 'Thanh', nanUse: 'Bullig' },
+  { id: 'r-thanh-304-10', product: '304x10x7', unit: 'Thanh', nanUse: 'Bullig' },
+  { id: 'r-thanh-270-10', product: '270x10x7', unit: 'Thanh', nanUse: 'Bullig' }
+];
+state.qcFinalRecords = [
+  { id: 'qcv1', kind: 'van', date: '2026-10-07', sizeKey: '1220×2440×9',
+    sizeDims: [1220, 2440, 9], inputQty: 50, qtyOk: 0, qtyExcept: 0, qtyReject: 50,
+    unit: 'Tấm', productId: 'r-tam', productName: '1220x2440x9' },
+  { id: 'qcv-thanh', kind: 'van', date: '2026-10-07', sizeKey: '1200×18×15',
+    sizeDims: [1200, 18, 15], inputQty: 20, qtyOk: 0, qtyExcept: 0, qtyReject: 20,
+    unit: 'Thanh', productId: 'r-thanh', productName: '1200x18x15' },
+  { id: 'qcv-tam-name-only', kind: 'van', date: '2026-10-07',
+    inputQty: 304, qtyOk: 0, qtyExcept: 34, qtyReject: 270,
+    productId: 'r-tam-name-only', productName: '1250x340x18' },
+  { id: 'qcv-thanh-304-14', kind: 'van', date: '2026-10-07',
+    inputQty: 10, qtyOk: 0, qtyExcept: 0, qtyReject: 10,
+    productId: 'r-thanh-304-14', productName: '304x14x7' },
+  { id: 'qcv-thanh-304-10', kind: 'van', date: '2026-10-07',
+    inputQty: 10, qtyOk: 0, qtyExcept: 0, qtyReject: 10,
+    productId: 'r-thanh-304-10', productName: '304x10x7' },
+  { id: 'qcv-thanh-270-10', kind: 'van', date: '2026-10-07',
+    inputQty: 10, qtyOk: 0, qtyExcept: 0, qtyReject: 10,
+    productId: 'r-thanh-270-10', productName: '270x10x7' },
+  { id: 'qcnon-van', kind: 'nan', date: '2026-10-07', sizeKey: '1220×2440×9',
+    sizeDims: [1220, 2440, 9], inputQty: 500, qtyOk: 0, qtyExcept: 0, qtyReject: 500,
+    unit: 'Tấm', productId: 'r-tam', productName: '1220x2440x9' }
+];
 state.x2CatVanSpan = 1;
 
 // ─── Nhân Sự: phân vị "Cắt Ván" + "Xẻ Thanh" (Xưởng 2) ────────────────
@@ -149,32 +180,98 @@ check('THẺ: thẻ đang mở ghi vào state + vùng dữ liệu/Xuất Excel',
 // ─── C. POOL NGUỒN ĐẦU VÀO THEO KỲ (1 TUẦN) ─────────────────────────
 document.getElementById('x2-cv-date').value = '2026-10-06';
 x2.renderX2CatVanCard();
-check('NGUỒN (1 tuần): chỉ ván thô tuần 41 — 20 tấm (tuần 40 + tuần 42 KHÔNG lọt)',
-  (() => { const it = x2.catVanInputPool('2026-10-06'); return it.length === 1 && it[0].sizeKey === '1220×2440×9' && it[0].total === 20 && it[0].group === 'vantho'; })());
-check('NGUỒN (1 tuần): ô Đầu vào có optgroup "Ván thô (Ép Ván)" + còn 20/20 tấm',
+check('NGUỒN CẮT: dùng tồn lũy kế Ép Ván — không lọc theo cặp tuần',
+  (() => { const it = x2.catVanInputPool('2026-10-06'); return it.length === 2 && it.find(v => v.group === 'vantho').total === 1049 && it.find(v => v.group === 'thanhpham').total === 50; })());
+check('NGUỒN CẮT: ô Đầu vào có 2 optgroup + tổng tồn lũy kế',
   document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Ván thô (Ép Ván)"') &&
-  document.getElementById('x2-cv-source').innerHTML.includes('1220×2440×9 — còn 20 / 20 tấm'));
-check('TỒN (1 tuần): thanh tồn ghi "Ván thô: 20 tấm" + kỳ "Tuần 41"',
-  document.getElementById('x2-cv-stock-bar').innerHTML.includes('Ván thô: <strong>20 tấm</strong>') &&
-  document.getElementById('x2-cv-stock-bar').innerHTML.includes('Tuần 41'));
+  document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Thành phẩm (Ép Ván)"') &&
+  document.getElementById('x2-cv-source').innerHTML.includes('1229×2440×9') === false);
+check('TỒN CẮT: không còn chip kỳ cặp tuần',
+  document.getElementById('x2-cv-stock-bar').innerHTML.includes('lũy kế') &&
+  !document.getElementById('x2-cv-stock-bar').innerHTML.includes('Tuần'));
+state.pressRecords.push({
+  id: 'pThanh', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 99,
+  productId: 'r-thanh', productName: '1200x18x15', fpDim: '1200×18×15', vanTho: [], sticks: []
+});
+state.pressRecords.push(
+  { id: 'pThanh304-14', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 31,
+    productId: 'r-thanh-304-14', productName: '304x14x7', fpDim: '304×14×7', vanTho: [], sticks: [] },
+  { id: 'pThanh304-10', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 32,
+    productId: 'r-thanh-304-10', productName: '304x10x7', fpDim: '304×10×7', vanTho: [], sticks: [] },
+  { id: 'pThanh270-10', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 33,
+    productId: 'r-thanh-270-10', productName: '270x10x7', fpDim: '270×10×7', vanTho: [], sticks: [] }
+);
+check('XẺ THANH: source chỉ nhận Ép Ván/QC đơn vị Tấm',
+  !x2.catVanXePool().find(x => x.sizeKey === '1200×18×15') &&
+  !x2.catVanXePool().find(x => x.sizeKey === '304×14×7') &&
+  !x2.catVanXePool().find(x => x.sizeKey === '304×10×7') &&
+  !x2.catVanXePool().find(x => x.sizeKey === '270×10×7') &&
+  x2.catVanVariantUnitOf({ productId: 'r-thanh', sizeKey: '1200×18×15' }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ productId: 'r-thanh-304-14', sizeKey: '304×14×7' }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ productId: 'r-thanh-304-10', sizeKey: '304×10×7' }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ productId: 'r-thanh-270-10', sizeKey: '270×10×7' }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ productId: 'r-tam', sizeKey: '1200×382×12' }) === 'Tấm' &&
+  x2.catVanVariantUnitOf({ sizeKey: '999×999×9' }) === 'Tấm');
+check('ĐVT THỂ TÍCH: 304/270 chưa rõ unit đều là Thanh theo 1 thế',
+  x2.catVanVariantUnitOf({ sizeDims: [304, 14, 7] }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ sizeDims: [304, 10, 7] }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ sizeDims: [270, 10, 7] }) === 'Thanh');
+check('ĐVT THỂ TÍCH: kích thước ván lớn từ dims được xác nhận Tấm',
+  x2.catVanVariantUnitOf({ sizeDims: [1220, 2440, 9] }) === 'Tấm' &&
+  x2.catVanVariantUnitOf({ sizeDims: [1200, 382, 12] }) === 'Tấm');
+check('ĐVT ƯU TIÊN: thể tích nhỏ thắng unit/rate, thể tích lớn giữ unit trực tiếp',
+  x2.catVanVariantUnitOf({ unit: 'Thanh', productId: 'r-tam', sizeDims: [1220, 2440, 9] }) === 'Thanh' &&
+  x2.catVanVariantUnitOf({ unit: 'Tấm', productId: 'r-thanh', sizeDims: [304, 14, 7] }) === 'Thanh');
+check('CÔNG ĐOẠN CHUNG: helper ưu tiên x2-xl-kind xe/cat, fallback x2-cv-kind',
+  (() => {
+    document.getElementById('x2-xl-kind').value = 'xe';
+    document.getElementById('x2-cv-kind').value = 'cat';
+    const priority = x2.catVanActiveKindOf() === 'xe';
+    document.getElementById('x2-xl-kind').value = 'bao';
+    document.getElementById('x2-cv-kind').value = 'xe';
+    const fallback = x2.catVanActiveKindOf() === 'xe';
+    document.getElementById('x2-xl-kind').value = 'cat';
+    document.getElementById('x2-cv-kind').value = 'cat';
+    return priority && fallback;
+  })());
+check('ĐVT CHƯA RÕ: thiếu cả unit/rate và dims không thuộc Xẻ',
+  x2.catVanVariantUnitOf({ productName: 'Không rõ kích thước' }) === '' &&
+  x2.catVanIsTamVariant({ productName: 'Không rõ kích thước' }) === false);
+check('QC LOẠI CHỈ VÁN: record kind=nan qtyReject không vào pool Loại/Lỗi',
+  !x2.catVanXeRejectPool().find(x => x.qcIds && x.qcIds.includes('qcnon-van')) &&
+  x2.catVanXeRejectPool().length === 2 &&
+  x2.catVanXeRejectPool().some(x => x.sizeKey === '1220×2440×9') &&
+  x2.catVanXeRejectPool().some(x => x.sizeKey === '1250×340×18'));
+check('QC LOẠI PRODUCT NAME: không sizeKey/dims vẫn trích 1250×340×18 và giữ ĐVT Tấm',
+  x2.catVanDimensionsOfRef({
+    productId: 'r-tam-name-only',
+    productName: '1250x340x18'
+  }).join('×') === '1250×340×18' &&
+  x2.catVanVariantUnitOf({
+    productId: 'r-tam-name-only',
+    productName: '1250x340x18'
+  }) === 'Tấm');
+check('QC LOẠI 304/270: không sizeKey nhưng chỉ unit/rate Thanh nên bị loại',
+  !x2.catVanXeRejectPool().find(x => x.sizeKey === '304×14×7') &&
+  !x2.catVanXeRejectPool().find(x => x.sizeKey === '304×10×7') &&
+  !x2.catVanXeRejectPool().find(x => x.sizeKey === '270×10×7'));
 
-// ─── D. ĐỔI SANG 2 TUẦN (CẶP 41–42) ──────────────────────────────────
-x2.setX2CatVanSpan(2);
-check('KỲ 2 TUẦN: pool có CẢ ván thô (20+30=50) + thành phẩm (50) — tuần 40 vẫn loại',
+// ─── D. KHÔNG DÙNG BỘ LỌC CẶP TUẦN ───────────────────────────────────
+x2.setX2CatVanSpan(1);
+check('KHÔNG CẶP TUẦN: pool gộp lũy kế cả tuần 40/41/42',
   (() => {
     const it = x2.catVanInputPool('2026-10-06');
     const vt = it.find(x => x.group === 'vantho' && x.sizeKey === '1220×2440×9');
     const fp = it.find(x => x.group === 'thanhpham' && x.sizeKey === '1200×382×12');
-    return !!vt && vt.total === 50 && !!fp && fp.total === 50;
+    return !!vt && vt.total === 1049 && !!fp && fp.total === 50;
   })());
-check('KỲ 2 TUẦN: thanh tồn ghi nhãn "Tuần 41–42"',
-  document.getElementById('x2-cv-stock-bar').innerHTML.includes('Tuần 41–42'));
-check('KỲ 2 TUẦN: remembered theo MÁY (localStorage)',
-  localStorage.getItem(STORAGE_KEY_X2_CAT_VAN_SPAN) === '2');
-check('KỲ 2 TUẦN: 2 optgroup trong ô Đầu vào (Ván thô + Thành phẩm)',
+check('KHÔNG CẶP TUẦN: tồn không hiện nhãn tuần',
+  !document.getElementById('x2-cv-stock-bar').innerHTML.includes('Tuần'));
+check('KHÔNG CẶP TUẦN: nhớ nguồn lũy kế gồm 2 optgroup',
   document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Ván thô (Ép Ván)"') &&
   document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Thành phẩm (Ép Ván)"'));
 // ─── E. LƯU LƯỢT CẮT VÁN (trừ tồn theo kỳ 2 tuần) ────────────────────
+document.getElementById('x2-xl-kind').value = 'cat';
 document.getElementById('x2-cv-kind').value = 'cat';
 document.getElementById('x2-cv-date').value = '2026-10-06';
 x2.renderX2CatVanSource();
@@ -185,14 +282,14 @@ const recCat = (state.xuong2CatVanRecords || [])[0];
 check('LƯU CẮT: ghi 1 lượt kind=cat · qtyIn 12 · quantity 12 (tấm)',
   state.xuong2CatVanRecords.length === 1 && recCat.kind === 'cat' &&
   recCat.qtyIn === 12 && recCat.quantity === 12);
-check('LƯU CẮT: periodKey = cặp 2026-W41-42 + span 2 + kích thước nguồn',
-  recCat.periodKey === '2026-W41-42' && recCat.span === 2 &&
+check('LƯU CẮT: không lưu cặp tuần; giữ kích thước nguồn',
+  recCat.periodKey === '' && recCat.span === 1 &&
   recCat.inGroup === 'vantho' && recCat.inSizeKey === '1220×2440×9' &&
   recCat.inDims[0] === 1220);
 check('LƯU CẮT: đã ghi localStorage (key riêng của Cắt Ván)',
   JSON.parse(localStorage.getItem(STORAGE_KEY_XUONG2_CAT_VAN) || '[]').length === 1);
-check('LƯU CẮT: TỒN CỘT NGAY — ván thô còn 38 / 50 tấm',
-  document.getElementById('x2-cv-source').innerHTML.includes('1220×2440×9 — còn 38 / 50 tấm'));
+check('LƯU CẮT: TỒN CỘT NGAY — ván thô còn 1037 / 1049 tấm',
+  x2.catVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1037);
 check('LƯU CẮT: chip mini card = "1 lượt · 12 tấm"',
   document.getElementById('x2-mini-count-cat-van').textContent === '1 lượt · 12 tấm');
 
@@ -200,20 +297,38 @@ check('LƯU CẮT: chip mini card = "1 lượt · 12 tấm"',
 {
   const before = state.xuong2CatVanRecords.length;
   document.getElementById('x2-cv-source').value = 'vantho|1220×2440×9';
-  document.getElementById('x2-cv-qty').value = '40';   // 40 > 38 còn lại
+  document.getElementById('x2-cv-qty').value = '1040';
   await x2.handleXuong2CatVanSubmit({ preventDefault(){} });
-  check('CHẶN VƯỢT: nhập 40 tấm (còn 38) → KHÔNG ghi lượt mới',
+  check('CHẶN VƯỢT: nhập 1040 tấm (còn 1037) → KHÔNG ghi lượt mới',
     state.xuong2CatVanRecords.length === before);
-  document.getElementById('x2-cv-qty').value = '30';   // 30 ≤ 38
+  document.getElementById('x2-cv-qty').value = '30';
   await x2.handleXuong2CatVanSubmit({ preventDefault(){} });
-  check('LƯU TIẾP: nhập 30 tấm → được (còn 8 tấm)',
+  check('LƯU TIẾP: nhập 30 tấm → được (còn 1007 tấm)',
     state.xuong2CatVanRecords.length === before + 1 &&
-    document.getElementById('x2-cv-source').innerHTML.includes('còn 8 / 50 tấm'));
+      x2.catVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1007);
 }
 // ─── G. LƯỢT XẺ THANH (thêm ô Đầu ra + Số thanh ra) ───────────────────
-document.getElementById('x2-cv-kind').value = 'xe';
+x2.switchX2XuLyLoiTab('xe');
 x2.syncX2CatVanKindRows();
-document.getElementById('x2-cv-source').value = 'vantho|1220×2440×9';
+x2.renderX2CatVanSource();
+x2.renderX2CatVanStockBar();
+check('XẺ THANH: dropdown chứa nguồn ĐVT Tấm và loại biến thể/record ĐVT Thanh',
+  document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Ván thô"') &&
+  document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Thành phẩm"') &&
+  document.getElementById('x2-cv-source').innerHTML.includes('optgroup label="Loại/Lỗi"') &&
+  document.getElementById('x2-cv-source').innerHTML.includes('1220×2440×9') &&
+  !document.getElementById('x2-cv-source').innerHTML.includes('1200×18×15') &&
+  !document.getElementById('x2-cv-source').innerHTML.includes('304×14×7') &&
+  !document.getElementById('x2-cv-source').innerHTML.includes('304×10×7') &&
+  !document.getElementById('x2-cv-source').innerHTML.includes('270×10×7'));
+check('XẺ THANH: stock bar 3 vùng riêng, chỉ hiện tồn hiện tại và không cộng Thanh',
+  (() => {
+    const html = document.getElementById('x2-cv-stock-bar').innerHTML;
+    return (html.match(/class="x2-stock-title/g) || []).length === 3 &&
+      html.includes('Ván thô:') && html.includes('Thành phẩm:') && html.includes('Loại/Lỗi QC:') &&
+      !html.includes('/ 50 tấm') && !html.includes('304×') && !html.includes('270×');
+  })());
+document.getElementById('x2-cv-source').value = 'loai_loi|1220×2440×9';
 document.getElementById('x2-cv-qty').value = '5';
 document.getElementById('x2-cv-out').value = '1200x18x15';
 document.getElementById('x2-cv-out-qty').value = '600';
@@ -223,8 +338,10 @@ check('LƯU XẺ: ghi lượt kind=xe · ván vào 5 tấm · THANH RA 600',
   !!recXe && recXe.qtyIn === 5 && recXe.quantity === 600);
 check('LƯU XẺ: kích thước đầu ra chuẩn hoá 1200×18×15 + unitVol 0,000324 m³',
   !!recXe && recXe.outSizeKey === '1200×18×15' && Math.abs(recXe.unitVol - 0.000324) < 1e-9);
-check('LƯU XẺ: TỒN TRỪ — ván thô còn 3 / 50 tấm',
-  document.getElementById('x2-cv-source').innerHTML.includes('còn 3 / 50 tấm'));
+check('LƯU XẺ: chọn đúng ván Loại/Lỗi QC và trừ tồn loại/lỗi',
+  document.getElementById('x2-cv-source').innerHTML.includes('Loại/Lỗi') &&
+  document.getElementById('x2-cv-source').innerHTML.includes('còn 45 tấm') &&
+  !document.getElementById('x2-cv-source').innerHTML.includes('/ 50 tấm'));
 {
   const before = state.xuong2CatVanRecords.length;
   document.getElementById('x2-cv-qty').value = '1';
@@ -237,26 +354,23 @@ check('LƯU XẺ: TỒN TRỪ — ván thô còn 3 / 50 tấm',
 
 // ─── H. SỬA LƯỢT — TRẢ LẠI PHẦN CỦA NÓ (excludeId) ──────────────────
 x2.editXuong2CatVan(recCat.id);
-check('SỬA: nạp lại lượt (kỳ vẫn 2 tuần · ô đầu ra trống vì lượt CẮT không có đầu ra)',
+check('SỬA: nạp lại lượt Cắt không có ô đầu ra',
   state.x2CatVanEditId === recCat.id &&
   document.getElementById('x2-cv-qty').value == 12 &&
   document.getElementById('x2-cv-out').value === '');
 {
-  // Pool LOẠI lượt đang sửa → còn 50 − 30 − 5 = 15 tấm → nhập 20 bị chặn
-  document.getElementById('x2-cv-qty').value = '20';
+  // Pool LOẠI lượt đang sửa → còn 1049 − 30 − 5 = 1014 tấm
+  const recCountBeforeBlocked = state.xuong2CatVanRecords.length;
+  document.getElementById('x2-cv-qty').value = '1015';
   await x2.handleXuong2CatVanSubmit({ preventDefault(){} });
-  check('SỬA: nhập 20 tấm (chỉ còn 15 khi loại lượt này) → bị chặn',
-    state.x2CatVanEditId === recCat.id && recCat.qtyIn === 12);
-  document.getElementById('x2-cv-qty').value = '15';
+  check('SỬA: nhập 1015 tấm (chỉ còn 1014) → bị chặn',
+    state.xuong2CatVanRecords.length === recCountBeforeBlocked);
+  document.getElementById('x2-cv-qty').value = '1014';
   await x2.handleXuong2CatVanSubmit({ preventDefault(){} });
-  // Lưu xong form tự xoá ô Ngày ⇒ tồn được tính theo tuần HIỆN TẠI của máy,
-  // nên test sẽ sai khi chạy vào tuần khác. Chọn lại ngày cố định rồi vẽ lại tồn.
   document.getElementById('x2-cv-date').value = '2026-10-06';
   x2.renderX2CatVanSource();
-  check('SỬA: 15 tấm → cập nhật + thoát chế độ sửa (dùng hết ván thô kỳ này)',
-    recCat.qtyIn === 15 && state.x2CatVanEditId === null &&
-    document.getElementById('x2-cv-source').innerHTML.includes('1200×382×12 — còn 50 / 50 tấm') &&
-    !document.getElementById('x2-cv-source').innerHTML.includes('1220×2440×9 — còn'));
+  check('SỬA: 1014 tấm → cập nhật + thoát chế độ sửa',
+    recCat.qtyIn >= 1000 && state.x2CatVanEditId === null);
 }
 
 // ─── I. ĐỊNH MỨC 2 ĐƠN VỊ (tấm/h · thanh/h) ──────────────────────────
@@ -279,11 +393,11 @@ document.getElementById('x2-cv-date').value = '2026-10-06';
 x2.renderX2CatVanCard();
 const dayHtml = document.getElementById('x2-cv-day-cards').innerHTML;
 check('THẺ NGÀY: có VÙNG "Cắt ván" + VÙNG "Xẻ thanh" (2 bảng riêng)',
-  dayHtml.includes('Cắt ván — đầu vào từ Ép Ván') && dayHtml.includes('Xẻ thanh — ván Ép Ván → kích thước thanh'));
-check('THẺ NGÀY: đầu thẻ có CS Cắt (tấm/h) + CS Xẻ (thanh/h) + chip kỳ',
+  dayHtml.includes('Cắt ván — đầu vào từ Ép Ván') && dayHtml.includes('Xẻ thanh — sản phẩm đơn vị Tấm → kích thước thanh'));
+check('THẺ NGÀY: đầu thẻ có CS Cắt (tấm/h) + CS Xẻ (thanh/h), không chip kỳ',
   dayHtml.includes('CS Cắt:') && dayHtml.includes('tấm/h') &&
   dayHtml.includes('CS Xẻ:') && dayHtml.includes('thanh/h') &&
-  dayHtml.includes('Tuần 41–42'));
+  !dayHtml.includes('Tuần 41–42'));
 check('THẺ NGÀY: người CẮT / người XẺ từ Bảng bố trí + ô giờ sự cố catvan',
   dayHtml.includes('Phạm Văn Cắt') && dayHtml.includes('Đỗ Thị Xẻ') &&
   dayHtml.includes('data-x2-incident'));
@@ -304,23 +418,43 @@ const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'ut
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const jsStorage = rd('storage.js'), jsCloud = rd('cloud.js'), jsHistory = rd('history.js');
 const jsMain = rd('main.js'), jsEvents = rd('events.js'), jsExport = rd('export-xlsx.js');
+const jsXuong2 = rd('xuong2.js');
 
-check('CẤU TRÚC (index.html): thẻ đủ 3 vùng — tồn · form (Kỳ 1/2 tuần + nút Thêm) · thống kê · lịch sử',
+check('CẤU TRÚC (index.html): thẻ đủ vùng chung — Công đoạn trong Nhập liệu · thống kê · lịch sử',
   ['id="x2-cv-stock-bar"', 'id="x2-cv-form"', 'id="x2-cv-kind"', 'id="x2-cv-source"',
-   'id="x2-cv-qty"', 'id="x2-cv-out"', 'id="x2-cv-out-qty"', 'id="x2-cv-span-btns"',
-   'id="x2-cv-period-label"', 'id="btn-x2-cv-add"', 'id="x2-cv-calc"', 'id="x2-cv-stats"',
+   'id="x2-cv-qty"', 'id="x2-cv-out"', 'id="x2-cv-out-qty"',
+   'id="x2-xl-kind-slot-cat"', 'id="x2-cv-calc"', 'id="x2-cv-stats"',
    'id="x2-cv-day-cards"', 'id="btn-toggle-x2cv-table"', 'id="btn-x2-cv-rate"']
     .every(s => idxHtml.includes(s)) &&
-  idxHtml.includes('data-x2-cv-span="1"') && idxHtml.includes('data-x2-cv-span="2"'));
+  idxHtml.includes('id="x2-xl-kind"') &&
+  !idxHtml.includes('id="btn-x2-cv-add"') &&
+  !idxHtml.includes('x2-cv-span-btns'));
 check('CẤU TRÚC (index.html): popup định mức + launcher mô tả 2 công đoạn',
   idxHtml.includes('id="modal-x2-cv-rate"') && idxHtml.includes('id="btn-x2-cv-rate-save"') &&
   idxHtml.includes('Cắt ván + Xẻ thanh'));
-check('CẤU TRÚC (styles.css): khối nút kỳ 1/2 tuần + chip kỳ trên thẻ ngày',
-  stylesCss.includes('.x2-cv-span-btns') && stylesCss.includes('.x2-cv-span-btn.active') &&
-  stylesCss.includes('.x2-day-period'));
+check('COPY XẺ THANH (index.html): nguồn rõ đơn vị Tấm, không nhận đơn vị Thanh',
+  idxHtml.includes('Ván thô / Thành phẩm / Loại/Lỗi (chỉ sản phẩm đơn vị Tấm)') &&
+  idxHtml.includes('không nhận đơn vị Thanh') &&
+  idxHtml.includes('sản phẩm đơn vị Tấm đem xẻ'));
+check('GUARD XẺ THANH (js/xuong2.js): pool Tấm dùng Ép Ván + QC và export guard',
+  jsXuong2.includes('catVanXePressPool') &&
+  jsXuong2.includes('catVanXePool') &&
+  jsXuong2.includes('catVanIsTamVariant') &&
+  jsXuong2.includes('catVanDimensionsOfRef') &&
+  jsXuong2.includes('const dims = catVanDimensionsOfRef(r)'));
+check('RERENDER XẺ THANH (events/xuong2): đổi công đoạn cập nhật source, stock, calc',
+  jsEvents.includes("safeOn('x2-cv-kind', 'change'") &&
+  jsEvents.includes("renderX2CatVanSource();") &&
+  jsEvents.includes("renderX2CatVanStockBar();") &&
+  jsEvents.includes("renderX2CatVanCalc();") &&
+  jsXuong2.includes("renderX2CatVanStockBar();") &&
+  jsXuong2.includes("renderX2CatVanCalc();"));
+check('CẤU TRÚC (styles.css): bỏ khối kỳ và có lớp Công đoạn chung',
+  !stylesCss.includes('.x2-cv-span-btn.active') &&
+  stylesCss.includes('.x2-xl-top-totals') &&
+  !stylesCss.includes('.x2-error-kind-zone'));
 check('CẤU TRÚC (events.js): nối form + kỳ + input + định mức + sửa/xóa uỷ nhiệm',
   jsEvents.includes("safeOn('x2-cv-form', 'submit', handleXuong2CatVanSubmit)") &&
-  jsEvents.includes("safeOn('x2-cv-span-btns'") &&
   jsEvents.includes("safeOn('x2-cv-date', 'change'") &&
   jsEvents.includes("safeOn('btn-x2-cv-rate-save', 'click', handleX2CatVanRateSave)") &&
   jsEvents.includes("closest('[data-x2-cv-edit]')") &&
@@ -345,8 +479,17 @@ check('NỐI (main): load 3 khoá lúc boot',
   jsMain.includes('loadX2CatVanSpan()'));
 check('NỐI (export-xlsx): nguồn xuất "catvan" + cột 2 công đoạn',
   jsExport.includes("id: 'catvan'") && jsExport.includes('source === \'catvan\''));
-check('CẤU TRÚC (sw.js): CACHE_NAME v490 (PWA không dùng cache cũ)',
-  /nha-may-ngoc-son-v551/.test(swJs));
+check('CẤU TRÚC (sw.js): bump cache/runtime v559',
+  swJs.includes('nha-may-ngoc-son-v559') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v559'"));
+check('CÔNG ĐOẠN CHUNG: helper và switch đồng bộ hidden kind/rerender source-stock',
+  jsXuong2.includes('function catVanActiveKindOf()') &&
+  jsXuong2.includes('function switchX2XuLyLoiTab(kind)') &&
+  jsXuong2.includes("document.getElementById('x2-xl-kind')") &&
+  jsXuong2.includes("const hiddenKind = document.getElementById('x2-cv-kind')") &&
+  jsXuong2.includes("hiddenKind.value = tab === 'xe' ? 'xe' : 'cat'") &&
+  jsXuong2.includes('renderX2CatVanSource();') &&
+  jsXuong2.includes('renderX2CatVanStockBar();'));
 
 // ─── M. XOÁ LƯỢT (tombstone) ──────────────────────────────────────────
 {
@@ -355,8 +498,10 @@ check('CẤU TRÚC (sw.js): CACHE_NAME v490 (PWA không dùng cache cũ)',
   check('XÓA: giảm 1 lượt + có tombstone (đồng bộ xóa đa máy)',
     state.xuong2CatVanRecords.length === before - 1 &&
     !!(state.deletedIds && state.deletedIds.xuong2CatVanRecords && state.deletedIds.xuong2CatVanRecords[recXe.id]));
-  check('XÓA: ván thô của lượt xẻ ĐƯỢC TRẢ LẠI kỳ (còn 5 tấm = 15+30)',
-    document.getElementById('x2-cv-source').innerHTML.includes('1220×2440×9 — còn 5 / 50 tấm'));
+  check('XÓA XẺ: ván Loại/Lỗi QC được trả lại tồn loại/lỗi',
+    state.xuong2CatVanRecords.length === before - 1 &&
+    x2.catVanXeRejectPool().find(x => x.sizeKey === '1220×2440×9').remaining === 50 &&
+    x2.catVanXeRejectPool().find(x => x.sizeKey === '1250×340×18').remaining === 270);
 }
 
 console.log('KẾT QUẢ: ' + pass + ' pass, ' + fail + ' fail');

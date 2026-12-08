@@ -1,3 +1,71 @@
+# 2026-12-08 — Triệt để nguồn Xẻ thanh theo unit/volume
+- [x] Runtime: thêm `catVanDimensionsOfRef`, dùng chung cho unit/pool Ép Ván/QC và rerender đổi công đoạn.
+- [x] Regression: record QC chỉ có `productName`, giữ 1250×340×18 Tấm và loại 304/270 Thanh.
+- [x] Cache v558 + test cat/capacity + `git diff --check`.
+- [x] Resolver ưu tiên unit trực tiếp/rate, fallback thể tích 1 thế <0.0015 m³ = Thanh / >=0.0015 m³ = Tấm.
+- [x] Reject Pool bắt buộc QC `kind='van' + qtyReject>0`, chỉ nhận biến thể Tấm theo unit/rate hoặc thể tích.
+- [x] Ép Ván Pool giữ guard `catVanIsTamVariant(ref)` cho cả Ván thô/Thành phẩm.
+- [x] Dropdown chỉ còn remaining và giữ 3 optgroup Xẻ; stock bar 3 zone Xẻ, Cắt giữ 2 zone.
+- [x] Chạy node --check, test cat van 56+, và git diff --check.
+
+# 2026-12-08 — Hoàn tất 3 vùng nguồn Xẻ thanh
+- [x] `catVanVariantUnitOf` không mặc định Tấm; chỉ xác nhận Tấm qua unit trực tiếp hoặc dòng định mức.
+- [x] Pool Loại/Lỗi và Ép Ván loại ĐVT Thanh 304×14×7, 304×10×7, 270×10×7 theo unit/rate, không dùng kích thước heuristic.
+- [x] Dropdown Xẻ thanh giữ 3 optgroup Ván thô / Thành phẩm / Loại/Lỗi và chỉ hiện “còn X tấm”.
+- [x] Stock bar Xẻ thanh có 3 `.x2-stock-title` riêng cho từng vùng, không cộng tồn Thanh.
+- [x] Cắt ván giữ 2 pool vùng Ép Ván; thêm fixture 304/270 Thanh và test copy 3 vùng.
+- [x] Chạy `node --check`, focused test và `git diff --check`.
+
+## Handoff hoàn tất nguồn Xẻ thanh
+## Tác vụ
+Hoàn chỉnh resolver/unit, pool, dropdown và stock bar cho 3 vùng nguồn Xẻ thanh Xưởng 2.
+## Kết quả
+Variant chưa xác nhận không còn được mặc định Tấm; 304/270 Thanh bị loại theo unit/rate trong cả pool Ép Ván và QC. Dropdown 3 optgroup chỉ hiển thị tồn hiện tại, stock bar tách 3 vùng và Cắt ván giữ 2 nhóm.
+## File đã thay đổi
+`js/xuong2.js`, `index.html`, `styles.css`, `tests/xuong2-cat-van.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke dữ liệu thật.
+## Bước tiếp theo đề xuất
+Kiểm tra trực quan ba dòng stock và dropdown với dữ liệu 304/270 có/không định mức Tấm.
+
+# 2026-12-08 — Xẻ thanh: nguồn ĐVT Tấm
+- [x] Xẻ thanh lấy nguồn từ thành phẩm/ván lũy kế Ép Ván và Loại/Lỗi QC, chỉ khi sản phẩm/biến thể có unit Tấm.
+- [x] Loại record/biến thể unit Thanh khỏi dropdown Xẻ thanh, kể cả kích thước 1200×18×15.
+- [x] Cập nhật copy index/xuong2 theo cụm 'sản phẩm đơn vị Tấm'.
+- [x] Chạy node --check và test static xuong2-cat-van.
+
+## Handoff Xẻ thanh ĐVT Tấm
+## Tác vụ
+Giới hạn nguồn đầu vào Xẻ thanh Xưởng 2 theo đơn vị Tấm.
+## Kết quả
+Dropdown Xẻ nhận thành phẩm/ván lũy kế Ép Ván và Loại/Lỗi QC chỉ khi unit Tấm; record/biến thể unit Thanh bị loại. Copy đã đổi sang 'sản phẩm đơn vị Tấm'; không đổi data model/cache.
+## File đã thay đổi
+`js/xuong2.js`, `index.html`, `tests/xuong2-cat-van.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke.
+## Bước tiếp theo đề xuất
+Kiểm tra trực quan dropdown Xẻ thanh với dữ liệu thật có record unit Thanh/Tấm.
+
+# 2026-12-07 — X1 ticket editor / aggregate preview
+- [x] Thay ma trận dài bằng editor ticket bên trái (45%) và preview gộp bên phải (55%); giữ nguồn/ngày compact.
+- [x] Thêm nhiều ticket, chọn chiều dài/bản rộng, class order gọn và ẩn Cắt đầu/Bánh tẻ bằng nút mắt.
+- [x] Lưu `entryTickets` tùy chọn; đọc fallback `matrixRows`/`lengthRows`; tổ hợp lặp cộng dồn.
+- [x] Thêm delegated event và regression focused; không bump cache/PWA.
+
+## Handoff X1 ticket editor
+## Tác vụ
+Đổi UI Lọc Thanh/Bó Xô sang nhập theo ticket và ma trận preview tổng hợp.
+## Kết quả
+Editor/preview chia 45:55; ticket giữ dữ liệu theo chiều dài+bản rộng+class, các tổ hợp trùng cộng dồn; vẫn đọc legacy và giữ submit hiện tại.
+## File đã thay đổi
+`index.html`, `js/xuong2.js`, `js/events.js`, `styles.css`, `tests/xuong1-bo-lengths.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke.
+## Bước tiếp theo đề xuất
+Kiểm tra trực quan desktop/mobile, chỉnh ticket, chuyển phiếu và lưu/sửa dữ liệu legacy.
+## Ghi chú
+`_shared-rules.md` và `handoff-template.md` không tồn tại; SQL todo session database không có interface trong toolset.
+
 # 2026-12-06 — Giản lược tỷ lệ nan thô
 - [x] Giữ một Doughnut “Loại nan”, bỏ Doughnut/markup Độ dày và title panel.
 - [x] Chuyển tháng, Tổng/Độ dày, cls A/A1/B vào `.nan-inv-toolbar`.
@@ -222,4 +290,96 @@ ode --test tests/hr-overtime.test.mjs đạt 100 pass, 0 fail.**
 - [ ] Batch 3: report/leadership/trace/shift exact failures
 - [ ] Run three validation batches and inspect changed diff
 - [x] Fix remaining capacity proxy assertion: one indexed forEach, zero full-array filter
+
+# 2026-12-07 — Xưởng 2 Xử lý lỗi / nguồn / lịch sử
+- [x] Gom Công đoạn chung duy nhất vào vùng 1 Nhập Liệu, giữ hidden compatibility cho Cắt/Xẻ/Bào/Chà.
+- [x] Bỏ bộ lọc cặp tuần ở Cắt ván/Bào/Chà; Xẻ thanh dùng nguồn qtyReject của lượt QC Kiểm Ván.
+- [x] Đổi lịch sử Bó Thanh Tóp sang bảng chuyên nghiệp, responsive desktop/mobile.
+- [x] Cập nhật regression Cắt/Xẻ/Bào/Chà và static top-history.
+- [ ] Smoke trình duyệt trực quan desktop/mobile.
+
+## Handoff Xưởng 2
+## Tác vụ
+Hoàn thiện UI thẻ Xử lý lỗi, nguồn dữ liệu Xẻ thanh và lịch sử Bó Thanh Tóp.
+## Kết quả
+Trường Công đoạn chỉ hiển thị một lần trong vùng 1 Nhập liệu chung; Cắt/Bào/Chà dùng nguồn tồn lũy kế không cặp tuần; Xẻ thanh dùng ván Loại/Lỗi từ QC Kiểm Ván; lịch sử Bó Tóp hiện bảng chuyên nghiệp có cột rõ ràng và chuyển dạng responsive trên mobile.
+## File đã thay đổi
+`index.html`, `styles.css`, `js/xuong2.js`, `tests/xuong2-cat-van.test.mjs`, `tests/xuong2-bao-van.test.mjs`, `tests/kho.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke trực quan.
+## Bước tiếp theo đề xuất
+Mở thẻ Xử lý lỗi trên desktop/mobile, kiểm tra chuyển Công đoạn, nguồn Xẻ thanh QC Loại/Lỗi và cuộn/bố cục bảng lịch sử Bó Thanh Tóp.
+# 2026-12-07 — Xưởng 2: khối Công đoạn trong từng form
+- [x] Chuyển đúng cùng một `#x2-xl-kind` vào hàng Ngày > Công đoạn của Cắt/Xẻ, Bào/Chà, Bó Thanh Tóp.
+- [x] Bỏ nút Thêm Cắt/Bào; giữ nút Thêm Lô Bó.
+- [x] Render lịch sử Bó Thanh Tóp bằng `.x2-day-card/.x2-day-head/.x2-day-table`.
+- [x] Cập nhật static tests, chạy syntax/focused/gdiff và ghi handoff.
+
+## Handoff Xưởng 2 — Công đoạn trong form
+### Tác vụ
+Đưa field Công đoạn vào đúng từng form Cắt/Xẻ, Bào/Chà, Bó Thanh Tóp và đổi lịch sử Bó Tóp sang thẻ ngày chuẩn.
+### Kết quả
+Một element `#x2-xl-kind` duy nhất được di chuyển DOM theo công đoạn; bỏ nút Thêm Cắt/Bào; giữ nút Thêm Lô Bó; lịch sử Bó Tóp gom theo ngày, hiển thị người làm, giờ HC/TC, công suất thực thanh/h, tổng lô/thanh và bảng lô.
+### File đã thay đổi
+`index.html`, `js/xuong2.js`, `styles.css`, `tests/xuong2-cat-van.test.mjs`, `tests/xuong2-bao-van.test.mjs`, `tests/kho.test.mjs`, `patterns/errors.md`, `plan.md`.
+### Lỗi còn lại
+Suite `kho.test.mjs` còn 2 assertion PWA cache v533/v551 chỉ do không bump cache theo yêu cầu — 138/140 pass. Không có scope approval về cache.
+### Bước tiếp theo đề xuất
+Browser smoke chuyển Cắt → Xẻ → Bào → Chà → Bó Tóp và kiểm tra field Công đoạn không trùng/không rơi khỏi form trên desktop/mobile.
+
+# Handoff ki?m th? L?c ?ng � 2026-12-07
+## T�c v?
+Ki?m tra change theo 4 di?u ki?n; kh�ng s?a production/test code.
+## K?t qu?
+DOM d� c� S�t M?t tru?c ?ng �?t; logic nh?p/t�nh/clamp hi?n d�ng. xuong1.test.mjs: 191 pass/5 fail; fail PWA/nav/legacy kh�ng li�n quan. x2-form-keep-selection.test.mjs: 48 pass/1 fail; fail PWA cache. Bug src change l�m � �?t kh�ng d?ng b?.
+## File d� thay d?i
+Kh�ng d?i code. C?p nh?t patterns/errors.md, plan.md.
+## L?i c�n l?i
+js/events.js src change kh�ng g?i updateLocOngOk; m?c Trung b�nh.
+## Bu?c ti?p theo d? xu?t
+Sau src sync g?i c?p nh?t � �?t; rerun hai suite focused.
+
+# 2026-12-07 — Bố trí form Lọc Ống Xưởng 1
+- [x] Đưa Ngày Lọc lên hàng 1 trước Lượt Bốc (nguồn).
+- [x] Đưa ba ô KL và Ghi Chú về hàng 2 theo thứ tự KL Đem Lọc, Sót Mắt, Ống Đạt, Ghi Chú.
+- [x] Thêm CSS scoped `#x1-loc-ong-card`, desktop và mobile; không sửa công đoạn khác hoặc JS lưu/xuất.
+- [x] Cập nhật C10 static để kiểm tra thứ tự DOM và grid scoped.
+- [x] Chạy `node --check js/events.js`, `node --check tests/xuong1.test.mjs`, `git diff --check`.
+
+## Handoff bố trí Lọc Ống
+### Tác vụ
+Sắp lại markup form Lọc Ống thành 2 hàng và CSS responsive scoped.
+### Kết quả
+Hàng 1 Ngày Lọc cố định 155px và nguồn chiếm phần còn lại; hàng 2 ba ô KL cố định 160px và Ghi Chú chiếm phần còn lại. Mobile chia hai cột, Ghi Chú full-width và hàng Ngày/Nguồn stack dưới 420px.
+### File đã thay đổi
+`index.html`, `styles.css`, `tests/xuong1.test.mjs`, `plan.md`, `patterns/errors.md`.
+### Lỗi còn lại
+Suite Xưởng 1 đạt C10 PASS; còn 5 assertion PWA/nav/legacy đã tồn tại không thuộc thay đổi layout.
+### Bước tiếp theo đề xuất
+Browser smoke form tại desktop và mobile; không cần đổi JS/lưu/xuất.
+
+# 2026-12-08 — Đồng bộ công đoạn Cắt/Xẻ và ngưỡng unit 304/270
+- [x] `catVanVariantUnitOf` tính dims/volume trước direct/rate; volume <0.0015 m³ luôn trả Thanh.
+- [x] Thêm `catVanActiveKindOf`, ưu tiên `#x2-xl-kind` xe/cat và fallback `#x2-cv-kind`, dùng trong pool/render/sync.
+- [x] `switchX2XuLyLoiTab` luôn set hidden kind và rerender source/stock.
+- [x] Cập nhật test direct Tấm+304 thành Thanh, thêm static helper/switch và bump cache v559.
+- [x] Chạy node check, cat test, capacity test, git diff check.
+
+## Handoff
+## Tác vụ
+Đồng bộ helper công đoạn Cắt/Xẻ, sửa phân loại kích thước nhỏ và bump PWA.
+## Kết quả
+`catVanVariantUnitOf` kiểm tra volume trước unit/rate; 304/270 nhỏ luôn Thanh. Mọi pool/render/sync dùng common kind helper; switch đồng bộ hidden kind và rerender source/stock. Cache v559.
+## File đã thay đổi
+`js/xuong2.js`, `js/state.js`, `sw.js`, `tests/xuong2-cat-van.test.mjs`, `tests/capacity.test.mjs`, `plan.md`, `patterns/errors.md`.
+## Lỗi còn lại
+Chưa chạy browser smoke dữ liệu thật.
+## Bước tiếp theo đề xuất
+Kiểm tra trực quan tab chung Cắt/Xẻ và dropdown/stock bar trên dữ liệu 304/270.
+
+# 2026-12-08 — Ca làm việc Xưởng 2 / Ép Ván
+- [x] `shiftOptionsHtml` chỉ còn 2 option chuẩn: index 0 Ca ngày, index 1 Ca đêm; không tạo empty option.
+- [x] `syncX2ShiftField` mặc định 0 cho form mới và nạp `shiftIdx` khi sửa; record cũ thiếu ca mặc định Ca ngày.
+- [x] Thêm ô ca cho Ép Ván, Cắt Chọn, Bốc Luồng, Bào Tinh, Bào Ván, Cắt Ván, Bullig và Bó Thanh Tóp; giữ kho/launcher không có record.
+- [ ] Kiểm tra suite shift-split sau khi cập nhật fixture legacy; lần chạy gần nhất còn 1 assertion J6 số công suất do fixture cũ.
 

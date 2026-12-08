@@ -9,7 +9,7 @@ import { attRecordOf, attStatusOf, approvedLeaveOn, hrAssignmentsOf, hrEmpById, 
 import { getUniqueNanTypes, getWeekNumber, getYearFromWeek, renderPlanningView, getMaxProductionForProduct, getPlanningTonByWeek, getActualPressedByWeek, getBaoTinhConvertedByWeek, getBaoTinhStockByConversionYear, rateDisplayLabel, rateNanUse, rateUnit } from './planning.js';
 import { STORAGE_KEY_PRESS_INVENTORY_ADJUSTMENTS, STORAGE_KEY_PRESS_NOTES, STORAGE_KEY_PRESS_RECORDS, STORAGE_KEY_PV_CHART_MODE, STORAGE_KEY_X2_EP_VAN_RATE, state } from './state.js';
 import { safeSetItemWithRecovery } from './storage.js'; // GHI AN TOÀN — tự dọn bản cất cũ khi bộ nhớ đầy (17/11/2026)
-import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, numRangeText, parseNumRange, shiftBreakdownHtml, shiftGroupRows, showToast, stageEffHours, stageIncidentInputHtml, stageIncidentOf, uiChartWinSize } from './utils.js';
+import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, numRangeText, parseNumRange, shiftBreakdownHtml, shiftGroupRows, shiftOptionsHtml, showToast, stageEffHours, stageIncidentInputHtml, stageIncidentOf, uiChartWinSize } from './utils.js';
 
   // =============================================================
   // SẢN LƯỢNG ÉP VÁN (PRESS VIEW)
@@ -25,6 +25,8 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     }
     if (!r.sticks) r.sticks = [];
     if (!r.vanTho) r.vanTho = [];
+    const legacyShift = Number(r.shiftIdx);
+    r.shiftIdx = Number.isFinite(legacyShift) && legacyShift >= 0 && legacyShift <= 1 ? legacyShift : 0;
     if (r.worker !== undefined) delete r.worker; // dọn dữ liệu công nhân ép nhập tay cũ
     return r;
   }
@@ -844,6 +846,35 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   }
 
+  // Ô CA của form Ép Ván: chỉ làm ca mới có 2 lựa chọn; mặc định index 0 = Ca ngày.
+  // Lượt cũ thiếu shiftIdx nạp về 0 để tương thích, không tạo option rỗng.
+  function syncPressShiftField(dateVal = '') {
+    const el = document.getElementById('press-shift');
+    if (!el) return;
+    const wrap = document.getElementById('press-shift-wrap');
+    const cfg = hrShiftCfg('Xưởng 2', dateVal || undefined);
+    const on = !!cfg && cfg.type === 'lamca' && Array.isArray(cfg.shifts) && cfg.shifts.length > 1;
+    if (wrap) wrap.style.display = on ? '' : 'none';
+    if (!on) { el.innerHTML = ''; el.value = ''; return; }
+    const raw = String(el.value == null ? '' : el.value).trim();
+    const n = Number(raw);
+    const cur = raw !== '' && Number.isFinite(n) && n >= 0 && n <= 1 ? String(n) : '0';
+    const meta = {};
+    cfg.shifts.slice(0, 2).forEach((s, i) => {
+      meta[i] = { name: i === 0 ? 'Ca ngày' : 'Ca đêm', start: s.start || '', end: s.end || '' };
+    });
+    el.innerHTML = shiftOptionsHtml(meta, cur);
+    el.value = cur;
+  }
+
+  function pressShiftValueOf() {
+    const el = document.getElementById('press-shift');
+    const wrap = document.getElementById('press-shift-wrap');
+    if (!el || (wrap && wrap.style && wrap.style.display === 'none')) return null;
+    const n = Number(el.value);
+    return Number.isFinite(n) && n >= 0 && n <= 1 ? n : 0;
+  }
+
   // Mở modal thêm/sửa lượt ép ván (form 5 cụm nút mở panel — gọn màn hình)
   function openPressModal(recordId = null) {
     if (!requireEditPermission()) return;
@@ -873,6 +904,9 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
       if (!rec) return;
       if (titleEl) titleEl.innerHTML = '<i data-lucide="edit-3"></i> Sửa Lượt Ép Ván';
       document.getElementById('press-date').value = rec.date || '';
+      syncPressShiftField(rec.date || '');
+      const shiftEl = document.getElementById('press-shift');
+      if (shiftEl) shiftEl.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
       const weekHint = document.getElementById('press-week-hint');
       if (weekHint) weekHint.textContent = rec.week || '';
       (rec.sticks && rec.sticks.length ? rec.sticks : [{}]).forEach(s => addPressStick(s));
@@ -900,6 +934,7 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     } else {
       if (titleEl) titleEl.innerHTML = '<i data-lucide="factory"></i> Thêm Lượt Ép Ván';
       document.getElementById('press-date').value = todayLocalISO();
+      syncPressShiftField(document.getElementById('press-date').value);
       const weekHint = document.getElementById('press-week-hint');
       if (weekHint) weekHint.textContent = getISOWeekString(todayLocalISO());
       addPressStick();
@@ -1000,6 +1035,7 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
       date: dateVal,
       week: getISOWeekString(dateVal),
       year: getDateYear(dateVal),
+      shiftIdx: pressShiftValueOf(),
       sticks,
       vanTho: lines,
       productId,
@@ -2155,7 +2191,20 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     }
     const productName = selectedPressProductName();
     const productIdSel = document.getElementById('press-product')?.value || '';
-    const workers = hrWorkersForProduct(dateVal, productName, productIsBullig(productIdSel));
+    let workers = hrWorkersForProduct(dateVal, productName, productIsBullig(productIdSel));
+    const shiftIdx = pressShiftValueOf();
+    if (shiftIdx != null) {
+      const pattern = pressPositionPatternFor(productName, productIsBullig(productIdSel));
+      const names = new Set();
+      hrAssignmentsOf(dateVal).forEach(a => {
+        const idx = a.shiftIdx == null ? 0 : (Number(a.shiftIdx) === 1 ? 1 : 0);
+        if (idx !== shiftIdx) return;
+        if (!pattern.test(hrPosName(a.positionId))) return;
+        const emp = hrEmpById(a.employeeId);
+        if (emp && emp.name) names.add(String(emp.name));
+      });
+      workers = [...names].map(name => ({ name }));
+    }
     const posLabel = pressWorkersPositionLabel(productName, productIsBullig(productIdSel));
     if (!workers.length) {
       box.innerHTML = `Chưa có ai được phân vị <strong>${escapeHTML(posLabel)}</strong> ngày <strong>${fmtDateDM(dateVal)}</strong> — công nhân để trống. Cập nhật ở tab Nhân Sự (Chấm Công &amp; Phân Vị Theo Ngày).`;
@@ -3703,6 +3752,8 @@ export {
   recalcPressQuantities,
   refreshPressProductSelect,
   refreshPressWorkersPreview,
+  syncPressShiftField,
+  pressShiftValueOf,
   removePressLine,
   removePressStick,
   planCapacityReason,

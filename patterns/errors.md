@@ -1,4 +1,20 @@
-- **Mô tả lỗi:** 12 bounded HR suites còn báo cloud snapshot false, cảnh báo board sai người đi làm có đơn, và nhiều static assertion do fixture mojibake.
+# Xẻ thanh: fixture runtime chỉ có productName hoặc bỏ sizeKey
+
+- **Mô tả lỗi:** QC Loại/Lỗi có thể có kích thước chỉ trong `productName` hoặc chỉ trong định mức; pool Xẻ chỉ đọc `sizeDims/sizeKey/outSizeKey/fpDim`, nên record hợp lệ bị bỏ hoặc kích thước 304/270 được suy sai.
+- **Vị trí:** `js/xuong2.js` helper/pool Cắt-Xẻ và fixture `tests/xuong2-cat-van.test.mjs`.
+- **Nguyên nhân:** Không có resolver kích thước thống nhất theo object và `materialRates`; mỗi pool tự parse một tập field riêng, helper unit cũng không dùng cùng nguồn dims.
+- **Cách sửa:** Thêm `catVanDimensionsOfRef` đọc `sizeDims/dims/sizeKey/outSizeKey/fpDim/productName/name` và khớp `materialRates` theo `productId/rateId/size`; dùng helper cho resolver ĐVT, pool QC và pool Ép Ván; rerender source/stock/calc khi đổi Cắt/Xẻ.
+- **Retrospective:** Với dữ liệu Xẻ thanh, guard ĐVT và kích thước phải đi qua cùng resolver; test runtime gồm record QC không có `sizeKey` nhưng có `productName`, đồng thời xác nhận 304/270 Thanh không đi vào pool.
+
+# Xẻ thanh nhận sai nguồn khi chỉ lọc kích thước
+
+- **Mô tả lỗi:** Dropdown Xẻ thanh có thể nhận kích thước/record đang thuộc đơn vị Thanh, và copy còn gọi nguồn đầu vào bằng ván.
+- **Vị trí:** `js/xuong2.js` pool `catVanXeRejectPool`/`catVanInputPool`; `index.html` form Đầu vào; `tests/xuong2-cat-van.test.mjs`.
+- **Nguyên nhân:** Luồng Xẻ trước đây chủ yếu dựa vào `qtyReject` và kích thước QC, chưa kiểm tra unit Tấm của sản phẩm/biến thể; pool Ép Ván chưa được hợp nhất cho nguồn Xẻ.
+- **Cách sửa:** Thêm resolver đơn vị theo record/định mức, tạo pool Ép Ván Tấm và pool Loại/Lỗi Tấm, gộp hai pool cho dropdown Xẻ, loại rõ record/định mức unit Thanh; cập nhật copy index và static fixture.
+- **Retrospective:** Khi nguồn đầu vào phụ thuộc ĐVT, guard theo unit từ record/định mức trước khi dùng kích thước; giữ data model/cache không đổi và test riêng fixture 1200×18×15 unit Thanh.
+
+﻿- **Mô tả lỗi:** 12 bounded HR suites còn báo cloud snapshot false, cảnh báo board sai người đi làm có đơn, và nhiều static assertion do fixture mojibake.
 - **Vị trí:** `js/hr.js` attStatusOf; các test HR timesheet/attendance/posneeds/board/overtime/payroll/CI/checkin/dock/map và shift suites.
 - **Nguyên nhân:** Test cloud gọi `applyFireSnapshot` khi release metadata chưa được xác thực; `attStatusOf` ưu tiên đơn nghỉ trước attendance work, nên nhân viên đi làm dù có đơn bị xem là nghỉ phép; một nhóm fixture/test giữ chuỗi UTF-8 sai mã hóa và fixture checkin tăng ca dùng giờ kết thúc cố định không theo plannedMin.
 - **Cách sửa:** Thêm release metadata approved trong fixture cloud; đổi attStatusOf để attendance work/absent thắng đơn nghỉ approved khi bản ghi chấm tay có trạng thái rõ; sửa stale fixture checkin để end theo plannedMin; repair UTF-8 chỉ trong các test fixture liên quan và giữ implementation business logic.
@@ -207,6 +223,12 @@
 - **Nguyên nhân:** Dùng cân bằng kg để quyết định khả năng hiển thị nguồn và dùng cùng `qtyIn` cho allocation, session, đồng thời checkbox nhóm áp dụng lên toàn bộ lô đang chọn.
 - **Cách sửa:** Dùng `sourceRemainingForLocThanh` trả `1` cho lô mở/`0` cho lô đóng; allocation lưu `qtyIn=0`, session lấy tổng đầu ra; bỏ validate kg/potential nguồn; checkbox đóng/mở độc lập theo từng lô, vô hiệu hóa global checkbox ẩn.
 - **Retrospective:** Tách trạng thái nghiệp vụ khỏi cân bằng khối lượng; test riêng nguồn mở 0 kg, đầu ra khi nguồn không có potential, multi-lot, đóng/mở một phần và compatibility dữ liệu cũ; không bump PWA ngoài scope.
+
+- **Mô tả lỗi:** Ma trận ticket có thể hiểu tổ hợp chiều dài/bản rộng/class lặp là trùng cần chặn hoặc thay thế, làm mất sản lượng từ phiếu khác.
+- **Vị trí:** `js/xuong2.js` tổng hợp `entryTickets`; `tests/xuong1-bo-lengths.test.mjs`.
+- **Nguyên nhân:** Khóa row chỉ duy nhất trong một phiếu nhưng ma trận preview là tổng nhiều phiếu; kiểm tra trùng ở cấp tổng sẽ nhầm nghiệp vụ.
+- **Cách sửa:** Gộp số liệu theo chiều dài+bản rộng+class bằng phép cộng; không cảnh báo trùng ở preview/submit; test riêng tổ hợp lặp hai phiếu.
+- **Retrospective:** Tách uniqueness nội bộ ticket khỏi aggregation across tickets; giữ fallback đọc `matrixRows`/`lengthRows` và không đổi schema/PWA ngoài `entryTickets` tùy chọn.
 - **Mô tả lỗi:** `node --test` không chỉ chạy thư mục `tests/` mà Node discovery quét cả `js/capacity_test.js` chứa placeholder.
 - **Vị trí:** `js/capacity_test.js:1257`, placeholder `NEW_FUNCTION_HEREfunction capAttendanceRateOf`.
 - **Nguyên nhân:** File test trong `js/` không phải module ứng dụng hợp lệ và không args dẫn Node 24 discovery quét nó.
@@ -218,3 +240,69 @@
 - **Nguyên nhân:** Panel tỷ lệ được render độc lập với panel thứ hai, state giữ `nanRatioCls` đơn, và toolbar chưa chứa tháng/chế độ/cls.
 - **Cách sửa:** Bỏ second canvas/instance/markup, giữ một canvas Loại nan trong suốt; chuyển month/mode/cls controls vào `.nan-inv-filters`; đổi state sang `nanRatioClasses` plain array mặc định all; gom độ dày theo selected cls; dựng legend label thủ công kèm phần trăm.
 - **Retrospective:** Với dashboard nhiều chart, kiểm soát một chart instance và state multi-select tường minh; không dùng card surface cho ratio panel; giữ 60/25/15 và test static bounded; không bump PWA hay đổi bar/KPI inventory.
+- **Mô tả lỗi:** Thẻ Xử lý lỗi Xưởng 2 có Công đoạn rải ở ngoài vùng 1 và lặp qua các form con; Cắt/Xẻ/Bào/Chà còn dùng bộ lọc cặp tuần, còn lịch sử Bó Thanh Tóp render bằng thẻ dòng thô.
+- **Vị trí:** `index.html`, `js/xuong2.js`, `styles.css`, `tests/xuong2-cat-van.test.mjs`, `tests/xuong2-bao-van.test.mjs`, `tests/kho.test.mjs`.
+- **Nguyên nhân:** Markup giữ cả selector gộp và selector công đoạn con; pool Ép Ván bị khóa theo periodKey/span; Xẻ thanh chưa lấy riêng `qtyReject` từ QC Kiểm Ván; lịch sử dùng kho-day-card thay bảng.
+- **Cách sửa:** Thêm một selector Công đoạn duy nhất trong vùng 1 chung, đồng bộ hidden compatibility; đổi Cắt/Bào/Chà sang pool lũy kế không kỳ; Xẻ thanh dùng pool QC `kind='van' + qtyReject + sizeKey`; render lịch sử Bó Tóp thành bảng cột rõ và responsive.
+
+- **Mô tả lỗi:** Yêu cầu mới buộc cùng một field `#x2-xl-kind` nằm trong hàng Ngày > Công đoạn của từng form Cắt/Xẻ, Bào/Chà và Bó Thanh Tóp; lịch sử Bó Thanh Tóp phải dùng thẻ ngày chuẩn thay bảng dòng.
+- **Vị trí:** `index.html`, `js/xuong2.js`, `styles.css`, `tests/xuong2-cat-van.test.mjs`, `tests/xuong2-bao-van.test.mjs`, `tests/kho.test.mjs`.
+- **Nguyên nhân:** Phiên bản trước chỉ có một khối Công đoạn chung ngoài form và lịch sử Bó Tóp vẫn render dưới dạng bảng độc lập.
+- **Cách sửa:** Thêm ba slot form, di chuyển cùng một element `#x2-xl-kind` theo công đoạn đang chọn; bỏ nút Thêm Cắt/Bào, giữ `Thêm Lô`; gom lô Bó Tóp theo ngày trong `.x2-day-card/.x2-day-head/.x2-day-table`, lấy người/giờ từ dữ liệu HR hoặc snapshot existing và tính công suất thực thanh/h.
+- **Retrospective:** Không tạo selector hoặc state/data model mới; giữ các slot HTML, chuyển DOM bằng `appendChild`, tái dùng `.x2-day-*` chuẩn và CSS tối thiểu cho tổng Top.
+
+- **Mô tả lỗi:** Follow-up Xử lý lỗi yêu cầu field Công đoạn nằm trong hàng Ngày/Công đoạn của từng form thay vì rải ngoài form; nút Thêm Cắt/Bào không tạo lượt mới nên vô dụng; lịch sử Bó Thanh Tóp cần thẻ ngày có KPI người làm, giờ, công suất và tổng.
+- **Vị trí:** `index.html` slot `#x2-xl-kind-slot-cat/#x2-xl-kind-slot-bao/#x2-xl-kind-slot-top`; `js/xuong2.js` `moveX2XuLyLoiKind`, `switchX2XuLyLoiTab`, `renderX2TopBundleHistory`; `styles.css` `.x2-day-card/.x2-day-head/.x2-day-table`.
+- **Nguyên nhân:** Phiên bản follow-up giữ field chung ở layout ngoài form hoặc không đặt đúng slot, còn các nút Thêm legacy không chạy luồng lưu; lịch sử Tóp chưa cùng cấu trúc thẻ ngày/KPI với các công đoạn Xử lý lỗi.
+- **Cách sửa:** Đưa cùng một `#x2-xl-kind` vào form Cắt/Xẻ/Bào/Chà/Tóp bằng `appendChild`, bỏ nút Thêm Cắt/Bào vô dụng và chỉ giữ nút thao tác theo form/`Thêm Lô`; render lịch sử Tóp theo `.x2-day-card/.x2-day-head/.x2-day-table` với nhân sự/giờ HC-TC/công suất/tổng ngày.
+
+## 2026-12-07 � L?c ?ng: d?ng b? � ?ng �?t khi d?i lu?t ngu?n
+- **M� t? l?i:** Ch?n lu?t ngu?n t? di?n KL dem l?c nhung kh�ng g?i b? t�nh sinh � KL ?ng �?t t? KL dem l?c - KL s�t m?t.
+- **V? tr�:** js/events.js src change; js/xuong2.js x1ChainSyncLinked.
+- **Nguy�n nh�n:** updateLocOngOk(part) ch? g?n cho input/change/blur/keydown; src change kh�ng g?i h�m n�y.
+- **C�ch s?a:** Sau sync ngu?n, n?u sp.key === 'locOng' g?i c?p nh?t � �?t tru?c x1ChainCalc.
+- **Retrospective:** Test C10/H3 chua ph? gi� tr? � �?t sau src change; c?n fixture s�t m?t tru?c khi ch?n ngu?n v� test d?i in/loai/nhi?u source.
+
+# 2026-12-07 — Kiểm tra cuối Lọc ống Xưởng 1
+- Vị trí: `js/events.js:2578`, hàm `updateLocOngOk`.
+- Mô tả: công thức chỉ dùng `Math.max(0, qtyIn - qtyLoai)` nên `qtyLoai < 0` có thể khiến `qtyOk > qtyIn`; chưa clamp hai chiều qua `[0, qtyIn]`.
+- Nguyên nhân: chưa chuẩn hóa input số âm và chưa giới hạn kết quả trần bằng `qtyIn`.
+- Cách sửa: `qtyIn = Math.max(0, đọc qtyIn); qtyLoai = Math.max(0, đọc qtyLoai); qtyOk = Math.min(qtyIn, Math.max(0, qtyIn - qtyLoai))`.
+- Retrospective: giữ C10/markup và không đổi submit/lưu/xuất; bổ sung fixture âm và vượt đầu vào khi rerun C10/Xưởng 1.
+- Node check: `node --check js/events.js` PASS.
+- Focused: `node --test tests/xuong1.test.mjs` 191 PASS / 5 FAIL; C10 PASS, 5 fail đều PWA/nav/legacy khúc Bổ.
+
+# 2026-12-07 — Layout form Lọc Ống
+- Vị trí: `index.html` form `#x1-loc-ong-form`; `styles.css` block scoped `#x1-loc-ong-card`.
+- Mô tả: khi đổi thứ tự field hoặc dùng `.x2-form-row` global dễ làm layout công đoạn khác hoặc ngày/nguồn bị kéo rộng không đều.
+- Nguyên nhân: global rule `.x2-form-row` không phân biệt thẻ và markup cũ đặt Ngày riêng thành hàng.
+- Cách sửa: giữ nguyên id/label/required/hint/placeholder/nút và chỉ reorder DOM; dùng grid scoped cho hai hàng, fixed date/KL và flex source/note; mobile chia đôi trong `@media (max-width: 640px)`.
+- Retrospective: C10 mở rộng kiểm tra thứ tự Ngày trước nguồn, ba ô KL trước Ghi Chú và rule grid scoped; không động JS hoặc dữ liệu.
+﻿# Xẻ thanh mặc định Tấm và stock gộp sai vùng
+
+- **Mô tả lỗi:** Resolver có thể coi mọi variant chưa xác nhận là Tấm; dropdown/stock bar Xẻ thanh còn hiển thị tổng cũ và chưa tách đủ 3 vùng.
+- **Vị trí:** `js/xuong2.js` `catVanVariantUnitOf`, `catVanXeRejectPool`, `catVanXePressPool`, `renderX2CatVanSource`, `renderX2CatVanStockBar`; `index.html`; `styles.css`; `tests/xuong2-cat-van.test.mjs`.
+- **Nguyên nhân:** Fallback `return 'Tấm'` không phân biệt bản ghi chưa xác nhận với đơn vị Tấm thực; render stock gộp Ép Ván thành một vùng và option hiển thị còn/tổng.
+- **Cách sửa:** Fallback resolver trả unit rỗng, chỉ cho Tấm khi direct/rate xác nhận Tấm. Pools gọi resolver theo record/rate để loại Thanh (304×14×7, 304×10×7, 270×10×7) mà không dùng kích thước heuristic. Dropdown giữ optgroup Ván thô/Thành phẩm/Loại/Lỗi và chỉ hiện tồn còn; stock bar tách 3 `.x2-stock-title`, mỗi vùng hiện lượng hiện tại. Cắt ván giữ pool 2 vùng.
+- **Retrospective:** Khi nguồn phụ thuộc ĐVT, không suy ra unit từ size. Static fixture phải có cả Thanh 304/270 và Unknown; validate pool/dropdown/stock cùng unit/rate thực.
+
+# Xẻ thanh phân lớp nguồn theo đơn vị và thể tích
+
+- **Mô tả lỗi:** Resolver có thể chưa phân biệt được biến thể không ghi unit khi kích thước thuộc Thanh hoặc Tấm, và pool QC có thể nhận nhầm record không thuộc loại Ván hoặc các cỡ 304/270.
+- **Vị trí:** `js/xuong2.js` `catVanVariantUnitOf`, `catVanXeRejectPool`, `catVanXePressPool`; `tests/xuong2-cat-van.test.mjs`.
+- **Nguyên nhân:** Fallback cũ thiếu quy tắc thể tích 1 thế và pool Loại/Lỗi đã dựa vào biến thể Tấm nhưng chưa chốt rõ `kind='van'`.
+- **Cách sửa:** `catVanVariantUnitOf` ưu tiên direct/rate unit, chỉ dùng thể tích kích thước khi chưa rõ unit; dưới `0.0015 m³` là Thanh, từ `0.0015 m³` là Tấm; thiếu cả unit và dims thì rỗng. Pool reject chỉ nhận `kind='van'`, `qtyReject>0` và resolver/dims thể tích Tấm; 304×14×7, 304×10×7, 270×10×7 bị loại theo unit/rate hoặc thể tích.
+- **Retrospective:** Luôn kiểm tra unit trực tiếp/rate trước kích thước; giữ Luồng QC `kind='van'` làm guard bắt buộc; fixture và assertion phải thêm record QC không phải Ván để phòng nhận nhầm nguồn.
+﻿# Công đoạn Cắt/Xẻ dùng chung hai hidden/common kind nhưng unit 304 bị Tấm
+
+- **Mô tả lỗi:** Khi đổi công đoạn bằng tab chung `#x2-xl-kind`, các hàm Cắt/Xẻ vẫn đọc riêng `#x2-cv-kind`; fixture/record ghi unit Tấm nhưng kích thước 304/270 có thể vượt guard trực tiếp và kết quả sai.
+- **Vị trí:** `js/xuong2.js` resolver `catVanVariantUnitOf`, pool/render/sync Cắt-Xẻ và `switchX2XuLyLoiTab`; test `tests/xuong2-cat-van.test.mjs`.
+- **Nguyên nhân:** Resolver kiểm tra unit/rate trước kích thước, nên unit trực tiếp sai có thể thắng thể tích nhỏ; các hàm UI còn tự đọc hai hidden kind không nhất quán.
+- **Cách sửa:** Tính dims/volume trước khi trả unit, volume `<0.0015` trả `Thanh` trước direct/rate; thêm `catVanActiveKindOf` ưu tiên `#x2-xl-kind` rồi fallback `#x2-cv-kind` và dùng chung trong pool/render/sync; switch luôn đồng bộ hidden kind và rerender source/stock; bump PWA v559.
+- **Retrospective:** Với biến thể kích thước nhỏ và công đoạn tab chung, unit phân loại thể tích là guard cấp cao, mọi hàm pool/render/sync phải dùng cùng helper kind và test static/runtime kiểm tra trực tiếp.
+# Ca Xưởng 2 / Ép Ván — empty option và record cũ
+- **Mô tả lỗi:** Các form ca cũ có thể tạo option rỗng/Cả ngày/chưa rõ ca, còn record thiếu `shiftIdx` bị gom sang nhóm chưa rõ thay vì Ca ngày.
+- **Vị trí:** `js/utils.js` `shiftOptionsHtml`, `js/xuong2.js` `syncX2ShiftField/x2DayShiftGroups`, `js/press.js` form Ép Ván.
+- **Nguyên nhân:** Helper dùng empty option và sync/xử lý record cũ giữ `null`/`''`; một số snapshot không nhận `shiftIdx` theo công đoạn.
+- **Cách sửa:** Giữ đúng 2 option index 0/1, sync mới mặc định 0, edit nạp 0 khi record thiếu ca, truyền `shiftIdx`/lọc snapshot cho thẻ có record sản lượng. Không đổi chart tổng ngày Ép Ván.
+- **Retrospective:** Mọi ô ca mới phải đi qua `shiftOptionsHtml`/`syncX2ShiftField`, kiểm tra save/edit và legacy default; không thêm ca cho thẻ kho/launcher/phụ trợ.

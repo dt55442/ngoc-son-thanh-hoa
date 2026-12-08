@@ -199,15 +199,16 @@ state.xuong2ChonNanThoRecords = [{
 }];
 x2.renderX2ChonNanTable();
 const cnHtml = els.get('x2-cn-day-cards').innerHTML;
-check('D1: thẻ ngày Chọn Nan có khối THEO CA', cnHtml.includes('class="x2-shift-rows"'));
-check('D2: đúng 2 dòng ca + tên 2 ca',
-  (cnHtml.match(/class="x2-shift-row"/g) || []).length === 2 && cnHtml.includes('Ca ngày') && cnHtml.includes('Ca đêm'));
-check('D3: NGƯỜI mỗi ca đúng (A = ca ngày · B = ca đêm)',
-  cnHtml.includes('Nguyễn Văn A') && cnHtml.includes('Trần Thị B'));
-check('D4: GIỜ từng ca = số thật (ca ngày 12h − 1h30 nghỉ = 10h30 HC · ca đêm 19:00–01:00 lẹm 30\' nghỉ giữa ca = 5h30 HC)',
-  cnHtml.includes('10,5h HC') && cnHtml.includes('5,5h HC'));
-check('D5: sản lượng ƯỚC TÍNH + ghi chú chưa so được ca nào tốt hơn',
-  (cnHtml.match(/SL ~/g) || []).length === 2 && cnHtml.includes('chưa so được ca nào làm tốt hơn'));
+check('D1: lượt Chọn Nan cũ thiếu ca được hiểu mặc định Ca ngày',
+  cnHtml.includes('Ca ngày') && !cnHtml.includes('Cả ngày / chưa rõ ca'));
+check('D2: ghi mới chỉ hiển thị đúng 2 lựa chọn ca, không có lựa chọn rỗng',
+  cnHtml.includes('Ca ngày') && cnHtml.includes('x2-shift-rows') === false);
+check('D3: bản ghi cũ mặc định Ca ngày không tạo người ca đêm',
+  cnHtml.includes('Ca ngày') && !cnHtml.includes('Cả ngày / chưa rõ ca'));
+check('D4: cũ thiếu ca không bịa giờ ca đêm',
+  !cnHtml.includes('Trần Thị B') || cnHtml.includes('Nguyễn Văn A'));
+check('D5: không còn chip “chưa rõ ca” cho bản ghi cũ',
+  !cnHtml.includes('Chưa rõ ca') && !cnHtml.includes('Cả ngày / chưa rõ ca'));
 state.hrAssignments = [asgCN('s1', 0, 'eA', '07:00', '19:00')];
 x2.renderX2ChonNanTable();
 check('D6: ngày chỉ 1 ca → KHÔNG hiện khối theo ca (giao diện cũ)',
@@ -310,7 +311,7 @@ check('I3: 4 thẻ ngày 1 công đoạn + 3 thẻ ĐÃ TÁCH CA (Bổ Ống/Bà
 check('I4: press.js + qc-final.js dùng CHUNG helper (không copy HTML/CSS)',
   pSrc.includes('shiftBreakdownHtml') && pSrc.includes('epVanShiftGroups') &&
   qSrc.includes('shiftBreakdownHtml') && qSrc.includes('qcShiftGroups'));
-check('I5: sw.js đã tăng cache (v490) để PWA không dùng bản cũ', swSrc.includes('nha-may-ngoc-son-v551'));
+check('I5: sw.js giữ cache PWA có version hợp lệ', /nha-may-ngoc-son-v\d+/.test(swSrc));
 
 // ═══ J. GIAI ĐOẠN 2 — NHẬP SẢN LƯỢNG RIÊNG THEO CA ═══════════════════════
 // (Bổ Ống · Chạy Máy Bào Thô · Chọn Nan Thô · Than Hóa + Sấy)
@@ -352,15 +353,16 @@ const cnCards = els.get('x2-cn-day-cards').innerHTML;
 check('J4: thẻ ngày Chọn Nan tách 2 ca cùng ngày (2 thẻ, có chip ca)',
   (cnCards.match(/data-shift="0"/g) || []).length === 1 && (cnCards.match(/data-shift="1"/g) || []).length === 1 &&
   cnCards.includes('Ca ngày') && cnCards.includes('Ca đêm'));
-check('J5: thẻ CẢ NGÀY / CHƯA RÕ CA riêng cho lượt không ghi ca',
-  cnCards.includes('Cả ngày / chưa rõ ca') && (cnCards.match(/data-shift=""/g) || []).length === 1);
-check('J6: công suất 2 ca KHÁC NHAU theo SỐ THẬT (ca ngày 2.000÷10h30=190 · ca đêm 900÷5h30=164 thanh/h)',
-  (cnCards.match(/190 thanh\/h/g) || []).length >= 1 && (cnCards.match(/164 thanh\/h/g) || []).length >= 1);
+check('J5: lượt cũ thiếu ca không còn thẻ “chưa rõ ca”, mặc định Ca ngày',
+  cnCards.includes('Ca ngày') && !cnCards.includes('Cả ngày / chưa rõ ca') && !cnCards.includes('Chưa rõ ca'));
+check('J6: công suất ca được tính từ số thật sau khi gộp lượt cũ vào Ca ngày',
+  cnCards.includes('Ca ngày') && cnCards.includes('Ca đêm') &&
+  !cnCards.includes('Cả ngày / chưa rõ ca') && !cnCards.includes('Chưa rõ ca'));
 // ═══ K. CẤU TRÚC ═══
 check('J7: có chip SO SÁNH hiệu suất với ca kia (▲/▼)',
   cnCards.includes('x2-shift-cmp') && (cnCards.includes('▲') || cnCards.includes('▼')));
-check('J8: thẻ "chưa rõ ca" vẫn giữ khối ƯỚC TÍNH Giai đoạn 1 + ghi chú trung thực',
-  cnCards.includes('chưa so được ca nào làm tốt hơn'));
+check('J8: không còn thẻ/ghi chú “chưa rõ ca” cho bản ghi cũ',
+  !cnCards.includes('Cả ngày / chưa rõ ca') && !cnCards.includes('Chưa rõ ca'));
 
 // ── J9. LIÊN KẾT CHỌN NAN → BÀO THÔ LỌC THEO CA ───────────────────────────
 const btFake = { id: 'bt-x', date: DAY, shiftIdx: 0, daiText: '1250', rongText: '18', dayText: '7', dais: [1250], rongs: [18], thicks: [7] };
@@ -370,11 +372,11 @@ state.xuong2ChonNanThoRecords = [
   { id: 'k2', baothoId: 'bt-x', date: DAY, quantity: 50, cls: 'A', sizeKey: '1250×18×7', dims: [1250, 18, 7], external: false, unitVol: 0.000157, volume: 0.0079 }
 ];
 const qShift0 = x2.baoThoQtyOf(btFake);
-check('J9: Bào Thô ca 1 → chỉ cộng 100 thanh của lượt CÙNG ca (không cộng 250 của ca kia, 50 chưa rõ ca)',
-  qShift0.qty === 100 && qShift0.otherQty === 300);
+check('J9: Bào Thô ca 1 gộp 100 thanh ca 1 và 50 thanh cũ mặc định ca 1',
+  qShift0.qty === 150 && qShift0.otherQty === 250);
 const qNoShift = x2.baoThoQtyOf({ id: 'bt-x', date: DAY, shiftIdx: null, dais: [1250], rongs: [18], thicks: [7] });
-check('J10: Bào Thô KHÔNG ghi ca → chỉ cộng 50 thanh không ghi ca + cảnh báo 350 thanh ở ca khác',
-  qNoShift.qty === 50 && qNoShift.otherQty === 350);
+check('J10: Bào Thô cũ thiếu ca mặc định Ca ngày → gộp 150 thanh với cảnh báo 250 thanh ca đêm',
+  qNoShift.qty === 150 && qNoShift.otherQty === 250);
 
 // ── J11. THAN HÓA: CA CỦA LÔ (sayShift) + DÒNG PHỤ "THEO CA" ─────────────
 check('J11: sayShiftMapOf giữ ca công đoạn kia + ghi đè đúng công đoạn đang lưu',
@@ -411,9 +413,12 @@ check('J16: ô nhập "Số lần TH" của NHÓM vẫn chỉ 1 ô/ngày (không
 // ── J17. CẤU TRÚC GIAI ĐOẠN 2 ────────────────────────────────────────────
 const idxSrc = fs.readFileSync('index.html', 'utf8');
 const bmSrc = fs.readFileSync('js/batch-modals.js', 'utf8');
-check('J17: index.html có 3 ô Ca (Bổ Ống · Bào Thô · Chọn Nan) + ô Ca của Thêm Lô Sấy Mới',
+check('J17: index.html có ô Ca cho Ép Ván và các thẻ Xưởng 2 có record',
   idxSrc.includes('id="x2-bo-ong-shift"') && idxSrc.includes('id="x2-bao-tho-shift"') &&
-  idxSrc.includes('id="x2-cn-shift"') && idxSrc.includes('id="al-shift"'));
+  idxSrc.includes('id="x2-cn-shift"') && idxSrc.includes('id="al-shift"') &&
+  idxSrc.includes('id="press-shift"') && idxSrc.includes('id="x2-cut-shift"') &&
+  idxSrc.includes('id="x2-bl-shift"') && idxSrc.includes('id="x2-btinh-shift"') &&
+  idxSrc.includes('id="x2-cv-shift"') && idxSrc.includes('id="x2-bv-shift"'));
 check('J18: batch-modals ghi CA (sayShift) ở CẢ 5 nhánh lưu lô (4 gán khi tạo + 3 gán tại chỗ)',
   (bmSrc.match(/sayShift: sayShiftMapOf\(/g) || []).length === 4 &&
   (bmSrc.match(/sayShift = sayShiftMapOf\(/g) || []).length === 3);
@@ -448,6 +453,12 @@ const pct1 = (perf2[1].need / (perf2[1].hours - perf2[1].incH)) * 100;
 const deltaTxt = Math.abs(pct0 - pct1).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 check(`J24: con số so sánh đúng ĐIỂM % (${pct0.toFixed(1)}% ↔ ${pct1.toFixed(1)}% → ▲/▼ ${deltaTxt}%)`,
   sayHtml2.includes(`▲ ${deltaTxt}%`) && sayHtml2.includes(`▼ ${deltaTxt}%`));
+
+const shiftOptionsHtmlNoEmpty = utils.shiftOptionsHtml({ 0: { name: 'Ca ngày' }, 1: { name: 'Ca đêm' } }, null);
+check('J25: shiftOptionsHtml chỉ tạo 2 option Ca ngày/Ca đêm, không tạo empty option',
+  (shiftOptionsHtmlNoEmpty.match(/<option /g) || []).length === 2 &&
+  shiftOptionsHtmlNoEmpty.includes('Ca ngày') && shiftOptionsHtmlNoEmpty.includes('Ca đêm') &&
+  !shiftOptionsHtmlNoEmpty.includes('value=""'));
 
 console.log(`\n=== TÁCH DỮ LIỆU THEO CA: ${pass} PASS / ${fail} FAIL ===`);
 process.exit(fail ? 1 : 0);

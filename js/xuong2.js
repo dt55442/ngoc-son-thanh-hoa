@@ -672,7 +672,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // CA của lô ở 1 công đoạn sấy (Giai đoạn 2) — null = chưa ghi ca / lô cũ
   function sayShiftOf(b, stage) {
     const v = (b && b.sayShift) ? b.sayShift[stage === 'say2' ? 'say2' : 'say1'] : null;
-    if (v == null || v === '' || !Number.isFinite(Number(v))) return null;
+    if (v == null || v === '' || !Number.isFinite(Number(v))) return 0;
     return Number(v);
   }
   // Map ca của lô { say1, say2 } — ghi đè đúng công đoạn (giữ ca công đoạn kia)
@@ -950,7 +950,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const dayMinutes = charges.reduce((s, c) => s + (Number(c.minutes) || 0), 0);
     const byShift = new Map();
     charges.forEach(c => {
-      const k = (c.shiftIdx == null) ? '' : String(Number(c.shiftIdx));
+      const n = Number(c.shiftIdx);
+      const k = c.shiftIdx == null || c.shiftIdx === '' || !Number.isFinite(n) ? '0' : String(n >= 0 && n <= 1 ? n : 0);
       if (!byShift.has(k)) byShift.set(k, []);
       byShift.get(k).push(c);
     });
@@ -1737,26 +1738,27 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const on = x2ShiftFieldReady(d);
     if (wrap) wrap.style.display = on ? '' : 'none';
     if (!on) { el.value = ''; el.innerHTML = ''; return; }
-    const cur = String(el.value == null ? '' : el.value);
-    el.innerHTML = shiftOptionsHtml(shiftMetaOf(d), cur, '— Cả ngày / chưa rõ ca —');
-    const suggest = (dateVal && matchPos)
-      ? shiftSuggestOf(posAssignmentsOf(dateVal, matchPos, null))
-      : null;
-    el.value = (cur === '' && suggest != null) ? String(suggest) : cur;
+    const raw = String(el.value == null ? '' : el.value).trim();
+    const curNum = Number(raw);
+    const cur = raw !== '' && Number.isFinite(curNum) && curNum >= 0 && curNum <= 1 ? String(curNum) : '0';
+    el.innerHTML = shiftOptionsHtml(shiftMetaOf(d, dateVal), cur);
+    el.value = cur;
   }
-  // Giá trị Ô CA của form: '' → null = "Cả ngày / chưa rõ ca"
+  // Giá trị Ô CA của form: ô đang hiện → mặc định Ca ngày; ô ẩn (chế độ hành chính)
+  // giữ null để dữ liệu/hiển thị cũ không bịa ca.
   function x2ShiftValueOf(selId) {
     const el = document.getElementById(selId);
     if (!el) return null;
+    const wrap = document.getElementById(selId + '-wrap');
+    if (wrap && wrap.style && wrap.style.display === 'none') return null;
     const v = String(el.value == null ? '' : el.value).trim();
-    if (v === '') return null;
     const n = Number(v);
-    return Number.isFinite(n) ? n : null;
+    if (v !== '' && Number.isFinite(n) && n >= 0 && n <= 1) return n;
+    return 0;
   }
-  // Nhắc nhẹ khi lưu lượt KHÔNG ghi ca (không chặn — quyết định 16/10/2026)
+  // Không còn lưu/nhắc "chưa rõ ca" trên form làm ca mới.
   function x2ShiftEmptyToast(selId, dept) {
-    if (!x2ShiftFieldReady(dept) || x2ShiftValueOf(selId) != null) return;
-    showToast('Lượt này CHƯA ghi ca → nằm ở nhóm "Cả ngày / chưa rõ ca". Chọn ô Ca để so sánh được ca nào làm tốt hơn.', 'info');
+    return;
   }
   // ─── Ô "CA" CỦA FORM THÊM LÔ SẤY MỚI (Than Hóa + Sấy) ────────────
   // Dùng bộ phận Xưởng 2 + vị trí "Than hóa" để gợi ý ca theo bảng bố trí.
@@ -1775,7 +1777,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function x2ShiftChipHtml(shiftIdx, dept) {
     const d = dept || 'Xưởng 2';
     if (shiftIdx == null) {
-      return '<span class="x2-day-shift-chip x2-day-shift-none" title="Thẻ này gồm các lượt KHÔNG ghi ca → giờ/công suất tính theo CẢ NGÀY. Chọn ô Ca khi ghi lượt để so sánh ca nào làm tốt hơn."><i data-lucide="help-circle"></i> Cả ngày / chưa rõ ca</span>';
+      return '<span class="x2-day-shift-chip" data-shift-idx="0" title="Bản ghi cũ thiếu ca → mặc định Ca ngày."><i data-lucide="clock"></i> Ca ngày</span>';
     }
     const m = shiftMetaOf(d)[shiftIdx] || {};
     const t = (m.start || m.end) ? ` (${m.start || ''}–${m.end || ''})` : '';
@@ -1800,7 +1802,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const opts = o || {};
     const map = new Map();
     (records || []).forEach(r => {
-      const s = (r.shiftIdx == null || r.shiftIdx === '') ? '' : String(Number(r.shiftIdx));
+      const n = Number(r.shiftIdx);
+      const s = r.shiftIdx == null || r.shiftIdx === '' || !Number.isFinite(n) ? '0' : String(n >= 0 && n <= 1 ? n : 0);
       const k = `${String(r.date || '')}|${s}`;
       if (!map.has(k)) map.set(k, []);
       map.get(k).push(r);
@@ -1896,8 +1899,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
 
   // Snapshot của lượt CẮT/CHỌN (tên trường cũ — giữ nguyên để không phá dữ liệu cũ)
-  function hrCutSnapshot(dateVal) {
-    const s = hrPositionSnapshot(dateVal, hrCutAssignmentsOf(dateVal));
+  function hrCutSnapshot(dateVal, shiftIdx) {
+    const s = hrPositionSnapshot(dateVal, hrCutAssignmentsOf(dateVal), shiftIdx);
     return {
       cutter: s.names,
       cutTime: s.timeStr,
@@ -1907,8 +1910,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     };
   }
   // Snapshot của lượt BỐC LUỒNG (người bốc + giờ bốc + số giờ tách HC/TC)
-  function hrBoluongSnapshot(dateVal) {
-    return workerSnapOf(hrPositionSnapshot(dateVal, hrBoluongAssignmentsOf(dateVal)));
+  function hrBoluongSnapshot(dateVal, shiftIdx) {
+    return workerSnapOf(hrPositionSnapshot(dateVal, hrBoluongAssignmentsOf(dateVal), shiftIdx));
   }
   // Các lượt bố trí của 1 vị trí trong ngày — LỌC THEO CA khi lượt ghi ca
   // (r.shiftIdx == null → lấy CẢ NGÀY như hành vi cũ).
@@ -2519,6 +2522,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (per) per.value = String(X2_KG_PER_CART_DEFAULT);
     const d = document.getElementById('x2-cut-date');
     if (d) d.value = '';
+    syncX2ShiftField('x2-cut-shift', 'Xưởng 2', '', isCutSelectPos);
     fillXuong2CutMaterialOptions(); // gồm cả updateXuong2CutLinked (chế độ lô cũ)
     syncX2CutMode();
     renderX2CutCalc();
@@ -2529,7 +2533,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // Trả true khi đã lưu; false khi bị chặn (đã hiện toast lỗi).
   function saveX2CutPool(dateVal, note, val) {
     const kind = x2CutKindOf();
-    const snap = hrCutSnapshot(dateVal);
+    const shiftIdx = x2ShiftValueOf('x2-cut-shift');
+    const snap = hrCutSnapshot(dateVal, shiftIdx);
     let payload = null;
 
     if (kind === 'cart') {
@@ -2568,6 +2573,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         date: dateVal, week: materialWeekLabel(dateVal),
         cutter: snap.cutter, cutTime: snap.cutTime,
         cutHours: snap.cutHours, cutHoursHC: snap.cutHoursHC, cutHoursTC: snap.cutHoursTC,
+        shiftIdx: shiftIdx == null ? undefined : shiftIdx,
         note
       };
     } else {
@@ -2681,7 +2687,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }
     // NGƯỜI CẮT + THỜI GIAN CẮT: TỰ ĐỘNG từ Bảng bố trí Nhân Sự (vị trí "cắt" —
     // Xưởng 2, đúng ngày cắt) — không điền tay; lưu snapshot phòng khi bố trí bị xóa
-    const snap = hrCutSnapshot(dateVal);
+    const shiftIdx = x2ShiftValueOf('x2-cut-shift');
+    const snap = hrCutSnapshot(dateVal, shiftIdx);
 
     // TỰ ĐỘNG LINK: snapshot nhà cung cấp / mã số / KL đầu vào từ lần nhập NL
     const payload = {
@@ -2695,6 +2702,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       klOngLuong, klCuiDot, klCayLoai, klNgonOngLoai,
       cutter: snap.cutter, cutTime: snap.cutTime,
       cutHours: snap.cutHours, cutHoursHC: snap.cutHoursHC, cutHoursTC: snap.cutHoursTC,
+      shiftIdx: shiftIdx == null ? undefined : shiftIdx,
       note
     };
 
@@ -2734,6 +2742,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       closeX2TicketSheet('cut');   // đang sửa → đóng sheet cũ trước khi nạp lại
       const d = document.getElementById('x2-cut-date');
       if (d) d.value = rec.date || '';
+      syncX2ShiftField('x2-cut-shift', 'Xưởng 2', rec.date || '', isCutSelectPos);
+      const sh = document.getElementById('x2-cut-shift');
+      if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
       const cartsEl = document.getElementById('x2-cut-carts');
       if (cartsEl) cartsEl.value = rec.carts != null ? String(rec.carts) : '';
       const perEl = document.getElementById('x2-cut-kg-cart');
@@ -2759,6 +2770,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     updateXuong2CutLinked();
     const d = document.getElementById('x2-cut-date');
     if (d) d.value = rec.date || '';
+    syncX2ShiftField('x2-cut-shift', 'Xưởng 2', rec.date || '', isCutSelectPos);
+    const sh = document.getElementById('x2-cut-shift');
+    if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
     const ong = document.getElementById('x2-cut-ongluong');
     if (ong) ong.value = (rec.klOngLuong ?? '') === '' ? '' : String(rec.klOngLuong);
     const cui = document.getElementById('x2-cut-cuidot');
@@ -3445,6 +3459,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (per) per.value = String(X2_KG_PER_CART_DEFAULT);
     const d = document.getElementById('x2-blg-date');
     if (d) d.value = '';
+    syncX2ShiftField('x2-blg-shift', 'Xưởng 2', '', isBocLuongPos);
     fillXuong2BoluongOptions();        // danh sách lô (chỉ dùng cho lượt kiểu cũ)
     syncX2BoluongMode();
     renderX2BoluongTickets();
@@ -3507,7 +3522,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const ngonKg = x2Round2(ticketsKg - qty);             // ngọn + hao hụt (ƯỚC TÍNH)
       const sup = x2SupplierLabelOf(picks);
       const firstMat = (state.materialRecords || []).find(x => x.id === picks[0].materialId) || null;
-      const snap = hrBoluongSnapshot(dateVal);
+      const shiftIdx = x2ShiftValueOf('x2-blg-shift');
+      const snap = hrBoluongSnapshot(dateVal, shiftIdx);
       const payload = {
         materialId: picks[0].materialId,
         materialType: x2TypeLabelOf(picks, 'cay'),
@@ -3522,7 +3538,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         date: dateVal,
         week: materialWeekLabel(dateVal),
         worker: snap.worker, workTime: snap.workTime,
-        workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+        workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC,
+        shiftIdx: shiftIdx == null ? undefined : shiftIdx
       };
       if (state.x2BoluongEditId) {
         const rec = (state.xuong2BoluongRecords || []).find(r => r.id === state.x2BoluongEditId);
@@ -3563,7 +3580,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
 
     // NGƯỜI BỐC + GIỜ BỐC: TỰ ĐỘNG từ Bảng bố trí Nhân Sự (vị trí "bốc luồng" —
     // Xưởng 2, đúng ngày bốc) — không điền tay; lưu snapshot phòng khi bố trí bị xóa
-    const snap = hrBoluongSnapshot(dateVal);
+    const shiftIdx = x2ShiftValueOf('x2-blg-shift');
+    const snap = hrBoluongSnapshot(dateVal, shiftIdx);
 
     // TỰ ĐỘNG LINK: snapshot nhà cung cấp / mã số / KL đầu vào từ lần nhập NL
     const payload = {
@@ -3576,7 +3594,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       week: materialWeekLabel(dateVal),
       qty,
       worker: snap.worker, workTime: snap.workTime,
-      workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+      workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC,
+      shiftIdx: shiftIdx == null ? undefined : shiftIdx
     };
 
     if (state.x2BoluongEditId) {
@@ -3607,6 +3626,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     state.x2BoluongEditId = id;
     const d = document.getElementById('x2-blg-date');
     if (d) d.value = rec.date || '';
+    syncX2ShiftField('x2-blg-shift', 'Xưởng 2', rec.date || '', isBocLuongPos);
+    const sh = document.getElementById('x2-blg-shift');
+    if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
 
     // Lượt kiểu MỚI (phiếu cân + xe): nạp lại đúng phiếu + số xe + KL/xe
     const alloc = x2TicketAllocOf(rec);
@@ -4325,7 +4347,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const d = document.getElementById('x2-bo-ong-date');
     if (d) d.value = '';
     const sh = document.getElementById('x2-bo-ong-shift');
-    if (sh) sh.value = '';          // về ghi mới → để ô Ca tự gợi ý lại theo ngày
+    if (sh) sh.value = '0';          // về ghi mới → mặc định Ca ngày
     fillXuong2BoOngOptions(); // gồm cả updateXuong2BoOngLinked (điền sẵn phần còn lại)
     syncX2BoOngEditBanner();
   }
@@ -4480,7 +4502,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     // Ô CA của lượt (Giai đoạn 2): nạp lại đúng ca đã ghi
     syncX2ShiftField('x2-bo-ong-shift', 'Xưởng 2', rec.date || '', isBoOngPos);
     const shEl = document.getElementById('x2-bo-ong-shift');
-    if (shEl) shEl.value = (rec.shiftIdx == null) ? '' : String(rec.shiftIdx);
+    if (shEl) shEl.value = (rec.shiftIdx == null) ? '0' : String(rec.shiftIdx);
     const boEl = document.getElementById('x2-bo-ong-bo');
     if (boEl) boEl.value = (rec.inputOng ?? '') === '' ? '' : String(rec.inputOng);
     const loai = document.getElementById('x2-bo-ong-loai');
@@ -4852,10 +4874,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     // GIAI ĐOẠN 2: lọc theo CA khi thẻ Bào Thô ghi ca —
     //   • thẻ ghi ca X  → chỉ cộng lượt chọn nan của ca X
     //   • thẻ không ghi ca → cộng MỌI lượt không ghi ca
-    const wantShift = (shiftIdx == null) ? null : Number(shiftIdx);
+    const wantShift = shiftIdx == null ? 0 : (Number(shiftIdx) >= 0 && Number(shiftIdx) <= 1 ? Number(shiftIdx) : 0);
     const hit = src.filter(x => {
       if (x.external || x.baothoId !== rec.id) return false;
-      const xs = (x.shiftIdx == null || x.shiftIdx === '') ? null : Number(x.shiftIdx);
+      const xn = Number(x.shiftIdx);
+      const xs = x.shiftIdx == null || x.shiftIdx === '' || !Number.isFinite(xn) ? 0 : (xn >= 0 && xn <= 1 ? xn : 0);
       return xs === wantShift;
     });
     if (!hit.length) return null;
@@ -4874,12 +4897,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function baoThoQtyOf(rec) {
     // GIAI ĐOẠN 2: lượt Bào Thô ghi CA → CHỈ cộng số thanh của lượt Chọn Nan
     // CÙNG CA (lượt chọn nan không ghi ca chỉ tính khi lượt bào thô cũng không ghi ca)
-    const shiftIdx = (rec && (rec.shiftIdx == null || rec.shiftIdx === '')) ? null : Number(rec.shiftIdx);
+    const rn = rec ? Number(rec.shiftIdx) : NaN;
+    const shiftIdx = rec && rec.shiftIdx != null && rec.shiftIdx !== '' && Number.isFinite(rn) ? (rn >= 0 && rn <= 1 ? rn : 0) : 0;
     const official = chonNanQtyOf(rec, shiftIdx);
     // Số thanh chọn nan của CÙNG lô nhưng KHÁC ca → KHÔNG cộng vào ca này (cảnh báo)
     const otherQty = (state.xuong2ChonNanThoRecords || []).reduce((s, x) => {
       if (!x || x.external || x.baothoId !== rec.id) return s;
-      const xs = (x.shiftIdx == null || x.shiftIdx === '') ? null : Number(x.shiftIdx);
+      const xn = Number(x.shiftIdx);
+      const xs = x.shiftIdx == null || x.shiftIdx === '' || !Number.isFinite(xn) ? 0 : (xn >= 0 && xn <= 1 ? xn : 0);
       return xs === shiftIdx ? s : s + (Number(x.quantity) || 0);
     }, 0);
     if (official) return Object.assign({}, official, { otherQty });
@@ -5235,7 +5260,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const d = document.getElementById('x2-bao-tho-date');
     if (d) d.value = '';
     const sh = document.getElementById('x2-bao-tho-shift');
-    if (sh) sh.value = '';          // về ghi mới → để ô Ca tự gợi ý lại theo ngày
+    if (sh) sh.value = '0';          // về ghi mới → mặc định Ca ngày
     const sel = document.getElementById('x2-bao-tho-lot');
     if (sel) {
       if (sel.options) for (const o of sel.options) o.selected = false;
@@ -5342,7 +5367,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     // Ô CA của lượt (Giai đoạn 2): nạp lại đúng ca đã ghi
     syncX2ShiftField('x2-bao-tho-shift', 'Xưởng 2', rec.date || '', isBaoThoPos);
     const shEl = document.getElementById('x2-bao-tho-shift');
-    if (shEl) shEl.value = (rec.shiftIdx == null) ? '' : String(rec.shiftIdx);
+    if (shEl) shEl.value = (rec.shiftIdx == null) ? '0' : String(rec.shiftIdx);
     const widthText = rec.rongText || (rec.rongs || []).join(',');
     const fields = { 'x2-bao-tho-dai': rec.daiText, 'x2-bao-tho-rong': widthText };
     Object.keys(fields).forEach(fid => {
@@ -6186,7 +6211,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const d = document.getElementById('x2-cn-date');
     if (d) d.value = '';
     const sh = document.getElementById('x2-cn-shift');
-    if (sh) sh.value = '';          // về ghi mới → để ô Ca tự gợi ý lại theo ngày
+    if (sh) sh.value = '0';          // về ghi mới → mặc định Ca ngày
     const sizeSel = document.getElementById('x2-cn-size');
     if (sizeSel) sizeSel.value = '';
     fillXuong2ChonNanOptions();          // nạp lại lô + chế độ lô/NCC + cỡ nan của lô đầu
@@ -6351,7 +6376,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     // Ô CA của lượt (Giai đoạn 2): nạp lại đúng ca đã ghi
     syncX2ShiftField('x2-cn-shift', 'Xưởng 2', rec.date || '', isChonNanPos);
     const shEl = document.getElementById('x2-cn-shift');
-    if (shEl) shEl.value = (rec.shiftIdx == null) ? '' : String(rec.shiftIdx);
+    if (shEl) shEl.value = (rec.shiftIdx == null) ? '0' : String(rec.shiftIdx);
     renderX2ChonNanSizeOptions(rec.external ? null : baoThoLotOf(rec.baothoId));
     const sizeSel = document.getElementById('x2-cn-size');
     if (sizeSel && !rec.external) sizeSel.value = rec.sizeKey || '';
@@ -6823,8 +6848,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (strict.length) return strict;
     return hrAssignmentsAt(dateVal, n => normPosName(n).includes('chon thanh'));
   }
-  function hrBulligSnapshot(dateVal, kind) {
-    return workerSnapOf(hrPositionSnapshot(dateVal, kind === 'ct' ? hrBulligCtAssignmentsOf(dateVal) : hrBulligGcAssignmentsOf(dateVal)));
+  function hrBulligSnapshot(dateVal, kind, shiftIdx) {
+    return workerSnapOf(hrPositionSnapshot(dateVal, kind === 'ct' ? hrBulligCtAssignmentsOf(dateVal) : hrBulligGcAssignmentsOf(dateVal), shiftIdx));
   }
 
   // ─── Nguồn GIA CÔNG: LÔ Ở KHO có Dùng Cho = Bullig (đã qua Sấy 2) ──
@@ -7530,6 +7555,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     });
     const d = document.getElementById('x2-bl-date');
     if (d) d.value = '';
+    syncX2ShiftField('x2-bl-shift', 'Xưởng 2', '', isBulligGcPos);
     const kind = document.getElementById('x2-bl-kind');
     if (kind) kind.value = 'gc';
     fillXuong2BulligOptions();
@@ -7549,7 +7575,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const kind = syncX2BulligKindRows();
     const dateVal = (document.getElementById('x2-bl-date') || {}).value || '';
     if (!dateVal) { showToast('Ngày không được để trống!', 'error'); return; }
-    const snap = hrBulligSnapshot(dateVal, kind);
+    const shiftIdx = x2ShiftValueOf('x2-bl-shift');
+    const snap = hrBulligSnapshot(dateVal, kind, shiftIdx);
 
     let payload;
     if (kind === 'ct') {
@@ -7576,6 +7603,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         unitVol,
         worker: snap.worker, workTime: snap.workTime,
         workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+        , shiftIdx: shiftIdx == null ? undefined : shiftIdx
       };
     } else {
       // ── GIA CÔNG (nguồn = PHIẾU XUẤT mục Bullig — bảng tổng hợp theo kích thước) ──
@@ -7638,6 +7666,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
             volume: Math.round(quantity * unitVol * 10000) / 10000,
             worker: snap.worker, workTime: snap.workTime,
             workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+            , shiftIdx: shiftIdx == null ? undefined : shiftIdx
           });
         }
       }
@@ -7706,6 +7735,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     syncX2BulligKindRows();
     const d = document.getElementById('x2-bl-date');
     if (d) d.value = rec.date || '';
+    syncX2ShiftField('x2-bl-shift', 'Xưởng 2', rec.date || '', rec.kind === 'ct' ? isBulligCtPos : isBulligGcPos);
+    const sh = document.getElementById('x2-bl-shift');
+    if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
     if (rec.kind === 'ct') {
       fillXuong2BulligOptions();
       const s = document.getElementById('x2-bl-ct-size');
@@ -8165,13 +8197,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // 2 công đoạn nhỏ chạy trong 1 thẻ + nút "Thêm" dành cho TƯƠNG LAI:
   //   • 'cat' CẮT VÁN — Đầu vào = VÁN ở Ép Ván (2 nhóm RIÊNG: "Ván Thô Tạo
   //     Ra" + "Thành Phẩm" của lượt ép) → Số lượng cắt (tấm).
-  //   • 'xe'  XẺ THANH — Đầu vào = VÁN ở Ép Ván → Đầu ra = kích thước thanh
-  //     (nhập tay) → SL ván vào (tấm) + SL thanh ra (thanh).
-  // TỒN ĐẦU VÀO TRỪ THEO KỲ — nút "1 tuần / 2 tuần":
-  //   • 1 tuần = ván ép trong ĐÚNG tuần của Ngày Cắt;
-  //   • 2 tuần = CẶP tuần lẻ–chẵn (41–42 — cùng quy tắc cặp của Ép Ván/QC);
-  //   • mỗi lượt lưu kèm periodKey → chỉ trừ ván của ĐÚNG kỳ (sửa lượt được
-  //     trả lại phần của nó nhờ excludeId trong catVanInputPool).
+  //   • 'xe'  XẺ THANH — Đầu vào = sản phẩm/biến thể ĐVT Tấm ở Ép Ván hoặc
+  //     Loại/Lỗi ĐVT Tấm trong QC → Đầu ra = kích thước thanh (nhập tay)
+  //     → SL tấm vào + SL thanh ra (thanh). Record/biến thể ĐVT Thanh bị loại.
+  // TỒN ĐẦU VÀO KHÔNG THEO CẶP TUẦN:
+  //   • Cắt ván dùng tồn Ép Ván lũy kế;
+  //   • Xẻ thanh chỉ dùng thành phẩm/ván lũy kế ĐVT Tấm ở Ép Ván hoặc Loại/Lỗi
+  //     ĐVT Tấm trong QC Kiểm sau sản xuất;
+  //   • mỗi lượt sửa được trả lại phần của nó nhờ excludeId.
   //   • NGƯỜI CẮT / NGƯỜI XẺ + GIỜ HC/TC tự động từ Bảng bố trí Nhân Sự.
   //   • ĐỊNH MỨC theo THÁNG + CÔNG ĐOẠN: Cắt ván = tấm/h · Xẻ thanh = thanh/h
   //     → 2 DÒNG riêng trong Bảng Tổng Hợp Công Suất.
@@ -8190,7 +8223,160 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     thanhpham: 'Thành phẩm (Ép Ván)'
   };
 
-  // ─── KỲ TỒN: 1 TUẦN / 2 TUẦN (CẶP TUẦN LẺ–CHẴN) ─────────────
+  // Đầu vào Xẻ thanh chỉ nhận sản phẩm/biến thể có ĐVT = Tấm.
+  // Đơn vị lấy từ chính bản ghi (nếu có) hoặc dòng định mức khớp ID/tên/kích thước.
+  // Không suy đoán kích thước là Thanh — 1200×18×15 chỉ bị loại khi bản ghi/định mức
+  // thực tế đang ghi ĐVT = Thanh.
+  function catVanNormalizeUnit(unit) {
+    const u = String(unit || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (u === 'tam') return 'Tấm';
+    if (u === 'thanh') return 'Thanh';
+    return '';
+  }
+  function catVanRateUnit(rate) {
+    if (!rate) return '';
+    const explicit = catVanNormalizeUnit(rate.unit || rate.DVT || rate.dvt || rate.unitName);
+    if (explicit) return explicit;
+    return String(rate.nanUse || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === 'bullig'
+      ? 'Thanh'
+      : '';
+  }
+  function catVanNumsOf(value) {
+    const nums = String(value || '').match(/\d+(?:[.,]\d+)?/g) || [];
+    const out = nums.map(s => parseFloat(String(s).replace(',', '.')));
+    return out.length === 3 && out.every(n => Number.isFinite(n)) ? out : [];
+  }
+  function catVanDimensionsOfRef(ref) {
+    if (!ref) return [];
+    const firstValid = value => {
+      if (Array.isArray(value) && value.length >= 3) {
+        const dims = value.slice(0, 3).map(Number);
+        if (dims.every(n => Number.isFinite(n) && n > 0)) return dims;
+      }
+      return [];
+    };
+    if (typeof ref !== 'object') {
+      const dims = bulligParseOutDims(String(ref || '').trim());
+      return dims.every(n => n > 0) ? dims : [];
+    }
+    for (const key of ['sizeDims', 'dims']) {
+      const dims = firstValid(ref[key]);
+      if (dims.length) return dims;
+    }
+    for (const key of ['sizeKey', 'outSizeKey', 'fpDim', 'productName', 'name']) {
+      const text = String(ref[key] || '').trim();
+      if (!text) continue;
+      const dims = bulligParseOutDims(text);
+      if (dims.length === 3 && dims.every(n => n > 0)) return dims;
+    }
+    const idRefs = [
+      ref.productId, ref.rateId, ref.variantId, ref.id, ref.product, ref.size
+    ].map(v => String(v || '').trim()).filter(Boolean);
+    const sizeRefs = [
+      ref.size, ref.sizeKey, ref.outSizeKey, ref.fpDim, ref.productName, ref.name,
+      ref.fullName, ref.product
+    ].map(v => String(v || '').trim()).filter(Boolean);
+    for (const rate of (state.materialRates || [])) {
+      if (!rate) continue;
+      const rateIds = [rate.id, rate.productId, rate.rateId].map(v => String(v || '').trim()).filter(Boolean);
+      const idHit = idRefs.some(id => rateIds.includes(id));
+      if (!idHit && !sizeRefs.length) continue;
+      let sizeHit = false;
+      for (const sizeText of sizeRefs) {
+        const refNums = catVanNumsOf(sizeText);
+        if (refNums.length !== 3) continue;
+        const rateTexts = [
+          rate.size, rate.sizeKey, rate.outSizeKey, rate.fpDim,
+          rate.product, rate.productName, rate.name, rate.fullName
+        ].map(v => String(v || '').trim()).filter(Boolean);
+        if (rateTexts.some(text => {
+          const nums = catVanNumsOf(text);
+          return nums.length === 3 && nums.every((n, i) => n === refNums[i]);
+        })) {
+          sizeHit = true;
+          break;
+        }
+      }
+      if (!idHit && !sizeHit) continue;
+      for (const key of ['sizeDims', 'dims']) {
+        const dims = firstValid(rate[key]);
+        if (dims.length) return dims;
+      }
+      for (const key of ['sizeKey', 'outSizeKey', 'fpDim', 'size', 'product', 'productName', 'name']) {
+        const text = String(rate[key] || '').trim();
+        if (!text) continue;
+        const dims = bulligParseOutDims(text);
+        if (dims.length === 3 && dims.every(n => n > 0)) return dims;
+      }
+    }
+    return [];
+  }
+  function catVanVariantRate(ref) {
+    const id = String(ref && (ref.productId || ref.rateId || ref.variantId) || '').trim();
+    const names = ref && typeof ref === 'object'
+      ? [ref.productName, ref.name, ref.fullName, ref.sizeKey, ...(Array.isArray(ref.sizeDims) ? [ref.sizeDims.join('×')] : [])]
+      : [];
+    if (id) {
+      const byId = (state.materialRates || []).find(r => r && String(r.id || '').trim() === id);
+      if (byId) return byId;
+    }
+    const refs = names.map(v => String(v || '').trim()).filter(Boolean);
+    for (const name of refs) {
+      const nameNums = catVanNumsOf(name);
+      const hit = (state.materialRates || []).find(r => {
+        if (!r) return false;
+        const rateId = String(r.id || '').trim();
+        if (rateId && refs.includes(rateId)) return true;
+        const productNums = catVanNumsOf(r.product || r.productName || r.name);
+        return nameNums.length === 3 && productNums.length === 3 &&
+          nameNums.every((n, i) => n === productNums[i]);
+      });
+      if (hit) return hit;
+    }
+    return null;
+  }
+  function catVanVariantUnitOf(ref) {
+    if (!ref) return '';
+    // Kích thước nhỏ hơn ngưỡng được xác nhận là Thanh trước mọi unit/rate
+    // (đặc biệt 304/270 vẫn là Thanh dù fixture/record ghi nhầm unit Tấm).
+    const dims = catVanDimensionsOfRef(ref);
+    let volumeM3 = 0;
+    if (dims[0] > 0 && dims[1] > 0 && dims[2] > 0) {
+      const maxDim = Math.max(...dims);
+      volumeM3 = maxDim > 10
+        ? (dims[0] * dims[1] * dims[2]) / 1000000000
+        : (dims[0] * dims[1] * dims[2]);
+      if (Number.isFinite(volumeM3) && volumeM3 > 0 && volumeM3 < 0.0015) return 'Thanh';
+    }
+    if (typeof ref === 'object') {
+      const direct = catVanNormalizeUnit(
+        ref.unit || ref.unitName || ref.variantUnit || ref.DVT || ref.dvt ||
+        ref.donVi || ref.don_vi || ref.unitOfMeasure
+      );
+      if (direct) return direct;
+    }
+    const rate = catVanVariantRate(ref);
+    const unit = catVanRateUnit(rate);
+    if (unit) return unit;
+    // Resolver thống nhất: mảng/từ khóa kích thước và định mức, không đoán bằng một field riêng.
+    if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0)) return '';
+    if (!Number.isFinite(volumeM3) || volumeM3 <= 0) return '';
+    return volumeM3 < 0.0015 ? 'Thanh' : 'Tấm';
+  }
+  function catVanActiveKindOf() {
+    const commonKind = document.getElementById('x2-xl-kind');
+    if (commonKind && (commonKind.value === 'xe' || commonKind.value === 'cat')) {
+      return commonKind.value;
+    }
+    const hiddenKind = document.getElementById('x2-cv-kind');
+    return hiddenKind && hiddenKind.value === 'xe' ? 'xe' : 'cat';
+  }
+  function catVanIsTamVariant(ref) {
+    return catVanVariantUnitOf(ref) === 'Tấm';
+  }
+
+  // ─── TƯƠNG THÍCH CŨ: tham số kỳ của dữ liệu đã lưu ───────────────
   function catVanSpanOf() { return Number(state.x2CatVanSpan) === 2 ? 2 : 1; }
   function loadX2CatVanSpan() {
     try {
@@ -8297,13 +8483,153 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
     }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
   }
-  // Pool của THẺ CẮT VÁN (kỳ đang chọn trên máy + sổ catVanRecords)
-  function catVanInputPool(dateISO) {
-    return pressVanPoolOf(dateISO, catVanSpanOf(), state.xuong2CatVanRecords || [], state.x2CatVanEditId || '');
+  // Pool tồn VÁN KHÔNG theo cặp tuần: Cắt ván, Bào và Chà thùng dùng tồn
+  // Ép Ván lũy kế đến thời điểm nhập, không giới hạn theo 1 hoặc 2 tuần.
+  function pressVanAllPool(recList, excludeId) {
+    const ex = excludeId || '';
+    const map = new Map();
+    const add = (group, dimStr, qty, pressId) => {
+      const dims = bulligParseOutDims(dimStr);
+      if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0) || !(qty > 0)) return;
+      const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
+      const key = `${group}|${sizeKey}`;
+      let it = map.get(key);
+      if (!it) {
+        it = { key, group, groupLabel: CAT_VAN_GROUPS[group] || group, sizeKey, dims, total: 0, pressIds: [] };
+        map.set(key, it);
+      }
+      it.total += qty;
+      if (pressId && it.pressIds.indexOf(pressId) < 0) it.pressIds.push(pressId);
+    };
+    (state.pressRecords || []).forEach(r => {
+      if (!r) return;
+      (Array.isArray(r.vanTho) ? r.vanTho : []).forEach(l => add('vantho', l && l.vtDim, Number(l && l.vtQty) || 0, r.id));
+      const fp = Number(r.finishedQty) || 0;
+      if (fp > 0) add('thanhpham', String(r.fpDim || '').trim() || String(r.productName || '').trim(), fp, r.id);
+    });
+    const usedMap = new Map();
+    (recList || []).forEach(r => {
+      if (!r || r.id === ex) return;
+      const k = `${r.inGroup || 'vantho'}|${r.inSizeKey || ''}`;
+      usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
+    });
+    return [...map.values()].map(it => {
+      const used = usedMap.get(it.key) || 0;
+      return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
+    }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
   }
-  // Pool của THẺ BÀO VÁN (kỳ riêng + sổ baoVanRecords RIÊNG — KHÔNG trừ chéo 2 thẻ)
+  // Pool RIÊNG cho Xẻ thanh: chỉ lấy ván có qtyReject (Loại/Lỗi) trong
+  // lượt Kiểm Ván của tab QC — kiểm sau sản xuất, không lấy nguồn theo kỳ.
+  // Chỉ nhận biến thể ĐVT = Tấm; record/định mức ĐVT = Thanh bị loại.
+  function catVanXeRejectPool(excludeId) {
+    const ex = excludeId || '';
+    const map = new Map();
+    (state.qcFinalRecords || []).forEach(r => {
+      if (!r || r.kind !== 'van') return;
+      const reject = Number(r.qtyReject) || 0;
+      if (reject <= 0) return;
+      const dims = catVanDimensionsOfRef(r);
+      if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0)) return;
+      const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
+      if (!sizeKey) return;
+      if (!catVanIsTamVariant(Object.assign({}, r, { sizeKey, sizeDims: dims }))) return;
+      const key = `loai_loi|${sizeKey}`;
+      let it = map.get(key);
+      if (!it) {
+        it = {
+          key, group: 'loai_loi', groupLabel: 'Loại/Lỗi — Kiểm sau sản xuất (QC)',
+          sizeKey, dims, total: 0, pressIds: [], qcIds: []
+        };
+        map.set(key, it);
+      }
+      it.total += reject;
+      if (r.id && it.qcIds.indexOf(r.id) < 0) it.qcIds.push(r.id);
+    });
+    const usedMap = new Map();
+    (state.xuong2CatVanRecords || []).forEach(r => {
+      if (!r || r.id === ex || r.kind !== 'xe') return;
+      const k = `loai_loi|${r.inSizeKey || ''}`;
+      usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
+    });
+    return [...map.values()].map(it => {
+      const used = usedMap.get(it.key) || 0;
+      return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
+    }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
+  }
+  // Thành phẩm/ván lũy kế từ Ép Ván, chỉ nhận biến thể ĐVT = Tấm.
+  function catVanXePressPool(excludeId) {
+    const ex = excludeId || '';
+    const map = new Map();
+    const add = (group, dimStr, qty, pressId, ref) => {
+      const dims = catVanDimensionsOfRef(ref || dimStr);
+      if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0) || !(qty > 0)) return;
+      if (!catVanIsTamVariant(ref || { sizeKey: dimKeyOf(dims[0], dims[1], dims[2]), sizeDims: dims })) return;
+      const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
+      const key = `${group}|${sizeKey}`;
+      let it = map.get(key);
+      if (!it) {
+        it = {
+          key,
+          group,
+          groupLabel: group === 'vantho'
+            ? 'Ván thô lũy kế — Ép Ván (đơn vị Tấm)'
+            : 'Thành phẩm lũy kế — Ép Ván (đơn vị Tấm)',
+          sizeKey,
+          dims,
+          total: 0,
+          pressIds: []
+        };
+        map.set(key, it);
+      }
+      it.total += qty;
+      if (pressId && it.pressIds.indexOf(pressId) < 0) it.pressIds.push(pressId);
+    };
+    (state.pressRecords || []).forEach(r => {
+      if (!r) return;
+      (Array.isArray(r.vanTho) ? r.vanTho : []).forEach(l => {
+        const dimStr = l && l.vtDim;
+        const ref = Object.assign({}, r, l || {}, {
+          sizeKey: dimStr,
+          sizeDims: bulligParseOutDims(dimStr)
+        });
+        add('vantho', dimStr, Number(l && l.vtQty) || 0, r.id, ref);
+      });
+      const fp = Number(r.finishedQty) || 0;
+      if (fp > 0) {
+        const dimStr = String(r.fpDim || '').trim() || String(r.productName || '').trim();
+        add('thanhpham', dimStr, fp, r.id, r);
+      }
+    });
+    const usedMap = new Map();
+    (state.xuong2CatVanRecords || []).forEach(r => {
+      if (!r || r.id === ex || r.kind !== 'xe') return;
+      if (r.inGroup !== 'vantho' && r.inGroup !== 'thanhpham') return;
+      const k = `${r.inGroup || 'vantho'}|${r.inSizeKey || ''}`;
+      usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
+    });
+    return [...map.values()].map(it => {
+      const used = usedMap.get(it.key) || 0;
+      return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
+    }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
+  }
+  function catVanXePool(excludeId) {
+    const ex = excludeId || '';
+    const press = catVanXePressPool(ex);
+    const reject = catVanXeRejectPool(ex);
+    return press.concat(reject).sort((a, b) =>
+      (b.remaining - a.remaining) || (b.total - a.total));
+  }
+  // Pool của THẺ CẮT VÁN: Cắt ván dùng tồn lũy kế, Xẻ thanh dùng nguồn Ép Ván/QC
+  // hợp lệ đơn vị Tấm. Bất kỳ record/biến thể đơn vị Thanh đều không xuất hiện.
+  function catVanInputPool(dateISO) {
+    const kind = catVanActiveKindOf();
+    return kind === 'xe'
+      ? catVanXePool(state.x2CatVanEditId || '')
+      : pressVanAllPool(state.xuong2CatVanRecords || [], state.x2CatVanEditId || '');
+  }
+  // Pool của THẺ BÀO VÁN: không cặp tuần, sổ baoVanRecords RIÊNG — KHÔNG trừ chéo 2 thẻ.
   function baoVanInputPool(dateISO) {
-    return pressVanPoolOf(dateISO, baoVanSpanOf(), state.xuong2BaoVanRecords || [], state.x2BaoVanEditId || '');
+    return pressVanAllPool(state.xuong2BaoVanRecords || [], state.x2BaoVanEditId || '');
   }
 
   // Ô ĐẦU VÀO: 2 optgroup (Ván thô / Thành phẩm) — chỉ hiện phần CÒN LẠI > 0;
@@ -8313,20 +8639,37 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (!sel) return;
     const dateVal = (document.getElementById('x2-cv-date') || {}).value || '';
     const items = catVanInputPool(dateVal);
+    const kind = catVanActiveKindOf();
     const editing = state.x2CatVanEditId
       ? (state.xuong2CatVanRecords || []).find(r => r.id === state.x2CatVanEditId) : null;
-    const editKey = editing ? `${editing.inGroup || 'vantho'}|${editing.inSizeKey || ''}` : '';
+    const editKey = editing
+      ? `${kind === 'xe'
+          ? (editing.inGroup || 'loai_loi')
+          : (editing.inGroup || 'vantho')}|${editing.inSizeKey || ''}`
+      : '';
     const visible = items.filter(it => it.remaining > 0 || (editKey && it.key === editKey));
     if (!visible.length) {
-      sel.innerHTML = `<option value="">— Không còn ván trong ${escapeHTML(catVanPeriodLabel(dateVal))} —</option>`;
+      sel.innerHTML = kind === 'xe'
+        ? '<option value="">— Không còn sản phẩm/biến thể đơn vị Tấm hợp lệ —</option>'
+        : '<option value="">— Không còn ván Ép Ván —</option>';
       return;
     }
     const prev = sel.value;
     const grp = (g, list) => !list.length ? '' :
-      `<optgroup label="${escapeHTML(CAT_VAN_GROUPS[g] || g)}">${list.map(it =>
-        `<option value="${escapeHTML(it.key)}">${escapeHTML(it.sizeKey)} — còn ${fmtThanh(it.remaining)} / ${fmtThanh(it.total)} tấm${it.remaining > 0 ? '' : ' (đang sửa)'}</option>`).join('')}</optgroup>`;
-    sel.innerHTML = grp('vantho', visible.filter(it => it.group === 'vantho')) +
-                    grp('thanhpham', visible.filter(it => it.group === 'thanhpham'));
+      `<optgroup label="${escapeHTML(g === 'loai_loi'
+        ? 'Loại/Lỗi'
+        : g === 'vantho'
+          ? (kind === 'xe' ? 'Ván thô' : 'Ván thô (Ép Ván)')
+          : g === 'thanhpham'
+            ? (kind === 'xe' ? 'Thành phẩm' : 'Thành phẩm (Ép Ván)')
+            : (CAT_VAN_GROUPS[g] || g))}">${list.map(it =>
+        `<option value="${escapeHTML(it.key)}">${escapeHTML(it.sizeKey)} — còn ${fmtThanh(it.remaining)} tấm</option>`).join('')}</optgroup>`;
+    sel.innerHTML = kind === 'xe'
+      ? (grp('vantho', visible.filter(it => it.group === 'vantho')) +
+         grp('thanhpham', visible.filter(it => it.group === 'thanhpham')) +
+         grp('loai_loi', visible.filter(it => it.group === 'loai_loi')))
+      : (grp('vantho', visible.filter(it => it.group === 'vantho')) +
+         grp('thanhpham', visible.filter(it => it.group === 'thanhpham')));
     if (visible.some(it => it.key === prev)) sel.value = prev;
   }
   function catVanSelectedItem() {
@@ -8341,9 +8684,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function isXeThanhPos(name) { return normPosName(name).includes('xe thanh'); }
   function hrCatVanAssignmentsOf(dateVal) { return hrAssignmentsAt(dateVal, isCatVanPos); }
   function hrXeThanhAssignmentsOf(dateVal) { return hrAssignmentsAt(dateVal, isXeThanhPos); }
-  function hrCatVanSnapshot(dateVal, kind) {
+  function hrCatVanSnapshot(dateVal, kind, shiftIdx) {
     const list = kind === 'xe' ? hrXeThanhAssignmentsOf(dateVal) : hrCatVanAssignmentsOf(dateVal);
-    return workerSnapOf(hrPositionSnapshot(dateVal, list));
+    return workerSnapOf(hrPositionSnapshot(dateVal, list, shiftIdx));
   }
 
   // ─── ĐỊNH MỨC CÔNG SUẤT (Cắt = tấm/h · Xẻ = thanh/h) THEO THÁNG ──
@@ -8469,7 +8812,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       span, periodKey: r.periodKey || '',
       periodLabel: catVanPeriodLabel(r.date, span),
       group: r.inGroup || 'vantho',
-      groupLabel: CAT_VAN_GROUPS[r.inGroup || 'vantho'] || r.inGroup || '',
+      groupLabel: kind === 'xe'
+        ? 'Loại/Lỗi — Kiểm sau sản xuất (QC)'
+        : (CAT_VAN_GROUPS[r.inGroup || 'vantho'] || r.inGroup || ''),
       inSizeKey, inDims, outSizeKey, outDims,
       qtyIn, quantity, unitVol, volume,
       pressIds: Array.isArray(r.pressIds) ? r.pressIds : [],
@@ -8480,7 +8825,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function renderX2CatVanCalc() {
     const box = document.getElementById('x2-cv-calc');
     if (!box) return;
-    const kind = ((document.getElementById('x2-cv-kind') || {}).value) === 'xe' ? 'xe' : 'cat';
+    const kind = catVanActiveKindOf();
     const dateVal = (document.getElementById('x2-cv-date') || {}).value || '';
     const span = catVanSpanOf();
     const item = catVanSelectedItem();
@@ -8489,16 +8834,15 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const outQty = Math.floor(Number((document.getElementById('x2-cv-out-qty') || {}).value) || 0);
     const inVol = item && item.dims[0] > 0 ? unitVolOf(item.dims[0], item.dims[1], item.dims[2]) : 0;
     box.innerHTML = `
-      <span class="x2-ong-calc-item x2-ong-calc-in" title="Kỳ TỒN đang xem — đổi bằng nút 1 tuần / 2 tuần"><span class="x2-ong-calc-label">Kỳ:</span><strong>${escapeHTML(catVanPeriodLabel(dateVal, span))}</strong></span>
-      <span class="x2-ong-calc-item" title="Tồn ván của kỳ SAU khi đã trừ phần đã cắt/xẻ"><span class="x2-ong-calc-label">Tồn đầu vào:</span><strong>${item ? `${fmtThanh(item.remaining)} / ${fmtThanh(item.total)} tấm` : '—'}</strong></span>
-      <span class="x2-ong-calc-item x2-ong-calc-bo" title="Số tấm ván đem cắt / xẻ"><span class="x2-ong-calc-label">Ván vào:</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>
-      <span class="x2-ong-calc-item" title="Thể tích ván vào (m³) = số tấm × thể tích 1 tấm"><span class="x2-ong-calc-label">Thể tích:</span><strong>${(qtyIn * inVol).toFixed(4)} m³</strong></span>
+      <span class="x2-ong-calc-item" title="Tồn nguồn Tấm SAU khi đã trừ phần đã cắt/xẻ hoặc đã xẻ lô loại/lỗi"><span class="x2-ong-calc-label">Tồn đầu vào:</span><strong>${item ? `${fmtThanh(item.remaining)} / ${fmtThanh(item.total)} tấm` : '—'}</strong></span>
+      <span class="x2-ong-calc-item x2-ong-calc-bo" title="${kind === 'xe' ? 'Số sản phẩm đơn vị Tấm đem xẻ' : 'Số tấm ván đem cắt'}"><span class="x2-ong-calc-label">${kind === 'xe' ? 'Sản phẩm Tấm vào:' : 'Ván vào:'}</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>
+      <span class="x2-ong-calc-item" title="Thể tích đầu vào (m³) = số tấm × thể tích 1 tấm"><span class="x2-ong-calc-label">Thể tích:</span><strong>${(qtyIn * inVol).toFixed(4)} m³</strong></span>
       ${kind === 'xe'
         ? `<span class="x2-ong-calc-item x2-ong-calc-after" title="Số thanh THÀNH PHẨM sau khi xẻ (nhập tay)"><span class="x2-ong-calc-label">Thanh ra:</span><strong>${fmtThanh(outQty)} thanh${outDims[0] > 0 ? ` · ${escapeHTML(dimKeyOf(outDims[0], outDims[1], outDims[2]))}` : ''}</strong></span>`
         : `<span class="x2-ong-calc-item x2-ong-calc-after" title="Cắt ván: số tấm cắt = số tấm ván vào"><span class="x2-ong-calc-label">Cắt được:</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>`}`;
   }
 
-  // ─── THANH TỒN (form Cắt Ván) — theo KỲ đang xem ──────────────
+  // ─── THANH TỒN (form Cắt/Xẻ) — nguồn lũy kế / QC Loại/Lỗi ─────
   function renderX2CatVanStockBar() {
     const bar = document.getElementById('x2-cv-stock-bar');
     if (!bar) return;
@@ -8508,17 +8852,29 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const fp = items.filter(it => it.group === 'thanhpham');
     const rem = list => list.reduce((s, it) => s + it.remaining, 0);
     const tot = list => list.reduce((s, it) => s + it.total, 0);
+    const kind = catVanActiveKindOf();
+    if (kind === 'xe') {
+      const itemsXe = catVanXePool(state.x2CatVanEditId || '');
+      const vanThoItems = itemsXe.filter(it => it.group === 'vantho');
+      const thanhPhamItems = itemsXe.filter(it => it.group === 'thanhpham');
+      const rejectItems = itemsXe.filter(it => it.group === 'loai_loi');
+      bar.innerHTML = `
+        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Ván thô lũy kế Ép Ván có đơn vị Tấm"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vanThoItems))} tấm</strong></span>
+        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Thành phẩm lũy kế Ép Ván có đơn vị Tấm"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(thanhPhamItems))} tấm</strong></span>
+        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Loại/Lỗi QC ghi nhận cho sản phẩm đơn vị Tấm"><i data-lucide="alert-circle"></i> Loại/Lỗi QC: <strong>${fmtThanh(rem(rejectItems))} tấm</strong></span>`;
+      initLucide();
+      return;
+    }
     bar.innerHTML = `
-      <span class="x2-stock-title" title="Tồn ván THÔ (khối 'Ván Thô Tạo Ra' của lượt Ép Ván) trong kỳ — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
-      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván trong kỳ — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm ép)</small></span>
-      <span class="x2-stock-title" title="Kỳ TỒN — 1 tuần = tuần của Ngày Cắt · 2 tuần = cặp tuần lẻ–chẵn (VD 41–42)"><i data-lucide="calendar-range"></i> Kỳ: <strong>${escapeHTML(catVanPeriodLabel(dateVal))}</strong></span>`;
+      <span class="x2-stock-title" title="Tồn ván THÔ Ép Ván lũy kế — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
+      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván lũy kế — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm ép)</small></span>`;
     initLucide();
   }
 
   // ─── ẨN/HIỆN FORM theo CÔNG ĐOẠN NHỎ ───────────────────────
   // Xẻ thanh thêm 2 ô: Kích thước Đầu ra + SL thanh ra
   function syncX2CatVanKindRows() {
-    const kind = ((document.getElementById('x2-cv-kind') || {}).value) === 'xe' ? 'xe' : 'cat';
+    const kind = catVanActiveKindOf();
     const xe = kind === 'xe';
     const set = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? '' : 'none'; };
     set('x2-cv-out-group', xe);
@@ -8545,12 +8901,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     saveX2CatVanSpan();
     syncX2CatVanSpanDom();
     if (silent) return;
-    renderX2CatVanSource();   // nguồn theo kỳ mới — giữ lựa chọn nếu vẫn còn hàng
+    renderX2CatVanSource();   // nguồn lũy kế/QC Loại/Lỗi — giữ lựa chọn nếu vẫn còn hàng
     renderX2CatVanStockBar();
     renderX2CatVanCalc();
     if (changed) {
-      const dateVal = (document.getElementById('x2-cv-date') || {}).value || '';
-      showToast(`Đang xem tồn ${catVanPeriodLabel(dateVal, v)}.`, 'info');
+      showToast('Nguồn Cắt dùng tồn ván Ép Ván lũy kế; Xẻ dùng sản phẩm đơn vị Tấm ở Ép Ván hoặc Loại/Lỗi QC.', 'info');
     }
   }
 
@@ -8581,21 +8936,34 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const dateVal = (document.getElementById('x2-cv-date') || {}).value || '';
     if (!dateVal) { showToast('Ngày không được để trống!', 'error'); return; }
     const item = catVanSelectedItem();
-    if (!item) { showToast('Hãy chọn ĐẦU VÀO là ván ở Ép Ván (trong kỳ đang chọn)!', 'error'); return; }
+    if (!item) {
+      showToast(kind === 'xe'
+        ? 'Hãy chọn sản phẩm/biến thể ĐVT Tấm từ Ép Ván hoặc Loại/Lỗi QC!'
+        : 'Hãy chọn ĐẦU VÀO là ván ở Ép Ván lũy kế!', 'error');
+      return;
+    }
     // pool đã LOẠI trừ phần của lượt đang sửa → remaining = phần được phép ghi
     const remaining = item.remaining;
     const qtyIn = Math.floor(Number((document.getElementById('x2-cv-qty') || {}).value) || 0);
     if (qtyIn <= 0) { showToast('Số lượng ván vào phải lớn hơn 0!', 'error'); return; }
-    if (qtyIn > remaining) { showToast(`Vượt tồn ván của kỳ (còn ${fmtThanh(remaining)} tấm)!`, 'error'); return; }
-    const span = catVanSpanOf();
-    const snap = hrCatVanSnapshot(dateVal, kind);
+    if (qtyIn > remaining) {
+      showToast(kind === 'xe'
+        ? `Vượt tồn sản phẩm đơn vị Tấm (còn ${fmtThanh(remaining)} tấm)!`
+        : `Vượt tồn ván Ép Ván lũy kế (còn ${fmtThanh(remaining)} tấm)!`, 'error');
+      return;
+    }
+    const span = 1;
+    const periodKey = '';
+    const shiftIdx = x2ShiftValueOf('x2-cv-shift');
+    const snap = hrCatVanSnapshot(dateVal, kind, shiftIdx);
     const payload = {
       kind, date: dateVal, week: materialWeekLabel(dateVal),
-      span, periodKey: catVanPeriodKeyOf(dateVal, span),
+      span, periodKey,
       inGroup: item.group, inSizeKey: item.sizeKey, inDims: item.dims,
       qtyIn, pressIds: item.pressIds || [],
       worker: snap.worker, workTime: snap.workTime,
-      workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+      workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC,
+      shiftIdx: shiftIdx == null ? undefined : shiftIdx
     };
     if (kind === 'cat') {
       payload.quantity = qtyIn;   // số TẤM cắt = số tấm ván vào
@@ -8655,6 +9023,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (d) d.value = '';
     const kind = document.getElementById('x2-cv-kind');
     if (kind) kind.value = 'cat';
+    syncX2ShiftField('x2-cv-shift', 'Xưởng 2', '', isCatVanPos);
+    const commonKind = document.getElementById('x2-xl-kind');
+    if (commonKind) commonKind.value = 'cat';
+    moveX2XuLyLoiKind('cat');
     renderX2CatVanCard();
   }
   // ─── SỬA / XÓA LƯỢT CẮT VÁN ─────────────────────────────────
@@ -8665,10 +9037,16 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     state.x2CatVanEditId = id;
     const d = document.getElementById('x2-cv-date');
     if (d) d.value = rec.date || '';
+    syncX2ShiftField('x2-cv-shift', 'Xưởng 2', rec.date || '', rec.kind === 'xe' ? isXeThanhPos : isCatVanPos);
+    const sh = document.getElementById('x2-cv-shift');
+    if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
     // Nạp lại KỲ đã lưu của lượt (TRƯỚC — để nguồn dựng đúng kỳ rồi mới chọn)
     setX2CatVanSpan(Number(rec.span) === 2 ? 2 : 1, true);
     const kindEl = document.getElementById('x2-cv-kind');
     if (kindEl) kindEl.value = rec.kind === 'xe' ? 'xe' : 'cat';
+    const commonKind = document.getElementById('x2-xl-kind');
+    if (commonKind) commonKind.value = rec.kind === 'xe' ? 'xe' : 'cat';
+    moveX2XuLyLoiKind(rec.kind === 'xe' ? 'xe' : 'cat');
     renderX2CatVanSource();
     const src = document.getElementById('x2-cv-source');
     if (src) src.value = `${rec.inGroup || 'vantho'}|${rec.inSizeKey || ''}`;
@@ -8851,7 +9229,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
           ${catFoot}
         </table>
         <!-- VÙNG 2: XẺ THANH -->
-        <div class="x2-bl-zone-head x2-bl-zone-ct"><i data-lucide="scissors"></i> Xẻ thanh — ván Ép Ván → kích thước thanh</div>
+        <div class="x2-bl-zone-head x2-bl-zone-ct"><i data-lucide="scissors"></i> Xẻ thanh — sản phẩm đơn vị Tấm → kích thước thanh</div>
         <table class="data-table x2-day-table">
           <thead>
             <tr>
@@ -8954,9 +9332,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // ═══════════════════════════════════════════════════════════
   // Lấy nguồn theo kích thước TRƯỚC BÀO, bó thành nhiều thẻ lô ở Kho.
   // Người làm + giờ làm LẤY SỐNG từ vị trí "Bó thanh" trong Bảng bố trí Nhân Sự.
-  function hrBoThanhTopSnapshot(dateVal) {
+  function hrBoThanhTopSnapshot(dateVal, shiftIdx) {
     const live = hrBoThanhTopAssignmentsOf(dateVal);
-    return workerSnapOf(hrPositionSnapshot(dateVal, live));
+    return workerSnapOf(hrPositionSnapshot(dateVal, live, shiftIdx));
   }
   function renderX2TopBundleStock() {
     const box = document.getElementById('x2-xl-top-stock');
@@ -8990,6 +9368,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function resetX2TopBundleForm() {
     const dateEl = document.getElementById('x2-xl-top-date');
     if (dateEl) dateEl.value = todayISO();
+    syncX2ShiftField('x2-xl-top-shift', 'Xưởng 2', dateEl ? dateEl.value : '', isBoThanhTopPos);
     const noteEl = document.getElementById('x2-xl-top-note');
     if (noteEl) noteEl.value = '';
     const body = document.getElementById('x2-xl-top-rows');
@@ -9026,22 +9405,114 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const box = document.getElementById('x2-xl-top-day-cards');
     const count = document.getElementById('x2-xl-top-table-count');
     const lots = (state.batches || []).filter(b => b && b.topBundle === true).sort((a, b) => String(b.topBundleDate || b.date || '').localeCompare(String(a.topBundleDate || a.date || '')));
-    if (count) count.textContent = lots.length ? `${lots.length} lô` : 'Chưa có lô';
+    const totalThanh = lots.reduce((sum, lot) => sum + (Number(lot.quantity) || 0), 0);
+    if (count) count.textContent = lots.length ? `${lots.length} lô · ${fmtThanh(totalThanh)} thanh` : 'Chưa có lô';
     if (!box) return;
-    if (!lots.length) { box.innerHTML = '<div class="al-empty">Chưa bó Thanh Tóp thành lô.</div>'; return; }
-    box.innerHTML = lots.map(b => {
-      const loc = String(b.location || '').trim();
-      const hours = Number(b.workHours) || 0;
-      return `<div class="kho-day-card" style="margin:6px 0;">
-        <div class="kho-note-line1"><span class="kho-badge kho-badge-xu_ly">Bó Thanh Tóp</span> <strong>${escapeHTML(b.topSizeKey || dimKeyOf(b.length, b.width, b.thickness))}</strong> · ${fmtThanh(Number(b.quantity) || 0)} thanh · Loại ${escapeHTML(b.bambooType || '—')} · ${escapeHTML(b.useFor || '—')}</div>
-        <div class="kho-note-line2">Ngày ${formatDateDDMMYY(b.topBundleDate || b.date)}${loc ? ` · Vị trí ${escapeHTML(loc)}` : ''}${b.worker ? ` · ${escapeHTML(b.worker)}${hours ? ` · ${fmtGio(hours)}h` : ''}` : ''}</div>
-      </div>`;
-    }).join('');
+    if (!lots.length) {
+      box.innerHTML = `
+        <div class="x2-day-card x2-day-card-empty">
+          <i data-lucide="boxes"></i>
+          <div>Chưa bó Thanh Tóp thành lô.</div>
+        </div>`;
+      initLucide();
+      return;
+    }
+    const groups = new Map();
+    lots.forEach(lot => {
+      const date = String(lot.topBundleDate || lot.date || '').trim();
+      if (!date) return;
+      if (!groups.has(date)) groups.set(date, []);
+      groups.get(date).push(lot);
+    });
+    let html = '';
+    for (const [date, dayLots] of groups) {
+      const live = hrBoThanhTopAssignmentsOf(date);
+      const liveSplit = live.length ? sumPosHoursSplit(live, date) : null;
+      let hc = liveSplit ? (Number(liveSplit.hc) || 0) : 0;
+      let tc = liveSplit ? (Number(liveSplit.tc) || 0) : 0;
+      if (!live.length) {
+        hc = dayLots.reduce((sum, lot) => sum + (Number(lot.workHoursHC) || 0), 0);
+        tc = dayLots.reduce((sum, lot) => sum + (Number(lot.workHoursTC) || 0), 0);
+        if (hc + tc <= 0) hc = dayLots.reduce((sum, lot) => sum + (Number(lot.workHours) || 0), 0);
+      }
+      const workerNames = live.length
+        ? live.map(a => String(a.name || '').trim()).filter(Boolean)
+        : [...new Set(dayLots.map(lot => String(lot.worker || '').trim()).filter(Boolean))];
+      const workerText = workerNames.length ? escapeHTML(workerNames.join(', ')) : '<em style="color:var(--text-muted);">chưa bố trí vị trí "Bó thanh"</em>';
+      const timeText = live.length
+        ? live.map(posTimeStr).filter(Boolean).join(', ')
+        : [...new Set(dayLots.map(lot => String(lot.workTime || '').trim()).filter(Boolean))].join(', ');
+      const dayThanh = dayLots.reduce((sum, lot) => sum + (Number(lot.quantity) || 0), 0);
+      const hours = hc + tc;
+      const cap = hours > 0 ? dayThanh / hours : null;
+      const rows = dayLots.map(lot => {
+        const sizeKey = String(lot.topSizeKey || dimKeyOf(lot.length, lot.width, lot.thickness));
+        return `<tr>
+          <td data-label="Mã lô"><strong>${escapeHTML(lot.code || lot.id || '—')}</strong></td>
+          <td data-label="Cỡ trước bào">${escapeHTML(sizeKey)} mm</td>
+          <td data-label="Số lượng" class="text-right"><strong>${fmtThanh(Number(lot.quantity) || 0)}</strong> thanh</td>
+          <td data-label="Loại">${escapeHTML(lot.bambooType || '—')}</td>
+          <td data-label="Dùng cho">${escapeHTML(lot.useFor || '—')}</td>
+          <td data-label="Vị trí">${escapeHTML(String(lot.location || '').trim() || '—')}</td>
+          <td data-label="Người làm">${escapeHTML(String(lot.worker || '').trim() || '—')}</td>
+        </tr>`;
+      }).join('');
+      html += `
+        <div class="x2-day-card" data-date="${escapeHTML(date)}">
+          <div class="x2-day-head">
+            <span class="x2-day-date"><i data-lucide="calendar"></i> ${formatDateDDMMYY(date)}</span>
+            <span class="x2-day-cutters" title="${escapeHTML(timeText ? `Khung giờ: ${timeText}` : 'Người làm tự động từ vị trí Bó thanh')}"><i data-lucide="users"></i> Người làm: ${workerText}</span>
+            <span class="x2-day-hours" title="Giờ làm = tổng giờ HC/TC của vị trí Bó thanh trong ngày">
+              <span class="x2-hours-hc">${fmtRatio(hc)}h HC</span>
+              <span class="x2-hours-tc">${fmtRatio(tc)}h TC</span>
+            </span>
+            <span class="x2-day-cap" title="Công suất thực = tổng Thanh Tóp bó trong ngày ÷ giờ làm HC/TC">Công suất thực: <strong>${cap != null ? `${fmtThanh(cap)} thanh/h` : '—'}</strong></span>
+            <span class="x2-xl-top-totals" title="Tổng số lô và tổng số thanh bó trong ngày">Tổng: <strong>${dayLots.length} lô · ${fmtThanh(dayThanh)} thanh</strong></span>
+          </div>
+          <table class="data-table x2-day-table">
+            <thead>
+              <tr>
+                <th>Mã lô</th>
+                <th>Cỡ trước bào</th>
+                <th class="text-right">Số lượng</th>
+                <th>Loại</th>
+                <th>Dùng cho</th>
+                <th>Vị trí</th>
+                <th>Người làm</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2"><strong>Tổng ngày:</strong></td>
+                <td class="text-right"><strong>${fmtThanh(dayThanh)} thanh</strong></td>
+                <td colspan="4">${dayLots.length} lô</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>`;
+    }
+    box.innerHTML = html;
+    initLucide();
+  }
+  function moveX2XuLyLoiKind(tab) {
+    const kindSel = document.getElementById('x2-xl-kind');
+    if (!kindSel) return;
+    const slotId = tab === 'bao' || tab === 'cha'
+      ? 'x2-xl-kind-slot-bao'
+      : tab === 'top'
+        ? 'x2-xl-kind-slot-top'
+        : 'x2-xl-kind-slot-cat';
+    const slot = document.getElementById(slotId);
+    if (slot && kindSel.parentElement !== slot) slot.appendChild(kindSel);
   }
   function switchX2XuLyLoiTab(kind) {
     const tab = kind === 'xe' ? 'xe' : kind === 'bao' ? 'bao' : kind === 'cha' ? 'cha' : kind === 'top' ? 'top' : 'cat';
     const kindSel = document.getElementById('x2-xl-kind');
     if (kindSel) kindSel.value = tab;
+    const hiddenKind = document.getElementById('x2-cv-kind');
+    if (hiddenKind) hiddenKind.value = tab === 'xe' ? 'xe' : 'cat';
+    moveX2XuLyLoiKind(tab);
     const catPanel = document.getElementById('x2-cat-van-card');
     const baoPanel = document.getElementById('x2-bao-van-card');
     const topPanel = document.getElementById('x2-error-top-panel');
@@ -9049,11 +9520,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (baoPanel) baoPanel.hidden = !(tab === 'bao' || tab === 'cha');
     if (topPanel) topPanel.hidden = tab !== 'top';
     if (tab === 'cat' || tab === 'xe') {
-      const sel = document.getElementById('x2-cv-kind');
-      if (sel) sel.value = tab === 'xe' ? 'xe' : 'cat';
       syncX2CatVanKindRows();
       renderX2CatVanCalc();
     }
+    renderX2CatVanSource();
+    renderX2CatVanStockBar();
     if (tab === 'bao' || tab === 'cha') {
       const sel = document.getElementById('x2-bv-kind');
       if (sel) sel.value = tab === 'cha' ? 'cha' : 'bao';
@@ -9091,7 +9562,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       if (qty > avail) { showToast(`Cỡ ${sizeKey} chỉ còn ${fmtThanh(avail)} thanh Thanh Tóp!`, 'error'); return; }
     }
     pushUndo('Bó Thanh Tóp thành nhiều lô');
-    const snap = hrBoThanhTopSnapshot(dateVal);
+    const shiftIdx = x2ShiftValueOf('x2-xl-top-shift');
+    const snap = hrBoThanhTopSnapshot(dateVal, shiftIdx);
     const note = String((document.getElementById('x2-xl-top-note') || {}).value || '').trim();
     const now = new Date().toISOString();
     const created = [];
@@ -9121,6 +9593,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         workHours: snap.workHours,
         workHoursHC: snap.workHoursHC,
         workHoursTC: snap.workHoursTC,
+        shiftIdx: shiftIdx == null ? undefined : shiftIdx,
         notes: note,
         stageHistory: [{ stage: 'kho', date: dateVal }],
         createdAt: now,
@@ -9145,10 +9618,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   //   • 'bao' BÀO       — Đầu vào = VÁN ở Ép Ván (2 nhóm RIÊNG: ván thô +
   //     thành phẩm) → Số lượng bào (tấm).
   //   • 'cha' CHÀ THÙNG — Đầu vào = VÁN ở Ép Ván → Số lượng chà (tấm).
-  // TỒN ĐẦU VÀO TRỪ THEO KỲ — nút "1 tuần / 2 tuần" (cặp lẻ–chẵn VD 41–42):
-  //   • pool DÙNG CHUNG `pressVanPoolOf` nhưng SỔ RIÊNG `baoVanRecords` →
-  //     KHÔNG trừ chéo với thẻ Cắt Ván (mỗi thẻ tự trừ phần mình);
-  //   • kỳ chồng nhau vẫn trừ → đổi 1↔2 tuần không cắt/bào trùng.
+  // TỒN ĐẦU VÀO KHÔNG THEO CẶP TUẦN:
+  //   • pool DÙNG CHUNG tồn Ép Ván lũy kế, SỔ RIÊNG `baoVanRecords`;
+  //   • KHÔNG trừ chéo với thẻ Cắt Ván (mỗi thẻ tự trừ phần mình).
   //   • NGƯỜI BÀO / NGƯỜI CHÀ + GIỜ HC/TC tự động từ Bảng bố trí Nhân Sự.
   //   • ĐỊNH MỨC theo THÁNG + CÔNG ĐOẠN: CẢ 2 = tấm/h → 2 DÒNG trong
   //     Bảng Tổng Hợp Công Suất.
@@ -9162,7 +9634,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   const baoVanUnitOf = () => 'tấm';
   const baoVanRateUnitOf = () => 'tấm/h';
 
-  // ─── KỲ TỒN RIÊNG CỦA THẺ BÀO VÁN: 1 TUẦN / 2 TUẦN ────────────────
+  // ─── TƯƠNG THÍCH CŨ: tham số kỳ của dữ liệu Bào/Chà đã lưu ─────────
   function baoVanSpanOf() { return Number(state.x2BaoVanSpan) === 2 ? 2 : 1; }
   function loadX2BaoVanSpan() {
     try {
@@ -9182,7 +9654,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const editKey = editing ? `${editing.inGroup || 'vantho'}|${editing.inSizeKey || ''}` : '';
     const visible = items.filter(it => it.remaining > 0 || (editKey && it.key === editKey));
     if (!visible.length) {
-      sel.innerHTML = `<option value="">— Không còn ván trong ${escapeHTML(catVanPeriodLabel(dateVal, baoVanSpanOf()))} —</option>`;
+      sel.innerHTML = '<option value="">— Không còn ván Ép Ván —</option>';
       return;
     }
     const prev = sel.value;
@@ -9207,9 +9679,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function isChaThungPos(name) { return normPosName(name).includes('cha thung'); }
   function hrBaoVanAssignmentsOf(dateVal) { return hrAssignmentsAt(dateVal, isBaoVanPos); }
   function hrChaThungAssignmentsOf(dateVal) { return hrAssignmentsAt(dateVal, isChaThungPos); }
-  function hrBaoVanSnapshot(dateVal, kind) {
+  function hrBaoVanSnapshot(dateVal, kind, shiftIdx) {
     const list = kind === 'cha' ? hrChaThungAssignmentsOf(dateVal) : hrBaoVanAssignmentsOf(dateVal);
-    return workerSnapOf(hrPositionSnapshot(dateVal, list));
+    return workerSnapOf(hrPositionSnapshot(dateVal, list, shiftIdx));
   }
   // ─── ĐỊNH MỨC CÔNG SUẤT (CẢ 2 = tấm/h) THEO THÁNG + CÔNG ĐOẠN ──────
   function loadX2BaoVanRates() {
@@ -9345,14 +9817,13 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const qtyIn = Math.floor(Number((document.getElementById('x2-bv-qty') || {}).value) || 0);
     const inVol = item && item.dims[0] > 0 ? unitVolOf(item.dims[0], item.dims[1], item.dims[2]) : 0;
     box.innerHTML = `
-      <span class="x2-ong-calc-item x2-ong-calc-in" title="Kỳ TỒN đang xem — đổi bằng nút 1 tuần / 2 tuần"><span class="x2-ong-calc-label">Kỳ:</span><strong>${escapeHTML(catVanPeriodLabel(dateVal, baoVanSpanOf()))}</strong></span>
-      <span class="x2-ong-calc-item" title="Tồn ván của kỳ SAU khi đã trừ phần đã bào/chà"><span class="x2-ong-calc-label">Tồn đầu vào:</span><strong>${item ? `${fmtThanh(item.remaining)} / ${fmtThanh(item.total)} tấm` : '—'}</strong></span>
+      <span class="x2-ong-calc-item" title="Tồn ván lũy kế SAU khi đã trừ phần đã bào/chà"><span class="x2-ong-calc-label">Tồn đầu vào:</span><strong>${item ? `${fmtThanh(item.remaining)} / ${fmtThanh(item.total)} tấm` : '—'}</strong></span>
       <span class="x2-ong-calc-item x2-ong-calc-bo" title="Số tấm ván đem bào / chà"><span class="x2-ong-calc-label">Ván vào:</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>
       <span class="x2-ong-calc-item" title="Thể tích ván vào (m³) = số tấm × thể tích 1 tấm"><span class="x2-ong-calc-label">Thể tích:</span><strong>${(qtyIn * inVol).toFixed(4)} m³</strong></span>
       <span class="x2-ong-calc-item x2-ong-calc-after" title="Cả Bào và Chà thùng đều tính bằng TẤM — số lượng xử lý = số tấm ván vào"><span class="x2-ong-calc-label">${baoVanKindLabel(kind)} được:</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>`;
   }
 
-  // ─── THANH TỒN (form Bào Ván) — theo KỲ đang xem ───────────────────
+  // ─── THANH TỒN (form Bào/Chà) — nguồn ván Ép Ván lũy kế ────────────
   function renderX2BaoVanStockBar() {
     const bar = document.getElementById('x2-bv-stock-bar');
     if (!bar) return;
@@ -9363,9 +9834,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const rem = list => list.reduce((s, it) => s + it.remaining, 0);
     const tot = list => list.reduce((s, it) => s + it.total, 0);
     bar.innerHTML = `
-      <span class="x2-stock-title" title="Tồn ván THÔ trong kỳ — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng của thẻ Bào Ván)"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
-      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván trong kỳ — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng)"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm ép)</small></span>
-      <span class="x2-stock-title" title="Kỳ TỒN — 1 tuần = tuần của Ngày · 2 tuần = cặp tuần lẻ–chẵn (VD 41–42)"><i data-lucide="calendar-range"></i> Kỳ: <strong>${escapeHTML(catVanPeriodLabel(dateVal, baoVanSpanOf()))}</strong></span>`;
+      <span class="x2-stock-title" title="Tồn ván THÔ lũy kế — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng của thẻ Bào Ván)"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
+      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván lũy kế — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng)"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm ép)</small></span>`;
     initLucide();
   }
 
@@ -9392,8 +9862,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     renderX2BaoVanStockBar();
     renderX2BaoVanCalc();
     if (changed) {
-      const dateVal = (document.getElementById('x2-bv-date') || {}).value || '';
-      showToast(`Đang xem tồn ${catVanPeriodLabel(dateVal, v)}.`, 'info');
+      showToast('Nguồn Bào/Chà dùng tồn ván Ép Ván lũy kế.', 'info');
     }
   }
 
@@ -9423,23 +9892,26 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const dateVal = (document.getElementById('x2-bv-date') || {}).value || '';
     if (!dateVal) { showToast('Ngày không được để trống!', 'error'); return; }
     const item = baoVanSelectedItem();
-    if (!item) { showToast('Hãy chọn ĐẦU VÀO là ván ở Ép Ván (trong kỳ đang chọn)!', 'error'); return; }
+    if (!item) { showToast(`Hãy chọn ĐẦU VÀO là ván ở Ép Ván lũy kế cho ${kind === 'cha' ? 'Chà' : 'Bào'}!`, 'error'); return; }
     // pool đã LOẠI trừ phần của lượt đang sửa → remaining = phần được phép ghi
     const remaining = item.remaining;
     const qtyIn = Math.floor(Number((document.getElementById('x2-bv-qty') || {}).value) || 0);
     if (qtyIn <= 0) { showToast('Số lượng ván vào phải lớn hơn 0!', 'error'); return; }
-    if (qtyIn > remaining) { showToast(`Vượt tồn ván của kỳ (còn ${fmtThanh(remaining)} tấm)!`, 'error'); return; }
-    const span = baoVanSpanOf();
-    const snap = hrBaoVanSnapshot(dateVal, kind);
+    if (qtyIn > remaining) { showToast(`Vượt tồn ván Ép Ván lũy kế (còn ${fmtThanh(remaining)} tấm)!`, 'error'); return; }
+    const span = 1;
+    const periodKey = '';
+    const shiftIdx = x2ShiftValueOf('x2-bv-shift');
+    const snap = hrBaoVanSnapshot(dateVal, kind, shiftIdx);
     const payload = {
       kind, date: dateVal, week: materialWeekLabel(dateVal),
-      span, periodKey: catVanPeriodKeyOf(dateVal, span),
+      span, periodKey,
       inGroup: item.group, inSizeKey: item.sizeKey, inDims: item.dims,
       qtyIn, quantity: qtyIn,           // CẢ 2 công đoạn = số tấm xử lý
       unitVol: item.dims[0] > 0 ? unitVolOf(item.dims[0], item.dims[1], item.dims[2]) : 0,
       pressIds: item.pressIds || [],
       worker: snap.worker, workTime: snap.workTime,
-      workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+      workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC,
+      shiftIdx: shiftIdx == null ? undefined : shiftIdx
     };
     if (state.x2BaoVanEditId) {
       const rec = (state.xuong2BaoVanRecords || []).find(r2 => r2.id === state.x2BaoVanEditId);
@@ -9478,6 +9950,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (d) d.value = '';
     const kind = document.getElementById('x2-bv-kind');
     if (kind) kind.value = 'bao';
+    syncX2ShiftField('x2-bv-shift', 'Xưởng 2', '', isBaoVanPos);
+    const commonKind = document.getElementById('x2-xl-kind');
+    if (commonKind) commonKind.value = 'bao';
+    moveX2XuLyLoiKind('bao');
     renderX2BaoVanCard();
   }
   // ─── SỬA / XÓA LƯỢT BÀO VÁN ───────────────────────────────────────
@@ -9488,10 +9964,16 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     state.x2BaoVanEditId = id;
     const d = document.getElementById('x2-bv-date');
     if (d) d.value = rec.date || '';
+    syncX2ShiftField('x2-bv-shift', 'Xưởng 2', rec.date || '', rec.kind === 'cha' ? isChaThungPos : isBaoVanPos);
+    const sh = document.getElementById('x2-bv-shift');
+    if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
     // Nạp lại KỲ đã lưu của lượt (TRƯỚC — để nguồn dựng đúng kỳ rồi mới chọn)
     setX2BaoVanSpan(Number(rec.span) === 2 ? 2 : 1, true);
     const kindEl = document.getElementById('x2-bv-kind');
     if (kindEl) kindEl.value = rec.kind === 'cha' ? 'cha' : 'bao';
+    const commonKind = document.getElementById('x2-xl-kind');
+    if (commonKind) commonKind.value = rec.kind === 'cha' ? 'cha' : 'bao';
+    moveX2XuLyLoiKind(rec.kind === 'cha' ? 'cha' : 'bao');
     renderX2BaoVanSource();
     const src = document.getElementById('x2-bv-source');
     if (src) src.value = `${rec.inGroup || 'vantho'}|${rec.inSizeKey || ''}`;
@@ -10306,8 +10788,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   function hrBaoTinhAssignmentsOf(dateVal) { return hrAssignmentsAt(dateVal, isBaoTinhPos); }
   // Snapshot của lượt BÀO TINH (người bào + thời gian + giờ HC/TC)
-  function hrBaoTinhSnapshot(dateVal) {
-    return workerSnapOf(hrPositionSnapshot(dateVal, hrBaoTinhAssignmentsOf(dateVal)));
+  function hrBaoTinhSnapshot(dateVal, shiftIdx) {
+    return workerSnapOf(hrPositionSnapshot(dateVal, hrBaoTinhAssignmentsOf(dateVal), shiftIdx));
   }
 
   // ─── NGUỒN "LÔ ĐANG Ở KHO" (thanh đã qua Sấy 2) ────────────────
@@ -12002,6 +12484,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     btinhBtOut = '';
     const d = document.getElementById('x2-btinh-date');
     if (d) d.value = '';
+    syncX2ShiftField('x2-btinh-shift', 'Xưởng 2', '', isBaoTinhPos);
     const k = document.getElementById('x2-btinh-kind');
     if (k) k.value = 'tinh';
     const q = document.getElementById('x2-btinh-bt-qty');
@@ -12146,7 +12629,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }
 
     // NGƯỜI BÀO + THỜI GIAN: TỰ ĐỘNG từ Bảng bố trí Nhân Sự (vị trí Bào tinh / Bào thanh)
-    const snap = hrBaoTinhSnapshot(dateVal);
+    const shiftIdx = x2ShiftValueOf('x2-btinh-shift');
+    const snap = hrBaoTinhSnapshot(dateVal, shiftIdx);
     const recOfGroup = (plan) => {
       const g = plan.g;
       const outDims = plan.outDims;                                  // KÍCH THƯỚC SAU BÀO của RIÊNG dòng này
@@ -12199,7 +12683,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         otherNote: isNote ? (plan.otherNote || '') : '',
         volumeOk: isBt ? 0 : Math.round(plan.qtyOk * unitVol * 10000) / 10000,
         worker: snap.worker, workTime: snap.workTime,
-        workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC
+        workHours: snap.workHours, workHoursHC: snap.workHoursHC, workHoursTC: snap.workHoursTC,
+        shiftIdx: shiftIdx == null ? undefined : shiftIdx
       };
     };
 
@@ -12252,6 +12737,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (k) k.value = rec.kind || 'tinh';
     const d = document.getElementById('x2-btinh-date');
     if (d) d.value = rec.date || '';
+    syncX2ShiftField('x2-btinh-shift', 'Xưởng 2', rec.date || '', isBaoTinhPos);
+    const sh = document.getElementById('x2-btinh-shift');
+    if (sh) sh.value = rec.shiftIdx == null ? '0' : String(rec.shiftIdx);
     // Nguồn: chọn lại ĐÚNG thẻ của lượt này (PHIẾU XUẤT / cỡ thanh lỗi)
     if (rec.kind === 'tinh') {
       if (Array.isArray(rec.noteUses) && rec.noteUses.length) {
@@ -20296,6 +20784,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }));
   }
   function x1LtRefreshDimensions() {
+    if (ltEntryUi) {
+      x1LtTicketRenderWorkspace();
+      return;
+    }
     if (x1LocThanhModeOf() !== 'loc-thanh') return;
     if (ltMatrixLegacyUi) {
       renderX1LtLegacyMatrix(x1LtCountsFromDom());
@@ -20330,14 +20822,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const srcTitle = materialType + ' · NCC ' + supplier + ' · ' + (source.date ? formatDateDDMMYY(source.date) : '') + ' · Phiếu Bổ ' + fmtKg(ticketQty) + ' kg · ' + progressText + ' · ' + finishedText + mixedText + ' · ' + closedText;
       const done = allocation.doneIntent == null
         ? x1LocThanhLotDoneOf(source) : !!allocation.doneIntent;
+      const countLabel = available > 1e-9 ? `Còn ${fmtKg(available)} kg` : '0 kg';
       return `<div class="x1-lt-source-row" data-x1-lt-source-row="${escapeHTML(source.id)}"
         data-x1-lt-available="${escapeHTML(String(available))}">
         <strong class="x1-lt-src-name" title="${escapeHTML(srcTitle)}">${escapeHTML(x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ')}</strong>
+        <span class="x1-lt-source-count">${escapeHTML(countLabel)}</span>
         <label class="x1-lt-source-done" title="Đánh dấu lô này đã lọc/bó xong; bỏ tích để mở lại riêng lô này.">
           <input type="checkbox" data-x1-lt-source-done value="${escapeHTML(source.id)}" data-perm="x1"
-            aria-label="Đóng lô ${escapeHTML(source.lotCode || '')}" ${done ? 'checked' : ''}>
-          <span>Đã xong</span>
+            aria-label="Hết lô ${escapeHTML(source.lotCode || '')}" ${done ? 'checked' : ''}>
+          <span>Hết</span>
         </label>
+        <button type="button" class="x1-lt-source-remove" data-x1-lt-source-remove="${escapeHTML(source.id)}"
+          aria-label="Bỏ lô ${escapeHTML(source.lotCode || '')}" title="Bỏ lô">×</button>
       </div>`;
     }).join('');
     initLucide();
@@ -20347,16 +20843,24 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const summary = document.getElementById('x1-lt-source-summary');
     if (!summary) return;
     const sources = ltSelectedLots.map(item =>
-      (state.xuong1BoRecords || []).find(record => record.id === item.sourceId)).filter(Boolean);
+      (state.xuong1BoRecords || []).find(record => record.id === item.sourceId)
+        ? item : null).filter(Boolean);
     if (!sources.length) {
       summary.textContent = 'Chọn một hoặc nhiều lô Bổ';
       summary.removeAttribute('title');
       return;
     }
-    const names = sources.map(source =>
-      `${x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ'} · ${source.date ? formatDateDDMMYY(source.date) : '—'}`);
-    summary.textContent = names.length === 1 ? `Đã chọn: ${names[0]}` : `Đã chọn ${names.length} lô`;
-    summary.setAttribute('title', names.join('\n'));
+    const doneCount = sources.reduce((count, allocation) => {
+      const done = allocation.doneIntent == null
+        ? x1LocThanhLotDoneOf((state.xuong1BoRecords || []).find(record => record.id === allocation.sourceId))
+        : !!allocation.doneIntent;
+      return count + (done ? 1 : 0);
+    }, 0);
+    summary.textContent = `Đã chọn ${sources.length} lô · ${doneCount} lô hết`;
+    summary.setAttribute('title', sources.map(allocation => {
+      const source = (state.xuong1BoRecords || []).find(record => record.id === allocation.sourceId);
+      return source ? (x1TraceLotCodeOf(source) || source.lotCode || 'Lô Bổ') : '';
+    }).filter(Boolean).join('\n'));
   }
   function x1LtSyncDoneUi() {
     const row = document.querySelector('.x1-lt-done-row');
@@ -20477,6 +20981,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const current = ltSelectedLots.find(item => item.sourceId === sourceId);
     if (!current) return false;
     current.doneIntent = !!done;
+    x1LtRenderSourceSummary();
     return true;
   }
   function x1LtReadSourceAllocations() {
@@ -20843,6 +21348,21 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // ngay cả khi chưa nhập số; vẽ lại (đồng bộ mây) KHÔNG mất dòng đang nhập.
   // Khi SỬA lượt đã lưu, sổ được nạp lại từ preset (renderX1LtMatrix).
   const ltWidthActive = new Set();
+  const X1_LT_TICKET_CLASSES = [
+    { id: 'A', label: 'A', short: 'A' },
+    { id: 'A1', label: 'A1', short: 'A1' },
+    { id: 'bnont', label: 'B', short: 'B' },
+    { id: 'loai', label: 'Loại', short: 'Loại' },
+    { id: 'bau', label: 'Cắt đầu', short: 'Cắt đầu' },
+    { id: 'nonbt', label: 'Bánh tẻ', short: 'Bánh tẻ' }
+  ];
+  let ltEntryUi = false;
+  let ltEntryTickets = [];
+  let ltEntryActiveId = '';
+  let ltEntryOwner = undefined;
+  let ltEntryUnit = 'kg';
+  let ltEntryRareVisible = false;
+  let ltEntryTicketSequence = 0;
   // Ma trận cũ chỉ có chiều dài × số lượng; giữ đọc được để xem/sửa dữ liệu đã lưu.
   function x1LtCountsFromDom() {
     const box = document.getElementById('x1-loc-thanh-length-rows');
@@ -20887,6 +21407,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   // Gộp ma trận đang nhập; dữ liệu cũ trả về unit=count, ma trận mới trả về unit=kg.
   function x1LtMatrixRead() {
+    if (ltEntryUi) {
+      const result = x1LtTicketMatrixRead();
+      x1LtTicketRenderPreview();
+      return result;
+    }
     const rows = ltMatrixLegacyUi ? x1LtCountsFromDom() : x1LtWeightsFromDom();
     if (!rows.length) return null;
     const boXo = x1LocThanhModeOf() === 'bo-xo';
@@ -20913,6 +21438,472 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       }),
       ok, loai, total: ok + loai
     };
+  }
+  function x1LtTicketClasses(mode) {
+    return mode === 'bo-xo' ? X1_BO_XO_CLASSES : X1_LT_TICKET_CLASSES;
+  }
+  function x1LtTicketId() {
+    ltEntryTicketSequence += 1;
+    return `x1lt-${Date.now()}-${ltEntryTicketSequence}`;
+  }
+  function x1LtTicketCreate(length = 0) {
+    const len = Math.round(Number(length) || 0);
+    return {
+      id: x1LtTicketId(),
+      length: len > 0 ? len : 0,
+      lengths: len > 0 ? [len] : [],
+      widths: [],
+      rows: [],
+      unit: ltEntryUnit
+    };
+  }
+  function x1LtTicketNormalize(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const unit = raw.unit === 'count' ? 'count' : 'kg';
+    const lengths = [];
+    (Array.isArray(raw.lengths) ? raw.lengths : []).forEach(value => {
+      const len = Math.round(Number(value) || 0);
+      if (len > 0 && !lengths.includes(len)) lengths.push(len);
+    });
+    const primary = Math.round(Number(raw.length || raw.activeLength) || 0);
+    if (primary > 0 && !lengths.includes(primary)) lengths.unshift(primary);
+    const ticket = {
+      id: String(raw.id || x1LtTicketId()),
+      length: primary > 0 ? primary : (lengths[0] || 0),
+      lengths,
+      widths: [],
+      rows: [],
+      unit
+    };
+    const widths = Array.isArray(raw.widths) ? raw.widths : [];
+    widths.forEach(item => {
+      const len = Math.round(Number(item && typeof item === 'object' ? item.len : ticket.length) || ticket.length);
+      const width = x1BoWidthValue(item && typeof item === 'object' ? item.width : item);
+      if (len > 0 && width != null && !ticket.widths.some(w => w.len === len && w.width === width)) {
+        ticket.widths.push({ len, width });
+      }
+      if (len > 0 && !ticket.lengths.includes(len)) ticket.lengths.push(len);
+    });
+    (Array.isArray(raw.rows) ? raw.rows : []).forEach(row => {
+      if (!row || typeof row !== 'object') return;
+      const len = Math.round(Number(row.len) || 0);
+      const width = row.width == null || row.width === '' ? null : x1BoWidthValue(row.width);
+      const classId = String(row.classId || row.cls || row.kind || '');
+      const value = x1MatrixArithmeticValue(row.value ?? row.kg ?? row.qty ?? row.weight);
+      if (len <= 0 || !X1_LT_CLASSES.concat(X1_BO_XO_CLASSES).some(c => c.id === classId) || value <= 0) return;
+      ticket.rows.push({ len, width, classId, value });
+      if (width != null && !ticket.widths.some(w => w.len === len && w.width === width)) {
+        ticket.widths.push({ len, width });
+      }
+      if (!ticket.lengths.includes(len)) ticket.lengths.push(len);
+    });
+    ticket.lengths.sort((a, b) => a - b);
+    if (!ticket.lengths.includes(ticket.length) && ticket.lengths.length) ticket.length = ticket.lengths[0];
+    return ticket;
+  }
+  function x1LtTicketsFromLegacyRecord(record) {
+    const ticket = x1LtTicketCreate(0);
+    if (record && Array.isArray(record.matrixRows)) {
+      record.matrixRows.forEach(row => {
+        if (!row || typeof row !== 'object') return;
+        const len = Math.round(Number(row.len) || 0);
+        const width = row.width == null || row.width === '' ? null : x1BoWidthValue(row.width);
+        if (len <= 0) return;
+        const isCount = !!(row.counts && typeof row.counts === 'object');
+        const values = row.weights && typeof row.weights === 'object' ? row.weights : row.counts;
+        if (!values || typeof values !== 'object') return;
+        const normalized = isCount ? x1LtNormClassValues(values) : values;
+        if (isCount && Object.prototype.hasOwnProperty.call(values, 'bo')) normalized.bo = values.bo;
+        Object.keys(normalized).forEach(classId => {
+          const value = x1MatrixArithmeticValue(normalized[classId]);
+          if (!X1_LT_CLASSES.concat(X1_BO_XO_CLASSES).some(c => c.id === classId) || value <= 0) return;
+          ticket.rows.push({ len, width, classId, value });
+          if (width != null && !ticket.widths.some(w => w.len === len && w.width === width)) {
+            ticket.widths.push({ len, width });
+          }
+          if (isCount) ticket.unit = 'count';
+        });
+      });
+    }
+    if (!ticket.rows.length && record && Array.isArray(record.lengthRows)) {
+      record.lengthRows.forEach(row => {
+        const len = Math.round(Number(row && row.len) || 0);
+        const value = x1MatrixArithmeticValue(row && row.kg);
+        if (len > 0 && value > 0) ticket.rows.push({
+          len, width: null, classId: record.mode === 'bo-xo' ? 'bo' : 'A', value
+        });
+      });
+    }
+    ticket.lengths = [...new Set([
+      ...ticket.rows.map(row => Math.round(Number(row.len) || 0)).filter(len => len > 0),
+      ...ticket.widths.map(item => Math.round(Number(item.len) || 0)).filter(len => len > 0)
+    ])].sort((a, b) => a - b);
+    ticket.length = ticket.lengths[0] || 0;
+    if (ticket.unit === 'count') ltEntryUnit = 'count';
+    return ticket;
+  }
+  function x1LtTicketEnsure(record) {
+    const owner = record && record.id ? String(record.id) : null;
+    if (ltEntryOwner === owner && ltEntryTickets.length) return;
+    ltEntryOwner = owner;
+    ltEntryTickets = [];
+    ltEntryUnit = 'kg';
+    const saved = record && Array.isArray(record.entryTickets)
+      ? record.entryTickets.map(x1LtTicketNormalize).filter(Boolean) : [];
+    if (saved.length) {
+      ltEntryTickets = saved;
+      ltEntryUnit = saved.some(ticket => ticket.unit === 'count') ? 'count' : 'kg';
+    } else if (record) {
+      const legacy = x1LtTicketsFromLegacyRecord(record);
+      if (legacy.rows.length) {
+        ltEntryTickets = [legacy];
+        ltEntryUnit = legacy.unit;
+      }
+    }
+    if (!ltEntryTickets.length) ltEntryTickets = [x1LtTicketCreate(0)];
+    ltEntryActiveId = ltEntryTickets[0].id;
+    const savedLength = ltEntryTickets[0].length;
+    ltEntryTickets[0].length = savedLength > 0 ? savedLength : 0;
+    if (!Array.isArray(ltEntryTickets[0].lengths)) ltEntryTickets[0].lengths = [];
+    if (ltEntryTickets[0].length > 0 && !ltEntryTickets[0].lengths.includes(ltEntryTickets[0].length)) {
+      ltEntryTickets[0].lengths.push(ltEntryTickets[0].length);
+      ltEntryTickets[0].lengths.sort((a, b) => a - b);
+    }
+  }
+  function x1LtTicketActive() {
+    return ltEntryTickets.find(ticket => ticket.id === ltEntryActiveId) || ltEntryTickets[0] || null;
+  }
+  function x1LtTicketSelectedLengths(ticket) {
+    if (!ticket) return [];
+    if (!Array.isArray(ticket.lengths)) ticket.lengths = [];
+    ticket.lengths = [...new Set(ticket.lengths
+      .map(value => Math.round(Number(value) || 0))
+      .filter(value => value > 0))].sort((a, b) => a - b);
+    const primary = Math.round(Number(ticket.length) || 0);
+    if (primary > 0 && !ticket.lengths.includes(primary)) ticket.lengths.unshift(primary);
+    ticket.lengths.sort((a, b) => a - b);
+    if (!ticket.lengths.includes(primary) && ticket.lengths.length) ticket.length = ticket.lengths[0];
+    if (ticket.lengths.length && !ticket.lengths.includes(ticket.length)) ticket.length = ticket.lengths[0];
+    if (!ticket.lengths.length) ticket.length = 0;
+    return ticket.lengths;
+  }
+  function x1LtTicketSyncActiveFromDom() {
+    if (!ltEntryUi) return;
+    const ticket = x1LtTicketActive();
+    const box = document.getElementById('x1-loc-thanh-length-rows');
+    if (!ticket || !box || typeof box.querySelectorAll !== 'function') return;
+    const selectedLengths = x1LtTicketSelectedLengths(ticket);
+    const inputs = box.querySelectorAll('input[data-x1-lt-c]') || [];
+    const domCells = new Map();
+    const hiddenRareClasses = new Set();
+    const domLengths = new Set();
+    Array.prototype.forEach.call(inputs, input => {
+      if (!input || typeof input.getAttribute !== 'function') return;
+      const len = Math.round(Number(input.getAttribute('data-x1-lt-len')) || 0);
+      const widthValue = input.getAttribute('data-x1-lt-width');
+      const width = widthValue == null || widthValue === '' ? null : x1BoWidthValue(widthValue);
+      const classId = String(input.getAttribute('data-x1-lt-c') || '');
+      if (len <= 0 || (widthValue != null && widthValue !== '' && width == null) ||
+          !X1_LT_CLASSES.concat(X1_BO_XO_CLASSES).some(c => c.id === classId)) return;
+      domLengths.add(len);
+      if ((classId === 'bau' || classId === 'nonbt') &&
+          typeof input.closest === 'function' && input.closest('[hidden]')) {
+        hiddenRareClasses.add(classId);
+        return;
+      }
+      const key = `${len}|${width == null ? '' : width}|${classId}`;
+      domCells.set(key, { len, width, classId, value: x1MatrixArithmeticValue(input.value) });
+    });
+    const rows = Array.isArray(ticket.rows) ? ticket.rows : [];
+    const nextRows = rows.filter(row => {
+      if (!row) return true;
+      const len = Math.round(Number(row.len) || 0);
+      if (!domLengths.has(len)) return true;
+      const classId = String(row.classId || row.cls || row.kind || '');
+      return (classId === 'bau' || classId === 'nonbt') && hiddenRareClasses.has(classId);
+    });
+    domCells.forEach(cell => {
+      if (cell.value > 0) nextRows.push(cell);
+    });
+    ticket.rows = nextRows;
+    x1LtTicketSelectedLengths(ticket);
+  }
+  function x1LtTicketAggregateRows(tickets, mode, unit) {
+    const classes = x1LtTicketClasses(mode);
+    const byKey = new Map();
+    (Array.isArray(tickets) ? tickets : []).forEach(ticket => {
+      (ticket && Array.isArray(ticket.rows) ? ticket.rows : []).forEach(row => {
+        if (!row) return;
+        const len = Math.round(Number(row.len) || 0);
+        const width = row.width == null || row.width === '' ? null : x1BoWidthValue(row.width);
+        const classId = String(row.classId || row.cls || row.kind || '');
+        const value = x1MatrixArithmeticValue(row.value ?? row.kg ?? row.qty);
+        if (len <= 0 || value <= 0 || !classes.some(c => c.id === classId)) return;
+        const key = `${len}|${width == null ? 'legacy' : width}`;
+        if (!byKey.has(key)) {
+          const values = {};
+          classes.forEach(c => { values[c.id] = 0; });
+          byKey.set(key, { len, width, values });
+        }
+        const values = byKey.get(key).values;
+        values[classId] = x1MatrixArithmeticValue(values[classId]) + value;
+      });
+    });
+    const rows = [...byKey.values()].sort((a, b) =>
+      a.len - b.len || (a.width == null ? -1 : b.width == null ? 1 : a.width - b.width))
+      .map(row => {
+        const total = classes.reduce((sum, cls) => sum + x1MatrixArithmeticValue(row.values[cls.id]), 0);
+        return unit === 'count'
+          ? { len: row.len, width: row.width, counts: row.values, total }
+          : { len: row.len, width: row.width, weights: row.values, total };
+      });
+    let ok = 0, loai = 0;
+    rows.forEach(row => {
+      const values = row.weights || row.counts || {};
+      classes.forEach(cls => {
+        const value = x1MatrixArithmeticValue(values[cls.id]);
+        if (cls.id === 'loai') loai += value;
+        else if (mode === 'bo-xo' && cls.id === 'bo') ok += value;
+        else if (mode !== 'bo-xo') ok += value;
+      });
+    });
+    const total = ok + loai;
+    return { unit: unit === 'count' ? 'count' : 'kg', rows, ok, loai, total };
+  }
+  function x1LtTicketMatrixRead() {
+    x1LtTicketSyncActiveFromDom();
+    const matrix = x1LtTicketAggregateRows(ltEntryTickets, x1LocThanhModeOf(), ltEntryUnit);
+    return matrix.rows.length ? matrix : null;
+  }
+  function x1LtTicketExport() {
+    x1LtTicketSyncActiveFromDom();
+    return ltEntryTickets.map(ticket => ({
+      id: ticket.id,
+      length: ticket.length || 0,
+      lengths: x1LtTicketSelectedLengths(ticket),
+      unit: ticket.unit === 'count' ? 'count' : 'kg',
+      widths: (ticket.widths || []).map(width => ({ len: width.len, width: width.width })),
+      rows: (ticket.rows || []).map(row => ({
+        len: row.len, width: row.width, classId: row.classId, value: row.value
+      }))
+    }));
+  }
+  function x1LtTicketRenderPreview() {
+    const preview = document.getElementById('x1-loc-thanh-matrix-preview');
+    if (!preview) return;
+    const mode = x1LocThanhModeOf();
+    const classes = x1LtTicketClasses(mode);
+    const matrix = x1LtTicketAggregateRows(ltEntryTickets, mode, ltEntryUnit);
+    if (!matrix.rows.length) {
+      preview.innerHTML = '<div class="x1-lt-ticket-empty">Chưa có số liệu. Chọn chiều dài, bản rộng và nhập khối lượng.</div>';
+      return;
+    }
+    const head = `<tr><th>Chiều dài</th><th>Bản rộng</th>${classes.map(cls =>
+      `<th>${escapeHTML(cls.short)}</th>`).join('')}<th>Tổng</th></tr>`;
+    const body = matrix.rows.map(row => {
+      const values = row.weights || row.counts || {};
+      const cells = classes.map(cls =>
+        `<td data-label="${escapeHTML(cls.short)}">${x1MatrixArithmeticValue(values[cls.id]) || ''}</td>`).join('');
+      return `<tr><th>${row.len} mm</th><td>${row.width == null ? '—' : `${row.width} ly`}</td>${cells}<td class="x1-lt-total">${row.total || ''}</td></tr>`;
+    }).join('');
+    preview.innerHTML = `<p class="x1-lt-preview-note">Tổng hợp ${ltEntryTickets.length} phiếu · các tổ hợp trùng được cộng dồn.</p>
+      <div class="x1-lt-matrix-wrap"><table class="x1-lt-matrix x1-lt-ticket-preview"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  function x1LtTicketRenderWorkspace() {
+    const box = document.getElementById('x1-loc-thanh-length-rows');
+    if (!box) return;
+    x1LtTicketSyncActiveFromDom();
+    const ticket = x1LtTicketActive();
+    if (!ticket) return;
+    ltEntryUi = true;
+    ltMatrixUi = true;
+    ltMatrixLegacyUi = false;
+    const addRow = document.getElementById('x1-lt-add-row');
+    if (addRow) { addRow.hidden = true; addRow.style.display = 'none'; }
+    const choices = [...new Set([
+      ...x1LocThanhLengthChoices(),
+      ...ltEntryTickets.flatMap(item => (item.rows || []).map(row => row.len)),
+      ticket.length,
+      ...x1LtTicketSelectedLengths(ticket)
+    ].map(value => Math.round(Number(value))).filter(value => value > 0))].sort((a, b) => a - b);
+    if (!choices.length) choices.push(50);
+    let selectedLengths = x1LtTicketSelectedLengths(ticket);
+    const widths = [...new Set([...X1_LT_WIDTH_DEFAULTS,
+      ...(ticket.widths || []).map(item => item.width),
+      ...(ticket.rows || []).map(row => row.width)
+    ].filter(width => width != null))].sort((a, b) => a - b);
+    const mode = x1LocThanhModeOf();
+    const classes = x1LtTicketClasses(mode);
+    const tabs = ltEntryTickets.map((item, index) => {
+      const sum = (item.rows || []).reduce((value, row) => value + x1MatrixArithmeticValue(row.value), 0);
+      return `<button type="button" class="x1-lt-ticket-tab${item.id === ticket.id ? ' is-active' : ''}"
+        data-x1-lt-ticket="${escapeHTML(item.id)}" aria-pressed="${item.id === ticket.id ? 'true' : 'false'}">Phiếu ${index + 1}${sum > 0 ? ` · ${fmtKg(sum)}` : ''}</button>`;
+    }).join('');
+    const lengthChips = choices.map(length =>
+      `<button type="button" class="x1-lt-lchip${selectedLengths.includes(length) ? ' is-on' : ''}"
+        data-x1-lt-ticket-length-chip="${length}" aria-pressed="${selectedLengths.includes(length) ? 'true' : 'false'}"
+        title="Bật/tắt chiều dài ${length} mm trong phiếu này">${length}</button>`).join('');
+    const widthChips = widths.map(width => {
+      const activeForAll = selectedLengths.length > 0 && selectedLengths.every(length =>
+        (ticket.widths || []).some(item => item.len === length && item.width === width) ||
+        (ticket.rows || []).some(row => row.len === length && row.width === width && row.value > 0));
+      return `<button type="button" class="x1-lt-wchip${activeForAll ? ' is-on' : ''}"
+        data-x1-lt-ticket-width="${width}" aria-pressed="${activeForAll ? 'true' : 'false'}"
+        title="Áp dụng bản rộng ${width} ly cho tất cả chiều dài đã chọn">${width}</button>`;
+    }).join('');
+    const valuesFor = (length, width, cls) => {
+      const row = (ticket.rows || []).find(item => item.len === length && item.width === width && item.classId === cls);
+      return row && row.value ? String(row.value) : '';
+    };
+    const inputCard = (length, width, title) => `<section class="x1-lt-ticket-width-card">
+      <strong>${title}</strong><div class="x1-lt-ticket-class-grid">${classes.map(cls => {
+        const rare = cls.id === 'bau' || cls.id === 'nonbt';
+        return `<label class="x1-lt-ticket-class${rare ? ' is-rare' : ''}"${rare && !ltEntryRareVisible ? ' hidden' : ''}>
+          <span>${escapeHTML(cls.label)}</span><input type="text" inputmode="${ltEntryUnit === 'count' ? 'numeric' : 'decimal'}"
+            class="x1-lt-c" data-x1-lt-c="${escapeHTML(cls.id)}" data-x1-lt-width="${width == null ? '' : width}"
+            data-x1-lt-len="${length}" value="${escapeHTML(valuesFor(length, width, cls.id))}"
+            aria-label="${escapeHTML(cls.label)} · ${length} mm · ${title}">
+        </label>`;
+      }).join('')}</div></section>`;
+    const lengthRows = selectedLengths.map(length => {
+      const widthsAtLength = [...new Set([
+        ...(ticket.widths || []).filter(item => item.len === length).map(item => item.width),
+        ...(ticket.rows || []).filter(row => row.len === length && row.width != null).map(row => row.width)
+      ])].sort((a, b) => a - b);
+      const cards = widthsAtLength.map(width => inputCard(length, width, `${width} ly`)).join('');
+      const legacyAtLength = (ticket.rows || []).some(row => row.len === length && row.width == null);
+      const legacyCard = legacyAtLength ? inputCard(length, null, 'Bản rộng chưa ghi (dữ liệu cũ)') : '';
+      return `<section class="x1-lt-ticket-length-row" data-x1-lt-ticket-length-row="${length}">
+        <div class="x1-lt-ticket-length-head"><strong>${length} mm</strong><span>${widthsAtLength.length} bản rộng</span></div>
+        <div class="x1-lt-ticket-length-cards">${cards || legacyCard || '<p class="x1-lt-ticket-empty">Chưa chọn bản rộng cho chiều dài này.</p>'}${cards && legacyCard ? legacyCard : ''}</div>
+      </section>`;
+    }).join('');
+    const rareButton = mode === 'bo-xo' ? '' :
+      `<button type="button" class="btn btn-sm btn-outline x1-lt-rare-toggle" data-x1-lt-ticket-rare aria-pressed="${ltEntryRareVisible ? 'true' : 'false'}" aria-label="Hiện hoặc ẩn Cắt đầu và Bánh tẻ">${ltEntryRareVisible ? 'Ẩn phân loại ít gặp' : 'Hiện Cắt đầu / Bánh tẻ'}</button>`;
+    box.innerHTML = `<div class="x1-lt-ticket-toolbar"><div class="x1-lt-ticket-tabs" role="tablist" aria-label="Phiếu nhập">${tabs}</div>
+      <div class="x1-lt-ticket-actions"><button type="button" class="btn btn-sm btn-outline" data-x1-lt-ticket-add>+ Thêm phiếu</button>
+      <button type="button" class="btn btn-sm btn-outline" data-x1-lt-ticket-delete>Xóa phiếu</button></div></div>
+      <div class="x1-lt-ticket-controls">
+        <div class="x1-lt-ticket-length-control"><span class="x1-lt-ticket-control-label">Chiều dài (mm)</span><div class="x1-lt-length-chips">${lengthChips}</div></div>
+        <div><span class="x1-lt-ticket-control-label">Bản rộng (ly)</span><div class="x1-lt-width-chips">${widthChips || '<span class="x1-lt-ticket-empty">Chọn chiều dài trước</span>'}</div></div>${rareButton}</div>
+      <div class="x1-lt-ticket-inputs">${lengthRows || '<p class="x1-lt-ticket-empty">Chọn một hoặc nhiều chiều dài để nhập phân loại.</p>'}</div>`;
+    x1LtTicketRenderPreview();
+    initLucide();
+  }
+  function x1LtTicketSelectLength(value) {
+    x1LtTicketSyncActiveFromDom();
+    const ticket = x1LtTicketActive();
+    const length = Math.round(Number(value));
+    if (!ticket || !Number.isFinite(length) || length <= 0) return;
+    ticket.length = length;
+    if (!ticket.lengths.includes(length)) ticket.lengths.push(length);
+    ticket.lengths.sort((a, b) => a - b);
+    x1LtTicketRenderWorkspace();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+  }
+  function x1LtTicketToggleLength(value) {
+    x1LtTicketSyncActiveFromDom();
+    const ticket = x1LtTicketActive();
+    const length = Math.round(Number(value));
+    if (!ticket || !Number.isFinite(length) || length <= 0) return;
+    ticket.lengths = x1LtTicketSelectedLengths(ticket);
+    const index = ticket.lengths.indexOf(length);
+    if (index >= 0) {
+      const hasValue = (ticket.rows || []).some(row =>
+        row.len === length && x1MatrixArithmeticValue(row.value) > 0);
+      if (hasValue && !confirm(`Tắt chiều dài ${length} mm sẽ xóa các số đã nhập của chiều dài này trong phiếu?`)) return;
+      ticket.lengths.splice(index, 1);
+      ticket.rows = (ticket.rows || []).filter(row => row.len !== length);
+      ticket.widths = (ticket.widths || []).filter(item => item.len !== length);
+      if (ticket.length === length) ticket.length = ticket.lengths[0] || 0;
+    } else {
+      ticket.lengths.push(length);
+      ticket.lengths.sort((a, b) => a - b);
+      const inheritedWidths = [...new Set([
+        ...(ticket.widths || []).filter(item => item.len === ticket.length).map(item => item.width),
+        ...(ticket.rows || []).filter(row => row.len === ticket.length && row.width != null).map(row => row.width)
+      ])].filter(width => width != null);
+      inheritedWidths.forEach(width => {
+        if (!(ticket.widths || []).some(item => item.len === length && item.width === width)) {
+          ticket.widths.push({ len: length, width });
+        }
+      });
+      ticket.length = length;
+    }
+    x1LtTicketRenderWorkspace();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+  }
+  function x1LtTicketToggleWidth(value) {
+    x1LtTicketSyncActiveFromDom();
+    const parts = String(value || '').split('|');
+    const len = parts.length > 1 ? Math.round(Number(parts[0])) : 0;
+    const width = parts.length > 1 ? x1BoWidthValue(parts[1]) : x1BoWidthValue(parts[0]);
+    const ticket = x1LtTicketActive();
+    if (!ticket || width == null) return;
+    let targetLengths = x1LtTicketSelectedLengths(ticket);
+    if (!targetLengths.length && len > 0) targetLengths = [len];
+    if (!targetLengths.length) return;
+    const removeAll = targetLengths.every(length =>
+      (ticket.widths || []).some(item => item.len === length && item.width === width) ||
+      (ticket.rows || []).some(row => row.len === length && row.width === width));
+    const hasValue = targetLengths.some(length =>
+      (ticket.rows || []).some(row => row.len === length && row.width === width && row.value > 0));
+    if (removeAll && hasValue &&
+        !confirm(`Xóa số đã nhập của bản rộng ${width} ly cho các chiều dài đã chọn?`)) return;
+    targetLengths.forEach(length => {
+      const index = (ticket.widths || []).findIndex(item => item.len === length && item.width === width);
+      if (removeAll) {
+        if (index >= 0) ticket.widths.splice(index, 1);
+        ticket.rows = (ticket.rows || []).filter(row => row.len !== length || row.width !== width);
+      } else if (index < 0) {
+        ticket.widths.push({ len: length, width });
+      }
+    });
+    x1LtTicketRenderWorkspace();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+  }
+  function x1LtTicketSelect(id) {
+    x1LtTicketSyncActiveFromDom();
+    if (!ltEntryTickets.some(ticket => ticket.id === id)) return;
+    ltEntryActiveId = id;
+    x1LtTicketRenderWorkspace();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+  }
+  function x1LtTicketAdd() {
+    x1LtTicketSyncActiveFromDom();
+    const ticket = x1LtTicketCreate(0);
+    ltEntryTickets.push(ticket);
+    ltEntryActiveId = ticket.id;
+    x1LtTicketRenderWorkspace();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+  }
+  function x1LtTicketDelete() {
+    x1LtTicketSyncActiveFromDom();
+    const ticket = x1LtTicketActive();
+    if (!ticket) return;
+    if ((ticket.rows || []).some(row => row.value > 0) &&
+        !confirm('Xóa phiếu đang chọn cùng các số liệu của phiếu này?')) return;
+    if (ltEntryTickets.length <= 1) {
+      const replacement = x1LtTicketCreate(0);
+      ltEntryTickets = [replacement];
+      ltEntryActiveId = replacement.id;
+    } else {
+      ltEntryTickets = ltEntryTickets.filter(item => item.id !== ticket.id);
+      ltEntryActiveId = ltEntryTickets[0].id;
+    }
+    x1LtTicketRenderWorkspace();
+    const spec = x1ChainSpecByKey('locThanh');
+    if (spec) x1ChainCalc(spec);
+  }
+  function x1LtTicketToggleRare() {
+    x1LtTicketSyncActiveFromDom();
+    ltEntryRareVisible = !ltEntryRareVisible;
+    x1LtTicketRenderWorkspace();
   }
   function x1LocThanhRowHtml(idx, len, kg) {
     const opts = x1LocThanhLengthChoices().map(v =>
@@ -20964,6 +21955,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // Bật/tắt 1 bản rộng của 1 kích thước: bật → thêm dòng nhập; tắt → xóa dòng
   // (đang có số thì hỏi trước). Vẽ lại ma trận — các dòng KHÁC giữ nguyên số.
   function x1LtToggleWidth(len, width) {
+    if (ltEntryUi) {
+      x1LtTicketToggleWidth(`${Math.round(Number(len))}|${Math.round(Number(width))}`);
+      return;
+    }
     if (!Number.isFinite(len) || !Number.isFinite(width)) return;
     const key = `${len}|${width}`;
     if (ltWidthActive.has(key)) {
@@ -20987,6 +21982,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // CẤP 2 = BẢN RỘNG (6/11/13/15/21) — 1 kích thước bật được 0/1/NHIỀU bản rộng
   // cùng lúc, mỗi bản rộng 1 dòng nhập riêng (VD: Dài 60mm → 11ly A 10kg + 13ly A1 20kg).
   function renderX1LtMatrix(presetRows) {
+    ltEntryUi = false;
     const box = document.getElementById('x1-loc-thanh-length-rows');
     if (!box) return;
     if (Array.isArray(presetRows) && presetRows.length && presetRows.some(r => !r.weights)) {
@@ -21081,6 +22077,12 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   // Đổi nguồn ở chế độ Lọc thanh: ma trận → vẽ lại theo lô mới (giữ số đã nhập); bản cũ kg → vẽ lại dòng
   function x1LtOnSrcChange() {
+    if (ltEntryUi) {
+      x1LtTicketRenderWorkspace();
+      const sp = x1ChainSpecByKey('locThanh');
+      if (sp) x1ChainCalc(sp);
+      return;
+    }
     if (x1LocThanhModeOf() !== 'loc-thanh') return;
     if (ltMatrixLegacyUi) renderX1LtLegacyMatrix(x1LtCountsFromDom());
     else if (ltMatrixUi) renderX1LtMatrix();
@@ -21729,14 +22731,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       }
     }
     if (locThanh || boXo) {
-      // Sửa lượt Lọc thanh cũ dạng kg (lengthRows) → giữ giao diện dòng kg; các lượt ma trận mới → MA TRẬN
       const editId = state.x1LocThanhEditId || null;
       const rec = editId ? (state.xuong1LocThanhRecords || []).find(r => r.id === editId) : null;
-      if (locThanh && rec && Array.isArray(rec.lengthRows) && rec.lengthRows.length && !Array.isArray(rec.matrixRows)) {
-        renderX1LocThanhLengthRows(rec.lengthRows);
-      } else {
-        renderX1LtMatrix(rec && Array.isArray(rec.matrixRows) ? rec.matrixRows : undefined);
-      }
+      x1LtTicketSyncActiveFromDom();
+      x1LtTicketEnsure(rec);
+      x1LtTicketRenderWorkspace();
     } else {
       ltMatrixUi = false;
       ltMatrixLegacyUi = false;
@@ -22155,15 +23154,30 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       });
     }
     sourceSelect.value = plan.sources[0].sourceId;
-    plan.matrixRows.forEach(row => ltWidthActive.add(`${row.length}|${row.width}`));
-    renderX1LtMatrix();
-    const valueByCell = new Map(plan.matrixRows.map(row =>
-      [`${row.width}|${row.length}|${row.classId}`, row.kg]));
-    Array.prototype.forEach.call(matrixBox.querySelectorAll('input[data-x1-lt-c]') || [], input => {
-      const get = key => input.getAttribute(key);
-      const key = `${get('data-x1-lt-width')}|${get('data-x1-lt-len')}|${get('data-x1-lt-c')}`;
-      input.value = valueByCell.has(key) ? String(valueByCell.get(key)) : '';
+    const importedTicket = {
+      id: x1LtTicketId(),
+      length: plan.matrixRows[0].length,
+      lengths: [...new Set(plan.matrixRows.map(row => Number(row.length)).filter(length => length > 0))].sort((a, b) => a - b),
+      widths: [],
+      rows: plan.matrixRows.map(row => ({
+        len: row.length,
+        width: row.width,
+        classId: row.classId,
+        value: row.kg
+      })),
+      unit: 'kg'
+    };
+    importedTicket.rows.forEach(row => {
+      if (!importedTicket.widths.some(item => item.len === row.len && item.width === row.width)) {
+        importedTicket.widths.push({ len: row.len, width: row.width });
+      }
     });
+    ltEntryTickets = [importedTicket];
+    ltEntryActiveId = importedTicket.id;
+    ltEntryOwner = null;
+    ltEntryUnit = 'kg';
+    ltEntryUi = false;
+    x1LtTicketRenderWorkspace();
     const done = document.getElementById('x1-loc-thanh-done');
     if (done) { done.checked = false; done.indeterminate = false; }
     x1LtUpdateInputTotal();
@@ -22720,6 +23734,44 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     };
   }
 
+  function x1LocThanhOutputQtyOf(r) {
+    if (!r) return 0;
+    const okRaw = r.qtyOk;
+    const loaiRaw = r.qtyLoai;
+    const hasOk = okRaw != null && String(okRaw).trim() !== '';
+    const hasLoai = loaiRaw != null && String(loaiRaw).trim() !== '';
+    if (hasOk || hasLoai) {
+      const ok = hasOk ? parseX1MatrixValue(okRaw) : 0;
+      const loai = hasLoai ? parseX1MatrixValue(loaiRaw) : 0;
+      const explicit = Math.max(0,
+        (Number.isFinite(Number(ok)) ? Number(ok) : 0) +
+        (Number.isFinite(Number(loai)) ? Number(loai) : 0));
+      if (explicit > 0) return explicit;
+    }
+
+    if (Array.isArray(r.matrixRows)) {
+      let kg = 0;
+      r.matrixRows.forEach(row => {
+        if (!row || !row.weights || typeof row.weights !== 'object') return;
+        Object.values(row.weights).forEach(value => {
+          const parsed = parseX1MatrixValue(value);
+          if (Number.isFinite(Number(parsed))) kg += Number(parsed);
+        });
+      });
+      if (kg > 0) return kg;
+    }
+
+    if (Array.isArray(r.lengthRows)) {
+      let kg = 0;
+      r.lengthRows.forEach(row => {
+        const parsed = parseX1MatrixValue(row && row.kg);
+        if (Number.isFinite(Number(parsed))) kg += Number(parsed);
+      });
+      if (kg > 0) return kg;
+    }
+    return 0;
+  }
+
   // ─── FORM: đổ nguồn + ô tự tính ─────────────────────────────────
   function fillX1ChainOptions(spec) {
     const sel = document.getElementById(x1Id(spec, 'src'));
@@ -22796,7 +23848,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const src = x1ChainFindSrc(spec, sel ? sel.value : '');
     const rest = src ? x1ChainRemainingOf(spec, src, state[spec.editKey] || null) : 0;
     const dateEl = document.getElementById(x1Id(spec, 'date'));
-    if (autoFill && dateEl && !dateEl.value && src && src.date) dateEl.value = src.date;
+    if (spec.key === 'locOng' && autoFill && dateEl && src && src.date) dateEl.value = src.date;
+    else if (autoFill && dateEl && !dateEl.value && src && src.date) dateEl.value = src.date;
     const inEl = document.getElementById(x1Id(spec, 'in'));
     if (autoFill && inEl && rest > 0) {
       const autoFillQty = spec.autoFillQty ? spec.autoFillQty(rest) : Math.round(rest);
@@ -23056,6 +24109,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       payload.boId = locThanhAllocations[0].sourceId;
       payload.phoiSayId = '';
       payload.lotAllocations = locThanhAllocations;
+      if (ltMatrixMode) {
+        payload.entryTickets = x1LtTicketExport();
+        payload.lengths = [...new Set(payload.entryTickets.flatMap(ticket =>
+          (Array.isArray(ticket.lengths) ? ticket.lengths : [ticket.length])
+            .map(length => Math.round(Number(length) || 0))
+            .filter(length => length > 0)))]
+          .sort((a, b) => a - b);
+      }
       let outputTotal = null;
       if (mode === 'loc-thanh' && ltMatrixMode && ltMatrixData) {
         payload.matrixRows = ltMatrixData.rows;
@@ -23273,6 +24334,11 @@ Bấm OK để MỞ LẠI lô: ${reopenParts.join(" · ")} và cho phép lọc/b
       ltSelectedLots = [];
       ltLengthSnapshot = null;
       ltWidthActive.clear();
+      ltEntryOwner = null;
+      ltEntryTickets = [];
+      ltEntryActiveId = '';
+      ltEntryUnit = 'kg';
+      ltEntryRareVisible = false;
       x1LtRenderSourceRows();
       const catalog = document.getElementById('x1-lt-length-catalog');
       const catalogButton = document.getElementById('btn-x1-lt-length-catalog');
@@ -23350,7 +24416,9 @@ Bấm OK để MỞ LẠI lô: ${reopenParts.join(" · ")} và cho phép lọc/b
       countId: x1Id(spec, 'table-count'),
       records: state[spec.stateKey] || [],
       disp: r => x1ChainDisplay(spec, r),
-      qtyOf: r => Number(r.qtyIn) || 0,
+      qtyOf: r => spec.key === 'locThanh'
+        ? x1LocThanhOutputQtyOf(r)
+        : (Number(r.qtyIn) || 0),
       incKey: spec.incKey,
       rateKind: spec.rateKind,
       shiftMatchPos: spec.posMatch,
@@ -23777,6 +24845,14 @@ export {
   x1LtLengthCatalogToggle,
   x1LtLengthToggle,
   x1LtLengthAdd,
+  x1LtTicketAggregateRows,
+  x1LtTicketAdd,
+  x1LtTicketDelete,
+  x1LtTicketSelect,
+  x1LtTicketSelectLength,
+  x1LtTicketToggleLength,
+  x1LtTicketToggleRare,
+  x1LtTicketToggleWidth,
   x1LtRefreshRowTotals,
   handleX1CatOngSubmit,
   handleX1SaySinhSubmit,
@@ -23881,6 +24957,7 @@ export {
   loadX1Chain,
   saveX1Chain,
   x1ChainDisplay,
+  x1LocThanhOutputQtyOf,
   x1ChainUsedOf,
   x1ChainRemainingOf,
   x1ChainPending,
@@ -24031,9 +25108,18 @@ export {
   chonNanQtyOf,
   baoThoQtyOf,
   isCutSelectPos,
+  isBocLuongPos,
   isBoOngPos,
   isBaoThoPos,
   isChonNanPos,
+  isBaoTinhPos,
+  isBulligGcPos,
+  isBulligCtPos,
+  isCatVanPos,
+  isXeThanhPos,
+  isBaoVanPos,
+  isChaThungPos,
+  isBoThanhTopPos,
   batchVolumeOf,
   batchPassedStage,
   toggleX2KanbanBoard,
@@ -24116,7 +25202,7 @@ export {
   bulligLotSizeText,
   bulligConvertInfo,
   bulligDisplay,
-  // ── THẺ CẮT VÁN (Cắt ván + Xẻ thanh — tồn theo kỳ 1/2 tuần) ──
+  // ── THẺ CẮT VÁN (Cắt = ván lũy kế · Xẻ = QC Loại/Lỗi) ──
   handleXuong2CatVanSubmit,
   editXuong2CatVan,
   deleteXuong2CatVan,
@@ -24139,11 +25225,18 @@ export {
   catVanDisplay,
   catVanRateOf,
   catVanInputPool,
+  catVanXeRejectPool,
+  catVanXePressPool,
+  catVanXePool,
+  catVanVariantUnitOf,
+  catVanActiveKindOf,
+  catVanDimensionsOfRef,
+  catVanIsTamVariant,
   catVanPeriodOf,
   catVanPeriodKeyOf,
   catVanPeriodLabel,
   catVanKindLabel,
-  // ── THẺ BÀO VÁN (Bào + Chà thùng — tồn theo kỳ 1/2 tuần, form Đầu vào + Số lượng) ──
+  // ── THẺ BÀO VÁN (Bào + Chà — ván Ép Ván lũy kế, form Đầu vào + Số lượng) ──
   handleXuong2BaoVanSubmit,
   editXuong2BaoVan,
   deleteXuong2BaoVan,

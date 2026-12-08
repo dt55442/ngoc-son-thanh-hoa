@@ -70,7 +70,7 @@ import {
   x2ShiftChipHtml,
   // XƯỞNG 1 — 8 công đoạn (04–05/10/2026)
   x1CatOngDisplay, x1SaySinhDisplay, x1BocDisplay,
-  x1ChainSpecByKey, x1ChainDisplay
+  x1ChainSpecByKey, x1ChainDisplay, x1LocThanhOutputQtyOf
 } from './xuong2.js';
 import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
 
@@ -417,7 +417,14 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
         const sp = x1ChainSpecByKey(c.spec);
         return (state[sp.stateKey] || []).map(r => {
           const d = x1ChainDisplay(sp, r);
-          return { date: d.date, qty: d.qtyIn, qtyKnown: true, hours: d.workHours, hc: d.workHoursHC, tc: d.workHoursTC };
+          return {
+            date: d.date,
+            qty: c.spec === 'locThanh' ? x1LocThanhOutputQtyOf(r) : d.qtyIn,
+            qtyKnown: true,
+            hours: d.workHours,
+            hc: d.workHoursHC,
+            tc: d.workHoursTC
+          };
         });
       },
       rateOf: m => {
@@ -3267,6 +3274,7 @@ export {
   CAP_WORKSHOPS,
   CAP_SPARKS,
   capEfficiencyIsEligible,
+  x1LocThanhOutputQtyOf,
   // Tuần ISO
   capWeekKeyOf,
   capCurrentWeekKey,

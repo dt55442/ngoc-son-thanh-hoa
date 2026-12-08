@@ -217,6 +217,36 @@ check('EXPORT: 6 hàm đọc định mức đã export từ xuong2.js (1 nguồn
   typeof x2.capRateOf === 'function' && typeof x2.bulligRateOf === 'function' &&
   typeof x2.boOngRateOf === 'function' && typeof x2.baoThoRateOf === 'function' &&
   typeof x2.chonNanRateOf === 'function' && typeof x2.baoTinhRateOf === 'function');
+check('EXPORT: helper đầu ra Lọc Thanh được export ở cả xuong2 và capacity',
+  typeof x2.x1LocThanhOutputQtyOf === 'function' &&
+  typeof cap.x1LocThanhOutputQtyOf === 'function');
+
+// ─── LỌC THANG: đầu ra dùng qtyOk + qtyLoai, không dùng qtyIn ──
+const savedLocThanhRecords = state.xuong1LocThanhRecords;
+const savedX1Rates = state.x1Rates;
+const locThanhTestDate = '2026-12-07';
+const locThanhTestWeek = cap.capWeekKeyOf(locThanhTestDate);
+state.xuong1LocThanhRecords = [{
+  id: 'lt-cap-output-test',
+  date: locThanhTestDate,
+  qtyIn: 100,
+  qtyOk: 60,
+  qtyLoai: 10,
+  workHours: 2
+}];
+state.x1Rates = Object.assign({}, state.x1Rates || {}, {
+  locThanh: Object.assign({}, ((state.x1Rates || {}).locThanh || {}), { '2026-12': 50 })
+});
+const locThanhTestStage = cap.CAP_STAGES.find(s => s.id === 'x1locthanh');
+const locThanhTestRow = cap.capStageWeekRow(locThanhTestStage, locThanhTestWeek);
+check('LỌC THANG: qtyIn=100, qtyOk=60, qtyLoai=10 → tuần qty=70',
+  locThanhTestRow.turns === 1 &&
+  approx(locThanhTestRow.qty, 70));
+check('LỌC THANG: công suất tuần 70kg ÷ 2h = 35kg/h; ĐM 50kg/h',
+  approx(locThanhTestRow.cap, 35) &&
+  approx(locThanhTestRow.rate, 50));
+state.xuong1LocThanhRecords = savedLocThanhRecords;
+state.x1Rates = savedX1Rates;
 
 // ─── C. BỔ ỐNG: Định mức TUẦN vắt 2 tháng = bình quân theo sản lượng ──
 let straddle = null;
@@ -515,7 +545,7 @@ check('LAYOUT: thẻ Giờ làm có KPI dọc và biểu đồ HC/TC',
   stylesCss.includes('grid-template-columns: minmax(0, 1fr) minmax(0, 2fr)') &&
   stylesCss.includes('.cap-hours-kpis') && stylesCss.includes('flex-direction: column'));
 check('CẤU TRÚC (sw.js): APP_SHELL có js/capacity.js', swJs.includes("'./js/capacity.js'"));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v490', /nha-may-ngoc-son-v551/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v559', /nha-may-ngoc-son-v559/.test(swJs));
 check('SỔ ĐĂNG KÝ: Cắt Ván và Bào Ván không còn dòng công suất; còn 10 dòng Xưởng 2 · 7 thao tác Xưởng 1',
   cap.capStagesOf('x2').length === 10 && cap.capStagesOf('x1').length === 7 &&
   !cap.capStagesOf('x2').some(s => String(s.id).startsWith('catvan_') || String(s.id).startsWith('baovan_')) &&

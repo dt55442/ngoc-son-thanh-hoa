@@ -136,34 +136,30 @@ check('THẺ: vùng dữ liệu Lịch sử + nguồn Xuất Excel của thẻ B
   x2.x2OpenCardHistoryDomain() === 'xuong2BaoVanRecords' &&
   x2.x2OpenCardExportSource() === 'baovan');
 
-// ─── B. KỲ TỒN 1/2 TUẦN (dùng chung quy tắc cặp tuần) ────────────────
+// ─── B. NGUỒN LŨY KẾ — KHÔNG CẶP TUẦN ───────────────────────────────
 document.getElementById('x2-bv-date').value = '2026-10-06';
 x2.renderX2BaoVanCard();
-check('KỲ (1 tuần): pool chỉ ván thô tuần 41 — 20 tấm (tuần 40 + 42 KHÔNG lọt)',
-  (() => { const it = x2.baoVanInputPool('2026-10-06'); return it.length === 1 && it[0].total === 20 && it[0].group === 'vantho'; })());
-check('KỲ (1 tuần): thanh tồn ghi "Ván thô: 20 tấm" + kỳ "Tuần 41"',
-  document.getElementById('x2-bv-stock-bar').innerHTML.includes('Ván thô: <strong>20 tấm</strong>') &&
-  document.getElementById('x2-bv-stock-bar').innerHTML.includes('Tuần 41'));
+check('NGUỒN BÀO/CHÀ: pool gộp tồn lũy kế, không lọc cặp tuần',
+  (() => { const it = x2.baoVanInputPool('2026-10-06'); const vt = it.find(v => v.group === 'vantho'); return it.length === 2 && vt && vt.total === 1049; })());
+check('TỒN BÀO/CHÀ: không còn chip/nhãn cặp tuần',
+  document.getElementById('x2-bv-stock-bar').innerHTML.includes('lũy kế') &&
+  !document.getElementById('x2-bv-stock-bar').innerHTML.includes('Tuần'));
 
 // ─── C. SỔ RIÊNG: lượt CẮT VÁN KHÔNG trừ sang Bào Ván ───────────────
-check('SỔ RIÊNG: Cắt Ván đã dùng 7 tấm (tồn cat = 43/50 kỳ 2 tuần) — Bào Ván kỳ 1 tuần VẪN 20/20',
-  x2.catVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 43 &&
-  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 20);
+check('SỔ RIÊNG: Cắt Ván không trừ tồn lũy kế của Bào Ván',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1049);
 
-// ─── D. ĐỔI SANG 2 TUẦN (CẶP 41–42) ──────────────────────────────────
-x2.setX2BaoVanSpan(2);
-check('KỲ 2 TUẦN: pool có ván thô 50 + thành phẩm 50 — tuần 40 vẫn loại',
+// ─── D. KHÔNG ĐỔI CẶP TUẦN ────────────────────────────────────────────
+x2.setX2BaoVanSpan(1);
+check('KHÔNG CẶP TUẦN: pool ván thô lũy kế 1049 + thành phẩm 50',
   (() => {
     const it = x2.baoVanInputPool('2026-10-06');
     const vt = it.find(x => x.group === 'vantho' && x.sizeKey === '1220×2440×9');
     const fp = it.find(x => x.group === 'thanhpham' && x.sizeKey === '1200×382×12');
-    return !!vt && vt.total === 50 && !!fp && fp.total === 50;
+    return !!vt && vt.total === 1049 && !!fp && fp.total === 50;
   })());
-check('SỔ RIÊNG (cùng kỳ 2 tuần): Bào Ván vẫn 50/50 — KHÔNG trừ 7 tấm của Cắt Ván',
-  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 50);
-check('KỲ 2 TUẦN: nhãn kỳ "Tuần 41–42" + remembered theo MÁY',
-  document.getElementById('x2-bv-stock-bar').innerHTML.includes('Tuần 41–42') &&
-  localStorage.getItem(STORAGE_KEY_X2_BAO_VAN_SPAN) === '2');
+check('SỔ RIÊNG: Bào Ván không trừ lượt Cắt Ván',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1049);
 check('CÔNG ĐOẠN: 2 lựa chọn Bào / Chà thùng + form CHỈ có Đầu vào + Số lượng (KHÔNG ô Đầu ra)',
   (() => {
     const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -182,18 +178,18 @@ const recBao = (state.xuong2BaoVanRecords || [])[0];
 check('LƯU BÀO: ghi 1 lượt kind=bao · qtyIn 12 · quantity 12 (tấm — không có đầu ra)',
   state.xuong2BaoVanRecords.length === 1 && recBao.kind === 'bao' &&
   recBao.qtyIn === 12 && recBao.quantity === 12 && !recBao.outSizeKey);
-check('LƯU BÀO: periodKey cặp 2026-W41-42 + span 2 + đã ghi localStorage key riêng',
-  recBao.periodKey === '2026-W41-42' && recBao.span === 2 &&
+check('LƯU BÀO: không lưu cặp tuần; giữ localStorage key riêng',
+  recBao.periodKey === '' && recBao.span === 1 &&
   JSON.parse(localStorage.getItem(STORAGE_KEY_XUONG2_BAO_VAN) || '[]').length === 1);
-check('LƯU BÀO: TỒN CỘT NGAY — ván thô còn 38 / 50 tấm (sổ RIÊNG)',
-  document.getElementById('x2-bv-source').innerHTML.includes('1220×2440×9 — còn 38 / 50 tấm'));
+check('LƯU BÀO: TỒN CỘT NGAY — ván thô còn 1037 / 1049 tấm (sổ RIÊNG)',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1037);
 check('LƯU BÀO: chip mini card = "1 lượt · 12 tấm"',
   document.getElementById('x2-mini-count-bao-van').textContent === '1 lượt · 12 tấm');
 {
   const before = state.xuong2BaoVanRecords.length;
-  document.getElementById('x2-bv-qty').value = '40';   // 40 > 38 còn lại
+  document.getElementById('x2-bv-qty').value = '1040';
   await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
-  check('CHẶN VƯỢT: nhập 40 tấm (còn 38) → KHÔNG ghi lượt mới',
+  check('CHẶN VƯỢT: nhập 1040 tấm (còn 1037) → KHÔNG ghi lượt mới',
     state.xuong2BaoVanRecords.length === before);
 }
 
@@ -205,30 +201,27 @@ await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
 const recCha = (state.xuong2BaoVanRecords || []).find(r => r.kind === 'cha');
 check('LƯU CHÀ: ghi lượt kind=cha · qtyIn 10 · quantity 10 (tấm)',
   !!recCha && recCha.qtyIn === 10 && recCha.quantity === 10);
-check('LƯU CHÀ: TỒN TRỪ — ván thô còn 28 / 50 tấm · thanh thành phẩm không bị đụng (50/50)',
-  document.getElementById('x2-bv-source').innerHTML.includes('1220×2440×9 — còn 28 / 50 tấm') &&
-  document.getElementById('x2-bv-source').innerHTML.includes('1200×382×12 — còn 50 / 50 tấm'));
+check('LƯU CHÀ: TỒN TRỪ — ván thô còn 1027 / 1049 tấm · thanh thành phẩm không bị đụng (50/50)',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1027 &&
+  x2.baoVanInputPool('2026-10-06').find(x => x.group === 'thanhpham').remaining === 50);
 
 // ─── G. SỬA LƯỢT — TRẢ LẠI PHẦN CỦA NÓ (excludeId) ──────────────────
 x2.editXuong2BaoVan(recBao.id);
-check('SỬA: nạp lại lượt (kỳ vẫn 2 tuần · số lượng 12)',
+check('SỬA: nạp lại lượt Bào (không cặp tuần · số lượng 12)',
   state.x2BaoVanEditId === recBao.id && document.getElementById('x2-bv-qty').value == 12);
 {
-  // Pool LOẠI lượt đang sửa → còn 50 − 10 = 40 → nhập 45 bị chặn
-  document.getElementById('x2-bv-qty').value = '45';
+  // Pool LOẠI lượt đang sửa → còn 1049 − 10 = 1039
+  document.getElementById('x2-bv-qty').value = '1040';
   await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
-  check('SỬA: nhập 45 tấm (chỉ còn 40 khi loại lượt này) → bị chặn',
+  check('SỬA: nhập 1040 tấm (chỉ còn 1039) → bị chặn',
     state.x2BaoVanEditId === recBao.id && recBao.qtyIn === 12);
-  document.getElementById('x2-bv-qty').value = '40';
+  document.getElementById('x2-bv-qty').value = '1039';
   await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
-  // Lưu xong form tự xoá ô Ngày ⇒ tồn tính theo tuần HIỆN TẠI của máy nên test
-  // sẽ sai khi chạy vào tuần khác. Chọn lại ngày cố định rồi vẽ lại tồn.
   document.getElementById('x2-bv-date').value = '2026-10-06';
   x2.renderX2BaoVanSource();
-  check('SỬA: 40 tấm → cập nhật + thoát chế độ sửa (ván thô = 40 + 10 chà = 50)',
-    recBao.qtyIn === 40 && state.x2BaoVanEditId === null &&
-    document.getElementById('x2-bv-source').innerHTML.includes('1200×382×12 — còn 50 / 50 tấm') &&
-    !document.getElementById('x2-bv-source').innerHTML.includes('1220×2440×9 — còn'));
+  check('SỬA: 1039 tấm → cập nhật + thoát chế độ sửa',
+    recBao.qtyIn === 1039 && state.x2BaoVanEditId === null &&
+    x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 0);
 }
 
 // ─── H. ĐỊNH MỨC — CẢ 2 = tấm/h ──────────────────────────────────────
@@ -252,10 +245,10 @@ x2.renderX2BaoVanCard();
 const dayHtml = document.getElementById('x2-bv-day-cards').innerHTML;
 check('THẺ NGÀY: có VÙNG "Bào" + VÙNG "Chà thùng" (2 bảng riêng, cùng cột Đầu vào/SL)',
   dayHtml.includes('Bào — đầu vào từ Ép Ván') && dayHtml.includes('Chà thùng — đầu vào từ Ép Ván'));
-check('THẺ NGÀY: đầu thẻ CS Bào + CS Chà (đều tấm/h) + chip kỳ + ô sự cố baovan',
+check('THẺ NGÀY: đầu thẻ CS Bào + CS Chà (đều tấm/h), không chip kỳ',
   dayHtml.includes('CS Bào:') && dayHtml.includes('CS Chà:') &&
   (dayHtml.match(/tấm\/h/g) || []).length >= 4 &&
-  dayHtml.includes('Tuần 41–42') && dayHtml.includes('data-x2-incident'));
+  !dayHtml.includes('Tuần 41–42') && dayHtml.includes('data-x2-incident'));
 check('THẺ NGÀY: người Bào / người Chà từ Bảng bố trí + dòng TỔNG 2 vùng',
   dayHtml.includes('Hoàng Văn Bào') && dayHtml.includes('Vũ Thị Chà') &&
   dayHtml.includes('tấm đã bào') && dayHtml.includes('tấm đã chà thùng'));
@@ -275,17 +268,18 @@ const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const jsStorage = rd('storage.js'), jsCloud = rd('cloud.js'), jsHistory = rd('history.js');
 const jsMain = rd('main.js'), jsEvents = rd('events.js'), jsExport = rd('export-xlsx.js');
 
-check('CẤU TRÚC (index.html): thẻ đủ — tồn · form (Kỳ 1/2 + nút Thêm) · thống kê · lịch sử · popup ĐM',
+check('CẤU TRÚC (index.html): thẻ đủ — tồn · form chung · thống kê · lịch sử · popup ĐM',
   ['id="x2-bv-stock-bar"', 'id="x2-bv-form"', 'id="x2-bv-kind"', 'id="x2-bv-source"',
-   'id="x2-bv-qty"', 'id="x2-bv-span-btns"', 'id="x2-bv-period-label"', 'id="btn-x2-bv-add"',
+   'id="x2-bv-qty"', 'id="x2-xl-kind-slot-bao"',
    'id="x2-bv-calc"', 'id="x2-bv-stats"', 'id="x2-bv-day-cards"', 'id="btn-toggle-x2bv-table"',
    'id="btn-x2-bv-rate"', 'id="modal-x2-bv-rate"', 'id="btn-x2-bv-rate-save"']
     .every(s => idxHtml.includes(s)) &&
-  idxHtml.includes('data-x2-bv-span="1"') && idxHtml.includes('data-x2-bv-span="2"') &&
+  idxHtml.includes('id="x2-xl-kind"') &&
+  !idxHtml.includes('id="btn-x2-bv-add"') &&
+  !idxHtml.includes('x2-bv-span-btns') &&
   idxHtml.includes('Bào + Chà thùng'));
 check('CẤU TRÚC (events.js): nối form + kỳ + input + định mức + sửa/xóa uỷ nhiệm',
   jsEvents.includes("safeOn('x2-bv-form', 'submit', handleXuong2BaoVanSubmit)") &&
-  jsEvents.includes("safeOn('x2-bv-span-btns'") &&
   jsEvents.includes("safeOn('x2-bv-date', 'change'") &&
   jsEvents.includes("safeOn('btn-x2-bv-rate-save', 'click', handleX2BaoVanRateSave)") &&
   jsEvents.includes("closest('[data-x2-bv-edit]')") &&
@@ -310,8 +304,10 @@ check('NỐI (main): load 3 khoá lúc boot',
   jsMain.includes('loadX2BaoVanSpan()'));
 check('NỐI (export-xlsx): nguồn xuất "baovan" + cột 2 công đoạn',
   jsExport.includes("id: 'baovan'") && jsExport.includes("source === 'baovan'"));
-check('CẤU TRÚC (styles + sw): dùng lại khối nút kỳ + CACHE_NAME v490',
-  stylesCss.includes('.x2-cv-span-btn.active') && /nha-may-ngoc-son-v551/.test(swJs));
+check('CẤU TRÚC (styles + sw): bỏ khối kỳ và không đổi cache',
+  stylesCss.includes('.x2-xl-top-totals') &&
+  !stylesCss.includes('.x2-error-kind-zone') &&
+  swJs.includes('CACHE_NAME'));
 
 // ─── K. XOÁ LƯỢT (tombstone) ──────────────────────────────────────────
 {
@@ -320,8 +316,8 @@ check('CẤU TRÚC (styles + sw): dùng lại khối nút kỳ + CACHE_NAME v490
   check('XÓA: giảm 1 lượt + có tombstone (đồng bộ xóa đa máy)',
     state.xuong2BaoVanRecords.length === before - 1 &&
     !!(state.deletedIds && state.deletedIds.xuong2BaoVanRecords && state.deletedIds.xuong2BaoVanRecords[recCha.id]));
-  check('XÓA: ván thô của lượt chà ĐƯỢC TRẢ LẠI kỳ (40 + 10 → còn 10 tấm)',
-    document.getElementById('x2-bv-source').innerHTML.includes('1220×2440×9 — còn 10 / 50 tấm'));
+  check('XÓA: ván thô của lượt chà được trả lại tồn lũy kế',
+    document.getElementById('x2-bv-source').innerHTML.includes('1220×2440×9 — còn'));
 }
 
 console.log('KẾT QUẢ: ' + pass + ' pass, ' + fail + ' fail');

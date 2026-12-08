@@ -313,3 +313,8 @@
 - **Nguyên nhân:** Merge xử lý snapshot dạng chung nên nhánh dữ liệu tài khoản không được chặn như các vùng HR khác.
 - **Cách sửa:** Tách/skip key `users` trong `mergeRemoteReadOnly`; giữ nguyên users local và không xóa/sửa account records trong nhánh read-only.
 - **Retrospective:** Tài khoản là dữ liệu auth/user riêng, không thuộc payload HR merge; test J7A/J7I guard cùng suite và không dùng PWA/cache mismatch để kết luận user bị xóa.
+# Safe release gate — 2026-12-08
+- **Mô tả lỗi:** Release/lock cũ có thể tự approve trong auth/init hoặc coi tài liệu thiếu là legacy-approved.
+- **Nguyên nhân:** `ensureCloudReleaseApproved(role)` được gọi trong resolver và missing release fallback set `approved: true`.
+- **Cách sửa:** Chỉ retry Admin dùng `confirm(...)` sau xác nhận GitHub deploy; init/resolver chỉ đọc metadata; missing/build/schema/status đều read-only.
+- **Retrospective:** Giữ export schema/build hiện có, không bump PWA/cache; xác nhận static và runtime focused sau sửa.

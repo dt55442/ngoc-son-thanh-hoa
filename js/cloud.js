@@ -144,12 +144,12 @@ export const RELEASE_SCHEMA_VERSION = 1;
       if (!snap.exists) {
         fbReleaseInfo = {
           checked: true,
-          approved: true,
-          buildId: APP_VERSION,
-          schemaVersion: RELEASE_SCHEMA_VERSION,
-          status: 'legacy-missing-release',
-          reason: '',
-          mismatchReason: '',
+          approved: false,
+          buildId: null,
+          schemaVersion: null,
+          status: null,
+          reason: 'Thiếu settings/release; chưa có xác nhận release sau triển khai',
+          mismatchReason: 'Thiếu settings/release; Admin cần xác nhận rõ ràng sau khi GitHub triển khai',
           code: null,
           operation: null
         };
@@ -162,8 +162,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
           buildId === APP_VERSION &&
           schemaVersion === RELEASE_SCHEMA_VERSION;
         const mismatchReason = buildId !== APP_VERSION
-          ? 'buildId không khớp'
-          : (schemaVersion !== RELEASE_SCHEMA_VERSION ? 'schemaVersion không khớp' : 'Release chưa được approved');
+          ? ('Build không khớp: máy đang dùng ' + APP_VERSION + ', mây ghi ' + (buildId || 'không có buildId'))
+          : (schemaVersion !== RELEASE_SCHEMA_VERSION
+            ? ('Schema không khớp: máy đang dùng schema ' + RELEASE_SCHEMA_VERSION + ', mây ghi ' + (String(d.schemaVersion || '').trim() || 'không có schemaVersion'))
+            : 'Trạng thái release chưa được approved; cần xác nhận rõ ràng sau khi GitHub triển khai');
         fbReleaseInfo = approved
           ? { checked: true, approved: true, buildId, schemaVersion, status, reason: '', mismatchReason: '', code: null, operation: null }
           : {
@@ -267,6 +269,14 @@ export const RELEASE_SCHEMA_VERSION = 1;
       return false;
     }
 
+    const confirmText = 'Bạn xác nhận GitHub ' + APP_VERSION +
+      ' đã triển khai thành công?\nChỉ duyệt release sau khi bản này đã deploy GitHub Pages.';
+    if (typeof window.confirm === 'function' && !window.confirm(confirmText)) {
+      showToast('Đã hủy: chưa duyệt release.', 'info');
+      return false;
+    }
+    if (typeof window.confirm !== 'function') return false;
+
     fbReleaseRetryInFlight = true;
     try {
       const ok = await ensureCloudReleaseApproved('admin');
@@ -296,7 +306,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       } else {
         showToast('Đã duyệt release thành công. Phiên bản hiện tại đã khớp bản mây; đồng bộ đã được bật lại.', 'success');
         try {
-          if (typeof setupFirestoreSync === 'function') await setupFirestoreSync();
+          if (typeof setupFirestoreSync === 'function') setupFirestoreSync();
         } catch (e) {}
       }
 
@@ -1203,7 +1213,6 @@ export const RELEASE_SCHEMA_VERSION = 1;
       } catch (e) {}
       saveSession();
       applyRoleToUI(role);
-      await ensureCloudReleaseApproved(role);
       await readCloudReleaseMetadata();
       setupFirestoreSync();
       checkAuthAndRenderFirebase();
@@ -1503,6 +1512,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
     const policy = domainPolicyOf(domainKey);
     // Chưa bật Firebase (chạy hoàn toàn cục bộ / máy không cấu hình mây) → cho ghi.
     if (!window.__BAMBOO_FIREBASE_READY__ || !fbEnabled) return true;
+    if (!isReleaseMatched()) {
+      showToast('Build/schema/status release không cho phép ghi mây; app đang ở chế độ chỉ đọc.', 'error');
+      return false;
+    }
     if (policy === 'offline') return true;
     const st = (fbNetState === 'ok') ? 'ok' : await probeCloud(true);
     if (st === 'ok') return true;
@@ -3593,7 +3606,7 @@ function mergeRemoteReadOnly(remote) {
       const writeCode = info.operation === 'write' ? String(info.code || '').trim() : '';
       const writeReason = info.operation === 'write' ? String(info.reason || '').trim() : '';
       const parts = [
-        'Phiên bản này không khớp bản mây; app đang ở chế độ chỉ đọc. Không đẩy dữ liệu.',
+        'Release chưa khớp hoặc chưa được xác nhận sau triển khai; app đang ở chế độ chỉ đọc. Không đẩy dữ liệu.',
         'Lý do mismatch: ' + mismatchReason
       ];
       if (writeReason) parts.push('Lỗi ghi release: ' + writeReason);

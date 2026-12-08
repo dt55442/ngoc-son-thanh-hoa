@@ -1,3 +1,15 @@
+# 2026-12-08 — Safe release gate
+- [x] Loại ensure tự động khỏi init/auth resolver; chỉ retry Admin có confirm duyệt release.
+- [x] Thiếu settings/release read-only; build/schema/status mismatch có lý do rõ ràng.
+- [x] Cập nhật focused sync assertions và chạy node check/test pass.
+
+## Handoff safe release gate
+- Tác vụ: Chuyển release approval sang hành động Admin rõ ràng, giữ read-only cho mọi mismatch.
+- Kết quả: Normal init/login không viết release; confirm false không ghi; build mismatch chặn write.
+- File đã thay đổi: `js/cloud.js`, `tests/sync-conflict.test.mjs`, `plan.md`, `patterns/errors.md`.
+- Lỗi còn lại: Chưa browser smoke Firebase thực.
+- Bước tiếp theo: Kiểm tra deploy GitHub, settings/release và retry Admin bằng tài khoản thật.
+
 # 2026-12-08 — Triệt để nguồn Xẻ thanh theo unit/volume
 - [x] Runtime: thêm `catVanDimensionsOfRef`, dùng chung cho unit/pool Ép Ván/QC và rerender đổi công đoạn.
 - [x] Regression: record QC chỉ có `productName`, giữ 1250×340×18 Tấm và loại 304/270 Thanh.

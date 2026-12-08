@@ -69,7 +69,7 @@ global.fetch = async () => ({ ok: false, status: 0, statusText: 'offline-stub', 
 // ─── IMPORT MODULES ───────────────────────────────────────────────
 const cloud = await import('../js/cloud.js');
 const { state } = await import('../js/state.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v559', schemaVersion: 1, status: 'approved' });
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -156,7 +156,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 {
   const store = new Map();
   const stats = { sets: 0, gets: 0 };
-  store.set('settings/release', { buildId: 'v533', schemaVersion: 1, status: 'approved' });
+  store.set('settings/release', { buildId: 'v559', schemaVersion: 1, status: 'approved' });
   let failCloudWrites = false;
   const makeDoc = (collPath, id) => {
     const key = collPath + '/' + id;
@@ -201,32 +201,59 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   cloud.initFirebase();
   check('F0: Firebase (fake) bật → chế độ online', cloud.isFirebaseOnline() === true);
 
-  // Tự duyệt release cho Admin/owner sau khi resolve role; Viewer/Editor không ghi.
+  // Admin duyệt release chỉ qua hành động retry sau khi xác nhận rõ ràng.
+  state.currentUser = { username: 'dt55442@gmail.com', email: 'dt55442@gmail.com', role: 'admin', uid: 'admin-test' };
   store.set('settings/release', { buildId: 'v530', schemaVersion: 0, status: 'rejected' });
   stats.sets = 0;
-  const adminReleaseOk = await cloud.ensureCloudReleaseApproved('admin');
+  global.confirm = () => true;
+  const adminReleaseOk = await cloud.retryAdminReleaseApproval();
   const adminRelease = store.get('settings/release');
-  check('F0A: Admin tự nâng release khớp build/schema và đánh dấu approved',
-    adminReleaseOk && adminRelease.buildId === 'v533' &&
+  check('F0A: Admin xác nhận rồi retry mới nâng release khớp build/schema và đánh dấu approved',
+    adminReleaseOk && adminRelease.buildId === 'v559' &&
     adminRelease.schemaVersion === 1 && adminRelease.status === 'approved' &&
     typeof adminRelease.updatedAt === 'string' && stats.sets === 1 &&
     state.releaseReadOnly === false);
 
   store.set('settings/release', { buildId: 'v530', schemaVersion: 0, status: 'rejected' });
+  await cloud.readCloudReleaseMetadata();
   stats.sets = 0;
-  const viewerMatchedBefore = state.releaseReadOnly;
+  global.confirm = () => false;
+  const adminCancelled = await cloud.retryAdminReleaseApproval();
+  check('F0A-CANCEL: confirm false không ghi release',
+    adminCancelled === false && stats.sets === 0 &&
+    store.get('settings/release').status === 'rejected' &&
+    state.releaseReadOnly === true);
+
+  global.confirm = () => true;
+  store.set('settings/release', { buildId: 'v530', schemaVersion: 0, status: 'rejected' });
+  stats.sets = 0;
   const viewerReleaseOk = await cloud.ensureCloudReleaseApproved('viewer');
   check('F0B: Viewer không ghi release; mismatch vẫn giữ chỉ đọc',
     viewerReleaseOk === false && stats.sets === 0 &&
     store.get('settings/release').status === 'rejected' &&
-    state.releaseReadOnly === true && viewerMatchedBefore === false);
+    state.releaseReadOnly === true);
 
   stats.sets = 0;
   await cloud.ensureCloudReleaseApproved('editor');
   check('F0C: Editor không ghi release',
     stats.sets === 0 && store.get('settings/release').status === 'rejected');
-  store.set('settings/release', { buildId: 'v533', schemaVersion: 1, status: 'approved' });
-  cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+  store.delete('settings/release');
+  stats.sets = 0;
+  const missingMatched = await cloud.readCloudReleaseMetadata();
+  check('F0D: thiếu settings/release giữ read-only, không legacy-approved',
+    missingMatched === false && stats.sets === 0 &&
+    state.releaseReadOnly === true &&
+    cloud.releaseMismatchInfo().status === null &&
+    /Thiếu settings\/release/.test(cloud.releaseMismatchInfo().mismatchReason));
+  store.set('settings/release', { buildId: 'v530', schemaVersion: 1, status: 'approved' });
+  const buildMismatchMatched = await cloud.readCloudReleaseMetadata();
+  const buildMismatchWrite = await cloud.writeCloudSnapshot();
+  check('F0E: build mismatch giữ read-only và chặn ghi',
+    buildMismatchMatched === false && buildMismatchWrite === false &&
+    state.releaseReadOnly === true &&
+    /Build không khớp/.test(cloud.releaseMismatchInfo().mismatchReason));
+  store.set('settings/release', { buildId: 'v559', schemaVersion: 1, status: 'approved' });
+  cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v559', schemaVersion: 1, status: 'approved' });
 
   // Reset sổ đồng bộ + dữ liệu tối thiểu
   const st = cloud.loadSyncState();
@@ -355,7 +382,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: đường NHẬN không còn dùng add-only (mọi bản sửa đều được xét)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v551/.test(sw));
+  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v559/.test(sw));
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');
@@ -650,9 +677,9 @@ await (async () => {
   check('J9: hr recovery persistence không dùng dropMissing=true',
     /hrSaveRecoveryUnionToRepo/.test(hrSrc) &&
     /dropMissing:\s*false/.test(hrSrc));
-  check('J10: PWA v533 khớp state và service worker',
-    /APP_VERSION = 'v533'/.test(stateSrc) &&
-    /nha-may-ngoc-son-v551/.test(swSrc));
+  check('J10: PWA v559 khớp state và service worker',
+    /APP_VERSION = 'v559'/.test(stateSrc) &&
+    /nha-may-ngoc-son-v559/.test(swSrc));
   check('J11: release gate đọc settings/release và export schema v1',
     /doc\(['"]release['"]\)/.test(cloudSrc) &&
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(cloudSrc) &&
@@ -663,48 +690,54 @@ await (async () => {
     /function mergeRemoteIntoLocal/.test(cloudSrc) &&
     /function applyFireSnapshot/.test(cloudSrc));
   check('J13: UI banner đọc-only và ẩn nút upload/pull',
-    /Phiên bản này không khớp bản mây/.test(cloudSrc) &&
+    /Release chưa khớp hoặc chưa được xác nhận/.test(cloudSrc) &&
     /release-readonly-banner/.test(cloudSrc) &&
     /btn-cloud-upload/.test(cloudSrc) &&
     /btn-cloud-pull/.test(cloudSrc));
   check('J14: state export schema/build và freeze read-only',
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(stateSrc) &&
-    /APP_VERSION\s*=\s*['"]v533['"]/.test(stateSrc) &&
+    /APP_VERSION\s*=\s*['"]v559['"]/.test(stateSrc) &&
     /releaseReadOnly/.test(stateSrc));
-  check('J15: release thiếu doc là legacy matched và auth re-read không flush ghi',
-    /status:\s*['"]legacy-missing-release['"]/.test(cloudSrc) &&
-    /checked:\s*true/.test(cloudSrc) &&
+  check('J15: release thiếu doc read-only và auth re-read không flush/ensure/ghi',
+    /approved:\s*false/.test(cloudSrc.slice(cloudSrc.indexOf('if (!snap.exists)'), cloudSrc.indexOf('} else {', cloudSrc.indexOf('if (!snap.exists)')))) &&
+    /Thiếu settings\/release/.test(cloudSrc) &&
     /await readCloudReleaseMetadata\(\)/.test(cloudSrc) &&
-    !/flushPendingCloudPush\(\);/.test(cloudSrc.slice(cloudSrc.indexOf('async function resolveFirebaseRole'), cloudSrc.indexOf('async function setSession', cloudSrc.indexOf('async function resolveFirebaseRole')))));
-  check('J15A: Admin ensure release tồn tại và resolve role gọi trước setupFirestoreSync',
+    !/ensureCloudReleaseApproved\(/.test(cloudSrc.slice(cloudSrc.indexOf('async function resolveFirebaseRole'), cloudSrc.indexOf('function applyRoleToUI', cloudSrc.indexOf('async function resolveFirebaseRole')))) &&
+    !/flushPendingCloudPush\(\);/.test(cloudSrc.slice(cloudSrc.indexOf('async function resolveFirebaseRole'), cloudSrc.indexOf('function applyRoleToUI', cloudSrc.indexOf('async function resolveFirebaseRole')))));
+  check('J15A: resolve/login không gọi ensure release; init chỉ đọc release',
     (() => {
       const ensure = /async function ensureCloudReleaseApproved\(role\)/.test(cloudSrc) &&
         /ensureCloudReleaseApproved,/.test(cloudSrc);
       const start = cloudSrc.indexOf('async function resolveFirebaseRole');
-      const end = cloudSrc.indexOf('async function setSession', start);
+      const end = cloudSrc.indexOf('function applyRoleToUI', start);
       const resolve = cloudSrc.slice(start, end < 0 ? cloudSrc.length : end);
-      const rolePos = resolve.indexOf('state.currentUser =');
-      const ensurePos = resolve.indexOf('await ensureCloudReleaseApproved(role)');
-      const setupPos = resolve.indexOf('setupFirestoreSync()');
-      return ensure && rolePos >= 0 && ensurePos > rolePos && setupPos > ensurePos;
+      const initStart = cloudSrc.indexOf('async function initFirebase');
+      const initEnd = cloudSrc.indexOf('async function resolveFirebaseRole', initStart);
+      const init = cloudSrc.slice(initStart, initEnd < 0 ? cloudSrc.length : initEnd);
+      return ensure &&
+        !resolve.includes('ensureCloudReleaseApproved') &&
+        resolve.includes('await readCloudReleaseMetadata()') &&
+        !init.includes('ensureCloudReleaseApproved');
     })());
-  check('J16: Admin tự duyệt release bằng merge và export hàm ensure',
+  check('J16: Admin duyệt release bằng merge khi được retry gọi và export hàm ensure',
     /async function ensureCloudReleaseApproved\(role\)/.test(cloudSrc) &&
     /normalizedRole\s*!==\s*['"]admin['"]/.test(cloudSrc) &&
     /buildId:\s*APP_VERSION/.test(cloudSrc) &&
     /schemaVersion:\s*RELEASE_SCHEMA_VERSION/.test(cloudSrc) &&
     /status:\s*['"]approved['"]/.test(cloudSrc) &&
     /\{ merge:\s*true \}/.test(cloudSrc) &&
-    /ensureCloudReleaseApproved,/.test(cloudSrc));
-  check('J17: resolve role gọi ensure sau khi có state.currentUser và trước setupFirestoreSync',
+    /ensureCloudReleaseApproved,/.test(cloudSrc) &&
+    /retryAdminReleaseApproval/.test(cloudSrc));
+  check('J17: resolve role chỉ đọc release, không duyệt; không ensure trước setup',
     (() => {
       const start = cloudSrc.indexOf('async function resolveFirebaseRole');
-      const end = cloudSrc.indexOf('async function setSession', start);
+      const end = cloudSrc.indexOf('function applyRoleToUI', start);
       const resolve = cloudSrc.slice(start, end < 0 ? cloudSrc.length : end);
       const rolePos = resolve.indexOf('state.currentUser =');
-      const ensurePos = resolve.indexOf('await ensureCloudReleaseApproved(role)');
+      const ensurePos = resolve.indexOf('ensureCloudReleaseApproved');
+      const readPos = resolve.indexOf('await readCloudReleaseMetadata()');
       const setupPos = resolve.indexOf('setupFirestoreSync()');
-      return rolePos >= 0 && ensurePos > rolePos && setupPos > ensurePos &&
+      return rolePos >= 0 && ensurePos === -1 && readPos > rolePos && setupPos > readPos &&
         !resolve.slice(resolve.indexOf("if (viewerPreviewModeOf())"), rolePos).includes('ensureCloudReleaseApproved');
     })());
   check('J18: Viewer/Editor không đi vào nhánh ghi release',
@@ -731,7 +764,7 @@ await (async () => {
         /state\.releaseInfo\s*=/.test(ensure) &&
         /applyReleaseReadOnlyUI\(\)/.test(ensure);
     })());
-  check('J20: banner Admin có lý do mismatch và nút retry gọi reread/toast/refresh',
+  check('J20: banner Admin retry yêu cầu confirm GitHub sau triển khai trước khi duyệt',
     (() => {
       const start = cloudSrc.indexOf('async function retryAdminReleaseApproval');
       const end = cloudSrc.indexOf('// Băng tin', start);
@@ -739,7 +772,11 @@ await (async () => {
       const uiStart = cloudSrc.indexOf('function applyReleaseReadOnlyUI');
       const uiEnd = cloudSrc.indexOf('// Băng tin', uiStart);
       const ui = cloudSrc.slice(uiStart, uiEnd < 0 ? cloudSrc.length : uiEnd);
-      return /await ensureCloudReleaseApproved\(['"]admin['"]\)/.test(retry) &&
+      return /window\.confirm\(confirmText\)/.test(retry) &&
+        /GitHub/.test(retry) &&
+        /triển khai/.test(retry) &&
+        /!window\.confirm/.test(retry) &&
+        /await ensureCloudReleaseApproved\(['"]admin['"]\)/.test(retry) &&
         /await readCloudReleaseMetadata\(\)/.test(retry) &&
         /showToast\(/.test(retry) &&
         /updateSyncBadge\(\)/.test(retry) &&
@@ -749,6 +786,11 @@ await (async () => {
         /mismatchReason/.test(ui) &&
         /Lý do mismatch/.test(ui);
     })());
+  check('J21: mismatch phân biệt build, schema, status và thiếu release',
+    /Build không khớp/.test(cloudSrc) &&
+    /Schema không khớp/.test(cloudSrc) &&
+    /Trạng thái release chưa được approved/.test(cloudSrc) &&
+    /Thiếu settings\/release/.test(cloudSrc));
 }
 
 console.log('\nKết quả: ' + pass + ' pass, ' + fail + ' fail');

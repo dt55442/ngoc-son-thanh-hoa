@@ -58,6 +58,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
   let fbDirty = false;             // có thay đổi CHƯA được đẩy lên mây
   let fbChangeVersion = 0;
   const fbDeltaPulls = new Map();  // gộp các callback snapshot đồng thời cùng chữ ký miền
+  let fbReadOnlyPullKey = null;
+  let fbReadOnlyPullAt = 0;
+  let fbReadOnlyPullPending = null;
+  let fbReadOnlyPullOk = false;
   let fbSyncWarnAt = 0;            // thời điểm lần cuối cảnh báo không đồng bộ được (chống spam)
   let fbListenWarnAt = 0;          // thời điểm lần cuối cảnh báo lỗi lắng nghe mây (chống spam)
 
@@ -1600,16 +1604,18 @@ export const RELEASE_SCHEMA_VERSION = 1;
         { includeMetadataChanges: true },
         (snap) => {
           const fromCache = !!(snap && snap.metadata && snap.metadata.fromCache);
-          if (!fromCache) {
-            fbHasServerSnapshot = true;
-            fbNetState = 'ok';
-            fbNetCheckedAt = Date.now();
-            fbLastSyncTryAt = fbNetCheckedAt;
-          } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
-            fbNetState = 'dead';
+          if (fromCache) {
+            if (typeof navigator !== 'undefined' && !navigator.onLine) {
+              fbNetState = 'dead';
+            }
+            return;
           }
+          fbHasServerSnapshot = true;
+          fbNetState = 'ok';
+          fbNetCheckedAt = Date.now();
+          fbLastSyncTryAt = fbNetCheckedAt;
           Promise.resolve().then(() => handleRemoteSnapshot(snap)).then(ok => {
-            if (fromCache || ok === null) return;
+            if (ok === null) return;
             if (ok === false) {
               setRemoteDataWarning('Chưa nhận đủ dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
               settleInitialSync(false);
@@ -1623,6 +1629,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
             setRemoteDataWarning('Không thể áp dụng dữ liệu mới từ Firebase. Đang hiển thị dữ liệu trên máy; số liệu có thể chưa mới nhất.');
             settleInitialSync(false);
           });
+          /* cache snapshots intentionally stop here; only server snapshots reach handleRemoteSnapshot */
         },
         (err) => {
         console.warn('[FB] Lỗi lắng nghe dữ liệu', err);
@@ -2262,6 +2269,11 @@ function mergeRemoteReadOnly(remote) {
   if (!remote || typeof remote !== 'object') return false;
 
   let changed = false;
+  const changedTomb = { flag: false };
+  if (remote.deletedIds) mergeTombstones(remote.deletedIds, changedTomb);
+  if (changedTomb.flag) {
+    try { saveDeletedIds(); } catch (e) {}
+  }
 
   if (Array.isArray(remote.hrShifts)) {
     const merged = mergeHrShifts(state.hrShifts || [], remote.hrShifts);
@@ -2307,6 +2319,9 @@ function mergeRemoteReadOnly(remote) {
           }
         }
       });
+      if (remote.deletedIds) {
+        try { merged = applyTombstonesToRecordList(key, merged, changedTomb); } catch (e) {}
+      }
       let differs = true;
       try { differs = canonicalJson(merged) !== canonicalJson(localVal); } catch (e) {}
       if (differs) { state[key] = merged; changed = true; }
@@ -2328,6 +2343,18 @@ function mergeRemoteReadOnly(remote) {
       }
     }
   });
+  if (remote.deletedIds) {
+    Object.keys(state).forEach(key => {
+      if (!Array.isArray(state[key])) return;
+      try {
+        const clean = applyTombstonesToRecordList(key, state[key], changedTomb);
+        if (canonicalJson(clean) !== canonicalJson(state[key])) {
+          state[key] = clean;
+          changed = true;
+        }
+      } catch (e) {}
+    });
+  }
 
   // Lưu union chỉ đọc; HR repository phải dùng merge/no-drop, không đánh dấu đồng bộ.
   persistAllLocal({ readOnly: true });
@@ -2876,6 +2903,10 @@ function mergeRemoteReadOnly(remote) {
     // ghi xong. Trước đây `return` luôn → nếu máy khác vừa sửa đúng lúc này thì
     // nhịp đó MẤT, phải tải lại trang mới thấy dữ liệu mới.
     if (fbApplying) { fbPendingPull = true; return Promise.resolve(null); }
+    // Read-only mismatch never marks synced and never writes; delta-v1 reads changed domain docs only.
+    if (!isReleaseMatched()) {
+      return pullReadOnlySnapshot(meta);
+    }
     // Nhanh trước cả nhánh release/read-only: snapshot echo có cùng __dh
     // với máy thì không cần nạp/lắp/gộp payload dù release chưa đồng bộ.
     if (snap.exists && !firstLoad && meta && meta.__dh &&
@@ -2887,31 +2918,6 @@ function mergeRemoteReadOnly(remote) {
     // Nếu không đặt cờ, mọi snapshot sau vẫn bị coi là "lần nạp đầu" và
     // thoát nhanh theo __dh không bao giờ được kích hoạt.
     if (firstLoad) fbDidLoadRemote = true;
-    if (!isReleaseMatched()) {
-      return Promise.resolve().then(async () => {
-        let remote = null;
-        try { remote = await readFullCloudObject(); } catch (e) { remote = null; }
-        if (!remote) {
-          try { remote = await assembleRemoteObject(meta); } catch (e) { remote = null; }
-        }
-        if (remote) {
-          fbLastRemote = remote;
-          fbRemoteHasData = hasCloudData(remote);
-          mergeRemoteReadOnly(remote);
-          fbDidLoadRemote = true;
-          fbLastSyncOkAt = Date.now();
-          updateSyncBadge();
-          updateSyncFreshBanner();
-          setRemoteDataWarning('');
-          settleInitialSync(true);
-        } else {
-          fbDidLoadRemote = false;
-          setRemoteDataWarning('Không tải được dữ liệu mây. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất.');
-          settleInitialSync(false);
-        }
-        return !!remote;
-      });
-    }
     // ─── ĐỊNH DẠNG DELTA (giai đoạn 2): MỤC LỤC apps/main + doc từng miền ──
     // Chỉ tải doc của miền ĐỔI; __dh giống hệt băm cục bộ → THOÁT NGAY.
     if (snap.exists && meta && meta.__fmt === 'delta-v1' && meta.__dh) {
@@ -3132,30 +3138,96 @@ function mergeRemoteReadOnly(remote) {
     return applied;
   }
   const SYNC_RETRY_WAITS = [2000, 5000, 15000];   // đọc lỗi miền → thử lại (tổng 3 lần)
+  function readOnlyPullSignature(meta) {
+    const format = meta && meta.__fmt;
+    if (format === 'delta-v1' && meta.__dh) {
+      const dh = meta.__dh;
+      const parts = Object.keys(dh).sort().filter(k => k !== 'deletedIds').map(k => [k, dh[k]]);
+      let tombHash = null;
+      try { tombHash = hashStr(JSON.stringify(meta.deletedIds || {})); } catch (e) {}
+      return 'delta-v1|' + JSON.stringify(parts) + '|' + tombHash;
+    }
+    try { return 'legacy|' + canonicalJson(meta || {}); } catch (e) { return 'legacy|' + JSON.stringify(meta || {}); }
+  }
+
+  async function pullReadOnlySnapshot(meta) {
+    const pullKey = readOnlyPullSignature(meta);
+    const now = Date.now();
+    if (fbReadOnlyPullKey === pullKey && now - fbReadOnlyPullAt < 30000) {
+      return fbReadOnlyPullPending || fbReadOnlyPullOk;
+    }
+    fbReadOnlyPullKey = pullKey;
+    fbReadOnlyPullAt = now;
+    fbReadOnlyPullOk = false;
+    const task = (async () => {
+      if (meta && meta.__fmt === 'delta-v1' && meta.__dh) {
+        const remoteH = meta.__dh || {};
+        const localH = localHashesNow(true);
+        const changed = Object.keys(remoteH).filter(k => k !== 'deletedIds' && localH[k] !== remoteH[k]);
+        const partial = {};
+        if (meta.deletedIds !== undefined) partial.deletedIds = meta.deletedIds;
+        const vals = await Promise.all(changed.map(k => readDomainDoc(k).catch(() => undefined)));
+        const missed = changed.filter((k, i) => vals[i] === undefined);
+        changed.forEach((k, i) => { if (vals[i] !== undefined) partial[k] = vals[i]; });
+        fbRemoteIsDelta = true;
+        fbRemoteDomainHashes = remoteH;
+        fbRemoteHasData = Object.keys(remoteH).some(k => k !== 'deletedIds');
+        fbLastRemote = partial;
+        if (missed.length) {
+          fbDidLoadRemote = false;
+          fbReadOnlyPullOk = false;
+          setRemoteDataWarning('Không tải được dữ liệu mây. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất.');
+          settleInitialSync(false);
+          return false;
+        }
+        mergeRemoteReadOnly(partial);
+        fbDidLoadRemote = true;
+        fbLastSyncOkAt = now;
+        fbReadOnlyPullOk = true;
+        updateSyncBadge();
+        updateSyncFreshBanner();
+        setRemoteDataWarning('');
+        settleInitialSync(true);
+        return true;
+      }
+
+      let remote = null;
+      try { remote = await readFullCloudObject(); } catch (e) { remote = null; }
+      if (!remote) {
+        try { remote = await assembleRemoteObject(meta); } catch (e) { remote = null; }
+      }
+      if (remote) {
+        fbLastRemote = remote;
+        fbRemoteHasData = hasCloudData(remote);
+        mergeRemoteReadOnly(remote);
+        fbDidLoadRemote = true;
+        fbLastSyncOkAt = now;
+        fbReadOnlyPullOk = true;
+        updateSyncBadge();
+        updateSyncFreshBanner();
+        setRemoteDataWarning('');
+        settleInitialSync(true);
+      } else {
+        fbDidLoadRemote = false;
+        fbReadOnlyPullOk = false;
+        setRemoteDataWarning('Không tải được dữ liệu mây. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất.');
+        settleInitialSync(false);
+      }
+      return !!remote;
+    })();
+    fbReadOnlyPullPending = task;
+    task.then(() => {
+      if (fbReadOnlyPullPending === task) fbReadOnlyPullPending = null;
+    }, () => {
+      if (fbReadOnlyPullPending === task) fbReadOnlyPullPending = null;
+    });
+    return task;
+  }
+
   function pullDeltaSnapshot(meta, attempt) {
     if (fbApplying) { fbPendingPull = true; return Promise.resolve(null); }  // đang ghi → pull lại sau
     if (!isReleaseMatched()) {
-      return (async () => {
-        let remote = null;
-        try { remote = await readFullCloudObject(); } catch (e) { remote = null; }
-        if (!remote) {
-          try { remote = await assembleRemoteObject(meta); } catch (e) { remote = null; }
-        }
-        if (remote) {
-          mergeRemoteReadOnly(remote);
-          fbDidLoadRemote = true;
-          fbLastSyncOkAt = Date.now();
-          updateSyncBadge();
-          updateSyncFreshBanner();
-          setRemoteDataWarning('');
-          settleInitialSync(true);
-        } else {
-          fbDidLoadRemote = false;
-          setRemoteDataWarning('Không tải được dữ liệu mây. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất.');
-          settleInitialSync(false);
-        }
-        return !!remote;
-      })();
+      return pullReadOnlySnapshot(meta);
     }
     const remoteH = (meta && meta.__dh) || {};
     const pullKey = JSON.stringify(Object.keys(remoteH).sort().map(k => [k, remoteH[k]]));

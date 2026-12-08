@@ -1,3 +1,16 @@
+# 2026-12-08 — Giảm reads Firestore và giữ mismatch read-only
+- [x] Bỏ callback snapshot cache khỏi xử lý; chỉ snapshot server gọi handleRemoteSnapshot.
+- [x] Read-only delta-v1 đọc chỉ miền changed qua readDomainDoc, merge partial và tombstone, không readFullCloudObject.
+- [x] Deduplicate read-only pull theo delta hash 30 giây; không retry read-only 2s/5s/15s.
+- [x] Legacy mismatch giữ fallback readFull/assemble; thêm static assertions cache/delta/read-only.
+- [x] Chạy node --check và node --test sync-conflict: 99 pass, 0 fail.
+
+## Handoff — giảm reads Firestore read-only
+- Tác vụ: Chặn snapshot cache; read-only delta chỉ tải miền changed; deduplicate read-only pull 30 giây.
+- Kết quả: Syntax pass; sync-conflict 99/99 pass; normal matched sync giữ đường delta hiện hữu.
+- File đã thay đổi: `js/cloud.js`, `tests/sync-conflict.test.mjs`, `plan.md`, `patterns/errors.md`.
+- Lỗi còn lại: Chưa smoke Firebase/cache thực; không thay PWA/release gate/data model.
+
 # 2026-12-08 — Safe release gate
 - [x] Loại ensure tự động khỏi init/auth resolver; chỉ retry Admin có confirm duyệt release.
 - [x] Thiếu settings/release read-only; build/schema/status mismatch có lý do rõ ràng.

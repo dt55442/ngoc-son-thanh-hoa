@@ -1,3 +1,9 @@
+- **Mô tả lỗi:** Firestore đọc thừa khi listener nhận snapshot cache và nhánh mismatch đọc toàn bộ cloud object cho mọi delta snapshot.
+- **Vị trí:** `js/cloud.js` setupFirestoreSync, handleRemoteSnapshot, pullDeltaSnapshot và `pullReadOnlySnapshot`; assertion trong `tests/sync-conflict.test.mjs`.
+- **Nguyên nhân:** `onSnapshot` gọi xử lý cả snapshot cache/lúc offline, còn read-only mismatch dùng `readFullCloudObject` thay vì đọc các miền thay đổi theo `__dh`.
+- **Cách sửa:** Bỏ return cache trước khi gọi handle; với mismatch delta-v1 tính `remoteH/localH/changed`, đọc `readDomainDoc(k)` chỉ cho changed, merge partial+tombstone và cache pull theo hash 30 giây; legacy vẫn fallback readFull/assemble.
+- **Retrospective:** Giữ thử lại chỉ trong matched normal delta; read-only mismatch không markSynced/clearPending/write và không vòng retry 2s/5s/15s.
+
 # Xẻ thanh: fixture runtime chỉ có productName hoặc bỏ sizeKey
 
 - **Mô tả lỗi:** QC Loại/Lỗi có thể có kích thước chỉ trong `productName` hoặc chỉ trong định mức; pool Xẻ chỉ đọc `sizeDims/sizeKey/outSizeKey/fpDim`, nên record hợp lệ bị bỏ hoặc kích thước 304/270 được suy sai.

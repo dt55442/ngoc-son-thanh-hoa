@@ -598,20 +598,26 @@ await (async () => {
     (() => {
       const handleStart = cloudSrc.indexOf('function handleRemoteSnapshot');
       const handleMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', handleStart);
-      const handleMismatch = cloudSrc.slice(handleMismatchStart, handleMismatchStart + 900);
+      const handleMismatchEnd = cloudSrc.indexOf('// Nhanh trước', handleMismatchStart);
+      const handleMismatch = cloudSrc.slice(handleMismatchStart, handleMismatchEnd < 0 ? handleMismatchStart + 900 : handleMismatchEnd);
       const pullStart = cloudSrc.indexOf('function pullDeltaSnapshot');
       const pullMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', pullStart);
-      const pullMismatch = cloudSrc.slice(pullMismatchStart, pullMismatchStart + 900);
+      const pullMismatchEnd = cloudSrc.indexOf('const remoteH', pullMismatchStart);
+      const pullMismatch = cloudSrc.slice(pullMismatchStart, pullMismatchEnd < 0 ? pullMismatchStart + 900 : pullMismatchEnd);
+      const readOnlyStart = cloudSrc.indexOf('async function pullReadOnlySnapshot');
+      const readOnlyEnd = cloudSrc.indexOf('  function pullDeltaSnapshot', readOnlyStart);
+      const readOnly = cloudSrc.slice(readOnlyStart, readOnlyEnd < 0 ? cloudSrc.length : readOnlyEnd);
       const mergeStart = cloudSrc.indexOf('function mergeRemoteReadOnly');
       const mergeEnd = cloudSrc.indexOf('// Lưu union chỉ đọc', mergeStart);
       const merge = cloudSrc.slice(mergeStart, mergeEnd < 0 ? cloudSrc.length : mergeEnd);
       const releaseUiStart = cloudSrc.indexOf('function applyReleaseReadOnlyUI');
       const releaseUi = cloudSrc.slice(releaseUiStart, cloudSrc.indexOf('\n  }', releaseUiStart) + 4);
       const forbidden = /(markSynced\(|clearPendingLocal\(|firePushSync\(|pushDirtyViaTransaction\(|mergeDirtyIntoRemote\(|cloudDocRef\()/;
-      return /mergeRemoteReadOnly\(remote\)/.test(handleMismatch) &&
-        /mergeRemoteReadOnly\(remote\)/.test(pullMismatch) &&
+      return /pullReadOnlySnapshot\(meta\)/.test(handleMismatch) &&
+        /pullReadOnlySnapshot\(meta\)/.test(pullMismatch) &&
         !forbidden.test(handleMismatch) &&
         !forbidden.test(pullMismatch) &&
+        /mergeRemoteReadOnly\(partial\)/.test(readOnly) &&
         /recCompare/.test(merge) &&
         /JSON\.stringify\(remoteRecord\)/.test(merge) &&
         /} else \{[\s\S]*?JSON\.stringify\(remoteRecord\)/.test(merge) &&
@@ -620,22 +626,18 @@ await (async () => {
     })());
   check('J7D: mismatch merge đánh dấu đã tải mây và cập nhật badge/fresh/settle',
     (() => {
-      const handleStart = cloudSrc.indexOf('function handleRemoteSnapshot');
-      const handleMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', handleStart);
-      const handleMismatch = cloudSrc.slice(handleMismatchStart, handleMismatchStart + 1400);
-      const pullStart = cloudSrc.indexOf('function pullDeltaSnapshot');
-      const pullMismatchStart = cloudSrc.indexOf('if (!isReleaseMatched())', pullStart);
-      const pullMismatch = cloudSrc.slice(pullMismatchStart, pullMismatchStart + 1400);
+      const readOnlyStart = cloudSrc.indexOf('async function pullReadOnlySnapshot');
+      const readOnlyEnd = cloudSrc.indexOf('  function pullDeltaSnapshot', readOnlyStart);
+      const readOnly = cloudSrc.slice(readOnlyStart, readOnlyEnd < 0 ? cloudSrc.length : readOnlyEnd);
       const guards = s => /fbDidLoadRemote\s*=\s*true/.test(s) &&
-        /fbLastSyncOkAt\s*=\s*Date\.now\(\)/.test(s) &&
+        /fbLastSyncOkAt\s*=/.test(s) &&
         /updateSyncBadge\(\)/.test(s) &&
         /updateSyncFreshBanner\(\)/.test(s) &&
         /settleInitialSync\(true\)/.test(s);
       const nullGuards = s => /fbDidLoadRemote\s*=\s*false/.test(s) &&
         /Không tải được dữ liệu mây\. Đang hiển thị dữ liệu đã lưu trên máy; số liệu có thể chưa mới nhất\./.test(s) &&
         /settleInitialSync\(false\)/.test(s);
-      return guards(handleMismatch) && guards(pullMismatch) &&
-        nullGuards(handleMismatch) && nullGuards(pullMismatch);
+      return guards(readOnly) && nullGuards(readOnly);
     })());
   check('J7F: mergeRemoteReadOnly bổ sung no-id theo JSON.stringify và giữ local same-ID',
     (() => {
@@ -666,7 +668,7 @@ await (async () => {
     })());
   check('J7G: mismatch listener đọc snapshot và gọi mergeRemoteReadOnly',
     /onSnapshot[\s\S]{0,1800}handleRemoteSnapshot\(snap\)/.test(cloudSrc) &&
-    /if \(!isReleaseMatched\(\)\)[\s\S]{0,1200}mergeRemoteReadOnly\(remote\)/.test(cloudSrc));
+    /if \(!isReleaseMatched\(\)\)[\s\S]{0,1200}pullReadOnlySnapshot\(meta\)/.test(cloudSrc));
   check('J7E: releaseReadOnly badge loaded/loading và fresh text',
     /if \(state\.releaseReadOnly\)[\s\S]*?Đã tải dữ liệu mây — chỉ đọc[\s\S]*?Đang tải dữ liệu mây — chỉ đọc/.test(cloudSrc) &&
     /Đang tải dữ liệu mây — bảng có thể chưa đủ số mới nhất/.test(indexSrc));
@@ -791,6 +793,49 @@ await (async () => {
     /Schema không khớp/.test(cloudSrc) &&
     /Trạng thái release chưa được approved/.test(cloudSrc) &&
     /Thiếu settings\/release/.test(cloudSrc));
+  check('J22: onSnapshot bỏ snapshot cache và chỉ xử lý snapshot server',
+    (() => {
+      const start = cloudSrc.indexOf('fbDb.collection(FB_COLL).doc(FB_DOC).onSnapshot');
+      const end = cloudSrc.indexOf('console.warn', start);
+      const listener = cloudSrc.slice(start, end < 0 ? cloudSrc.length : end);
+      return /const fromCache/.test(listener) &&
+        /if \(fromCache\)/.test(listener) &&
+        /return;/.test(listener) &&
+        /Promise\.resolve\(\)\.then\(\(\) => handleRemoteSnapshot\(snap\)\)/.test(listener);
+    })());
+  check('J23: read-only delta chỉ đọc miền changed, không readFull và có cache 30 giây',
+    (() => {
+      const readOnlyStart = cloudSrc.indexOf('async function pullReadOnlySnapshot');
+      const readOnlyEnd = cloudSrc.indexOf('  function pullDeltaSnapshot', readOnlyStart);
+      const readOnly = cloudSrc.slice(readOnlyStart, readOnlyEnd < 0 ? cloudSrc.length : readOnlyEnd);
+      const deltaStart = readOnly.indexOf("meta && meta.__fmt === 'delta-v1'");
+      const legacyStart = readOnly.indexOf('let remote = null', deltaStart);
+      const delta = readOnly.slice(deltaStart, legacyStart < 0 ? readOnly.length : legacyStart);
+      return /const remoteH/.test(delta) &&
+        /const localH/.test(delta) &&
+        /const changed/.test(delta) &&
+        /readDomainDoc\(k\)/.test(delta) &&
+        /partial\.deletedIds/.test(delta) &&
+        /mergeRemoteReadOnly\(partial\)/.test(delta) &&
+        !/readFullCloudObject/.test(delta) &&
+        /fbReadOnlyPullKey/.test(readOnly) &&
+        /30000/.test(readOnly) &&
+        /fbReadOnlyPullPending/.test(readOnly) &&
+        !/SYNC_RETRY_WAITS/.test(delta);
+    })());
+  check('J24: read-only legacy mismatch vẫn được phép fallback readFull; delta không dùng readFull',
+    (() => {
+      const readOnlyStart = cloudSrc.indexOf('async function pullReadOnlySnapshot');
+      const readOnlyEnd = cloudSrc.indexOf('  function pullDeltaSnapshot', readOnlyStart);
+      const readOnly = cloudSrc.slice(readOnlyStart, readOnlyEnd < 0 ? cloudSrc.length : readOnlyEnd);
+      const deltaStart = readOnly.indexOf("meta && meta.__fmt === 'delta-v1'");
+      const legacyStart = readOnly.indexOf('let remote = null', deltaStart);
+      const delta = readOnly.slice(deltaStart, legacyStart < 0 ? readOnly.length : legacyStart);
+      const legacy = legacyStart >= 0 ? readOnly.slice(legacyStart) : '';
+      return /readFullCloudObject/.test(legacy) &&
+        /assembleRemoteObject\(meta\)/.test(legacy) &&
+        !/readFullCloudObject/.test(delta);
+    })());
 }
 
 console.log('\nKết quả: ' + pass + ' pass, ' + fail + ' fail');

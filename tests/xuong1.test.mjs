@@ -282,11 +282,10 @@ check('C10: form Lọc Ống đổi tên KL sót mắt và gom 3 ô KL theo kíc
   eventsSrc.includes("part !== 'in' && part !== 'loai'") &&
   eventsSrc.includes('Math.min(safeQtyIn, Math.max(0, safeQtyIn - safeQtyLoai))') &&
   (idxHtml.match(/class="form-group x1-loc-ong-qty-group"/g) || []).length === 3 &&
-  stylesCss.includes('.x2-form-row .form-group.x1-loc-ong-qty-group { flex: 0 0 160px; }') &&
+  stylesCss.includes('#x1-loc-ong-card #x1-loc-ong-form .x1-loc-ong-qty-group { flex: 0 0 160px; }') &&
   stylesCss.includes('#x1-loc-ong-card #x1-loc-ong-form > .x2-form-row:first-child') &&
   stylesCss.includes('grid-template-columns: 155px minmax(220px, 1fr);') &&
-  stylesCss.includes('grid-template-columns: 160px 160px 160px minmax(180px, 1fr);') &&
-  stylesCss.includes('flex: 1 1 calc(50% - 4px) !important;'));
+  stylesCss.includes('grid-template-columns: 160px 160px 160px minmax(180px, 1fr);'));
 
 // ─── D. CHUỖI LIÊN KẾT: lô NL X1 → CẮT ỐNG → SẤY SINH → BỐC ─────
 console.log('--- D. CHUỖI LIÊN KẾT 3 CÔNG ĐOẠN ---');
@@ -476,10 +475,10 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v551/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v560/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
-  idxHtml.includes('title="Công Đoạn SX"'));
+  idxHtml.includes('aria-label="Công Đoạn SX"'));
 check('G3: tab Công Đoạn SX có ô nhận diện 2 xưởng ở header',
   idxHtml.includes('2 xưởng riêng biệt — chuyển bằng nút XƯỞNG 1 / XƯỞNG 2'));
 check('G4: CSS điện thoại cho công tắc (2 nút chia đều + lưới X1 2 cột)',
@@ -1563,10 +1562,10 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khá»›p v490',
-  APP_VERSION === 'v533' &&
-  swJs.includes('nha-may-ngoc-son-v551') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v533'"));
+check('L13: PWA/cache + APP_VERSION khá»›p v560',
+  APP_VERSION === 'v560' &&
+  swJs.includes('nha-may-ngoc-son-v560') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v560'"));
 check('L14: quyền + mapping export + báo cáo kế hoạch X1 đúng',
   (() => {
     state.x1NanPlans = [

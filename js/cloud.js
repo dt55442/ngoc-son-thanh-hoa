@@ -1232,8 +1232,20 @@ export const RELEASE_SCHEMA_VERSION = 1;
       }
     } catch (e) {
       console.warn('[FB] Lỗi lấy quyền', e);
-      showToast('Lỗi xác thực quyền: ' + (e && e.message ? e.message : e)
-        + (isPermDeniedErr(e) ? '. ' + fbOwnerHint() : ''), 'error');
+      const code = String((e && e.code) || '').trim().toLowerCase();
+      const normalizedCode = code.split('/').pop();
+      let roleErrorText = '';
+      if (normalizedCode === 'permission-denied') {
+        roleErrorText = 'Không có quyền đọc tài liệu phân quyền trên Firestore (permission-denied).';
+      } else if (normalizedCode === 'resource-exhausted') {
+        roleErrorText = 'Tài nguyên Firestore đã cạn khi xác minh quyền. Kiểm tra quota đọc/ghi.';
+      } else if (normalizedCode === 'quota-exceeded' || normalizedCode === 'auth/quota-exceeded') {
+        roleErrorText = 'Firebase đã vượt hạn mức đọc/ghi khi xác minh quyền. Kiểm tra quota Firestore và tài nguyên dự án.';
+      } else {
+        roleErrorText = 'Lỗi xác thực quyền: ' + (e && e.message ? e.message : e);
+      }
+      showToast(roleErrorText
+        + (normalizedCode === 'permission-denied' ? '. ' + fbOwnerHint() : ''), 'error');
     } finally {
       authNotifySettled(); // nhả trạng thái chờ của modal đăng nhập
     }

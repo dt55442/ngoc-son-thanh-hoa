@@ -351,10 +351,24 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
       if (!userVal) { showToast('Vui lòng nhập email / tên đăng nhập!', 'error'); return; }
       if (!passVal) { showToast('Vui lòng nhập mật khẩu!', 'error'); return; }
 
-      // ONLINE: nếu nhập email (chứa '@') => dùng Firebase Auth
-      if (isFirebaseOnline() && userVal.includes('@')) {
+      // Email luôn đi Firebase Auth, không phụ thuộc trạng thái badge online/fbEnabled.
+      // Chỉ tên đăng nhập không chứa '@' mới được kiểm tra danh sách users cục bộ.
+      if (userVal.includes('@')) {
+        const firebaseReady = !!window.__BAMBOO_FIREBASE_READY__;
+        let authInstance = null;
+        try {
+          if (firebaseReady && window.firebase && typeof window.firebase.auth === 'function') {
+            authInstance = window.firebase.auth();
+          }
+        } catch (err) {
+          console.warn('[FB] Firebase Auth chưa sẵn sàng', err);
+        }
+        if (!firebaseReady || !authInstance || typeof authInstance.signInWithEmailAndPassword !== 'function') {
+          showToast('Firebase Auth chưa nạp được. Kiểm tra vendor/firebase-*.js hoặc tải lại bản triển khai mới.', 'error');
+          return;
+        }
         setAuthBusy('login', true, 'Đang đăng nhập…');
-        window.firebase.auth().signInWithEmailAndPassword(userVal, passVal)
+        authInstance.signInWithEmailAndPassword(userVal, passVal)
           .then(() => { authMarkStep('Đang xác minh quyền & tải dữ liệu…'); })
           .catch((err) => {
             setAuthBusy('login', false); // nhả khoá NGAY để thử lại được
@@ -364,7 +378,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
         return;
       }
 
-      // OFFLINE (hoặc nhập tên đăng nhập): kiểm tra trong users cục bộ
+      // Chỉ tên đăng nhập cục bộ (không chứa '@') mới rơi vào users.
       const user = state.users.find(u => u.username.toLowerCase() === userVal.toLowerCase() && u.password === passVal);
       if (user) {
         state.currentUser = user;

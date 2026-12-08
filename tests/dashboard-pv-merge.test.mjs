@@ -316,8 +316,8 @@ check('XƯỞNG 2 DASHBOARD: thẻ đổi tiêu đề Xưởng 2 và giữ chart
   jsDash.includes('class="nan-inv-workshop-switch"') &&
   jsDash.includes('<i data-lucide="factory"></i><span>Xưởng 2</span>') &&
   idxHtml.indexOf('id="nan-inventory-card"') > idxHtml.indexOf('id="plan-vs-press-card"'));
-check('XƯỞNG 2 DASHBOARD: chart trái 76% và 24% KPI bên phải',
-  cssHtml.includes('grid-template-columns: minmax(0, 76%) minmax(220px, 24%)') &&
+check('XƯỞNG 2 DASHBOARD: layout 60/25/15 và KPI bên phải',
+  cssHtml.includes('grid-template-columns: minmax(0, 60%) minmax(0, 25%) minmax(0, 15%)') &&
   cssHtml.includes('nan-inv-kpis') &&
   cssHtml.includes('repeat(3, minmax(72px, auto))') &&
   cssHtml.includes('border-right: 1px solid var(--border-color); padding-right: 14px'));
@@ -368,8 +368,8 @@ check('CẤU TRÚC (dashboard.js): nạp chế độ đã nhớ trước khi v�
 check('CẤU TRÚC (press.js): hiệu ứng trượt cửa sổ tuần Khả Năng dùng khung MỚI (#pv-chart-box-cap)',
   jsPress.includes("document.getElementById('pv-chart-box-cap')"));
 check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME (PWA không dùng cache cũ)',
-  /nha-may-ngoc-son-v555/.test(swJs) &&
-  jsState.includes("APP_VERSION = 'v553'"));
+  /nha-may-ngoc-son-v560/.test(swJs) &&
+  jsState.includes("APP_VERSION = 'v560'"));
 
 // ─── 8. TRỢ GIÚP DASHBOARD: ẩn ghi chú + tooltip + nút "?" + modal ───
 console.log('--- 8. TRỢ GIÚP DASHBOARD ---');

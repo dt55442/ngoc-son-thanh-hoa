@@ -18421,9 +18421,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
           : null;
         const linkedToEdit = editRecord && x1LocThanhAllocationsOfRecord(editRecord)
           .some(a => a.sourceId === src.id);
-        return linkedToEdit ? 1 : 0;
+        return linkedToEdit ? x1LocThanhPotentialOfBo(src, excludeId) : 0;
       }
-      return 1;
+      return x1LocThanhPotentialOfBo(src, excludeId);
     }
     return Math.max(0, (Number(src.qtyOk) || 0) -
       (state.xuong1LocThanhRecords || [])
@@ -18432,7 +18432,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   function sourceRemainingForLocThanh(src) {
     if (!src || !src.id) return 0;
-    return x1LocThanhLotDoneOf(src) ? 0 : 1;
+    return x1LocThanhSourceRemainingOf(src, null);
   }
   function x1ChainRemainingOf(spec, src, excludeId) {
     if (!src) return 0;

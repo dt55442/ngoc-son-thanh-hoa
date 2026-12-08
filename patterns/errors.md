@@ -4,6 +4,12 @@
 - **Cách sửa:** Bỏ return cache trước khi gọi handle; với mismatch delta-v1 tính `remoteH/localH/changed`, đọc `readDomainDoc(k)` chỉ cho changed, merge partial+tombstone và cache pull theo hash 30 giây; legacy vẫn fallback readFull/assemble.
 - **Retrospective:** Giữ thử lại chỉ trong matched normal delta; read-only mismatch không markSynced/clearPending/write và không vòng retry 2s/5s/15s.
 
+- **Mô tả lỗi:** Fixture leadership/storage thiếu phần tử DOM top-level mà module dashboard truy cập; layout dashboard test còn giữ tỷ lệ 76/24 trong khi source dùng 60/25/15.
+- **Vị trí:** `tests/leadership-dashboard.test.mjs`, `tests/storage-audit.test.mjs`, `tests/dashboard-pv-merge.test.mjs`; `js/dashboard.js` top-level dùng `document.documentElement.dataset` và `window.addEventListener`.
+- **Nguyên nhân:** Harness test chỉ stub addEventListener/document tối thiểu, không tạo `documentElement.dataset` hoặc window resize/scroll listener; assertion layout phản ánh thiết kế cũ.
+- **Cách sửa:** Thêm `document.documentElement = { dataset:{} }`, window add/remove listener vào fixture leadership/storage theo phạm vi cần thiết; đổi assertion PWA/layout sang v560 và 60/25/15; không sửa production.
+- **Retrospective:** Với module import top-level, bổ sung toàn bộ DOM APIs được module truy cập ngay khi nạp, sau đó chạy focused suite; giữ assertion nav X1 60/25/15 và G2 không đổi nếu source không khớp.
+
 # Xẻ thanh: fixture runtime chỉ có productName hoặc bỏ sizeKey
 
 - **Mô tả lỗi:** QC Loại/Lỗi có thể có kích thước chỉ trong `productName` hoặc chỉ trong định mức; pool Xẻ chỉ đọc `sizeDims/sizeKey/outSizeKey/fpDim`, nên record hợp lệ bị bỏ hoặc kích thước 304/270 được suy sai.
@@ -212,6 +218,18 @@
 - **Cách sửa:** Chạy `node scripts/bump-cache.cjs v532 v533`, rồi thay toàn bộ literal test `v532` còn lại sang `v533`, đồng thời giữ các diagnostics ensure/retry trong `js/cloud.js`.
 - **Retrospective:** Sau mỗi bump, grep mọi phiên bản cũ ở code/test; xác nhận state, service worker, metadata fixture và static assertion đều cùng build.
 
+- **Mô tả lỗi:** Khi bump PWA v559→v560, nhiều literal test PWA/cache vẫn giữ cache name, APP_VERSION và label assertion cũ.
+- **Vị trí:** `tests/**/*.test.mjs`.
+- **Nguyên nhân:** Script/fixture bump chỉ chạm service worker/state hoặc để sót assertion static, trong khi buildId và dữ liệu nghiệp vụ có thể cố ý giữ phiên bản khác.
+- **Cách sửa:** Dọn riêng literal cache name, APP_VERSION PWA, label PWA/cache và numeric cache exact; không thay `buildId` hoặc fixture mismatch nghiệp vụ.
+- **Retrospective:** Tách chắc assertion PWA khỏi fixture release/logic; grep cache literal và APP_VERSION riêng, rồi chạy `git diff --check`.
+
+- **Mô tả lỗi:** Focused run `storage-audit.test.mjs` dừng với `Cannot read properties of undefined (reading 'dataset')` tại `js/dashboard.js:306`.
+- **Vị trí:** Test bootstrap `storage-audit.test.mjs` import runtime sau các stub, `js/dashboard.js` đọc `document.documentElement`.
+- **Nguyên nhân:** Trong môi trường chạy Node test này, `document.documentElement` chưa tồn tại trước khi dashboard module nạp; không phải sai literal cache PWA đã sửa.
+- **Cách sửa:** Chạy suite trong môi trường DOM/boot đầy đủ hoặc thêm guard DOM chỉ nếu test mở rộng yêu cầu; không sửa production cho mục đích literal cleanup.
+- **Retrospective:** Tách validation PWA từ runtime DOM; nếu suite storage audit cần DOM, xác nhận bootstrap trước khi import dashboard/module phụ.
+
 - **Mô tả lỗi:** Luồng sửa/xóa QC cập nhật state và lưu thành công, nhưng bảng lịch sử chưa được gọi render rõ ràng ở đúng nhánh thành công; ngày dd/mm/yyyy hoặc ISO có phần ngày không tồn tại vẫn có thể bị coi là ISO hợp lệ nếu chỉ kiểm 1–31.
 - **Vị trí:** `js/qc-final.js` `handleQcFinalSubmit`, `deleteQcFinalRecord`, `qcFinalDateISOOf`; `tests/qc-final.test.mjs`.
 - **Nguyên nhân:** Helper chỉ kiểm tra tháng 1–12 và ngày 1–31, thiếu kiểm tra số ngày thực theo tháng/năm nhuận; nhánh sửa/xóa phụ thuộc render gián tiếp qua `renderQcFinalCard` và không có test kiểm chứng DOM lịch sử sau thao tác thành công.
@@ -324,3 +342,8 @@
 - **Nguyên nhân:** `ensureCloudReleaseApproved(role)` được gọi trong resolver và missing release fallback set `approved: true`.
 - **Cách sửa:** Chỉ retry Admin dùng `confirm(...)` sau xác nhận GitHub deploy; init/resolver chỉ đọc metadata; missing/build/schema/status đều read-only.
 - **Retrospective:** Giữ export schema/build hiện có, không bump PWA/cache; xác nhận static và runtime focused sau sửa.
+- **Mô tả lỗi:** Email bị rơi vào login cục bộ hoặc bị chặn bởi `isFirebaseOnline()`/`fbEnabled`, trong khi Firebase Auth SDK đã sẵn sàng; lỗi quota/permission khi xác minh quyền còn hiển thị raw `e.message`.
+- **Vị trí:** `js/events.js` submit login; `js/auth-ui.js` `AUTH_ERROR_MAP`; `js/cloud.js` catch `resolveFirebaseRole`; assertions `tests/auth-ui.test.mjs`, `tests/sync-conflict.test.mjs`.
+- **Nguyên nhân:** Nhánh đăng nhập gom điều kiện mạng và email; handler thiếu guard SDK/ready riêng; bảng lỗi thiếu mã Firestore resource/quota; catch role chưa chuẩn hóa code trước khi tạo toast.
+- **Cách sửa:** Email có `@` luôn đi Firebase Auth khi SDK/ready sẵn sàng, trả toast SDK cụ thể khi thiếu SDK/ready và không rơi users cục bộ; chỉ username không có `@` dùng users cục bộ. Thêm mã auth/quota-exceeded, auth/resource-exhausted, resource-exhausted, permission-denied với tiếng Việt về quota/quyền. Catch role map theo code và chỉ permission-denied mới thêm owner hint.
+- **Retrospective:** Với Auth, readiness và mạng là hai lớp khác nhau: SDK/ready quyết định có thể gọi Auth, còn fbEnabled chỉ quyết định đồng bộ/online. Giữ static assertion cho nhánh email và catch role; không bump PWA hay đổi release/data merge.

@@ -48,7 +48,10 @@ const AUTH_ERROR_MAP = {
   'auth/internal-error': 'Máy chủ xác thực gặp lỗi tạm thời. Vui lòng thử lại sau ít phút.',
   'auth/invalid-api-key': 'Cấu hình Firebase không hợp lệ (apiKey). Liên hệ Quản trị viên.',
   'auth/app-deleted': 'Ứng dụng Firebase đã bị xoá. Liên hệ Quản trị viên.',
-  'auth/quota-exceeded': 'Đã vượt hạn mức gửi email của Firebase hôm nay. Vui lòng thử lại sau.'
+  'auth/quota-exceeded': 'Hạn mức đọc/ghi hoặc tài nguyên của Firebase đã vượt giới hạn. Kiểm tra quota Firestore/Auth và quyền truy cập.',
+  'auth/resource-exhausted': 'Tài nguyên Firebase hoặc Firestore đã cạn trong lượt truy cập này. Kiểm tra quota đọc/ghi.',
+  'resource-exhausted': 'Tài nguyên Firestore đã cạn khi truy cập dữ liệu. Kiểm tra quota đọc/ghi.',
+  'permission-denied': 'Không có quyền truy cập dữ liệu Firestore. Kiểm tra tài khoản đăng nhập và Security Rules.'
 };
 
 let authBusyKind = '';        // '' = rảnh | 'login' | 'reset'

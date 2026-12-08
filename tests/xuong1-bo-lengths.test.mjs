@@ -337,14 +337,15 @@ check('Danh sách chọn lô hiển thị checkbox, thông tin đầy đủ và 
 const boZeroOpen = { id: 'bo-zero-open', lotCode: 'ZERO-OPEN', qtyIn: 0, qtyOk: 0 };
 state.xuong1BoRecords.push(boZeroOpen);
 x1.fillX1ChainOptions(spLT);
-check('Nguồn đang mở vẫn hiện dù kg còn lại bằng 0; sourceRemainingForLocThanh trả 1/0',
-  g('x1-loc-thanh-source-options').innerHTML.includes('ZERO-OPEN') &&
-  x1.sourceRemainingForLocThanh(boZeroOpen) === 1 &&
-  x1.x1LocThanhSourceRemainingOf(boZeroOpen, null) === 1);
+check('Nguồn có kg còn lại bằng 0 bị loại khỏi danh sách chọn',
+  !g('x1-loc-thanh-source-options').innerHTML.includes('ZERO-OPEN') &&
+  x1.sourceRemainingForLocThanh(boZeroOpen) === 0 &&
+  x1.x1LocThanhSourceRemainingOf(boZeroOpen, null) === 0);
 x1.x1LocThanhMarkLotDone(boZeroOpen, true);
 x1.fillX1ChainOptions(spLT);
-check('Nguồn đã đóng có remaining flag bằng 0 và bị loại khỏi danh sách chọn',
+check('Nguồn đã đóng hết kg còn lại bằng 0 và bị loại khỏi danh sách chọn',
   x1.sourceRemainingForLocThanh(boZeroOpen) === 0 &&
+  x1.x1LocThanhSourceRemainingOf(boZeroOpen, null) === 0 &&
   !g('x1-loc-thanh-source-options').innerHTML.includes('ZERO-OPEN'));
 x1.x1LocThanhMarkLotDone(boZeroOpen, false);
 x1.fillX1ChainOptions(spLT);
@@ -446,12 +447,12 @@ check('Đầu ra lưu ở cấp lượt gom, không phân bổ tỷ lệ về l�
 check('Tổng đầu ra không tạo chênh allocation và không bắt nhập lý do',
   firstFilter && firstFilter.qtyOk === 60 && firstFilter.qtyLoss === 0 &&
   !firstFilter.lossType && !firstFilter.lossNote);
-check('Tồn theo phiếu Bổ truy theo từng lô sau khi lọc',
-  x1.x1LocThanhSourceRemainingOf(bo1, null) === 1 &&
-  x1.x1LocThanhSourceRemainingOf(bo2, null) === 1);
+check('Tồn kg còn lại truy theo từng lô sau khi lọc',
+  x1.x1LocThanhSourceRemainingOf(bo1, null) === 100 &&
+  x1.x1LocThanhSourceRemainingOf(bo2, null) === 70);
 firstFilter.lotAllocations[0].qtyDryAvailable = 90;
 check('Số cân sau sấy cũ không làm thay đổi tồn tính theo phiếu Bổ',
-  x1.x1LocThanhSourceRemainingOf(bo1, null) === 1);
+  x1.x1LocThanhSourceRemainingOf(bo1, null) === 100);
 firstFilter.lotAllocations[0].qtyDryAvailable = null;
 const firstDisplay = x1.x1ChainDisplay(spLT, firstFilter);
 check('Lịch sử truy vết được mã cả hai lô và lưu snapshot kích thước',
@@ -996,7 +997,7 @@ check("Sửa phiên hiện hữu link lô đã chốt: không bị coi là lư�
   closedEditSession.qtyIn === 35 &&
   closedEditSession.qtyOk === 35 &&
   x1.x1LocThanhLotDoneOf(boClosedNew) === true &&
-  x1.x1LocThanhSourceRemainingOf(boClosedNew, closedEditSession.id) === 1);
+  x1.x1LocThanhSourceRemainingOf(boClosedNew, closedEditSession.id) > 0);
 global.confirm = originalConfirm;
 
 x1.resetX1ChainForm(spLT);

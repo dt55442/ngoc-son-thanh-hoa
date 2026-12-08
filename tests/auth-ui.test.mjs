@@ -83,6 +83,12 @@ check('B4: mã LẠ dùng fallback; không fallback thì câu mặc định ti�
 check('B5: AUTH_ERROR_MAP export để đối chiếu + module KHÔNG import gì',
   AU.AUTH_ERROR_MAP && Object.keys(AU.AUTH_ERROR_MAP).length >= 15 &&
   !/^\s*import\s/m.test(rd('js/auth-ui.js')));
+check('B6: mã quota/resource/permission phân biệt quyền/quota, không phải thông báo sai mật khẩu',
+  AU.authErrorText('auth/quota-exceeded').includes('đọc/ghi') &&
+  AU.authErrorText('auth/resource-exhausted').includes('quota') &&
+  AU.authErrorText('resource-exhausted').includes('Firestore') &&
+  AU.authErrorText('permission-denied').includes('quyền') &&
+  !AU.authErrorText('auth/quota-exceeded').includes('mật khẩu'));
 
 // ═══ C. CHỐNG BẤM NHIỀU LẦN + KHÔI PHỤC ══════════════════════
 console.log('--- C. CHỐNG BẤM NHIỀU LẦN ---');
@@ -210,10 +216,10 @@ check('E19: CSS có spinner + thanh chạy + ẩn panel bằng [hidden] !importa
   css.includes('body[data-fx="low"] .btn-spinner') && css.includes('prefers-reduced-motion: reduce'));
 check('E20: ngoặc CSS cân bằng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
-check('E21: sw.js v533 + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v551'") && swJs.includes("'./js/auth-ui.js'"));
-check('E22: APP_VERSION = v533 (khớp CACHE_NAME — quy tắc 73)',
-  rd('js/state.js').includes("APP_VERSION = 'v533'"));
+check('E21: sw.js cache hiện hành + ./js/auth-ui.js trong APP_SHELL',
+  swJs.includes("'nha-may-ngoc-son-v560'") && swJs.includes("'./js/auth-ui.js'"));
+check('E22: APP_VERSION = v560 (khớp CACHE_NAME hiện hành — không bump)',
+  rd('js/state.js').includes("APP_VERSION = 'v560'"));
 check('E23: tests/auth-ui.test.mjs đã nằm trong chuỗi npm test',
   rd('package.json').includes('tests/auth-ui.test.mjs'));
 check('E24: staging Viewer grant dùng role viewer hiện có, không owner/backdoor',
@@ -247,6 +253,13 @@ check('E28: banner Viewer preview dùng text #78350f, nền #fef3c7, border #d97
   authJs.includes('#fef3c7') &&
   authJs.includes('#d97706') &&
   !authJs.includes('color:#92400e'));
+check('E29: email @ dùng Firebase SDK dù isFirebaseOnline false, không rơi local fallback',
+  evJs.includes("if (userVal.includes('@'))") &&
+  evJs.includes("const firebaseReady = !!window.__BAMBOO_FIREBASE_READY__;") &&
+  evJs.includes("authInstance.signInWithEmailAndPassword(userVal, passVal)") &&
+  evJs.includes("Firebase Auth chưa nạp được. Kiểm tra vendor/firebase-*.js hoặc tải lại bản triển khai mới.") &&
+  !/if \(isFirebaseOnline\(\) && userVal\.includes\('@'\)\)/.test(evJs) &&
+  /if \(userVal\.includes\('@'\)\)[\s\S]*?return;\s*\}\s*[\r\n]*\s*\/\/ Chỉ tên đăng nhập cục bộ/.test(evJs));
 
 console.log('\n────────────────────────────────────────');
 console.log(`KẾT QUẢ: ${pass} PASS / ${fail} FAIL`);

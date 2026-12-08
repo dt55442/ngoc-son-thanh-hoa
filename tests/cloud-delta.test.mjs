@@ -141,6 +141,8 @@ function check(name, cond) {
 
 // ─── C. HÀNH VI THOÁT NHANH / VẪN GỘP ─────────────────────────────
 {
+  const previousRelease = cloud.releaseMismatchInfo();
+  cloud.setReleaseMetadata({ checked:true, approved:true, buildId:'v560', schemaVersion:1, status:'approved' });
   state.pressRecords = [{ id: 'L1', qty: 1, updatedAt: '2020-01-01T00:00:00.000Z' }];
   const snap = cloud.collectCloudPayload();
   const dh = cloud.domainHashes(snap);
@@ -172,6 +174,7 @@ function check(name, cond) {
   await cloud.handleRemoteSnapshot(toDoc({ __dh: dhNow }));
   check('C4: mây chưa có dữ liệu → bỏ qua êm (không lỗi)', state.pressRecords.length >= 2);
   state.pressRecords = [];
+  cloud.setReleaseMetadata(previousRelease);
 }
 
 // ─── D. CẤU TRÚC MÃ NGUỒN (đảm bảo __dh gắn ở MỌI định dạng) ──────

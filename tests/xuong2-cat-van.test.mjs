@@ -479,9 +479,9 @@ check('NỐI (main): load 3 khoá lúc boot',
   jsMain.includes('loadX2CatVanSpan()'));
 check('NỐI (export-xlsx): nguồn xuất "catvan" + cột 2 công đoạn',
   jsExport.includes("id: 'catvan'") && jsExport.includes('source === \'catvan\''));
-check('CẤU TRÚC (sw.js): bump cache/runtime v559',
-  swJs.includes('nha-may-ngoc-son-v559') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v559'"));
+check('CẤU TRÚC (sw.js): bump cache/runtime v560',
+  swJs.includes('nha-may-ngoc-son-v560') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v560'"));
 check('CÔNG ĐOẠN CHUNG: helper và switch đồng bộ hidden kind/rerender source-stock',
   jsXuong2.includes('function catVanActiveKindOf()') &&
   jsXuong2.includes('function switchX2XuLyLoiTab(kind)') &&

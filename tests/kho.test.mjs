@@ -789,9 +789,9 @@ check('CẤU TRÚC (export-xlsx.js): có nguồn xuất "kho" + dùng khoLedgerE
 check('NHẬP NHANH PHIẾU XUẤT: có bảng kê nhiều dòng và điều khiển thêm dòng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v533', /nha-may-ngoc-son-v551/.test(swJs));
-check('CẤU TRÚC (PWA): APP_VERSION v533 khớp CACHE_NAME v533',
-  jsState.includes("APP_VERSION = 'v533'") && /nha-may-ngoc-son-v551/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v560', /nha-may-ngoc-son-v560/.test(swJs));
+check('CẤU TRÚC (PWA): APP_VERSION v560 khớp CACHE_NAME v560',
+  jsState.includes("APP_VERSION = 'v560'") && /nha-may-ngoc-son-v560/.test(swJs));
 check('CẤU TRÚC: thẻ Xử lý lỗi có markup id và export render',
   idxHtml.includes('id="x2-xu-ly-loi-card"') &&
   jsXuong2.includes('renderX2XuLyLoiCard') &&

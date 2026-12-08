@@ -1,4 +1,16 @@
+# 2026-12-08 — Sửa 5 fixture/PWA failure còn lại
+- [x] Cập nhật release metadata C1-C4 trong cloud-delta; thêm document.documentElement trong hai harness dashboard/storage.
+- [x] Bump fixture PWA dashboard-pv-merge sang v560; add window listener harness for leadership and update layout 60/25/15 after rerun; leave X1 G2 unchanged without source evidence.
+
 # 2026-12-08 — Giảm reads Firestore và giữ mismatch read-only
+- [x] Test-only PWA literal cleanup v559→v560: cache names, PWA/APP_VERSION assertions, numeric cache checks.
+
+## Handoff — test-only PWA literal cleanup
+- Tác vụ: Cập nhật literal cache/PWA trong `tests/**/*.mjs`, không đổi production, data hoặc fixture mismatch.
+- Kết quả: 37 test files đã cleanup; rg không còn cache/PWA literal cũ; 3/4 focused suites pass.
+- File đã thay đổi: test assertions/labels và `plan.md`, `patterns/errors.md`.
+- Lỗi còn lại: `storage-audit.test.mjs` fail do harness tải `dashboard.js` mà `document` chưa có, không liên quan literal cache.
+- Bước tiếp: Không cần sửa production; có thể chạy suite storage audit trong môi trường DOM đầy đủ.
 - [x] Bỏ callback snapshot cache khỏi xử lý; chỉ snapshot server gọi handleRemoteSnapshot.
 - [x] Read-only delta-v1 đọc chỉ miền changed qua readDomainDoc, merge partial và tombstone, không readFullCloudObject.
 - [x] Deduplicate read-only pull theo delta hash 30 giây; không retry read-only 2s/5s/15s.
@@ -428,3 +440,20 @@ Kiểm tra responsive hàng tab/control và chuyển ca trong giờ thực tế/
 - [x] Tài khoản local giữ nguyên trong nhánh merge read-only; không chạm user records trong `js/cloud.js`.
 - [x] J7A/J7I pass; các failure còn lại trong sync suite là PWA/cache cũ v533/v551, không phải xóa tài khoản.
 
+# 2026-12-08 — Sửa login/quota Firebase
+- [x] Email @ luôn dùng Firebase Auth SDK độc lập với isFirebaseOnline/fbEnabled.
+- [x] SDK/ready thiếu báo toast cụ thể và không rơi local fallback cho email.
+- [x] Thêm map quota/resource/permission tiếng Việt.
+- [x] Catch resolveFirebaseRole ánh xạ quota/resource/permission; permission giữ owner hint.
+- [x] Thêm static assertions và chạy syntax/focused tests.
+
+# 2026-12-08 — X1 fixture/logic remaining fixes
+- [x] Đổi remaining Bổ cho Lọc Thanh theo lot done/potential/link edit
+- [x] Cập nhật C10/G2 fixture và giữ H12/H13 expectations
+
+## Handoff — X1 remaining fixture/logic fixes
+- Tác vụ: Sửa remaining nguồn Lọc Thanh theo lot done/potential và fixture C10/G2.
+- Kết quả: `node --check` pass; `node tests/xuong1.test.mjs` đạt 196 PASS / 0 FAIL. H13 locThanh chip vẫn `Tồn 5 kg`, không cần block.
+- File đã thay đổi: `js/xuong2.js`, `tests/xuong1.test.mjs`, `plan.md`.
+- Lỗi còn lại: Không có.
+- Bước tiếp theo đề xuất: Browser smoke chỉnh/sửa/đóng lô thực tế cho Lọc Thanh nếu cần.

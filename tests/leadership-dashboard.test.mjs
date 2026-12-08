@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { state } from '../js/state.js';
-globalThis.window = { Chart: null };
-globalThis.document = { addEventListener() {} };
+globalThis.window = { Chart: null, addEventListener() {}, removeEventListener() {} };
+globalThis.document = { documentElement: { dataset: {} }, addEventListener() {} };
 const {
   buildLeadershipReportMarkup,
   buildLeadershipReportData,
@@ -424,6 +424,7 @@ try {
   // Ống chưa bổ W44: Σ ống đạt cắt 8.300 − Σ ống đem bổ 4.950 = 3.350 kg
   assert.equal(stockSummary.inventory.ongChuaBoKg, 3350);
   assert.equal(stockSummary.inventory.x1.yardKg, 1100);
+  // Nguồn mở Lọc Thanh/Bó Xô còn 400 kg unfinished kg; không lấy kg legacy.
   assert.equal(stockSummary.inventory.x1.unfinishedKg, 400);
   assert.equal(stockSummary.inventory.x1.finishedKg, 150);
   assert.equal(stockSummary.inventory.x1.finishedLegacyCount, 0);
@@ -521,9 +522,9 @@ try {
   assert.ok(moduleSource.includes('x2YardStockAsOf') && moduleSource.includes('x2OngChuaBoAsOf'));
   assert.ok(styles.includes('.leadership-consumption-grid'));
   assert.ok(!styles.includes('.leadership-data-notes'));
-  assert.ok(sw.includes("'nha-may-ngoc-son-v551'"));
+  assert.ok(sw.includes("'nha-may-ngoc-son-v560'"));
   assert.ok(sw.includes("'./js/leadership-dashboard.js'"));
-  assert.ok(fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v533'"));
+  assert.ok(fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v560'"));
 
   // ── Tuần 46 trở đi mới được so sánh ▲/▼ ──
   assert.equal(weekCompareEligible('week', '2026-W44'), false, 'Tuần 44 không được so sánh');

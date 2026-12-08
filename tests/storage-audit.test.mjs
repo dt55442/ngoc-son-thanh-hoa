@@ -31,6 +31,7 @@ function makeEl(id) {
 }
 const els = new Map();
 globalThis.document = {
+  documentElement: { dataset: {} },
   getElementById: (id) => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); },
   addEventListener() {}, removeEventListener() {}, // dashboard.js đăng ký sự kiện ở cấp module
 };
@@ -186,7 +187,7 @@ check('H5: khối CSS .sa-* đặt CUỐI file + depth 0 (không lọt vào @med
   && css.slice(cssAt).includes('.sa-act-btn'));
 const swVer = /nha-may-ngoc-son-v(\d+)/.exec(sw);
 const appVer = /APP_VERSION = 'v(\d+)'/.exec(stateSrc);
-check('H6: cache sw.js khá»›p APP_VERSION (v533)', swVer && appVer && swVer[1] === appVer[1] && swVer[1] === '533');
+check('H6: cache sw.js khá»›p APP_VERSION (v560)', swVer && appVer && swVer[1] === appVer[1] && swVer[1] === '560');
 
 console.log('\n───────────────────────────');
 console.log('STORAGE-AUDIT: ' + pass + ' PASS, ' + fail + ' FAIL');

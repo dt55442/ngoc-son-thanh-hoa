@@ -368,8 +368,8 @@ check('CẤU TRÚC (dashboard.js): nạp chế độ đã nhớ trước khi v�
 check('CẤU TRÚC (press.js): hiệu ứng trượt cửa sổ tuần Khả Năng dùng khung MỚI (#pv-chart-box-cap)',
   jsPress.includes("document.getElementById('pv-chart-box-cap')"));
 check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME (PWA không dùng cache cũ)',
-  /nha-may-ngoc-son-v560/.test(swJs) &&
-  jsState.includes("APP_VERSION = 'v560'"));
+  /nha-may-ngoc-son-v561/.test(swJs) &&
+  jsState.includes("APP_VERSION = 'v561'"));
 
 // ─── 8. TRỢ GIÚP DASHBOARD: ẩn ghi chú + tooltip + nút "?" + modal ───
 console.log('--- 8. TRỢ GIÚP DASHBOARD ---');

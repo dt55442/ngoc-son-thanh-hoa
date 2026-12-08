@@ -3,7 +3,6 @@ exclude:
   - plan.md
   - patterns/
   - node_modules/
-  - vendor/
   - tests/
   - tmp*.txt
   - backups/

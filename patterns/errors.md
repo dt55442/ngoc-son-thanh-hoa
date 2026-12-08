@@ -347,3 +347,8 @@
 - **Nguyên nhân:** Nhánh đăng nhập gom điều kiện mạng và email; handler thiếu guard SDK/ready riêng; bảng lỗi thiếu mã Firestore resource/quota; catch role chưa chuẩn hóa code trước khi tạo toast.
 - **Cách sửa:** Email có `@` luôn đi Firebase Auth khi SDK/ready sẵn sàng, trả toast SDK cụ thể khi thiếu SDK/ready và không rơi users cục bộ; chỉ username không có `@` dùng users cục bộ. Thêm mã auth/quota-exceeded, auth/resource-exhausted, resource-exhausted, permission-denied với tiếng Việt về quota/quyền. Catch role map theo code và chỉ permission-denied mới thêm owner hint.
 - **Retrospective:** Với Auth, readiness và mạng là hai lớp khác nhau: SDK/ready quyết định có thể gọi Auth, còn fbEnabled chỉ quyết định đồng bộ/online. Giữ static assertion cho nhánh email và catch role; không bump PWA hay đổi release/data merge.
+- **Mô tả lỗi:** GitHub Pages/Jekyll có thể loại asset trong `vendor/`, và PWA cache cũ v560 có thể còn được test hoặc service worker trỏ tới.
+- **Vị trí:** `_config.yml`, `.nojekyll`, `sw.js`, `js/state.js`, assertion PWA trong `tests/*.mjs`.
+- **Nguyên nhân:** `_config.yml` exclude `vendor/`; site thiếu `.nojekyll`; literal PWA/cache còn ở v560 sau thay đổi deploy.
+- **Cách sửa:** Bỏ exclude vendor, thêm `.nojekyll` rỗng, bump cache/APP_VERSION bằng script v560→v561 và cập nhật chỉ assertion PWA/cache hiện hành; giữ fixture release/build v560.
+- **Retrospective:** Luôn tách fixture release/mismatch khỏi assertion PWA hiện hành; xác minh `.nojekyll`, `_config.yml`, cache name, APP_VERSION và stale PWA literal sau bump.

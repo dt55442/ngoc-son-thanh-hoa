@@ -217,9 +217,9 @@ check('E19: CSS có spinner + thanh chạy + ẩn panel bằng [hidden] !importa
 check('E20: ngoặc CSS cân bằng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
 check('E21: sw.js cache hiện hành + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v560'") && swJs.includes("'./js/auth-ui.js'"));
-check('E22: APP_VERSION = v560 (khớp CACHE_NAME hiện hành — không bump)',
-  rd('js/state.js').includes("APP_VERSION = 'v560'"));
+  swJs.includes("'nha-may-ngoc-son-v561'") && swJs.includes("'./js/auth-ui.js'"));
+check('E22: APP_VERSION = v561 (khớp CACHE_NAME hiện hành — không bump)',
+  rd('js/state.js').includes("APP_VERSION = 'v561'"));
 check('E23: tests/auth-ui.test.mjs đã nằm trong chuỗi npm test',
   rd('package.json').includes('tests/auth-ui.test.mjs'));
 check('E24: staging Viewer grant dùng role viewer hiện có, không owner/backdoor',

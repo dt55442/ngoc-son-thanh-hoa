@@ -1,3 +1,14 @@
+# 2026-12-08 — GitHub Pages static vendor fix
+- [x] Bỏ exclude `vendor/` khỏi `_config.yml`, thêm `.nojekyll`, và bump PWA v560→v561.
+- [x] Cập nhật các test assertion PWA/cache hiện hành sang v561; giữ fixture release/build mismatch v560 riêng.
+
+## Handoff — GitHub Pages static vendor fix
+- Tác vụ: Cho GitHub Pages phục vụ static assets trong `vendor/` mà không lọc Jekyll và đồng bộ PWA cache.
+- Kết quả: `_config.yml` không còn exclude vendor; `.nojekyll` ở root; `sw.js/js/state.js` và test PWA hiện hành dùng v561.
+- File đã thay đổi: `_config.yml`, `.nojekyll`, `sw.js`, `js/state.js`, test PWA liên quan, `plan.md`, `patterns/errors.md`.
+- Lỗi còn lại: Chưa chạy browser smoke trên GitHub Pages; `bamboo_data.json` không được chỉnh sửa bởi patch này.
+- Bước tiếp theo: Chạy bộ test yêu cầu và xác nhận vendor assets tải đúng trên deploy.
+
 # 2026-12-08 — Sửa 5 fixture/PWA failure còn lại
 - [x] Cập nhật release metadata C1-C4 trong cloud-delta; thêm document.documentElement trong hai harness dashboard/storage.
 - [x] Bump fixture PWA dashboard-pv-merge sang v560; add window listener harness for leadership and update layout 60/25/15 after rerun; leave X1 G2 unchanged without source evidence.

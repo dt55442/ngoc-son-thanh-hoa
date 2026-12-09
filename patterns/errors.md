@@ -46,6 +46,12 @@
 - **Cách sửa:** Lặp effective range, lọc `hrAssignmentsOf(date)` theo QC, dedupe employee/start/end/shift, nối end bằng `hrAssignmentScheduleOf`, cộng phút HC/TC qua `hrSplitHoursHCDate` rồi đổi sang giờ. Giữ `qcFinalDayHoursOf` chỉ trong `capQcKindRowsForPeriod`.
 - **Retrospective:** Tách riêng nguồn giờ nhân lực khỏi nguồn hiệu suất QC; kiểm tra bằng source assertion và fixture dedupe.
 
+﻿- **Mô tả lỗi:** Giờ HC/TC của thẻ Bổ và Lọc Thanh/Bó Xô Xưởng 1 dùng công thức gần đúng theo giờ ăn trưa thay vì engine `hrSplitHoursHCDate`, và bản ghi bố trí trùng có thể cộng đôi.
+- **Vị trí:** `js/xuong2.js` hàm `sumPosHoursSplitX1`; export block; assertion focused trong `tests/xuong1.test.mjs`.
+- **Nguyên nhân:** Hàm tự trừ trùng khoảng 11:30–13:00 và phân HC/TC theo `start >= 13:00`/`shiftIdx`, không xét cấu hình ca theo ngày, mốc chuyển ca hoặc lịch nghỉ/lễ; không dedupe tuple assignment.
+- **Cách sửa:** Với mọi assignment hợp lệ, gọi `hrSplitHoursHCDate('Xưởng 1', dateVal, a.start, a.end, a.shiftIdx||0)`, dedupe theo `employeeId/start/end/shift`, export hàm để test, thêm fixture trùng và nghỉ/lễ; bump PWA/cache v563 và cập nhật assertion PWA liên quan.
+- **Retrospective:** Giờ nhân sự của thẻ X1 phải đi qua cùng engine HC/TC như các thẻ nhân sự khác; test dedupe và lịch nghỉ/lễ đi kèm export public.
+
 - **Mô tả lỗi:** Chế độ đóng băng đồng bộ có thể vô tình khởi tạo listener/ghi cũ hoặc merge ghi đè HR local.
 - **Vị trí:** `firebase-config.js`, `js/cloud.js`, `js/hr.js`.
 - **Nguyên nhân:** Freeze chỉ chặn một số hàm ghi/đồng bộ, trong khi init Firebase và merge snapshot vẫn có thể đi vào nhánh listener hoặc repo destructive.
@@ -352,3 +358,24 @@
 - **Nguyên nhân:** `_config.yml` exclude `vendor/`; site thiếu `.nojekyll`; literal PWA/cache còn ở v560 sau thay đổi deploy.
 - **Cách sửa:** Bỏ exclude vendor, thêm `.nojekyll` rỗng, bump cache/APP_VERSION bằng script v560→v561 và cập nhật chỉ assertion PWA/cache hiện hành; giữ fixture release/build v560.
 - **Retrospective:** Luôn tách fixture release/mismatch khỏi assertion PWA hiện hành; xác minh `.nojekyll`, `_config.yml`, cache name, APP_VERSION và stale PWA literal sau bump.
+
+# Bullig — phân bổ derived quantity đa lot
+- **Mô tả lỗi:** `r.qtyIn` của bản ghi Bullig hiện đại bị gán sai lot do chỉ phân bổ theo `r.batchId`, làm derived allocation thiếu hoặc sai khi một record có nhiều nguồn lot.
+- **Vị trí:** `js/utils.js`, `js/xuong2.js` và `tests/kho.test.mjs`.
+- **Nguyên nhân:** `r.qtyIn` được quy vào duy nhất `r.batchId` thay vì tách theo `r.sources[]` cho record hiện đại; record cũ không có sources[] dễ bị mất quantity.
+- **Cách sửa:** Phân bổ quantity theo `sources[]` cho record hiện đại và giữ legacy fallback cho record cũ không có sources.
+- **Retrospective:** Test khu vực kho đạt `142/142`; khi sửa allocation đa lot cần giữ cả nhánh sources[] và legacy, đồng thời assertion fixture đủ record hiện đại/cũ.
+
+# 2026-12-08 — Tóp/Loại hẳn & Kho xử lý lỗi X2
+- **Mô tả lỗi:** Fallback Tóp tính kích thước từ batch/out dims thay vì `inDims/inSizeKey`, làm suy sai Tóp/Loại hẳn và có thể đẩy record vào nhánh Kho sai.
+- **Vị trí:** `index.html`, `js/xuong2.js`, `js/utils.js`, `js/state.js`, `sw.js`, `tests` liên quan Kho và xử lý lỗi X2.
+- **Nguyên nhân:** Luồng cũ ưu tiên/đọc kích thước batch hoặc output thay vì kích thước thô đầu vào; Kho cũng chưa gom đúng `qtyOther` và vẫn dùng `top_other`/reason/approver không phù hợp cho `xu_ly`.
+- **Cách sửa:** Chỉ dùng kích thước thô đầu vào làm nguồn resolve Tóp/Loại hẳn; gom `qtyOther` vào `nan_loai_han`, bỏ `top_other` khỏi Kho, ẩn reason/approver cho luồng `xu_ly`, và giữ hit m3 theo chiều nghiệp vụ hiện hành.
+- **Retrospective:** Thêm guard test không cho batch/out dims ảnh hưởng fallback, đồng thời đồng bộ PWA cache/APP_VERSION v562; không thay runtime/tests ngoài scope tài liệu này.
+
+# 2026-12-09 � R� H9b/Xu?ng 1 B? date suggestion
+- **M� t? l?i:** H9b pass; ph�t hi?n hai edge case ? date suggestion B? v� hai assertion PWA stale.
+- **V? tr�:** `js/xuong2.js` x1BoSourceGroups/x1ChainSyncLinked; `tests/xuong1.test.mjs` G1/L13.
+- **Nguy�n nh�n:** Chu?i ng�y kh�ng du?c validate n�n malformed date c� th? du?c so lexicographic tru?c loc fallback; khi ngu?n d?i sang thi?u ng�y th� sync kh�ng x�a ng�y cu; test G1/L13 k? v?ng cache v561 trong khi APP/cache l� v562.
+- **C�ch s?a:** Chu?n h�a/validate ISO date tru?c sort/fallback; x�a ng�y g?i � khi ngu?n h?p l? kh�ng c� ng�y n?u dang ? add mode; d?ng b? literal test PWA sang v562 ch? trong batch test ri�ng, tr�nh s?a khi task H9b kh�ng y�u c?u PWA.
+- **Retrospective:** H9b d?t nhung suite t?ng c�n 2 fail test cache v561, kh�ng ph?i regression H9b; kh�ng s?a PWA/cache theo y�u c?u r� r�ng.

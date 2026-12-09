@@ -142,6 +142,7 @@ state.hrAssignments = [
 ];
 
 const x1 = await import('../js/xuong2.js');
+const hr = await import('../js/hr.js');
 const perms = await import('../js/permissions.js');
 const sysSettings = await import('../js/sys-settings.js');
 const reportSpecs = await import('../js/report-specs.js');
@@ -320,6 +321,35 @@ check('D6: giờ cắt snapshot = 4.5h HC (07:00–11:30, nửa sau vắt vào n
   Math.abs((state.xuong1CatOngRecords[0].workHoursHC || 0) - 4.5) < 0.01 &&
   Math.abs((state.xuong1CatOngRecords[0].workHoursTC || 0) - 0) < 0.01 &&
   Math.abs((state.xuong1CatOngRecords[0].workHours || 0) - 4.5) < 0.01);
+check('D6a: sumPosHoursSplitX1 dedupe employee/start/end/shift, cộng đúng các khoảng start/end khác nhau',
+  (() => {
+    const date = '2026-09-10';
+    state.hrWorkCalendar = {};
+    const list = [
+      { employeeId: 'e-dedupe', start: '07:00', end: '12:00', shiftIdx: 0 },
+      { employeeId: 'e-dedupe', start: '07:00', end: '12:00', shiftIdx: 0 },
+      { employeeId: 'e-dedupe', start: '13:00', end: '17:00', shiftIdx: 0 }
+    ];
+    const got = x1.sumPosHoursSplitX1(list, date);
+    const a = hr.hrSplitHoursHCDate('Xưởng 1', date, '07:00', '12:00', 0);
+    const b = hr.hrSplitHoursHCDate('Xưởng 1', date, '13:00', '17:00', 0);
+    return typeof x1.sumPosHoursSplitX1 === 'function' &&
+      Math.abs(got.hc - ((a.hc + b.hc) / 60)) < 0.01 &&
+      Math.abs(got.tc - ((a.tc + b.tc) / 60)) < 0.01 &&
+      Math.abs(got.hc - 8.5) < 0.01 && got.tc === 0;
+  })());
+check('D6b: sumPosHoursSplitX1 ngày nghỉ/lễ chuyển toàn bộ giờ sang TC',
+  (() => {
+    const date = '2026-09-10';
+    state.hrWorkCalendar = {
+      '2026-09': { weekdaysOff: [0], restDays: [date], workDays: [] }
+    };
+    const got = x1.sumPosHoursSplitX1([
+      { employeeId: 'e-rest', start: '07:00', end: '12:00', shiftIdx: 0 }
+    ], date);
+    state.hrWorkCalendar = {};
+    return Math.abs(got.hc) < 0.01 && Math.abs(got.tc - 4.5) < 0.01;
+  })());
 
 // Ghi 1 lượt Sấy Sinh — CHẶN vượt phần còn chưa sấy
 document.getElementById('x1-say-sinh-source').value = co.id;
@@ -475,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v561/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v563/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -564,6 +594,68 @@ const boGroup = x1.x1ChainPending(spBO).find(g => g.sources.some(s => s.sourceId
 check('H9a: chọn theo lô tự gom Ống Đạt từ Lọc Ống + Đạt từ Cắt Mắt = 795kg',
   !!boGroup && document.getElementById('x1-bo-in').value === '795' &&
   document.getElementById('x1-bo-src').innerHTML.includes('Ống Đạt từ Lọc Ống + Sót Mắt đã Cắt Mắt'));
+check('H9b: đổi nguồn Bổ tạo mới ưu tiên ngày Cắt Mắt mới nhất rồi cập nhật lại ngày khi đổi sang nguồn khác',
+  (() => {
+    x1.fillX1ChainOptions(spBO);
+    const firstGroup = x1.x1ChainPending(spBO).find(g => g.sources.some(s => s.sourceId === cm.id));
+    if (!firstGroup) return false;
+    const srcEl = document.getElementById('x1-bo-src');
+    const dateEl = document.getElementById('x1-bo-date');
+    srcEl.value = firstGroup.id;
+    x1.x1ChainSyncLinked(spBO, true);
+    if (dateEl.value !== '2026-09-14') return false;
+
+    dateEl.value = '2026-09-30';
+    const invalidLocs = [
+      { id: 'lo-date-malformed', date: '2026-02-30', qtyOk: 12, qtyIn: 12, qtyLoai: 0,
+        lotCode: 'LOT-DATE-MALFORMED', srcType: 'Vầu/nứa tươi', srcSupplier: 'Tế' },
+      { id: 'lo-date-missing', date: '', qtyOk: 11, qtyIn: 11, qtyLoai: 0,
+        lotCode: 'LOT-DATE-MISSING', srcType: 'Vầu/nứa tươi', srcSupplier: 'Tế' }
+    ];
+    state.xuong1LocOngRecords.push(...invalidLocs);
+    x1.fillX1ChainOptions(spBO);
+    for (const loc of invalidLocs) {
+      const invalidGroup = x1.x1ChainPending(spBO).find(g => g.sources.some(s => s.sourceId === loc.id));
+      if (!invalidGroup) return false;
+      srcEl.value = invalidGroup.id;
+      dateEl.value = '2026-09-30';
+      x1.x1ChainSyncLinked(spBO, true);
+      if (dateEl.value !== '') return false;
+    }
+    srcEl.value = x1.x1ChainPending(spBO).find(g => g.sources.some(s => s.sourceId === invalidLocs[0].id)).id;
+    state.x1BoEditId = 'bo-edit-malformed-test';
+    dateEl.value = '2026-09-20';
+    x1.x1ChainSyncLinked(spBO, true);
+    const malformedEditPreserved = dateEl.value === '2026-09-20';
+    state.x1BoEditId = null;
+    state.xuong1LocOngRecords = state.xuong1LocOngRecords.filter(r => !invalidLocs.some(loc => loc.id === r.id));
+    x1.fillX1ChainOptions(spBO);
+
+    const locTwo = {
+      id: 'lo-date-two', date: '2026-09-16', qtyOk: 20, qtyIn: 20, qtyLoai: 0,
+      lotCode: 'LOT-DATE-TWO', srcType: 'Vầu/nứa tươi', srcSupplier: 'Tế'
+    };
+    const cmTwo = {
+      id: 'cm-date-two', locOngId: locTwo.id, date: '2026-09-15', qtyOk: 15, qtyIn: 15, qtyLoai: 0,
+      lotCode: 'LOT-DATE-TWO', srcType: 'Vầu/nứa tươi', srcSupplier: 'Tế'
+    };
+    state.xuong1LocOngRecords.push(locTwo);
+    state.xuong1CatMatRecords.push(cmTwo);
+    x1.fillX1ChainOptions(spBO);
+    const secondGroup = x1.x1ChainPending(spBO).find(g => g.sources.some(s => s.sourceId === cmTwo.id));
+    if (!secondGroup) return false;
+    srcEl.value = secondGroup.id;
+    x1.x1ChainSyncLinked(spBO, true);
+    const updated = dateEl.value === '2026-09-15';
+    state.xuong1LocOngRecords = state.xuong1LocOngRecords.filter(r => r.id !== locTwo.id);
+    state.xuong1CatMatRecords = state.xuong1CatMatRecords.filter(r => r.id !== cmTwo.id);
+    state.x1BoEditId = 'bo-edit-date-test';
+    dateEl.value = '2026-09-20';
+    x1.x1ChainSyncLinked(spBO, false);
+    const editingPreserved = dateEl.value === '2026-09-20';
+    state.x1BoEditId = null;
+    return updated && malformedEditPreserved && editingPreserved;
+  })());
 hFill(spBO, cm.id, '2026-09-15', 45, 40, 5);
 const bo = state.xuong1BoRecords[0];
 check('H10: Bổ một phần ưu tiên Đạt từ Cắt Mắt, giữ lại phần Lọc Ống chưa Bổ',
@@ -1562,10 +1654,10 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khá»›p v561',
-  APP_VERSION === 'v561' &&
-  swJs.includes('nha-may-ngoc-son-v561') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v561'"));
+check('L13: PWA/cache + APP_VERSION khớp v563',
+  APP_VERSION === 'v563' &&
+  swJs.includes('nha-may-ngoc-son-v563') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v563'"));
 check('L14: quyền + mapping export + báo cáo kế hoạch X1 đúng',
   (() => {
     state.x1NanPlans = [

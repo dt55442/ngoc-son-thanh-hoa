@@ -1,3 +1,16 @@
+# 2026-12-09 — Sửa giờ HC/TC Xưởng 1 và PWA v563
+- [x] Thay engine gần đúng trong `sumPosHoursSplitX1` bằng `hrSplitHoursHCDate('Xưởng 1', ...)`, dedupe tuple employee/start/end/shift và export hàm.
+- [x] Thêm assertion dedupe + khoảng giờ khác nhau và ngày nghỉ/lễ trong `tests/xuong1.test.mjs`.
+- [x] Bump `APP_VERSION`/`CACHE_NAME` lên v563 và cập nhật assertion PWA kho/Bào Tinh/Xưởng 1.
+- [x] Chạy syntax check và bộ test 3 suite yêu cầu.
+
+## Handoff — giờ HC/TC Xưởng 1
+- Tác vụ: Đồng nhất giờ thẻ Bổ và Lọc Thanh/Bó Xô Xưởng 1 với engine nhân sự theo ngày.
+- Kết quả: Thay công thức gần đúng, loại trùng theo employee/start/end/shift, giữ data/schema không đổi; 3 suite pass (kho 136, xuong1 199, x2-bao-tinh 145).
+- File đã thay đổi: `js/xuong2.js`, `js/state.js`, `sw.js`, `tests/xuong1.test.mjs`, `tests/kho.test.mjs`, `tests/xuong2-bao-tinh.test.mjs`, `plan.md`, `patterns/errors.md`.
+- Lỗi còn lại: Không có lỗi validation trong bộ 3 suite yêu cầu.
+- Bước tiếp theo: Không bắt buộc; có thể smoke PWA/cache trên trình duyệt.
+
 # 2026-12-08 — GitHub Pages static vendor fix
 - [x] Bỏ exclude `vendor/` khỏi `_config.yml`, thêm `.nojekyll`, và bump PWA v560→v561.
 - [x] Cập nhật các test assertion PWA/cache hiện hành sang v561; giữ fixture release/build mismatch v560 riêng.
@@ -468,3 +481,19 @@ Kiểm tra responsive hàng tab/control và chuyển ca trong giờ thực tế/
 - File đã thay đổi: `js/xuong2.js`, `tests/xuong1.test.mjs`, `plan.md`.
 - Lỗi còn lại: Không có.
 - Bước tiếp theo đề xuất: Browser smoke chỉnh/sửa/đóng lô thực tế cho Lọc Thanh nếu cần.
+
+# 2026-12-08 — Handoff Tóp/Loại hẳn & Kho xử lý lỗi X2
+- Yêu cầu đã làm: Cập nhật documentation cho fallback Tóp/Loại hẳn theo kích thước thô đầu vào, gom `qtyOther` vào `nan_loai_han`, loại `top_other` khỏi Kho, ẩn reason/approver cho `xu_ly` và hit m3.
+- File chính: `index.html`, `js/xuong2.js`, `js/utils.js`, `sw.js`, `js/state.js`, `tests`.
+- Kết quả: Tests 145/145; `git diff --check` pass.
+- PWA: Cache/APP_VERSION v562.
+- Dữ liệu: `bamboo_data.json` remains preexisting modified and untouched.
+- Lỗi còn lại: Chưa chạy browser smoke.
+
+# 2026-12-09 � Adversarial handoff: Xu?ng 1 B? date suggestion
+## Handoff
+- T�c v?: R� x1BoSourceGroups/x1ChainSyncLinked v� tests/xuong1.test.mjs H9b.
+- K?t qu?: H9b PASS; suite 195 PASS / 2 FAIL. Hai failure c�n l?i l� assertion PWA/cache stale v561 trong khi source v562, kh�ng thu?c patch H9b.
+- File d� thay d?i: Kh�ng s?a production/test code; ch? ghi pattern/plan theo quy tr�nh handoff.
+- L?i c�n l?i: Ng�y Cat M?t malformed c� th? �p d?ng thay loc fallback; d?i sang ngu?n thi?u ng�y kh�ng x�a ng�y cu trong add mode.
+- Bu?c ti?p theo d? xu?t: Validate/sort ISO date, x? l� clear date cho add mode; ch?y l?i H9b v� suite sau khi batch PWA du?c quy?t d?nh ri�ng.

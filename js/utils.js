@@ -374,7 +374,7 @@ import { flagOn } from './sys-settings.js';
 
   // Nhãn tiếng Việt: mục đích xuất / nguồn xử lý / cách xử lý tồn trung gian
   const KHO_PURPOSE_LABELS = { say2: 'Sấy 2', baotinh: 'Bào Tinh', bullig: 'Bullig', khac: 'Khác' };
-  const KHO_SOURCE_LABELS  = { baotinh_loi: 'Thanh lỗi Bào Tinh', bullig_loi: 'Thanh lỗi Chọn thanh Bullig', nan_loai_han: 'Nan Loại hẳn (Chọn Nan Thô)', top_other: 'Thanh Tóp', khac: 'Khác' };
+  const KHO_SOURCE_LABELS  = { baotinh_loi: 'Thanh lỗi Bào Tinh', bullig_loi: 'Thanh lỗi Chọn thanh Bullig', nan_loai_han: 'Nan Loại hẳn (Bào Tinh / Chọn Nan Thô)', khac: 'Khác (không theo cỡ)' };
   const KHO_METHOD_LABELS  = { tieu_huy: 'Tiêu hủy', tai_che: 'Tái chế' };
   // Thứ tự cột tổng hợp theo mục đích xuất
   const KHO_PURPOSE_ORDER = ['say2', 'baotinh', 'bullig', 'khac'];
@@ -502,7 +502,11 @@ import { flagOn } from './sys-settings.js';
     });
     (state.xuong2BulligRecords || []).forEach(r => {
       if (!r || r.kind !== 'gc') return;
-      if (String(r.batchId || '') === id) out += (r.qtyIn != null ? (Number(r.qtyIn) || 0) : (Number(r.quantity) || 0));
+      if (Array.isArray(r.sources) && r.sources.length) {
+        r.sources.forEach(s => { if (s && String(s.batchId || '') === id) out += (Number(s.qty) || 0); });
+      } else if (String(r.batchId || '') === id) {
+        out += (r.qtyIn != null ? (Number(r.qtyIn) || 0) : (Number(r.quantity) || 0));
+      }
     });
     let inKho = false;
     getBatchStageHistory(b).forEach(h => {
@@ -530,7 +534,11 @@ import { flagOn } from './sys-settings.js';
     });
     (state.xuong2BulligRecords || []).forEach(r => {
       if (!r || r.kind !== 'gc') return;
-      add(r.batchId, r.qtyIn != null ? r.qtyIn : r.quantity);
+      if (Array.isArray(r.sources) && r.sources.length) {
+        r.sources.forEach(s => { if (s) add(s.batchId, s.qty); });
+      } else {
+        add(r.batchId, r.qtyIn != null ? r.qtyIn : r.quantity);
+      }
     });
     (lots || []).forEach(b => {
       if (!b || !b.id) return;
@@ -692,9 +700,14 @@ import { flagOn } from './sys-settings.js';
     });
     (state.xuong2BulligRecords || []).forEach(r => {
       if (!r || r.kind !== 'gc' || !r.date) return;
-      const id = String(r.batchId || '');
-      const qty = r.qtyIn != null ? (Number(r.qtyIn) || 0) : (Number(r.quantity) || 0);
-      if (id && qty > 0) derived.push({ date: r.date, kind: 'bullig', lotId: id, code: codeOf(id), qty });
+      const srcs = (Array.isArray(r.sources) && r.sources.length)
+        ? r.sources
+        : [{ batchId: r.batchId, qty: r.qtyIn != null ? (Number(r.qtyIn) || 0) : (Number(r.quantity) || 0) }];
+      srcs.forEach(s => {
+        const id = String((s && s.batchId) || '');
+        const qty = Number(s && s.qty) || 0;
+        if (id && qty > 0) derived.push({ date: r.date, kind: 'bullig', lotId: id, code: codeOf(id), qty });
+      });
     });
     const byDateDesc = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
     inRows.sort(byDateDesc); outRows.sort(byDateDesc); derived.sort(byDateDesc);

@@ -276,11 +276,11 @@ check('CHỌN THÊM cỡ KHÁC → 2 nhóm riêng, mỗi nhóm có ô nhập SL 
   x2.baoTinhGroups().length === 2 &&
   document.getElementById('x2-btinh-groups').innerHTML.includes('data-btinh-ok="1250×18×7"') &&
   document.getElementById('x2-btinh-groups').innerHTML.includes('data-btinh-ok="1300×20×8"'));
-check('BẢNG NGUỒN PHIẾU: cột KT sau bào (1 dòng) + SL lỗi + Tóp + Khác + Tồn',
+check('BẢNG NGUỒN PHIẾU: cột KT sau bào (1 dòng) + SL lỗi + Tóp + Loại hẳn + Tồn',
   (() => { const h = document.getElementById('x2-btinh-groups').innerHTML;
     return h.includes('data-btinh-out-raw="1250×18×7"') && h.includes('data-btinh-err="1250×18×7"') &&
       h.includes('data-btinh-top="1250×18×7"') && h.includes('data-btinh-other="1250×18×7"') &&
-      h.includes('data-btinh-other-note="1250×18×7"') && h.includes('x2-btinh-ton'); })());
+      h.includes('Loại hẳn') && h.includes('x2-btinh-ton'); })());
 
 // ─── C. NHẬP KT SAU BÀO (1 DÒNG) + Đạt + Lỗi + Tóp + Khác → LƯU ──
 fillNoteRow('1250×18×7', '1240x16x6', 1000, 100);
@@ -318,12 +318,11 @@ check('CHẶN: xoá hết số liệu cả 2 dòng → không lưu (chưa nhập
 fillNoteRow('1250×18×7', '1240x16x6', 1000, 60);
 x2.onBaoTinhGroupInput(fakeTopInput('1250×18×7', 20));
 x2.onBaoTinhGroupInput(fakeOtherInput('1250×18×7', 20));
-x2.onBaoTinhGroupInput(fakeOtherNoteInput('1250×18×7', 'nan ngắn'));
-check('TÓP + KHÁC + GHI CHÚ: nháp lưu đúng khi bấm Lưu (dòng 1300 để trống)', (() => {
+check('TÓP + LOẠI HẲN: nháp lưu đúng khi bấm Lưu (dòng 1300 để trống)', (() => {
   x2.renderX2BaoTinhGroups();   // vẽ lại bảng để thấy giá trị nháp
   const h = document.getElementById('x2-btinh-groups').innerHTML;
-  return h.includes('data-btinh-top="1250×18×7"') && h.includes('nan ngắn') &&
-    h.includes('data-btinh-other="1250×18×7"');
+  return h.includes('data-btinh-top="1250×18×7"') &&
+    h.includes('data-btinh-other="1250×18×7"') && !h.includes('nội dung khác');
 })());
 check('TỔNG KẾT: vào 1.600 · đạt 1.000 · có tỷ lệ đạt + thể tích đạt + nguồn PHIẾU XUẤT',
   document.getElementById('x2-btinh-calc').innerHTML.includes('1.600') &&
@@ -335,10 +334,9 @@ x2.handleXuong2BaoTinhSubmit({ preventDefault(){} });
 check('LƯU: dòng 1300×20×8 để TRỐNG bị bỏ qua → chỉ ghi 1 lượt (mỗi kích thước = 1 lượt)',
   state.xuong2BaoTinhRecords.length === 1);
 const r1 = state.xuong2BaoTinhRecords[0];
-check('LƯU: kind = tinh · 1250×18×7 · RÚT 1.100 · đạt 1.000 · lỗi 60 · tóp 20 · khác 20',
+check('LƯU: kind = tinh · 1250×18×7 · RÚT 1.100 · đạt 1.000 · lỗi 60 · tóp 20 · Loại hẳn 20',
   r1.kind === 'tinh' && r1.inSizeKey === '1250×18×7' && r1.inQty === 1100 &&
-  r1.qtyOk === 1000 && r1.qtyErr === 60 && r1.qtyTop === 20 && r1.qtyOther === 20 &&
-  r1.otherNote === 'nan ngắn');
+  r1.qtyOk === 1000 && r1.qtyErr === 60 && r1.qtyTop === 20 && r1.qtyOther === 20);
 check('LƯU: noteUses ghi theo (phiếu, lô) + sources phân bổ FIFO từ phiếu nt-1 (k-1, k-3)',
   Array.isArray(r1.noteUses) && r1.noteUses.length === 2 &&
   r1.noteUses.every(u => u.noteId === 'nt-1') &&
@@ -1032,7 +1030,13 @@ check('CẤU TRÚC (events.js + xuong2.js): nối 2 ô số lượng + hàm lọ
   jsX2.includes('function baoTinhQtyQuery') && jsX2.includes('function baoTinhListMatch') &&
   jsX2.includes('baoTinhQtyMatchVals([it.remaining, it.total], qQty)') && jsX2.includes('plainTxt'));
 check('CẤU TRÚC (styles.css): ô tìm số lượng .al-search-qty dùng chung', cssHtml.includes('.al-search-qty {'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v561', /nha-may-ngoc-son-v561/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v563', /nha-may-ngoc-son-v563/.test(swJs));
+check('CẤU TRÚC BÀO TINH: Loại hẳn thay Khác, bỏ ghi chú riêng và gom vào pool Nan',
+  jsX2.includes('<th title="Số thanh Loại hẳn">Loại hẳn</th>') &&
+  !jsX2.includes('placeholder="nội dung khác…"') &&
+  jsX2.includes('Bào Tinh: gom qtyOther (Loại hẳn)') &&
+  jsX2.includes('r.inSizeKey') &&
+  jsX2.includes('Thanh Tóp lấy kích thước thanh thô đầu vào'));
 console.log(`\nKẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail > 0) process.exit(1);
 

@@ -505,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v579/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v581/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -1167,12 +1167,19 @@ check('K22: state trống → hiển thị nút Xuất hàng / Tiêu hủy (khô
 check('K23: hàm đồng bộ ô nhập form được export + events nối change/input cho cả dòng legacy và dòng mới',
   typeof x1.x1KhoSyncFormFields === 'function' &&
   eventsSrc.includes('x1KhoSyncFormFields') &&
-  eventsSrc.includes("'x1-kho-export-material', 'x1-kho-export-size', 'x1-kho-export-qty', 'x1-kho-export-note'") &&
+  eventsSrc.includes("'x1-kho-export-material', 'x1-kho-export-size', 'x1-kho-export-qty', 'x1-kho-export-note', 'x1-kho-export-date'") &&
   eventsSrc.includes('data-x1-kho-export-line-material') &&
   eventsSrc.includes('data-x1-kho-export-line-size') &&
   eventsSrc.includes('data-x1-kho-export-line-qty') &&
   eventsSrc.includes('data-x1-kho-export-line-note') &&
   eventsSrc.includes("['change', 'input']"));
+check('K23D: form phiếu Kho Nan có ngày local, validate và lưu date thay vì createdAt',
+  khoStatsOpen.includes('id="x1-kho-export-date"') &&
+  x2Src.includes('date: f.date') &&
+  x2Src.includes('Vui lòng chọn ngày xuất/tiêu hủy hợp lệ') &&
+  x2Src.includes('const backupRaw = JSON.stringify(next)') &&
+  x2Src.includes("trackDeleted('x1KhoExports'") &&
+  x2Src.includes("untrackDeleted('x1KhoExports'"));
 // Lưu giao dịch CHẠY THẬT: ô nhập stub trả giá trị người dùng → sync đọc kịp → không bị
 // toast "Vui lòng chọn nguyên liệu" (lỗi cũ do f.material luôn rỗng) và không "Không đủ tồn"
 // (lỗi cũ do options nguyên liệu không khớp material thực của tồn kho)
@@ -1358,6 +1365,10 @@ check('K24D: backup save/restore và rollback khi localStorage ghi thất bại'
     const rollbackReportsRecoveryVerify = x2Src.includes('const mainRestored = x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);') &&
       x2Src.includes('const backupRestored = x1KhoRestoreRawLocal(X1_KHO_EXPORT_BACKUP_KEY(), oldBackupRaw);') &&
       x2Src.includes('if (!mainRestored || !backupRestored)');
+    const deleteTombstoneRollback = x2Src.includes("trackDeleted('x1KhoExports', [id].filter(Boolean))") &&
+      x2Src.includes("untrackDeleted('x1KhoExports', [id].filter(Boolean))") &&
+      x2Src.includes("trackDeleted('x1KhoExports', ids)") &&
+      x2Src.includes("untrackDeleted('x1KhoExports', ids)");
     state.releaseReadOnly = false;
     if (typeof window !== 'undefined') {
       window.__BAMBU_RELEASE_READ_ONLY__ = false;
@@ -1369,11 +1380,11 @@ check('K24D: backup save/restore và rollback khi localStorage ghi thất bại'
     localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, JSON.stringify(old));
     const committed = x1.x1KhoCommitExportState(next);
     const backupRaw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS + '_last_good_v1');
-    const backupOk = !!backupRaw && JSON.parse(backupRaw)[0].id === 'old-good';
+    const backupOk = !!backupRaw && JSON.parse(backupRaw)[0].id === 'next-save';
     const mainOk = committed && JSON.parse(localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS))[0].id === 'next-save';
     localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, '{bad-json');
     x1.loadX1KhoExports();
-    const restoredByLoad = (state.x1KhoExports || [])[0]?.id === 'old-good';
+    const restoredByLoad = (state.x1KhoExports || [])[0]?.id === 'next-save';
     state.x1KhoExports = old;
     localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, JSON.stringify(old));
     const originalSetItem = localStorage.setItem;
@@ -1383,7 +1394,7 @@ check('K24D: backup save/restore và rollback khi localStorage ghi thất bại'
     localStorage.setItem = originalSetItem;
     const rolledBack = JSON.stringify(state.x1KhoExports) === before;
     return safeImportUsed && backupIsBestEffort && mainCatchReportsDetails && restoreVerifies && rollbackReportsRecoveryVerify &&
-      backupOk && mainOk && restoredByLoad && !failed && rolledBack &&
+      deleteTombstoneRollback && backupOk && mainOk && restoredByLoad && !failed && rolledBack &&
       typeof x1.x1KhoRestoreLastExportBackup === 'function';
   })());
 check('K24F: tồn theo nhóm rộng Vầu cộng đúng tên exact và matrix width/len/kinds khớp exact',
@@ -1964,10 +1975,10 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khớp v579',
-  APP_VERSION === 'v579' &&
-  swJs.includes('nha-may-ngoc-son-v579') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v579'"));
+check('L13: PWA/cache + APP_VERSION khớp v581',
+  APP_VERSION === 'v581' &&
+  swJs.includes('nha-may-ngoc-son-v581') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v581'"));
 check('K24-KHO-UI: ma trận kho có nhãn phân loại, tồn kho và tổng thẻ',
   x2Src.includes('x1KhoMatCategoryOf') &&
   x2Src.includes('Chiều dài') &&

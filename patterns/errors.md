@@ -1,4 +1,11 @@
 # Kho Nan Xưởng 1 — readback main không retry hoặc che dữ liệu
+
+## Kho Nan Xưởng 1 — rollback tombstone sau commit xóa thất bại
+- **Mô tả lỗi:** Tombstone được đánh dấu trước commit xóa/hoàn tác, nhưng commit thất bại vẫn để tombstone tồn tại dù record vẫn còn.
+- **Vị trí:** `js/xuong2.js` các hàm `x1KhoDeleteExport`, `x1KhoDeleteExportBatch`, `x1KhoUndoExportBatch`.
+- **Nguyên nhân:** Luồng chỉ kiểm tra kết quả commit để hiện toast, không gỡ tombstone khi commit trả về false.
+- **Cách sửa:** Sau khi track ids, nếu `x1KhoCommitExportState(next)` false thì `untrackDeleted('x1KhoExports', ids)` ngay lập tức; commit thành công vẫn giữ toast và backup-main behavior.
+- **Retrospective:** Mọi trackDeleted được đặt trước write phải có rollback rõ ràng trên nhánh commit false; guard bằng static assertion trong `tests/xuong1.test.mjs`.
 - **Mô tả lỗi:** Verify main chỉ đọc một lần bằng `localStorage.getItem`; mismatch không tự ghi lại và lỗi trước đây chỉ báo chuỗi chung.
 - **Vị trí:** `js/xuong2.js` `x1KhoCommitExportState`; assertion `tests/xuong1.test.mjs` K24D.
 - **Nguyên nhân:** Thiếu helper verify bắt lỗi đọc và thiếu vòng retry có giới hạn sau mismatch; catch rollback không cung cấp metadata mismatch an toàn.

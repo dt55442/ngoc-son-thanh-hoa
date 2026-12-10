@@ -1,3 +1,9 @@
+# 2026-12-10 — Kho Nan: rollback tombstone khi commit thất bại
+- [x] Xóa đơn, batch và undo batch gỡ tombstone nếu commit trả false.
+- [x] Giữ toast success và backup-next behavior.
+- [x] Thêm assertion rollback và bump PWA/cache v581.
+- [x] Syntax check và hai suite test focused pass.
+
 # 2026-12-10 — Storage interceptor và verify Kho Nan X1
 - [x] Core interceptor ghi native localStorage đồng bộ trước, giữ quota exception, mirror IndexedDB KV bất đồng bộ.
 - [x] Commit Kho Nan X1 đọc main 2 readbacks mỗi attempt, chấp nhận nếu một trong hai khớp mainRaw, chỉ throw sau 2 attempt; metadata actualLength/actualEqualsOld.

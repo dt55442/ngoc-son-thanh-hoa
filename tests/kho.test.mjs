@@ -815,9 +815,9 @@ check('CẤU TRÚC (export-xlsx.js): có nguồn xuất "kho" + dùng khoLedgerE
 check('NHẬP NHANH PHIẾU XUẤT: có bảng kê nhiều dòng và điều khiển thêm dòng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v579', /nha-may-ngoc-son-v579/.test(swJs));
-check('CẤU TRÚC (PWA): APP_VERSION v579 khớp CACHE_NAME v579',
-jsState.includes("APP_VERSION = 'v579'") && /nha-may-ngoc-son-v579/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v581', /nha-may-ngoc-son-v581/.test(swJs));
+check('CẤU TRÚC (PWA): APP_VERSION v581 khớp CACHE_NAME v581',
+jsState.includes("APP_VERSION = 'v581'") && /nha-may-ngoc-son-v581/.test(swJs));
 check('CẤU TRÚC KHO: ma trận dùng grid và toggle không ghi đè chip arrays',
   jsXuong2.includes('x1-kho-matrix-grid') &&
   jsXuong2.includes('x1-kho-matrix-grid-head') &&

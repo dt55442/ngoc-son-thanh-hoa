@@ -2687,7 +2687,7 @@ function rafDebounced(callback) {
     });
     // ── KHO NAN XƯỞNG 1 — ghi lựa chọn của 4 ô nhập form xuất kho vào STATE ngay khi đổi ──
     // (form bị renderAll dựng lại bất cứ lúc nào — không ghi state là mất lựa chọn)
-    const x1KhoFieldIds = ['x1-kho-export-material', 'x1-kho-export-size', 'x1-kho-export-qty', 'x1-kho-export-note'];
+    const x1KhoFieldIds = ['x1-kho-export-material', 'x1-kho-export-size', 'x1-kho-export-qty', 'x1-kho-export-note', 'x1-kho-export-date'];
     ['change', 'input'].forEach(evt => document.addEventListener(evt, e => {
       if (e.target && x1KhoFieldIds.includes(e.target.id)) x1KhoSyncFormFields();
     }));

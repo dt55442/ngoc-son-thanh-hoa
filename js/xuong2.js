@@ -22645,6 +22645,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function x1KhoOpenExportForm(type) {
     state.x1KhoExportForm = {
       type,
+      date: x1KhoLocalToday(),
       activeLength: 0,
       lengths: [],
       widths: [],
@@ -22656,6 +22657,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function x1KhoCloseExportForm() {
     state.x1KhoExportForm = {
       type: '',
+      date: x1KhoLocalToday(),
       activeLength: 0,
       lengths: [],
       widths: [],
@@ -22664,8 +22666,12 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     };
     renderX1KhoCard();
   }
+  function x1KhoLocalToday() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
   function x1KhoNormalizeExportForm(f) {
-    if (!f) return { type: '', material: '', activeLength: 0, lengths: [], widths: [], lines: [{ material: '', width: 0, len: 0, qty: 0, classes: {}, note: '' }], note: '' };
+    if (!f) return { type: '', date: x1KhoLocalToday(), material: '', activeLength: 0, lengths: [], widths: [], lines: [{ material: '', width: 0, len: 0, qty: 0, classes: {}, note: '' }], note: '' };
     let lines = Array.isArray(f.lines) ? f.lines : null;
     if (!lines) {
       lines = [{
@@ -22699,6 +22705,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     lengths = activeLength ? [activeLength] : [];
     return {
       type: f.type || '',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(f.date || '').trim()) ? String(f.date).trim() : x1KhoLocalToday(),
       material: String(f.material || (lines[0] && lines[0].material) || ''),
       activeLength,
       lengths,
@@ -22939,6 +22946,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         <span class="x1-kho-export-type ${f.type === 'xuat' ? 'is-xuat' : 'is-tieu-huy'}">${f.type === 'xuat' ? '📤 Xuất hàng' : '🗑️ Tiêu hủy'}</span>
         <button class="x1-kho-export-close" title="Đóng" data-x1-kho-export-close>×</button>
       </div>
+      <div class="x1-kho-export-date-zone form-group">
+        <label for="x1-kho-export-date">Ngày xuất/tiêu hủy</label>
+        <input type="date" id="x1-kho-export-date" class="form-control" value="${escapeHTML(f.date)}">
+      </div>
       <div class="x1-kho-matrix-declare">
         <div class="form-group x1-kho-matrix-material-zone">
           <label>Loại nguyên liệu</label>
@@ -23084,6 +23095,16 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
     state.x1KhoExportForm = f;
     if (!f.type) { showToast('Vui lòng chọn loại giao dịch.', 'error'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.date || '').trim())) {
+      showToast('Vui lòng chọn ngày xuất/tiêu hủy hợp lệ.', 'error');
+      return;
+    }
+    const dateParts = String(f.date).split('-').map(Number);
+    const dateCheck = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+    if (dateCheck.getFullYear() !== dateParts[0] || dateCheck.getMonth() !== dateParts[1] - 1 || dateCheck.getDate() !== dateParts[2]) {
+      showToast('Vui lòng chọn ngày xuất/tiêu hủy hợp lệ.', 'error');
+      return;
+    }
     if (!f.lines.length) { showToast('Vui lòng thêm ít nhất một dòng.', 'error'); return; }
 
     const summary = x1WarehouseStockSummary();
@@ -23207,7 +23228,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     aggregates.forEach(line => {
       records.push({
         id: 'x1ke-' + now.getTime() + '-' + Math.floor(Math.random() * 100000),
-        date: createdAt.slice(0, 10),
+        date: f.date,
         type: f.type,
         material: line.material,
         width: line.width,
@@ -23321,7 +23342,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return false;
     }
 
-    const backupRaw = JSON.stringify(oldState);
+    const backupRaw = JSON.stringify(next);
     try {
       if (!safeSetItemWithRecovery(X1_KHO_EXPORT_BACKUP_KEY(), backupRaw, 'bản dự phòng Kho Nan Xưởng 1')) {
         throw new Error('backup write failed');
@@ -23346,6 +23367,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function x1KhoSyncMatrixCardsOnly() {
     const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
     if (!f.type) return f;
+    const dateInput = document.getElementById('x1-kho-export-date');
+    if (dateInput) f.date = dateInput.value || x1KhoLocalToday();
     const matrixMat = document.querySelector('[data-x1-kho-matrix-material]');
     if (matrixMat) f.material = matrixMat.value;
     const cards = document.querySelectorAll('[data-x1-kho-matrix-card]');
@@ -23403,6 +23426,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function x1KhoSyncFormFields() {
     const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
     if (!f.type) return;
+    const dateInput = document.getElementById('x1-kho-export-date');
+    if (dateInput) f.date = dateInput.value || f.date;
     const matrixMat = document.querySelector('[data-x1-kho-matrix-material]');
     if (matrixMat) f.material = matrixMat.value;
     const matrixCards = document.querySelectorAll('[data-x1-kho-matrix-card]');
@@ -23535,8 +23560,13 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return;
     }
     if (!confirm('Bạn chắc chắn muốn xóa giao dịch này? Số lượng sẽ được hoàn trả vào tồn kho.')) return;
+    trackDeleted('x1KhoExports', [id].filter(Boolean));
     const next = (state.x1KhoExports || []).filter(e => e.id !== id);
-    if (x1KhoCommitExportState(next)) showToast('Đã xóa giao dịch xuất kho.', 'success');
+    if (x1KhoCommitExportState(next)) {
+      showToast('Đã xóa giao dịch xuất kho.', 'success');
+    } else {
+      untrackDeleted('x1KhoExports', [id].filter(Boolean));
+    }
   }
   function x1KhoDeleteExportBatch(batchId) {
     if (x1KhoReadOnlyReason()) {
@@ -23545,8 +23575,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }
     if (!batchId) return;
     if (!confirm('Bạn chắc chắn muốn hủy/xóa toàn bộ phiếu này? Tồn kho sẽ được hoàn trả.')) return;
+    const ids = (state.x1KhoExports || []).filter(e => e.batchId === batchId).map(e => e.id).filter(Boolean);
+    trackDeleted('x1KhoExports', ids);
     const next = (state.x1KhoExports || []).filter(e => e.batchId !== batchId);
-    if (x1KhoCommitExportState(next)) showToast('Đã hủy/xóa toàn bộ phiếu.', 'success');
+    if (x1KhoCommitExportState(next)) {
+      showToast('Đã hủy/xóa toàn bộ phiếu.', 'success');
+    } else {
+      untrackDeleted('x1KhoExports', ids);
+    }
   }
   function x1KhoUndoExportBatch(batchId) {
     if (x1KhoReadOnlyReason()) {
@@ -23554,8 +23590,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return;
     }
     if (!batchId) return;
+    const ids = (state.x1KhoExports || []).filter(e => e.batchId === batchId).map(e => e.id).filter(Boolean);
+    trackDeleted('x1KhoExports', ids);
     const next = (state.x1KhoExports || []).filter(e => e.batchId !== batchId);
-    if (x1KhoCommitExportState(next)) showToast('Đã hoàn tác toàn bộ phiếu.', 'success');
+    if (x1KhoCommitExportState(next)) {
+      showToast('Đã hoàn tác toàn bộ phiếu.', 'success');
+    } else {
+      untrackDeleted('x1KhoExports', ids);
+    }
   }
   function x1KhoRestoreLastExportBackup() {
     if (x1KhoReadOnlyReason()) {
@@ -23583,6 +23625,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return;
     }
     state.x1KhoExports = backup.map(rec => ({ ...rec }));
+    untrackDeleted('x1KhoExports', backup.map(rec => rec && rec.id).filter(Boolean));
     logDataChange(['x1KhoExports']);
     if (state.fileStorage && state.fileStorage.connected) { storageModule().then(m => m && m.writeDataToFile()).catch(() => {}); }
     firePushSync();

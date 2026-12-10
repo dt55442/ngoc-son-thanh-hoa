@@ -6,7 +6,7 @@
   // PHIÊN BẢN GIAO DIỆN ĐANG CHẠY — PHẢI khớp CACHE_NAME của sw.js (quy tắc 1).
   // Hiện ở menu ⋮ để so giữa các máy: máy nào số cũ = đang chạy bundle cũ
   // (nguyên nhân 18/10/2026: web hiện 15 công đoạn trong khi máy chạy 14).
-  const APP_VERSION = 'v579';
+  const APP_VERSION = 'v581';
   const RELEASE_SCHEMA_VERSION = 1;
 
   // LocalStorage Keys
@@ -411,7 +411,7 @@
     x1NanPlanPeriod: '', // khóa kỳ đang xem: YYYY-Wnn | YYYY-MM | YYYY
     // Trạng thái UI (không bền vững): chi tiết kích thước mở của Vầu/Nứa + form xuất kho đang hiển thị
     x1KhoDetailOpen: { vau: false, nua: false },
-    x1KhoExportForm: { type: '', lines: [{ material: '', width: 0, len: 0, qty: 0, note: '' }], note: '' },
+    x1KhoExportForm: { type: '', date: '', lines: [{ material: '', width: 0, len: 0, qty: 0, note: '' }], note: '' },
     kanbanDensity: 'cards',    // chế độ xem bảng Kanban lô: 'cards' | 'table' (nhớ máy)
     hrCheckins: [],    // [{ id, employeeId, date, in, out, punches, punchTimes[], fileName, createdAt, updatedAt }] — giờ máy chấm công đã nạp
     hrCiAcks: [],      // [{ id, employeeId, date, note, by, at }] — đánh dấu "đã xác nhận" dòng đối chiếu Bố trí ↔ Máy chấm công

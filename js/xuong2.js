@@ -36,6 +36,7 @@ import { applyTombstonesToRecordList, trackDeleted, untrackDeleted } from './tom
 import { hydrateMonthlyDomain, persistMonthlyDomain } from './monthly-domain.js';
 import { mergeRecordsByTimestamp } from './record-merge.js';
 import { reportStorageFailure } from './storage-diagnostics.js';
+import { safeSetItemWithRecovery } from './storage.js';
 // CỜ TÍNH NĂNG (Cài Đặt Hệ Thống): incident-manual = cho phép nhập tay giờ sự cố
 import { applySysAreaDom, flagOn } from './sys-settings.js';
 import { calculateStageDays, calculateVolume, escapeHTML, formatDateDDMMYY, generateBatchCodeYYMMDD, getBatchStageHistory, getHistoryEntryDays, getISOWeekString, incidentApprovedHoursOf, incidentReportStatsOf, setupHScrollNav, showToast, shiftBreakdownHtml, shiftCompareMap, shiftGroupRows, shiftOptionsHtml, shiftSuggestOf, stageEffHours, stageIncidentInputHtml, stageIncidentKey, stageIncidentOf, KHO_METHOD_LABELS, KHO_PURPOSE_LABELS, KHO_PURPOSE_ORDER, KHO_SOURCE_LABELS, khoApprovedScrapNotes, khoApprovedXuatNotes, khoDerivedOutOf, khoFifoAllocation, khoFirstInDateOf, khoInCountOf, khoLastInDateOf, khoLedgerEvents, khoLotRemainingOf, khoNormPurpose, khoOutRoundCountOf, khoOverAllocOf, khoPeriodKeyOf, khoSay2RoundDatesOf, khoStockSummary } from './utils.js';
@@ -23245,9 +23246,15 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   function x1KhoRestoreRawLocal(key, raw) {
     try {
-      if (raw === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, raw);
-    } catch (e) {}
+      if (raw === null) {
+        localStorage.removeItem(key);
+        return localStorage.getItem(key) === null;
+      }
+      if (!safeSetItemWithRecovery(key, raw, 'khôi phục bộ nhớ Kho Nan Xưởng 1')) return false;
+      return localStorage.getItem(key) === raw;
+    } catch (e) {
+      return false;
+    }
   }
   function x1KhoCommitExportState(next) {
     const readOnlyReason = x1KhoReadOnlyReason();
@@ -23263,17 +23270,25 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
 
     try {
       const backupRaw = JSON.stringify(oldState);
-      localStorage.setItem(X1_KHO_EXPORT_BACKUP_KEY(), backupRaw);
+      if (!safeSetItemWithRecovery(X1_KHO_EXPORT_BACKUP_KEY(), backupRaw, 'bản dự phòng Kho Nan Xưởng 1')) {
+        throw new Error('backup write failed');
+      }
       if (localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()) !== backupRaw) throw new Error('backup verify failed');
 
       const mainRaw = JSON.stringify(next);
-      localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw);
+      if (!safeSetItemWithRecovery(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw, 'phiếu Kho Nan Xưởng 1')) {
+        throw new Error('main write failed');
+      }
       if (localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) !== mainRaw) throw new Error('main verify failed');
     } catch (e) {
       state.x1KhoExports = oldState;
-      x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);
-      x1KhoRestoreRawLocal(X1_KHO_EXPORT_BACKUP_KEY(), oldBackupRaw);
-      showToast('Không lưu phiếu Kho Nan: bộ nhớ máy không ghi/verify thành công. Không có thay đổi nào được áp dụng.', 'error');
+      const mainRestored = x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);
+      const backupRestored = x1KhoRestoreRawLocal(X1_KHO_EXPORT_BACKUP_KEY(), oldBackupRaw);
+      if (!mainRestored || !backupRestored) {
+        showToast('Không lưu phiếu Kho Nan: khôi phục hoặc verify localStorage thất bại. Trạng thái bộ nhớ máy có thể không khớp; không có thay đổi nào được áp dụng.', 'error');
+      } else {
+        showToast('Không lưu phiếu Kho Nan: bộ nhớ máy không ghi/verify thành công. Không có thay đổi nào được áp dụng.', 'error');
+      }
       return false;
     }
 

@@ -1045,6 +1045,31 @@ export const RELEASE_SCHEMA_VERSION = 1;
     return !window.__BAMBU_CLOUD_SYNC_FROZEN__ && !!window.__BAMBOO_FIREBASE_READY__ && fbEnabled;
   }
 
+  function waitForInitialFirebaseAuth(timeoutMs = 2500) {
+    try {
+      const auth = window.firebase.auth();
+      return new Promise(resolve => {
+        let settled = false;
+        let unsubscribe = null;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          if (timeoutId) clearTimeout(timeoutId);
+          try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (e) {}
+          resolve();
+        };
+        let timeoutId = setTimeout(finish, Math.max(0, timeoutMs));
+        try {
+          unsubscribe = auth.onAuthStateChanged(() => finish());
+        } catch (e) {
+          finish();
+        }
+      });
+    } catch (e) {
+      return Promise.resolve();
+    }
+  }
+
   async function initFirebase() {
     if (!window.__BAMBOO_FIREBASE_READY__) { console.warn('[FB] SKIP - chế độ OFFLINE'); return false; }
     try { fbDb = window.firebase.firestore(); } catch (e) {
@@ -1053,6 +1078,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
       return false;
     }
     fbEnabled = true;
+    await waitForInitialFirebaseAuth(2500);
     await readCloudReleaseMetadata();
     if (!isReleaseMatched()) {
       console.warn('[FB] Release mismatch/read-only:', fbReleaseInfo.reason);

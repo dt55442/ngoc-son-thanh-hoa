@@ -505,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v575/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v576/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -1333,6 +1333,17 @@ check('K24C: duplicate key cộng tồn và chặn khi tổng vượt tồn đã
   })());
 check('K24D: backup save/restore và rollback khi localStorage ghi thất bại',
   (() => {
+    const safeImportUsed = x2Src.includes("import { safeSetItemWithRecovery } from './storage.js'") &&
+      x2Src.includes('safeSetItemWithRecovery(X1_KHO_EXPORT_BACKUP_KEY()') &&
+      x2Src.includes('safeSetItemWithRecovery(STORAGE_KEY_X1_KHO_EXPORTS');
+    const restoreVerifies = x2Src.includes('if (raw === null)') &&
+      x2Src.includes('localStorage.removeItem(key);') &&
+      x2Src.includes('return localStorage.getItem(key) === null;') &&
+      x2Src.includes("safeSetItemWithRecovery(key, raw, 'khôi phục bộ nhớ Kho Nan Xưởng 1')") &&
+      x2Src.includes('return localStorage.getItem(key) === raw;');
+    const rollbackReportsRecoveryVerify = x2Src.includes('const mainRestored = x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);') &&
+      x2Src.includes('const backupRestored = x1KhoRestoreRawLocal(X1_KHO_EXPORT_BACKUP_KEY(), oldBackupRaw);') &&
+      x2Src.includes('if (!mainRestored || !backupRestored)');
     state.releaseReadOnly = false;
     if (typeof window !== 'undefined') {
       window.__BAMBU_RELEASE_READ_ONLY__ = false;
@@ -1357,7 +1368,7 @@ check('K24D: backup save/restore và rollback khi localStorage ghi thất bại'
     const failed = x1.x1KhoCommitExportState(next);
     localStorage.setItem = originalSetItem;
     const rolledBack = JSON.stringify(state.x1KhoExports) === before;
-    return backupOk && mainOk && restoredByLoad && !failed && rolledBack &&
+    return safeImportUsed && restoreVerifies && rollbackReportsRecoveryVerify && backupOk && mainOk && restoredByLoad && !failed && rolledBack &&
       typeof x1.x1KhoRestoreLastExportBackup === 'function';
   })());
 check('K24F: tồn theo nhóm rộng Vầu cộng đúng tên exact và matrix width/len/kinds khớp exact',
@@ -1938,10 +1949,10 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khớp v575',
-  APP_VERSION === 'v575' &&
-  swJs.includes('nha-may-ngoc-son-v575') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v575'"));
+check('L13: PWA/cache + APP_VERSION khớp v576',
+  APP_VERSION === 'v576' &&
+  swJs.includes('nha-may-ngoc-son-v576') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v576'"));
 check('K24-KHO-UI: ma trận kho có nhãn phân loại, tồn kho và tổng thẻ',
   x2Src.includes('x1KhoMatCategoryOf') &&
   x2Src.includes('Chiều dài') &&

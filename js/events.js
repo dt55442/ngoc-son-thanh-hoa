@@ -78,6 +78,17 @@ import { captureAutoBackup, closeAutoBackupModal, closeCloudBackupModal, openAut
 import { closeSaveLocalModal, disconnectDataFolder, exportToJSON, handleImportJSON, loadDataFromLocalFile, openSaveLocalModal, saveData, saveDataToLocalFile, selectDataFolder } from './storage.js';
 import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from './utils.js';
 
+function rafDebounced(callback) {
+  let frameId = 0;
+  return (...args) => {
+    if (frameId) return;
+    frameId = requestAnimationFrame(() => {
+      frameId = 0;
+      callback(...args);
+    });
+  };
+}
+
   // ─── UNDO / HOÀN TÁC ──────────────────────────────────────────
   let _lastUndoBatchesSig = null; // chữ ký batches của entry undo gần nhất
   // ═════════════════════════════════════════════════════════════════════════
@@ -518,7 +529,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     safeOn('al-grid-help-btn', 'click', alGridToggleHelp);
     safeOn('al-grid-help-close', 'click', alGridCloseHelp);
     // DROPDOWN NỔI danh sách nguồn: neo lại khi CUỘN bất kỳ vùng nào / đổi cỡ màn hình
-    window.addEventListener('scroll', () => alPositionSourcePanel(), true);
+    window.addEventListener('scroll', rafDebounced(() => alPositionSourcePanel()), true);
     window.addEventListener('resize', () => alPositionSourcePanel());
     // Vị trí: nút chọn → chips LS1..LS15 + nút "Thêm" (khai báo vị trí mới)
     safeOn('al-location-btn', 'click', alToggleLocationPanel);
@@ -1412,7 +1423,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // Dropdown nổi "Đầu vào kiểm" (portal ra body, position:fixed): neo lại đúng
     // chỗ nút khi CUỘN bất kỳ vùng nào (capture bắt cả cuộn trong .qc-detail-content)
     // và khi THAY ĐỔI CỠ màn hình.
-    window.addEventListener('scroll', positionQcFinalPicker, true);
+    window.addEventListener('scroll', rafDebounced(positionQcFinalPicker), true);
     window.addEventListener('resize', positionQcFinalPicker);
 
     // ── Modal tạo dòng theo tuần: đổi Năm/Tuần → nạp lại danh sách kế hoạch ──
@@ -3144,7 +3155,7 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     // Chọn thanh: nút mở DANH SÁCH THẺ — bấm 1 thẻ = CHỌN, bấm lần nữa = BỎ CHỌN
     safeOn('x2-btinh-picker-btn', 'click', x2BaoTinhTogglePicker);
     // Dropdown NỔI: neo lại khi CUỘN bất kỳ vùng nào / đổi cỡ màn hình
-    window.addEventListener('scroll', () => x2FloatRepositionAll(), true);
+    window.addEventListener('scroll', rafDebounced(() => x2FloatRepositionAll()), true);
     window.addEventListener('resize', () => x2FloatRepositionAll());
     safeOn('x2-btinh-search', 'input', renderX2BaoTinhList);   // ô tìm nhanh lọc thẻ (CHỮ — bỏ dấu)
     // Ô TÌM THEO SỐ LƯỢNG (tách riêng): CHỈ khớp số lượng — lọc KẾT HỢP với ô tìm nhanh (VÀ)

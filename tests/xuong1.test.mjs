@@ -93,7 +93,7 @@ const historySrc = fs.readFileSync(new URL('../js/history.js', import.meta.url),
 
 const { state, APP_VERSION, STORAGE_KEY_STAGE_WS, STORAGE_KEY_XUONG1_CAT_ONG,
         STORAGE_KEY_XUONG1_SAY_SINH, STORAGE_KEY_XUONG1_BOC, STORAGE_KEY_X1_RATES,
-        STORAGE_KEY_X1_NAN_PLAN } =
+        STORAGE_KEY_X1_NAN_PLAN, STORAGE_KEY_X1_KHO_EXPORTS } =
   await import('../js/state.js');
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
 state.activeView = 'kanban-view';
@@ -505,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v563/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v575/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -1116,13 +1116,47 @@ check('K20: trạng thái mở form dựa theo STATE, bỏ hẳn kiểm tra clas
 state.x1KhoExportForm = { type: 'xuat', material: '', width: 0, len: 0, qty: 0, note: '' };
 x1.x2CloseOpenCard(); x1.x2OpenCard('x1-kho-card'); // ép vẽ lại (thẻ đang mở từ K19)
 const khoStatsOpen = document.getElementById('x1-kho-stats').innerHTML;
-check('K21: state có type → form giao dịch HIỆN NGAY (có ô nhập + nút Lưu giao dịch)',
+check('K21: state có type → ma trận Loại nguyên liệu/Chiều dài/Bản rộng/Lưu phiếu',
   khoStatsOpen.includes('id="x1-kho-export-form"') &&
   khoStatsOpen.includes('data-x1-kho-export-save') &&
-  khoStatsOpen.includes('Lưu giao dịch') &&
+  khoStatsOpen.includes('Lưu phiếu') &&
+  !khoStatsOpen.includes('Thêm dòng') &&
+  khoStatsOpen.includes('Tổng dòng') &&
+  khoStatsOpen.includes('Tổng kg') &&
+  khoStatsOpen.includes('Loại nguyên liệu') &&
+  khoStatsOpen.includes('Chiều dài') &&
+  khoStatsOpen.includes('Bản rộng') &&
   khoStatsOpen.includes('x1-kho-export-material') &&
   khoStatsOpen.includes('x1-kho-export-size') &&
   khoStatsOpen.includes('x1-kho-export-qty'));
+check('K21A: form kho không giữ nguyên liệu/kích thước đã hết hoặc stale',
+  (() => {
+    state.x1KhoExportForm = {
+      type:'xuat',
+      lines:[{ material:'Nguyên liệu đã hết', width:99, len:99, qty:1, note:'' }],
+      note:''
+    };
+    x1.x2CloseOpenCard(); x1.x2OpenCard('x1-kho-card');
+    let html = document.getElementById('x1-kho-stats').innerHTML;
+    if (html.includes('Nguyên liệu đã hết') || html.includes('99 ly × 99 mm')) return false;
+
+    const real = (x1.x1WarehouseStockSummary().groups || [])
+      .find(g => g.unit === 'kg' && (Number(g.qty) || 0) > 0);
+    if (!real) return false;
+    state.x1KhoExportForm = {
+      type:'xuat',
+      lines:[{ material:String(real.material || ''), width:Number(real.width) || 0, len:Number(real.len) || 0, qty:1, note:'' }],
+      note:''
+    };
+    x1.x2CloseOpenCard(); x1.x2OpenCard('x1-kho-card');
+    html = document.getElementById('x1-kho-stats').innerHTML;
+    const realCat = x1.x1KhoMatCategoryOf(real.material);
+    return (html.includes(String(realCat || '')) || html.includes(String(real.material || ''))) &&
+      html.includes('Chiều dài') &&
+      html.includes('Bản rộng') &&
+      html.includes('Tồn ') &&
+      (html.includes('A') || html.includes('KL Bó') || html.includes('Loại'));
+  })());
 state.x1KhoExportForm = { type: '', material: '', width: 0, len: 0, qty: 0, note: '' };
 x1.x2CloseOpenCard(); x1.x2OpenCard('x1-kho-card'); // ép vẽ lại (renderX1KhoCard không export)
 const khoStatsClosed = document.getElementById('x1-kho-stats').innerHTML;
@@ -1130,10 +1164,14 @@ check('K22: state trống → hiển thị nút Xuất hàng / Tiêu hủy (khô
   khoStatsClosed.includes('data-x1-kho-export-open="xuat"') &&
   khoStatsClosed.includes('data-x1-kho-export-open="tieu-huy"') &&
   !khoStatsClosed.includes('x1-kho-export-save'));
-check('K23: hàm đồng bộ ô nhập form được export + events nối change/input cho cả 4 ô',
+check('K23: hàm đồng bộ ô nhập form được export + events nối change/input cho cả dòng legacy và dòng mới',
   typeof x1.x1KhoSyncFormFields === 'function' &&
   eventsSrc.includes('x1KhoSyncFormFields') &&
   eventsSrc.includes("'x1-kho-export-material', 'x1-kho-export-size', 'x1-kho-export-qty', 'x1-kho-export-note'") &&
+  eventsSrc.includes('data-x1-kho-export-line-material') &&
+  eventsSrc.includes('data-x1-kho-export-line-size') &&
+  eventsSrc.includes('data-x1-kho-export-line-qty') &&
+  eventsSrc.includes('data-x1-kho-export-line-note') &&
   eventsSrc.includes("['change', 'input']"));
 // Lưu giao dịch CHẠY THẬT: ô nhập stub trả giá trị người dùng → sync đọc kịp → không bị
 // toast "Vui lòng chọn nguyên liệu" (lỗi cũ do f.material luôn rỗng) và không "Không đủ tồn"
@@ -1145,13 +1183,247 @@ document.getElementById('x1-kho-export-qty').value = '10';
 document.getElementById('x1-kho-export-note').value = 'bán thử';
 state.x1KhoExportForm = { type: 'xuat', material: '', width: 0, len: 0, qty: 0, note: '' };
 state.x1KhoExports = [];
+state.releaseReadOnly = false;
+if (typeof window !== 'undefined') {
+  window.__BAMBU_RELEASE_READ_ONLY__ = false;
+  window.__BAMBU_CLOUD_SYNC_FROZEN__ = false;
+}
 x1.x1KhoSaveExport();
 const savedExp = (state.x1KhoExports || [])[0] || {};
-check('K24: Lưu giao dịch đọc đúng ô nhập (nguyên liệu/kích thước/SL/ghi chú) và trừ tồn',
+check('K24: Lưu phiếu legacy đọc đúng ô nhập (nguyên liệu/kích thước/SL/ghi chú) và trừ tồn',
   !!savedExp.id && savedExp.type === 'xuat' && savedExp.material === khoMat &&
   savedExp.width === 11 && savedExp.len === 50 && savedExp.qty === 10 &&
   savedExp.note === 'bán thử' && savedExp.unit === 'kg' &&
   x1.x1WarehouseStockSummary().totalKg === 42); // 52 − 10 đã xuất
+check('K24A: ma trận giữ fallback legacy và không còn dòng/thêm thủ công',
+  (() => {
+    state.x1KhoExportForm = { type: 'xuat', material: khoMat, width: 11, len: 50, qty: 5, note: 'legacy' };
+    const fallback = x1.x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    const html = x1.x1KhoExportFormHtml();
+    return fallback.lines.length === 1 &&
+      fallback.lines[0].qty === 5 &&
+      !html.includes('Thêm dòng') &&
+      html.includes('Tổng dòng') &&
+      html.includes('Tổng kg');
+  })());
+check('K24-MATRIX-BIND: source bind chip, bỏ document delegation và render gọi binding',
+ (() => {
+   const source = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+   const events = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
+   return source.includes('function x1KhoBindMatrixChipEvents()') &&
+     source.includes('button[data-x1-kho-matrix-length]') &&
+     source.includes('button[data-x1-kho-matrix-width]') &&
+     source.includes('clone.addEventListener') &&
+     source.includes('x1KhoBindMatrixChipEvents();') &&
+     !events.includes("closest('[data-x1-kho-matrix-length]')") &&
+     !events.includes("closest('[data-x1-kho-matrix-width]')");
+ })());
+check('K24-MATRIX-TOGGLE: helper đồng bộ thẻ, toggle length/width giữ state và xóa đúng line',
+  (() => {
+    if (typeof x1.x1KhoSyncMatrixCardsOnly !== 'function') return false;
+    state.x1KhoExportForm = {
+      type: 'xuat', material: 'Vầu',
+      lengths: [1200, 1300], widths: [10, 12],
+      lines: [
+        { material: 'Vầu', width: 10, len: 1200, qty: 5, classes: { A: 5 }, note: 'keep-a' },
+        { material: 'Vầu', width: 12, len: 1300, qty: 7, classes: { B: 7 }, note: 'keep-b' }
+      ],
+      note: ''
+    };
+    const cardClass = id => ({
+      getAttribute: k => k === 'data-x1-kho-matrix-card' ? id : null,
+      querySelectorAll: sel => sel === '[data-x1-kho-matrix-class]' ? [] : [],
+      querySelector: sel => sel.startsWith('[data-x1-kho-matrix-note') ? { value: 'from-card' } : null
+    });
+    const oldQueryAll = document.querySelectorAll;
+    document.querySelectorAll = sel => {
+      if (sel !== '[data-x1-kho-matrix-card]') return [];
+      const f = state.x1KhoExportForm;
+      const cards = [];
+      (f.widths || []).forEach(w => (f.lengths || []).forEach(l => cards.push(cardClass(`${w}|${l}`))));
+      return cards;
+    };
+    const oldQuery = document.querySelector;
+    document.querySelector = sel => sel === '[data-x1-kho-matrix-material]' ? { value: 'Vầu' } : null;
+    x1.x1KhoSyncMatrixCardsOnly();
+    x1.x1KhoToggleMatrixLength(1300);
+    const lenState = state.x1KhoExportForm;
+    x1.x1KhoToggleMatrixWidth(12);
+    const widthState = state.x1KhoExportForm;
+    document.querySelectorAll = oldQueryAll;
+    document.querySelector = oldQuery;
+    return lenState.activeLength === 1300 &&
+      JSON.stringify(lenState.lengths) === JSON.stringify([1300]) &&
+      widthState.widths.includes(10) && !widthState.widths.includes(12) &&
+      widthState.material === 'Vầu' &&
+      !widthState.lines.some(line => Number(line.width) === 12);
+  })());
+check('K24B: lưu batch nhiều dòng gom duplicate key và batchId, tổng tồn giảm đúng',
+  (() => {
+    state.releaseReadOnly = false;
+    if (typeof window !== 'undefined') {
+      window.__BAMBU_RELEASE_READ_ONLY__ = false;
+      window.__BAMBU_CLOUD_SYNC_FROZEN__ = false;
+    }
+    state.xuong1LocThanhRecords = [
+      { id:'batch-stock-a', date:'2026-11-20', mode:'loc-thanh', lotCode:'BA',
+        srcType:'Vầu thanh không cạo', qtyOk:40,
+        matrixRows:[{ width:11, len:50, weights:{A:25,A1:15,loai:0} }] },
+      { id:'batch-stock-b', date:'2026-11-20', mode:'loc-thanh', lotCode:'BB',
+        srcType:'Vầu thanh không cạo', qtyOk:20,
+        matrixRows:[{ width:12, len:50, weights:{A:20,loai:0} }] }
+    ];
+    state.x1KhoExports = [];
+    document.getElementById('x1-kho-export-material').value = 'Vầu thanh không cạo';
+    document.getElementById('x1-kho-export-size').value = '11|50';
+    document.getElementById('x1-kho-export-qty').value = '10';
+    document.getElementById('x1-kho-export-note').value = 'dòng một';
+    state.x1KhoExportForm = {
+      type:'xuat',
+      lines:[
+        { material:'Vầu thanh không cạo', width:11, len:50, qty:10, note:'dòng một' },
+        { material:'Vầu thanh không cạo', width:12, len:50, qty:20, note:'dòng hai' }
+      ],
+      note:''
+    };
+    x1.x1KhoSaveExport();
+    const records = state.x1KhoExports || [];
+    const batchIds = [...new Set(records.map(r => r.batchId).filter(Boolean))];
+    const stock = x1.x1WarehouseStockSummary();
+    const group11Qty = stock.groups
+      .filter(g => g.material === 'Vầu thanh không cạo' && g.width === 11 && g.len === 50)
+      .reduce((sum, g) => sum + g.qty, 0);
+    const group12Qty = stock.groups
+      .filter(g => g.material === 'Vầu thanh không cạo' && g.width === 12 && g.len === 50)
+      .reduce((sum, g) => sum + g.qty, 0);
+    return records.length === 2 &&
+      batchIds.length === 1 &&
+      records.every(r => r.unit === 'kg' && r.createdAt && r.updatedAt && r.createdBy) &&
+      group11Qty === 30 &&
+      group12Qty === 0;
+  })());
+check('K24C: duplicate key cộng tồn và chặn khi tổng vượt tồn đã trừ export',
+  (() => {
+    state.releaseReadOnly = false;
+    if (typeof window !== 'undefined') {
+      window.__BAMBU_RELEASE_READ_ONLY__ = false;
+      window.__BAMBU_CLOUD_SYNC_FROZEN__ = false;
+    }
+    state.xuong1LocThanhRecords = [{
+      id:'duplicate-stock', date:'2026-11-21', mode:'loc-thanh', lotCode:'D',
+      srcType:'Vầu thanh không cạo', qtyOk:40,
+      matrixRows:[{ width:11, len:50, weights:{A:25,A1:15,loai:0} }]
+    }];
+    state.x1KhoExports = [];
+    document.getElementById('x1-kho-export-material').value = 'Vầu thanh không cạo';
+    document.getElementById('x1-kho-export-size').value = '11|50';
+    document.getElementById('x1-kho-export-qty').value = '25';
+    document.getElementById('x1-kho-export-note').value = '';
+    state.x1KhoExportForm = {
+      type:'xuat',
+      lines:[
+        { material:'Vầu thanh không cạo', width:11, len:50, qty:25, note:'một' },
+        { material:'Vầu thanh không cạo', width:11, len:50, qty:25, note:'hai' }
+      ],
+      note:''
+    };
+    x1.x1KhoSaveExport();
+    return (state.x1KhoExports || []).length === 0 &&
+      x1.x1WarehouseStockSummary().totalKg === 40;
+  })());
+check('K24D: backup save/restore và rollback khi localStorage ghi thất bại',
+  (() => {
+    state.releaseReadOnly = false;
+    if (typeof window !== 'undefined') {
+      window.__BAMBU_RELEASE_READ_ONLY__ = false;
+      window.__BAMBU_CLOUD_SYNC_FROZEN__ = false;
+    }
+    const old = [{ id:'old-good', date:'2026-11-22', type:'xuat', material:'Vầu', width:11, len:50, qty:3, unit:'kg', note:'good' }];
+    const next = [{ id:'next-save', date:'2026-11-22', type:'xuat', material:'Vầu', width:11, len:50, qty:4, unit:'kg', note:'next' }];
+    state.x1KhoExports = old;
+    localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, JSON.stringify(old));
+    const committed = x1.x1KhoCommitExportState(next);
+    const backupRaw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS + '_last_good_v1');
+    const backupOk = !!backupRaw && JSON.parse(backupRaw)[0].id === 'old-good';
+    const mainOk = committed && JSON.parse(localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS))[0].id === 'next-save';
+    localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, '{bad-json');
+    x1.loadX1KhoExports();
+    const restoredByLoad = (state.x1KhoExports || [])[0]?.id === 'old-good';
+    state.x1KhoExports = old;
+    localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, JSON.stringify(old));
+    const originalSetItem = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error('offline write failure'); };
+    const before = JSON.stringify(state.x1KhoExports);
+    const failed = x1.x1KhoCommitExportState(next);
+    localStorage.setItem = originalSetItem;
+    const rolledBack = JSON.stringify(state.x1KhoExports) === before;
+    return backupOk && mainOk && restoredByLoad && !failed && rolledBack &&
+      typeof x1.x1KhoRestoreLastExportBackup === 'function';
+  })());
+check('K24F: tồn theo nhóm rộng Vầu cộng đúng tên exact và matrix width/len/kinds khớp exact',
+  (() => {
+    const stock = { groups: [
+      { unit:'kg', material:'Vầu xanh', width:11, len:50, kind:'A', qty:30 },
+      { unit:'kg', material:'Vầu đỏ', width:11, len:50, kind:'A1', qty:20 },
+      { unit:'kg', material:'Vầu xanh', width:12, len:60, kind:'A', qty:7 }
+    ] };
+    return x1.x1KhoLineAvailableQty('Vầu', 11, 50, stock) === 50 &&
+      x1.x1KhoLineAvailableQty('Vầu xanh', 11, 50, stock) === 30 &&
+      x1.x1KhoMatrixWidth('Vầu', stock).join(',') === '11,12' &&
+      x1.x1KhoMatrixLen('Vầu', stock).join(',') === '50,60' &&
+      x1.x1KhoMatrixKinds('Vầu xanh', 11, 50, stock).find(k => k.id === 'A')?.qty === 30 &&
+      x1.x1KhoMatrixKinds('Vầu đỏ', 11, 50, stock).find(k => k.id === 'A1')?.qty === 20;
+  })());
+check('K24G: không lưu phiếu khi một loại trong dòng vượt tồn kind',
+  (() => {
+    state.releaseReadOnly = false;
+    if (typeof window !== 'undefined') {
+      window.__BAMBU_RELEASE_READ_ONLY__ = false;
+      window.__BAMBU_CLOUD_SYNC_FROZEN__ = false;
+    }
+    state.xuong1LocThanhRecords = [{
+      id:'kind-over-stock', date:'2026-11-23', mode:'loc-thanh', lotCode:'KO',
+      srcType:'Vầu thanh không cạo', qtyOk:20,
+      matrixRows:[{ width:11, len:50, weights:{A:10,loai:0} }]
+    }];
+    state.x1KhoExports = [];
+    state.x1KhoExportForm = {
+      type:'xuat',
+      lines:[{ material:'Vầu', width:11, len:50, qty:11,
+        classes:{ A:11 }, note:'vượt loại A' }],
+      note:''
+    };
+    x1.x1KhoSaveExport();
+    return (state.x1KhoExports || []).length === 0 &&
+      x1.x1WarehouseStockSummary().totalKg === 10;
+  })());
+check('K24E: releaseReadOnly/window freeze chặn ghi trước khi đổi state hoặc localStorage',
+  (() => {
+    state.releaseReadOnly = true;
+    if (typeof window === 'undefined') global.window = {};
+    window.__BAMBU_CLOUD_SYNC_FROZEN__ = false;
+    window.__BAMBU_RELEASE_READ_ONLY__ = false;
+    state.x1KhoExports = [];
+    localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, '[]');
+    state.x1KhoExportForm = {
+      type:'xuat',
+      lines:[{ material:'Vầu thanh không cạo', width:11, len:50, qty:1, note:'blocked' }],
+      note:''
+    };
+    x1.x1KhoSaveExport();
+    const blockedState = state.x1KhoExports.length === 0;
+    const blockedRaw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) === '[]';
+    const stateReadReason = x1.x1KhoReadOnlyReason();
+    state.releaseReadOnly = false;
+    window.__BAMBU_RELEASE_READ_ONLY__ = true;
+    x1.x1KhoSaveExport();
+    const windowBlocked = state.x1KhoExports.length === 0 &&
+      localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) === '[]';
+    const windowReadReason = x1.x1KhoReadOnlyReason();
+    window.__BAMBU_RELEASE_READ_ONLY__ = false;
+    return blockedState && blockedRaw && windowBlocked &&
+      !!stateReadReason && !!windowReadReason;
+  })());
 check('K25: bấm thẻ/nút Vầu mở POPUP chi tiết (không nở rộng ngay trong thẻ nữa)',
   eventsSrc.includes('[data-x1-kho-detail]') &&
   eventsSrc.includes('.x1-kho-detail-wrap') &&
@@ -1159,10 +1431,13 @@ check('K25: bấm thẻ/nút Vầu mở POPUP chi tiết (không nở rộng nga
   eventsSrc.includes('x1KhoCloseDetail') &&
   !x2Src.includes("${detailOpen.vau ? x1KhoDetailHtml('Vầu') : ''}") &&
   !x2Src.includes("${detailOpen.nua ? x1KhoDetailHtml('Nứa') : ''}"));
-check('K26: nút đổ màu gradient + hiệu ứng nổi (hover translateY + shadow, tắt khi Giảm Hiệu Ứng)',
+check('K26: nút Kho Nan dùng màu semantic không gradient + hiệu ứng nổi (hover translateY + shadow, tắt khi Giảm Hiệu Ứng)',
   stylesCss.includes('.x1-kho-export-toolbar .btn-success {') &&
-  stylesCss.includes('linear-gradient(135deg, #16a34a') &&
+  stylesCss.includes('background: #15803d') &&
   stylesCss.includes('.x1-kho-export-toolbar .btn-danger {') &&
+  !stylesCss.includes('linear-gradient(135deg, #16a34a') &&
+  !stylesCss.includes('linear-gradient(135deg, #ef4444') &&
+  !stylesCss.includes('linear-gradient(135deg, #0ea5e9') &&
   stylesCss.includes('.x1-kho-export-actions .btn-primary {') &&
   stylesCss.includes('.x1-kho-history-table .btn-danger {') &&
   stylesCss.includes('.x1-kho-kpi-toggle:hover {') &&
@@ -1183,6 +1458,15 @@ check('K29: #x1-kho-stats ép display:block (không còn bị grid .material-sta
 // POPUP chi tiết: bấm Vầu → đổ bảng vào #x1-kho-detail-body + hiện overlay .show
 state.x1KhoExports = []; state.x1KhoExportForm = { type: '', material: '', width: 0, len: 0, qty: 0, note: '' };
 state.x1KhoDetailOpen = { vau: false, nua: false };
+state.xuong1LocThanhRecords = [
+  { id:'warehouse-loc-thanh', date:'2026-11-10', mode:'loc-thanh',
+    lotCode:'W01', srcType:'Vầu thanh không cạo', qtyIn:50, qtyOk:40, qtyLoai:5,
+    matrixRows:[{ width:11, len:50, weights:{A:25,A1:15,loai:5} }] },
+  { id:'warehouse-bo-xo', date:'2026-11-11', mode:'bo-xo', lotCode:'W02', qtyIn:15, qtyOk:12, qtyLoai:3 },
+  { id:'warehouse-legacy-count', date:'2026-11-12', mode:'loc-thanh',
+    lotCode:'W03', qtyIn:10, qtyOk:3, qtyLoai:1,
+    matrixRows:[{len:60, counts:{A:3,loai:1}}] }
+];
 x1.x1KhoOpenDetail('Vầu');
 const khoDetailBody = document.getElementById('x1-kho-detail-body').innerHTML;
 const khoOverlay = document.getElementById('modal-x1-kho-detail');
@@ -1654,10 +1938,57 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khớp v563',
-  APP_VERSION === 'v563' &&
-  swJs.includes('nha-may-ngoc-son-v563') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v563'"));
+check('L13: PWA/cache + APP_VERSION khớp v575',
+  APP_VERSION === 'v575' &&
+  swJs.includes('nha-may-ngoc-son-v575') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v575'"));
+check('K24-KHO-UI: ma trận kho có nhãn phân loại, tồn kho và tổng thẻ',
+  x2Src.includes('x1KhoMatCategoryOf') &&
+  x2Src.includes('Chiều dài') &&
+  x2Src.includes('Bản rộng') &&
+  x2Src.includes('Tồn ${fmtKg') &&
+  x2Src.includes('Tổng thẻ') &&
+  x2Src.includes('x1KhoLineAvailableQty') &&
+  x2Src.includes('x1-kho-matrix-grid') &&
+  x2Src.includes('x1-kho-matrix-grid-head') &&
+  x2Src.includes('x1-kho-matrix-grid-active') &&
+  x2Src.includes('Đang xem chiều dài · nhập bản rộng bên dưới') &&
+  x2Src.includes('x1-kho-matrix-grid-cell') &&
+  x2Src.includes('x1-kho-matrix-material-zone') &&
+  x2Src.includes('x1-kho-matrix-length-zone') &&
+  x2Src.includes('x1-kho-matrix-width-zone') &&
+  stylesCss.includes('grid-template-columns: minmax(0, 1fr) minmax(260px, 320px)') &&
+  stylesCss.includes('x1-kho-matrix-length-zone .x1-kho-chip-row') &&
+  stylesCss.includes('flex-wrap: nowrap') &&
+  stylesCss.includes('overflow-x: auto') &&
+  stylesCss.includes('white-space: nowrap') &&
+  !stylesCss.slice(stylesCss.indexOf('.x1-kho-matrix-picker'), stylesCss.indexOf('.x1-kho-chip', stylesCss.indexOf('.x1-kho-matrix-picker'))).includes('84px') &&
+  x2Src.includes('f.lengths =') && x2Src.includes('f.widths =') &&
+  !x2Src.includes('f.lengths = [...new Set(f.lines') &&
+  !x2Src.includes('f.widths = [...new Set(f.lines') &&
+  !x2Src.includes('class="x1-kho-export-stock') &&
+  stylesCss.includes('.x1-kho-export-available'));
+check('K24-KHO-QTY: helper khớp nguyên liệu/kích thước/đơn vị kg',
+  (() => {
+    const summary = { groups: [
+      { material: 'Vầu A', width: 11, len: 50, unit: 'kg', qty: 42 },
+      { material: 'Vầu A', width: 12, len: 50, unit: 'kg', qty: 17 },
+      { material: 'Vầu A', width: 11, len: 50, unit: 'SL', qty: 999 }
+    ] };
+    return x1.x1KhoLineAvailableQty('Vầu A', 11, 50, summary) === 42 &&
+      x1.x1KhoLineAvailableQty('Vầu A', 12, 50, summary) === 17 &&
+      x1.x1KhoLineAvailableQty('Nứa A', 11, 50, summary) === 0;
+  })());
+check('K24-KHO-BADGE: update totals cập nhật badge, guard DOM stub',
+  (() => {
+    state.x1KhoExportForm = { type: 'xuat', lines: [{ material: '', width: 0, len: 0, qty: 99, note: '' }] };
+    try {
+      x1.x1KhoUpdateExportTotals();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  })());
 check('L14: quyền + mapping export + báo cáo kế hoạch X1 đúng',
   (() => {
     state.x1NanPlans = [

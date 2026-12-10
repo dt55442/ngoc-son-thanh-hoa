@@ -382,7 +382,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: đường NHẬN không còn dùng add-only (mọi bản sửa đều được xét)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v561/.test(sw));
+  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v564/.test(sw));
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');
@@ -686,9 +686,9 @@ await (async () => {
   check('J9: hr recovery persistence không dùng dropMissing=true',
     /hrSaveRecoveryUnionToRepo/.test(hrSrc) &&
     /dropMissing:\s*false/.test(hrSrc));
-  check('J10: PWA v561 khớp state và service worker',
-    /APP_VERSION = 'v561'/.test(stateSrc) &&
-    /nha-may-ngoc-son-v561/.test(swSrc));
+  check('J10: PWA v564 khớp state và service worker',
+    /APP_VERSION = 'v564'/.test(stateSrc) &&
+    /nha-may-ngoc-son-v564/.test(swSrc));
   check('J11: release gate đọc settings/release và export schema v1',
     /doc\(['"]release['"]\)/.test(cloudSrc) &&
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(cloudSrc) &&
@@ -705,7 +705,7 @@ await (async () => {
     /btn-cloud-pull/.test(cloudSrc));
   check('J14: state export schema/build và freeze read-only',
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(stateSrc) &&
-    /APP_VERSION\s*=\s*['"]v561['"]/.test(stateSrc) &&
+    /APP_VERSION\s*=\s*['"]v564['"]/.test(stateSrc) &&
     /releaseReadOnly/.test(stateSrc));
   check('J15: release thiếu doc read-only và auth re-read không flush/ensure/ghi',
     /approved:\s*false/.test(cloudSrc.slice(cloudSrc.indexOf('if (!snap.exists)'), cloudSrc.indexOf('} else {', cloudSrc.indexOf('if (!snap.exists)')))) &&

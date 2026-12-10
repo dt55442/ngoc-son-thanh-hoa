@@ -26,7 +26,7 @@ import { addMaterialPlanWeek, closeMaterialModal, closeMaterialPhotoModal, delet
 import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutSize, baoTinhInputPool, setBaoThanhInput, setBaoThanhOut, toggleBaoThanhInputPicker, toggleBaoThanhOutPicker, renderBaoThanhInputList, renderX2BaoThanhForm, openX2BaoTinhRateModal, closeX2BaoTinhRateModal, renderX2BaoTinhRateModal, handleX2BaoTinhRateAddMonth, handleX2BaoTinhRateRowSave, handleX2BaoTinhRateRowReset, setX2BaoTinhFilterMode, shiftX2BaoTinhFilter, deleteXuong2BaoTho, deleteXuong2BoOng, deleteXuong2ChonNan, deleteXuong2Bullig, deleteXuong2Cut, deleteXuong2Boluong, deleteXuong2BaoTinh, editXuong2BaoTho, editXuong2BoOng, editXuong2ChonNan, onChonNanInlineEdit, nanSay1UseOf, editXuong2Bullig, editXuong2Cut, editXuong2Boluong, editXuong2BaoTinh, handleX2BaoThoRateSave, handleX2BoOngRateSave, handleX2BulligRateSave, handleX2CapRateSave, handleX2BoluongRateSave, handleX2ChonNanRateSave, handleXuong2BaoThoSubmit, handleXuong2BaoTinhSubmit, handleXuong2BoOngSubmit, handleXuong2BulligSubmit, handleXuong2ChonNanSubmit, handleXuong2CutSubmit, handleXuong2BoluongSubmit, onBaoTinhListClick, onBaoTinhGroupInput, onBaoTinhGroupClick, onBulligListClick, onBulligGroupInput, renderX2BulligGroups, renderX2BaoThoCalc, renderX2BaoTinhCalc, renderX2BaoTinhGroups, renderX2BaoThoRateBar, renderX2BoOngRateBar, renderX2BoluongRateBar, renderX2BulligCalc, renderX2BulligRateBar, renderX2BulligLotList, renderX2ChonNanCalc, renderX2ChonNanRateBar, resetXuong2BaoThoForm, resetXuong2BaoTinhForm, resetXuong2BoOngForm, resetXuong2BulligForm, resetXuong2ChonNanForm, resetXuong2CutForm, resetXuong2BoluongForm, syncX2BulligKindRows, syncX2ChonNanExternalFields, toggleX2BaoThoTable, toggleX2BaoTinhTable, toggleX2BoOngTable, toggleX2BulligTable, toggleX2ChonNanTable, toggleX2CutTable, toggleX2BoluongTable, toggleX2HoTroTable, toggleX2KanbanBoard, handleXuong2HoTroSubmit, editXuong2HoTro, deleteXuong2HoTro, resetXuong2HoTroForm, fillXuong2HoTroWorkers, hoTroPickAll, hoTroPickNone, updateXuong2HoTroCalc, onSayTimesChange, onSayIncidentChange, onSayIncidentInput, onStageIncidentChange, onStageIncidentInput, closeX2SayRateModal, handleX2SayRateAddMonth, handleX2SayRateRowReset, handleX2SayRateRowSave, openX2SayRateModal, renderX2SayRateModal, updateXuong2BaoThoLinked, baoThoLotSelectAll, baoThoLotSelectNone, X2_RATE_POPUPS, openX2RatePopup, closeX2RatePopup, updateXuong2BaoTinhLinked, updateXuong2BoOngLinked, updateXuong2ChonNanLinked, updateXuong2CutLinked, updateXuong2BoluongLinked, x2BaoTinhTogglePicker, x2FloatHideAll, x2FloatMaybeClose, x2FloatRepositionAll, x2CloseOpenCard, x2OpenCard, x2OpenCardExportSource, x2OpenCardHistoryDomain, x2PositionDetailOverlay, switchX2SayFrame, setStageWs, toggleStageWs, handleX1CatOngSubmit, handleX1SaySinhSubmit, handleX1BocSubmit, editX1CatOng, editX1SaySinh, editX1Boc, deleteX1CatOng, deleteX1SaySinh, deleteX1Boc, resetX1CatOngForm, resetX1SaySinhForm, resetX1BocForm, x1CatOngSyncLinked, x1SaySinhSyncLinked, x1BocSyncLinked, x1CatOngCalc, x1SaySinhCalc, x1BocCalc, openX1RatePopup, closeX1RatePopup, renderX1RatePopup, handleX1RateSave, handleX1RateReset,
   x1SsOpenOldPanel, x1SsCloseReadyPanel, x1SsOldStep, x1SsOpenBocFor,
   X1_CHAIN_SPECS, x1ChainSpec, handleX1ChainSubmit, editX1Chain, deleteX1Chain, resetX1ChainForm, x1ChainSyncLinked, x1ChainCalc,
-  x1KhoToggleDetail, x1KhoOpenExportForm, x1KhoCloseExportForm, x1KhoSaveExport, x1KhoDeleteExport, x1KhoSyncFormFields, x1KhoOpenDetail, x1KhoCloseDetail,
+  x1KhoToggleDetail, x1KhoOpenExportForm, x1KhoCloseExportForm, x1KhoSaveExport, x1KhoDeleteExport, x1KhoDeleteExportBatch, x1KhoUndoExportBatch, x1KhoRestoreLastExportBackup, x1KhoSyncFormFields, x1KhoUpdateExportTotals, x1KhoSetMatrixMaterial, x1KhoAddExportLine, x1KhoRemoveExportLine, x1KhoToggleMatrixLength, x1KhoToggleMatrixWidth, x1KhoOpenDetail, x1KhoCloseDetail,
   x1BoLengthsTogglePicker, x1BoLengthToggle, x1BoLengthAdd, x1BoNavigateStage, downloadX1LtTemplate, openX1LtPaperForm, openX1LtBatchPanel, handleX1LtImportFile, applyX1LtBatchText, x1LocThanhNavigateStage, x1NavigateStage, x1LocThanhModeOf, renderX1LocThanhLengthRows, x1LocThanhReadLengthRows, syncX1LocThanhMode, x1LtOnSrcChange, x1LtAddSource, x1LtRemoveSource, x1LtSetSourceDone, x1LtLengthCatalogToggle, x1LtLengthToggle, x1LtLengthAdd, x1LtToggleWidth, applyX1MatrixExpressionInput,
   loadX1NanPlans, renderX1NanPlanCard, x1NanPlanStartForm, x1NanPlanCloseForm, x1NanPlanSaveForm, x1NanPlanSetYear, x1NanPlanSetViewMode, x1NanPlanSetPeriod, x1NanPlanShiftPeriod, x1NanPlanSetWeekValue, x1NanPlanSetChildWeekValue, x1NanPlanSetWeekPriority, x1NanPlanDelete,
   syncX2ShiftField, syncX2BaoThoThicknessInputs, isCutSelectPos, isBocLuongPos, isBoOngPos, isBaoThoPos, isChonNanPos, isThanHoaPos, isBaoTinhPos, isBulligGcPos, isBulligCtPos, isCatVanPos, isXeThanhPos, isBaoVanPos, isChaThungPos, isBoThanhTopPos, renderX2BulligCard,
@@ -2645,6 +2645,16 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
       if (cancel) { x1KhoCloseExportForm(); return; }
       const save = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-save]') : null;
       if (save) { x1KhoSaveExport(); return; }
+      const addLine = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-line-add]') : null;
+      if (addLine) { x1KhoAddExportLine(); return; }
+      const removeLine = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-line-remove]') : null;
+      if (removeLine) { x1KhoRemoveExportLine(removeLine.getAttribute('data-x1-kho-export-line-remove')); return; }
+      const restoreBackup = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-restore]') : null;
+      if (restoreBackup) { x1KhoRestoreLastExportBackup(); return; }
+      const undoBatch = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-undo]') : null;
+      if (undoBatch) { x1KhoUndoExportBatch(undoBatch.getAttribute('data-x1-kho-export-undo')); return; }
+      const delBatch = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-delete-batch]') : null;
+      if (delBatch) { x1KhoDeleteExportBatch(delBatch.getAttribute('data-x1-kho-export-delete-batch')); return; }
       const del = e.target && e.target.closest ? e.target.closest('[data-x1-kho-export-delete]') : null;
       if (del) { x1KhoDeleteExport(del.getAttribute('data-x1-kho-export-delete')); return; }
       const planEdit = e.target && e.target.closest ? e.target.closest('[data-x1-nan-plan-edit]') : null;
@@ -2669,6 +2679,25 @@ import { generateBatchCodeYYMMDD, getISOWeekString, escapeHTML, showToast } from
     const x1KhoFieldIds = ['x1-kho-export-material', 'x1-kho-export-size', 'x1-kho-export-qty', 'x1-kho-export-note'];
     ['change', 'input'].forEach(evt => document.addEventListener(evt, e => {
       if (e.target && x1KhoFieldIds.includes(e.target.id)) x1KhoSyncFormFields();
+    }));
+    ['change', 'input'].forEach(evt => document.addEventListener(evt, e => {
+      const target = e.target;
+      if (target && (
+        target.hasAttribute('data-x1-kho-matrix-material') ||
+        target.hasAttribute('data-x1-kho-matrix-class') ||
+        target.hasAttribute('data-x1-kho-matrix-note') ||
+        target.hasAttribute('data-x1-kho-export-line-material') ||
+        target.hasAttribute('data-x1-kho-export-line-size') ||
+        target.hasAttribute('data-x1-kho-export-line-qty') ||
+        target.hasAttribute('data-x1-kho-export-line-note')
+      )) {
+        if (target.hasAttribute('data-x1-kho-matrix-material')) {
+          x1KhoSetMatrixMaterial(target.value);
+        } else {
+          x1KhoSyncFormFields();
+          x1KhoUpdateExportTotals();
+        }
+      }
     }));
     // ── 11/2026: CHIỀU DÀI Ở THẺ BỔ X1 (nút nổi — bấm ra ngoài tự ẩn qua X2_FLOAT_PAIRS) ──
     safeOn('x1-bo-lengths-btn', 'click', () => x1BoLengthsTogglePicker());

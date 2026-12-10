@@ -9,7 +9,8 @@
     "test:quiet": "node scripts/run-tests.cjs",
     "start": "node server.cjs",
     "viewer:shot": "node scripts/viewer-shot.mjs",
-    "viewer:epvan-check": "node scripts/viewer-epvan-check.mjs"
+    "viewer:epvan-check": "node scripts/viewer-epvan-check.mjs",
+    "viewer:kho-matrix-check": "node scripts/viewer-kho-matrix-check.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.1"

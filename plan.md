@@ -1,3 +1,19 @@
+# 2026-12-09 — Handoff: batch Kho Nan Xưởng 1
+- Task: Thêm form phiếu xuất/tiêu hủy nhiều dòng cho Kho Nan Xưởng 1.
+- Result: Form hỗ trợ thêm/xóa dòng, fallback dữ liệu form một dòng; lưu các dòng hợp lệ thành một batch dùng chung `batchId`, gộp kiểm tra trùng mặt hàng/kích thước và chặn vượt tồn trước khi ghi.
+- Files: `js/xuong2.js`, `js/events.js`, `js/state.js`, `tests/xuong1.test.mjs`; test Kho cập nhật kỳ vọng PWA v564.
+- Data: Thêm lưu/khôi phục backup last-good và rollback khi commit localStorage thất bại; không sửa tests ngoài hai suite liên quan.
+- Validation: Chạy `git diff --check` và `node --test tests/xuong1.test.mjs tests/kho.test.mjs` trong lượt này.
+- Remaining: Chưa có kết quả validation lượt này.
+
+# 2026-12-09 — Còn lại tại bãi thẻ Sấy Sinh X1
+- Task: Đổi cột xem trước/Excel cũ từ `srcRest` sang `remaining`.
+- Result: Nhãn cột là `Còn lại tại bãi (kg)`.
+- Files: `js/export-xlsx.js`, `tests/xuong1.test.mjs`.
+- Tests: 200 pass; Tester PASS.
+- Remaining: Không đổi PWA/data.
+- Approval: Viewer APPROVED.
+
 # 2026-12-09 — Sửa giờ HC/TC Xưởng 1 và PWA v563
 - [x] Thay engine gần đúng trong `sumPosHoursSplitX1` bằng `hrSplitHoursHCDate('Xưởng 1', ...)`, dedupe tuple employee/start/end/shift và export hàm.
 - [x] Thêm assertion dedupe + khoảng giờ khác nhau và ngày nghỉ/lễ trong `tests/xuong1.test.mjs`.
@@ -339,7 +355,7 @@ Handoff: đã sửa index.html, js/xuong2.js, js/capacity.js, js/rate-center.js 
 
 ## Handoff kiểm thử tăng ca — 2026-12-02
 - Tác vụ: kiểm tra soft-cancel, endSource/overtimeId, proposal positionId/positionName, bulk approve owner, layout department 1 cột mà không sửa code/test.**
-- Kết quả: 
+- Kết quả:
 ode --test tests/hr-overtime.test.mjs đạt 100 pass, 0 fail.**
 - File đã kiểm tra: js/hr.js, styles.css, 	ests/hr-overtime.test.mjs. Không có file production/test nào được sửa.**
 - Lỗ hổng còn lại: 2 edge-case về record legacy thiếu metadata gốc và owner takeover khi end trùng; đã ghi vào patterns/errors.md.**
@@ -497,3 +513,29 @@ Kiểm tra responsive hàng tab/control và chuyển ca trong giờ thực tế/
 - File d� thay d?i: Kh�ng s?a production/test code; ch? ghi pattern/plan theo quy tr�nh handoff.
 - L?i c�n l?i: Ng�y Cat M?t malformed c� th? �p d?ng thay loc fallback; d?i sang ngu?n thi?u ng�y kh�ng x�a ng�y cu trong add mode.
 - Bu?c ti?p theo d? xu?t: Validate/sort ISO date, x? l� clear date cho add mode; ch?y l?i H9b v� suite sau khi batch PWA du?c quy?t d?nh ri�ng.
+# 2026-12-09 — Excel Sấy Sinh dùng tồn lô chờ Bốc
+- [x] Đổi cột Sấy Sinh `'Còn Lại Nguồn (kg)'` thành `'Còn lại tại bãi (kg)'` và lấy giá trị `d.remaining`.
+- [x] Thêm assertion focused runtime/static trong `tests/xuong1.test.mjs`; giữ `srcRest` cho các công đoạn khác.
+
+# 2026-12-09 � Ep Van per-shift targeted validation
+- [x]
+ode --check js/press.js: pass, no syntax output.
+- [x]
+ode --test tests/press-form.test.mjs: 54 pass, 0 fail.
+- [ ]
+ode --test tests/x2-ep-van.test.mjs: 143 pass, 2 fail, both stale PWA v561 assertions against v563.
+- [x] Verified legacy shiftIdx, per-shift qty/capacity/efficiency assertions, compact CSS/markup guards, and worker-name secondary rendering by diff/source/test review.
+
+## Handoff � Ep Van targeted validation
+- T�c v?: Adversarial targeted validation after Ep Van per-shift and compact-history changes.
+- K?t qu?: Press syntax and form suite pass; Ep Van logic assertions pass, but 2 stale PWA cache literals make x2 suite fail.
+- File d� thay d?i: patterns/errors.md, plan.md; no production or test code changed.
+- L?i c�n l?i: 	ests/x2-ep-van.test.mjs v561 expectations must be bumped to v563.
+- Bu?c ti?p theo d? xu?t: Update only the two test literals, rerun the targeted suite, and leave production code unchanged.
+
+# 2026-12-09 — UI smoke/record PASS sai trạng thái PWA v569
+- [x] Ghi nhận UI PASS sớm khi width/length chips chưa xuất hiện.
+- [x] Khắc phục hướng broad category; root state/init và stale matrix rendering được đưa vào kiểm tra cùng logic chip.
+- [x] Khởi tạo chip mặc định trong init và dùng smoke Playwright strict desktop/mobile, có đối chiếu screenshot/DOM.
+- [x] PWA v569; Xuong1 210/210; Kho 136/136; strict desktop/mobile pass.
+- [x] Không thay source/test; quy tắc: lỗi UI rõ ràng từ screenshot được implement trực tiếp, không hỏi; chỉ hỏi khi scope/business/data model unclear hoặc approval required.

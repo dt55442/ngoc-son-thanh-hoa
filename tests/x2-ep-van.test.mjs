@@ -13,12 +13,15 @@ import fs from 'node:fs';
 function makeEl(id) {
   const el = {
     id: id || '', value: '', checked: false, disabled: false, hidden: false,
-    open: true, textContent: '', innerHTML: '', style: {}, dataset: {}, _h: {},
+    open: true, textContent: '', innerHTML: '', style: {}, dataset: {}, attrs: {}, _h: {},
     offsetWidth: 800, offsetHeight: 500,
     classList: { _s: new Set(), add(c){ this._s.add(c); }, remove(c){ this._s.delete(c); }, toggle(c, f){ if (f === undefined) f = !this._s.has(c); if (f) this._s.add(c); else this._s.delete(c); return f; }, contains(c){ return this._s.has(c); } },
     addEventListener(t, f) { (el._h[t] = el._h[t] || []).push(f); },
     appendChild(c) { return c; }, removeChild(c) { return c; },
-    remove(){}, setAttribute(){}, removeAttribute(){}, getAttribute: () => null,
+    remove(){},
+    setAttribute(k, v){ el.attrs[k] = String(v); },
+    removeAttribute(k){ delete el.attrs[k]; },
+    getAttribute(k){ return Object.prototype.hasOwnProperty.call(el.attrs, k) ? el.attrs[k] : null; },
     querySelector: () => makeEl(), querySelectorAll: () => [],
     closest: () => null, matches: () => false,
     getContext: () => ({ measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop(){} }), createRadialGradient: () => ({ addColorStop(){} }), drawImage(){} }),
@@ -141,12 +144,18 @@ check('KHUNG: bấm tab "Biểu Đồ" → khung biểu đồ hiện, khung lư�
   document.getElementById('x2-epv-frame-chart').hidden === false &&
   document.getElementById('x2-epv-frame-list').hidden === true &&
   document.getElementById('x2-epv-tab-chart').classList.contains('active') &&
-  !document.getElementById('x2-epv-tab-list').classList.contains('active'));
+  !document.getElementById('x2-epv-tab-list').classList.contains('active') &&
+  document.getElementById('x2-epv-tab-chart').getAttribute('aria-selected') === 'true' &&
+  document.getElementById('x2-epv-tab-list').getAttribute('aria-selected') === 'false' &&
+  document.getElementById('x2-epv-tab-chart').getAttribute('aria-controls') === 'x2-epv-frame-chart');
 press.switchX2EpVanFrame('list');
 check('KHUNG: quay lại tab "Lượt Ép" → đúng trạng thái ban đầu + tab Lượt Ép active',
   document.getElementById('x2-epv-frame-list').hidden === false &&
   document.getElementById('x2-epv-frame-chart').hidden === true &&
-  document.getElementById('x2-epv-tab-list').classList.contains('active'));
+  document.getElementById('x2-epv-tab-list').classList.contains('active') &&
+  document.getElementById('x2-epv-tab-list').getAttribute('aria-selected') === 'true' &&
+  document.getElementById('x2-epv-tab-chart').getAttribute('aria-selected') === 'false' &&
+  document.getElementById('x2-epv-tab-list').getAttribute('aria-controls') === 'x2-epv-frame-list');
 
 // ─── B. KHUNG 1: THẺ NGÀY (người ép · giờ HC/TC · công suất m³/ngày) ──
 const snap = press.epVanSnapshotOf(D);
@@ -180,12 +189,58 @@ check('THẺ NGÀY: có Ngày 21/09/26 · Người ép · Giờ HC/TC · Công s
   dayHtml.includes('21/09/26') && dayHtml.includes('Nguyễn Văn Ép') &&
   dayHtml.includes('h HC') && dayHtml.includes('Công suất:') && dayHtml.includes('1,2 m³/ngày') &&
   dayHtml.includes('50</strong> tấm'));
-check('THẺ NGÀY: từng lượt ép 1 dòng có nút Sửa/Xóa (quyền press) + keo · phụ gia · m³',
-  dayHtml.includes('x2-epv-row') && dayHtml.includes("app.editPressRecord('pr-1')") &&
-  dayHtml.includes("app.deletePressRecord('pr-1')") && dayHtml.includes('data-perm="press"') &&
-  dayHtml.includes('30.00') && dayHtml.includes('2.50'));
+check('THẺ NGÀY: từng dòng ép có chip nan, thành phẩm, ván/thanh thô, thông số, keo/phụ gia, thể tích và nút Sửa/Xóa',
+  dayHtml.includes('x2-epv-row') && dayHtml.includes('x2-nan-chip') &&
+  dayHtml.includes('50</strong> tấm') && dayHtml.includes('2000x600x20') &&
+  dayHtml.includes('Thanh thô (bào tinh) đầu vào') &&
+  dayHtml.includes('30.00') && dayHtml.includes('2.50') &&
+  dayHtml.includes('1,2 m³') && dayHtml.includes('press-vol-basis') &&
+  dayHtml.includes("app.editPressRecord('pr-1')") &&
+  dayHtml.includes("app.deletePressRecord('pr-1')") && dayHtml.includes('data-perm="press"'));
+check('THẺ NGÀY: mỗi dòng Ép Ván có nhãn ca ở đầu dòng',
+  dayHtml.includes('x2-epv-shift-chip') && dayHtml.includes('Ca ngày'));
+check('THẺ NGÀY: không còn block chi tiết, giờ ca riêng hoặc dòng thể tích riêng',
+  !dayHtml.includes('x2-epv-detail') &&
+  !dayHtml.includes('x2-epv-shift-hours') &&
+  !dayHtml.includes('x2-epv-row-volume'));
+check('THẺ NGÀY: mỗi dòng hiện keo, phụ gia và nút công nhân/sửa/xóa',
+  dayHtml.includes('Keo') && dayHtml.includes('Phụ gia') &&
+  dayHtml.includes('app.editPressRecord') && dayHtml.includes('app.deletePressRecord'));
 check('THẺ NGÀY: CHƯA đặt định mức → KHÔNG hiện m³/h và Hiệu suất',
   !dayHtml.includes('m³/h:') && !dayHtml.includes('Hiệu suất'));
+{
+  const originalRecords = state.pressRecords;
+  const originalAssignments = state.hrAssignments;
+  const originalShifts = state.hrShifts;
+  const originalRates = state.x2EpVanRates;
+  state.hrShifts = [{ id: 'Xưởng 2', type: 'lamca', shifts: [
+    { name: 'Ca ngày', start: '07:00', end: '19:00', brk: 1.5 },
+    { name: 'Ca đêm', start: '19:00', end: '07:00', brk: 1 }
+  ] }];
+  state.hrAssignments = [
+    { id: 'asg-day', date: D, department: 'Xưởng 2', positionId: 'p-ep', employeeId: 'empEp', shiftIdx: 0, start: '07:00', end: '12:00' },
+    { id: 'asg-night', date: D, department: 'Xưởng 2', positionId: 'p-ep', employeeId: 'empEp', shiftIdx: 1, start: '19:00', end: '23:00' }
+  ];
+  state.pressRecords = [
+    { ...originalRecords[0], id: 'pr-legacy', shiftIdx: undefined, finishedQty: 50, vanTho: [{ vtDim: '2000x600x20', vtQty: 50 }] },
+    { ...originalRecords[0], id: 'pr-night', shiftIdx: 1, finishedQty: 20, vanTho: [{ vtDim: '2000x600x20', vtQty: 20 }] }
+  ];
+  state.x2EpVanRates = { '2026-09': 2 };
+  press.renderX2EpVanDayCards();
+  const shiftHtml = document.getElementById('x2-epv-day-cards').innerHTML;
+  const groups = press.epVanShiftGroups(D, { 0: 1.2, 1: 0.48 });
+  check('CA ÉP VÁN: record thiếu shiftIdx mặc định Ca ngày; record Ca đêm giữ thể tích thật riêng',
+    groups.find(g => g.shiftIdx === 0)?.qty === 1.2 &&
+    groups.find(g => g.shiftIdx === 1)?.qty === 0.48 &&
+    shiftHtml.includes('data-shift-idx="0"') && shiftHtml.includes('data-shift-idx="1"'));
+  check('CA ÉP VÁN: perShiftQty hiện công suất/hiệu suất theo số thật từng ca',
+    shiftHtml.includes('C.suất:') && shiftHtml.includes('H.suất:'));
+  state.pressRecords = originalRecords;
+  state.hrAssignments = originalAssignments;
+  state.hrShifts = originalShifts;
+  state.x2EpVanRates = originalRates;
+  press.renderX2EpVanDayCards();
+}
 
 // ─── C. ĐỊNH MỨC CÔNG SUẤT ÉP VÁN (m³/h) ────────────────────────
 press.renderX2EpVanRateBar();
@@ -281,7 +336,21 @@ const cssHtml = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8
 check('CẤU TRÚC (styles.css): khối THẺ ÉP VÁN 2 KHUNG (tab active · khung ẩn · dòng lượt ép)',
   cssHtml.includes('THẺ ÉP VÁN (launcher tab Công Đoạn) — 2 KHUNG') &&
   cssHtml.includes('.x2-epv-tab.active') && cssHtml.includes('.x2-epv-frame[hidden]') &&
-  cssHtml.includes('.x2-epv-row-main'));
+  cssHtml.includes('.x2-epv-row-main') &&
+  /\.x2-epv-row\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;/s.test(cssHtml) &&
+  cssHtml.includes('.x2-epv-shift-chip') &&
+  !cssHtml.includes('.x2-epv-detail') &&
+  !cssHtml.includes('.x2-epv-shift-hours') &&
+  !cssHtml.includes('.x2-epv-row-volume') &&
+  cssHtml.includes('overflow-x: hidden') &&
+  cssHtml.includes('#x2-epv-day-cards .x2-shift-rows') &&
+  cssHtml.includes('#x2-epv-day-wrap .x2-day-card { width: 100%;') &&
+  !/#x2-epv-day-wrap \.x2-day-card \{[^}]*min-width:\s*760px/.test(cssHtml));
+check('CẤU TRÚC: chip Thành phẩm ngay sau ô sự cố, ngay cạnh trong header',
+  pressSrc.includes("${stageIncidentInputHtml('epvan', date)}") &&
+  pressSrc.indexOf("${stageIncidentInputHtml('epvan', date)}") <
+    pressSrc.indexOf('<span class="x2-day-cap x2-day-finished-chip"') &&
+  cssHtml.includes('.x2-day-finished-chip'));
 check('CẤU TRÚC: định mức ép ván nối storage/cloud/history (x2EpVanRates)',
   (function () {
     const st = fs.readFileSync(new URL('../js/storage.js', import.meta.url), 'utf8');
@@ -292,7 +361,7 @@ check('CẤU TRÚC: định mức ép ván nối storage/cloud/history (x2EpVanR
       hi.includes('x2EpVanRates');
   })());
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v561', /nha-may-ngoc-son-v561/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v566', /nha-may-ngoc-son-v566/.test(swJs));
 check('CẤU TRÚC: thẻ Xử lý lỗi giữ markup và export hiện hành',
   idxHtml.includes('id="x2-xu-ly-loi-card"') &&
   xuong2Src.includes('renderX2XuLyLoiCard') &&
@@ -868,8 +937,9 @@ check('R13: events.js tính lại thể tích khi gõ SỐ LƯỢNG (.ps-sticks)
 check('R14: CSS có khối 3 dòng đầu vào + tổng thể tích + chip cơ sở tính',
   cssHtml.includes('.ps-bt-line') && cssHtml.includes('.press-input-vol-total') &&
   cssHtml.includes('.press-vol-basis'));
-check('R15: sw.js đã tăng cache (v561) để PWA không dùng bản cũ',
-  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v561'));
+check('R15: sw.js đã tăng cache (v566) để PWA không dùng bản cũ',
+  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v566') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v566'"));
 check('R16: ô nhiều cỡ có khung .ps-qty-list + N ô .ps-size-qty (hàm đồng bộ riêng)',
   pressSrc.includes('ps-qty-list') && pressSrc.includes('ps-size-qty') &&
   pressSrc.includes('function syncPressStickQtyInputs') && pressSrc.includes('function readPressSizeQtys'));

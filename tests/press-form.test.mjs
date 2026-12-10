@@ -136,6 +136,8 @@ press.handlePressRecordSubmit(ev);
 check('Không TP: lưu được mà không cần chọn thành phẩm', state.pressRecords.length === before1 + 1);
 const r1 = lastRecord();
 check('Không TP: productId rỗng', r1.productId === '');
+check('Không TP: ca thiếu trong form cũ vẫn lưu legacy shiftIdx=0 (Ca ngày)',
+  r1.shiftIdx === 0);
 check('Không TP: SL thành phẩm = 0', (r1.finishedQty || 0) === 0);
 check('Không TP: THỂ TÍCH THÀNH PHẨM = 0', volFP(r1) === 0);
 check('Không TP: vẫn tính thể tích ván thô tạo ra (96 tấm)', volVT(r1) > 0 && (r1.vanTho || []).some(l => l.vtQty === 96));

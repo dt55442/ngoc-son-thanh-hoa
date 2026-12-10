@@ -1,3 +1,10 @@
+# Kho Nan Xưởng 1 — phiếu batch nhiều dòng
+- **Mô tả lỗi:** Phiếu xuất/tiêu hủy Kho Nan Xưởng 1 chỉ xử lý một dòng, nên nhiều mặt hàng phải lưu riêng và kiểm tra tồn riêng; lưu lỗi có thể làm state và localStorage lệch nhau.
+- **Vị trí:** `js/xuong2.js` form/lưu phiếu và tồn kho X1; `js/events.js` đồng bộ dòng; `js/state.js` khóa lưu; `tests/xuong1.test.mjs`.
+- **Nguyên nhân:** Luồng giao dịch cũ chỉ đọc các trường đơn; chưa chuẩn hóa danh sách dòng, kiểm tra tổng theo vật tư/kích thước trước khi ghi batch, hoặc bảo vệ commit trước lỗi ghi cục bộ.
+- **Cách sửa:** Chuẩn hóa form legacy thành một dòng; thêm/xóa dòng và tính tổng; kiểm tra tồn gộp theo vật tư/kích thước trước khi lưu cùng `batchId`; lưu backup last-good và khôi phục/rollback khi dữ liệu hỏng hoặc commit thất bại.
+- **Retrospective:** Kiểm tra nhiều dòng trùng khóa để bảo đảm cộng tồn và chặn vượt tổng, đồng thời test backup/restore/rollback; chỉ bump và cập nhật literal PWA cùng đợt thay đổi có liên quan.
+
 - **Mô tả lỗi:** Firestore đọc thừa khi listener nhận snapshot cache và nhánh mismatch đọc toàn bộ cloud object cho mọi delta snapshot.
 - **Vị trí:** `js/cloud.js` setupFirestoreSync, handleRemoteSnapshot, pullDeltaSnapshot và `pullReadOnlySnapshot`; assertion trong `tests/sync-conflict.test.mjs`.
 - **Nguyên nhân:** `onSnapshot` gọi xử lý cả snapshot cache/lúc offline, còn read-only mismatch dùng `readFullCloudObject` thay vì đọc các miền thay đổi theo `__dh`.
@@ -379,3 +386,29 @@
 - **Nguy�n nh�n:** Chu?i ng�y kh�ng du?c validate n�n malformed date c� th? du?c so lexicographic tru?c loc fallback; khi ngu?n d?i sang thi?u ng�y th� sync kh�ng x�a ng�y cu; test G1/L13 k? v?ng cache v561 trong khi APP/cache l� v562.
 - **C�ch s?a:** Chu?n h�a/validate ISO date tru?c sort/fallback; x�a ng�y g?i � khi ngu?n h?p l? kh�ng c� ng�y n?u dang ? add mode; d?ng b? literal test PWA sang v562 ch? trong batch test ri�ng, tr�nh s?a khi task H9b kh�ng y�u c?u PWA.
 - **Retrospective:** H9b d?t nhung suite t?ng c�n 2 fail test cache v561, kh�ng ph?i regression H9b; kh�ng s?a PWA/cache theo y�u c?u r� r�ng.
+
+- **M� t? l?i:** Two targeted Ep Van PWA cache assertions stayed at v561 while implementation bumped APP_VERSION/CACHE_NAME to v563.
+- **V? tr�:** 	ests/x2-ep-van.test.mjs checks C?U TR�C sw.js and R15; sw.js/js/state.js are v563.
+- **Nguy�n nh�n:** Test-only PWA literals were not synchronized during the later cache bump, so static checks compared to stale v561.
+- **C�ch s?a:** Update both x2 test literals and their check labels to v563, then rerun the two targeted test files.
+- **Retrospective:** When bumping PWA, search exact cache/version literals across focused suites and static assertions as well as sw.js/js/state.js.
+
+# Ép Ván — per-shift data, compact history, PWA and ARIA
+- **2026-12-09 — Mô tả lỗi:** Compact per-shift UI change must keep legacy shiftIdx 0, actual volume by shift, tab ARIA state synchronized, PWA APP_VERSION/CACHE_NAME bump together and exact test literals updated.
+
+# Ép Ván — thu gọn đúng vùng + khôi phục chi tiết lượt ép
+- **2026-12-09 — Mô tả lỗi:** Lỗi là ẩn toàn bộ chi tiết bản ghi thay vì chỉ khối tổng hợp ca; cách sửa đã khôi phục đầy đủ chi tiết lượt ép, thêm chip ca cho từng dòng, đưa Thành phẩm cạnh sự cố, bỏ min-width ngang 760px của Ep Van, bỏ tên công nhân chỉ trong implementation compact cũ, và đồng bộ bump PWA v565.
+
+- **Mô tả lỗi:** Dropdown Kho Nan Xưởng 1 có thể append kích thước/nguyên liệu từ state dù không có trong summary.groups, tạo option ghost.
+- **Vị trí:** js/xuong2.js x1KhoExportFormHtml, nhánh lineMaterialOptions và lineSizes.push(currentSize).
+- **Nguyên nhân:** Option được dựng từ state fallback thay vì whitelist duy nhất từ unit kg + material + width + len.
+- **Cách sửa:** Không append state-only material/size; normalize về rong/0 khi không còn trong summary; test stale state exact.
+- **Retrospective:** Guard mọi option bằng exact key và bỏ option ghost.
+
+# 2026-12-09 — UI smoke/record PASS sai trạng thái PWA v569
+- **Mô tả lỗi:** UI từng báo PASS sớm khi width/length chips chưa xuất hiện; root state/init và stale matrix rendering làm chip/matrix không đồng bộ dữ liệu mới.
+- **Vị trí:** Luồng khởi tạo/root state, khởi tạo chip mặc định và render ma trận trong UI width/length; Playwright smoke hiện tại.
+- **Nguyên nhân:** PASS dựa test thiếu kiểm tra screenshot/DOM thực, chưa chặn state init/matrix stale hoặc yêu cầu chip width/length bắt buộc.
+- **Cách sửa:** Mở rộng phạm vi theo broad category thay vì patch hẹp; khởi tạo chip mặc định ngay init; ép smoke Playwright desktop/mobile kiểm tra screenshot và DOM; không đổi source/test ngoài bản ghi handoff.
+- **Kết quả:** PWA v569 pass nghiêm ngặt; Xuong1 210/210, Kho 136/136; desktop/mobile đều PASS; không thay source/test.
+- **Quy tắc:** Lỗi UI rõ ràng từ screenshot được thực hiện trực tiếp, không hỏi lại; chỉ hỏi khi scope/business/data model không rõ hoặc cần phê duyệt.

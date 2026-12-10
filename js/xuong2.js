@@ -15924,12 +15924,45 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     return Math.max(0, (Number(rec.klDat) || 0) - used);
   }
 
+  const X1_KHO_EXPORT_BACKUP_KEY = () => STORAGE_KEY_X1_KHO_EXPORTS + '_last_good_v1';
+
+  function x1KhoParseArrayRaw(raw) {
+    if (!raw) return null;
+    try {
+      const value = JSON.parse(raw);
+      return Array.isArray(value) ? value : null;
+    } catch (e) { return null; }
+  }
+
   function loadX1KhoExports() {
-    const raw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS);
-    if (raw) {
-      try { const a = JSON.parse(raw); state.x1KhoExports = Array.isArray(a) ? a : []; }
-      catch (e) { state.x1KhoExports = []; }
-    } else state.x1KhoExports = [];
+    let raw = null;
+    let backupRaw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS); } catch (e) { raw = null; }
+    try { backupRaw = localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()); } catch (e) { backupRaw = null; }
+
+    const main = x1KhoParseArrayRaw(raw);
+    if (main) {
+      state.x1KhoExports = main;
+      return;
+    }
+
+    const backup = x1KhoParseArrayRaw(backupRaw);
+    if (!backup) {
+      state.x1KhoExports = [];
+      return;
+    }
+
+    try {
+      const nextRaw = JSON.stringify(backup);
+      localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, nextRaw);
+      if (localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) === nextRaw) {
+        state.x1KhoExports = backup;
+      } else {
+        state.x1KhoExports = [];
+      }
+    } catch (e) {
+      state.x1KhoExports = [];
+    }
   }
   function loadXuong1CatOng() {
     const raw = localStorage.getItem(STORAGE_KEY_XUONG1_CAT_ONG);
@@ -22488,6 +22521,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         ${recon}
         ${x1KhoExportFormHtml()}
       `;
+      x1KhoBindMatrixChipEvents();
     }
     // ── VÙNG 2 = LỊCH SỬ XUẤT HÀNG / TIÊU HỦY ──
     // (bảng ma trận đã gỡ: chi tiết tồn giờ xem bằng popup bấm vào thẻ Vầu/Nứa)
@@ -22608,16 +22642,255 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     renderX1KhoCard();
   }
   function x1KhoOpenExportForm(type) {
-    state.x1KhoExportForm = { type, material: '', width: 0, len: 0, qty: 0, note: '' };
+    state.x1KhoExportForm = {
+      type,
+      activeLength: 0,
+      lengths: [],
+      widths: [],
+      lines: [{ material: '', width: 0, len: 0, qty: 0, note: '' }],
+      note: ''
+    };
     renderX1KhoCard();
   }
   function x1KhoCloseExportForm() {
-    state.x1KhoExportForm = { type: '', material: '', width: 0, len: 0, qty: 0, note: '' };
+    state.x1KhoExportForm = {
+      type: '',
+      activeLength: 0,
+      lengths: [],
+      widths: [],
+      lines: [{ material: '', width: 0, len: 0, qty: 0, note: '' }],
+      note: ''
+    };
+    renderX1KhoCard();
+  }
+  function x1KhoNormalizeExportForm(f) {
+    if (!f) return { type: '', material: '', activeLength: 0, lengths: [], widths: [], lines: [{ material: '', width: 0, len: 0, qty: 0, classes: {}, note: '' }], note: '' };
+    let lines = Array.isArray(f.lines) ? f.lines : null;
+    if (!lines) {
+      lines = [{
+        material: f.material || '',
+        width: Number(f.width) || 0,
+        len: Number(f.len) || 0,
+        qty: Number(f.qty) || 0,
+        classes: {},
+        note: f.note || ''
+      }];
+    }
+    if (!lines.length) lines = [{ material: '', width: 0, len: 0, qty: 0, classes: {}, note: '' }];
+    lines = lines.map(line => ({
+      material: String(line && line.material || ''),
+      width: Number(line && line.width) || 0,
+      len: Number(line && line.len) || 0,
+      qty: Number(line && line.qty) || 0,
+      classes: line && line.classes && typeof line.classes === 'object' ? { ...line.classes } : {},
+      note: String(line && line.note || '')
+    }));
+    let lengths = Array.isArray(f.lengths) ? f.lengths.map(v => Number(v)).filter(v => v > 0) : [];
+    const widths = Array.isArray(f.widths) ? f.widths.map(v => Number(v)).filter(v => v > 0) : [];
+    if (!lengths.length) {
+      [...new Set(lines.map(l => Number(l.len)).filter(v => v > 0))].forEach(v => lengths.push(v));
+    }
+    if (!widths.length) {
+      [...new Set(lines.map(l => Number(l.width)).filter(v => v > 0))].forEach(v => widths.push(v));
+    }
+    let activeLength = Number(f.activeLength) || 0;
+    if (!lengths.includes(activeLength)) activeLength = lengths[0] || 0;
+    lengths = activeLength ? [activeLength] : [];
+    return {
+      type: f.type || '',
+      material: String(f.material || (lines[0] && lines[0].material) || ''),
+      activeLength,
+      lengths,
+      widths: [...new Set(widths)],
+      lines,
+      note: String(f.note || '')
+    };
+  }
+  function x1KhoAddExportLine() {
+    x1KhoSyncFormFields();
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    f.lines.push({ material: '', width: 0, len: 0, qty: 0, note: '' });
+    state.x1KhoExportForm = f;
+    renderX1KhoCard();
+  }
+  function x1KhoRemoveExportLine(index) {
+    x1KhoSyncFormFields();
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    const i = Number(index);
+    if (Number.isInteger(i) && i >= 0 && i < f.lines.length) f.lines.splice(i, 1);
+    if (!f.lines.length) f.lines.push({ material: '', width: 0, len: 0, qty: 0, note: '' });
+    state.x1KhoExportForm = f;
+    renderX1KhoCard();
+  }
+  function x1KhoToggleMatrixLength(value) {
+    const f = x1KhoSyncMatrixCardsOnly();
+    const widths = Array.isArray(f.widths) ? [...f.widths] : [];
+    const len = Number(value) || 0;
+    if (!len) return;
+    f.activeLength = len;
+    f.lengths = [len];
+    f.widths = widths;
+    // Chỉ đổi chiều dài đang hoạt động: giữ mọi line cũ để dữ liệu thẻ dài khác không bị mất.
+    // Sync sẽ tìm/ghép lại thẻ hiện tại, không thay thế toàn bộ mảng f.lines.
+    state.x1KhoExportForm = f;
+    renderX1KhoCard();
+  }
+  function x1KhoToggleMatrixWidth(value) {
+    const f = x1KhoSyncMatrixCardsOnly();
+    const lengths = Array.isArray(f.lengths) ? [...f.lengths] : [];
+    const widths = Array.isArray(f.widths) ? [...f.widths] : [];
+    const width = Number(value) || 0;
+    if (!width) return;
+    const isRemoving = widths.includes(width);
+    f.widths = isRemoving ? widths.filter(v => v !== width) : [...widths, width];
+    f.widths.sort((a, b) => a - b);
+    f.lengths = lengths;
+    f.activeLength = lengths[0] || Number(f.activeLength) || 0;
+    if (isRemoving) {
+      f.lines = (Array.isArray(f.lines) ? f.lines : []).filter(line => (Number(line?.width) || 0) !== width);
+    }
+    state.x1KhoExportForm = f;
+    renderX1KhoCard();
+  }
+  function x1KhoLineAvailableQty(material, width, len, summary) {
+    const mat = String(material || '').trim();
+    const w = Number(width) || 0;
+    const l = Number(len) || 0;
+    const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
+    const broad = ['Vầu', 'Nứa', 'mixed'].includes(mat);
+    return groups.reduce((sum, g) => {
+      if (!g || g.unit !== 'kg' || (Number(g.qty) || 0) <= 0 ||
+          (Number(g.width) || 0) !== w || (Number(g.len) || 0) !== l) return sum;
+      if (broad) {
+        const category = x1KhoMatCategoryOf(g.material);
+        if (mat === 'mixed') {
+          return category === 'mixed' ? sum + (Number(g.qty) || 0) : sum;
+        }
+        return category === mat ? sum + (Number(g.qty) || 0) : sum;
+      }
+      return String(g.material || '').trim() === mat
+        ? sum + (Number(g.qty) || 0)
+        : sum;
+    }, 0);
+  }
+  function x1KhoMatCategoryOf(material) {
+    const text = String(material || '').trim().toLowerCase();
+    if (!text) return '';
+    const isVau = /vầu|vau/.test(text);
+    const isNua = /nứa|nua/.test(text);
+    if (isVau && isNua) return 'mixed';
+    if (isVau) return 'Vầu';
+    if (isNua) return 'Nứa';
+    if (/^(mixed|trộn|hỗn hợp)$/i.test(text)) return 'mixed';
+    return String(material || '').trim();
+  }
+  function x1KhoMatrixMatchCategory(groupMaterial, category) {
+    const cat = String(category || '').trim();
+    if (!cat) return false;
+    const catOfGroup = x1KhoMatCategoryOf(groupMaterial);
+    if (['Vầu', 'Nứa', 'mixed'].includes(cat)) return catOfGroup === cat;
+    return String(groupMaterial || '').trim() === cat;
+  }
+  function x1KhoMatrixKinds(category, width, len, summary) {
+    const matCategory = String(category || '').trim();
+    const w = Number(width) || 0;
+    const l = Number(len) || 0;
+    const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
+    const kindDef = kind => {
+      const k = String(kind || '').trim();
+      const key = k.toLowerCase();
+      if (key === 'a1') return { id: 'A1', label: 'A1' };
+      if (key === 'a') return { id: 'A', label: 'A' };
+      if (key === 'b' || key === 'bnont') return { id: 'B', label: 'B' };
+      if (key === 'bau' || k === 'Cắt đầu') return { id: 'bau', label: 'Cắt đầu' };
+      if (key === 'nonbt' || k === 'Bánh tẻ') return { id: 'nonbt', label: 'Bánh tẻ' };
+      if (k === 'KL Bó' || k === 'kl bo' || key === 'klbo') return { id: 'klbo', label: 'KL Bó' };
+      if (k === 'KL Loại' || k === 'kl loại' || k === 'klloai') return { id: 'klloai', label: 'KL Loại' };
+      if (key === 'bo' || k === 'Bó xô') return { id: 'bo', label: 'Bó xô' };
+      if (key === 'loai' || k === 'Loại') return { id: 'loai', label: 'Loại' };
+      return null;
+    };
+    const found = new Map();
+    groups.forEach(g => {
+      if (g && g.unit === 'kg' && (Number(g.qty) || 0) > 0 &&
+          x1KhoMatrixMatchCategory(g.material, matCategory) &&
+          (Number(g.width) || 0) === w && (Number(g.len) || 0) === l) {
+        const def = kindDef(g.kind);
+        if (!def) return;
+        const qty = (Number(g.qty) || 0);
+        found.set(def.id, { id: def.id, label: def.label, qty: (found.get(def.id)?.qty || 0) + qty });
+      }
+    });
+    return [...found.values()];
+  }
+  function x1KhoMatrixMaterial(summary) {
+    const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
+    const stock = groups.filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0);
+    const categories = stock.map(g => x1KhoMatCategoryOf(g.material)).filter(Boolean);
+    const hasVau = stock.some(g => x1KhoMatCategoryOf(g.material) === 'Vầu');
+    const hasNua = stock.some(g => x1KhoMatCategoryOf(g.material) === 'Nứa');
+    if (hasVau || hasNua) {
+      return [...(hasVau ? ['Vầu'] : []), ...(hasNua ? ['Nứa'] : [])];
+    }
+    const hasMixed = categories.includes('mixed');
+    if (hasMixed) return ['mixed'];
+    return [...new Set(stock.map(g => String(g.material || '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'vi'));
+  }
+  function x1KhoMatrixWidth(category, summary) {
+    const cat = String(category || '').trim();
+    const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
+    return [...new Set(groups.filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0 &&
+      x1KhoMatrixMatchCategory(g.material, cat)).map(g => Number(g.width) || 0).filter(v => v > 0))]
+      .sort((a, b) => a - b);
+  }
+  function x1KhoMatrixLen(category, summary) {
+    const cat = String(category || '').trim();
+    const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
+    return [...new Set(groups.filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0 &&
+      x1KhoMatrixMatchCategory(g.material, cat)).map(g => Number(g.len) || 0).filter(v => v > 0))]
+      .sort((a, b) => a - b);
+  }
+  function x1KhoSetMatrixMaterial(value) {
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    if (!f.type) return;
+    const next = String(value || '').trim();
+    if (String(f.material || '') === next && Array.isArray(f.lengths) && f.lengths.length &&
+        Array.isArray(f.widths) && f.widths.length) {
+      state.x1KhoExportForm = f;
+      return;
+    }
+    f.material = next;
+    if (next) {
+      const summary = x1WarehouseStockSummary();
+      const lengths = x1KhoMatrixLen(next, summary);
+      const firstLength = lengths[0] || 0;
+      const widths = firstLength
+        ? x1KhoMatrixWidth(next, summary).filter(w =>
+            (summary?.groups || []).some(g => g && g.unit === 'kg' &&
+              (Number(g.qty) || 0) > 0 &&
+              x1KhoMatrixMatchCategory(g.material, next) &&
+              (Number(g.len) || 0) === firstLength &&
+              (Number(g.width) || 0) === w))
+        : [];
+      f.lengths = firstLength ? [firstLength] : [];
+      f.activeLength = firstLength;
+      f.widths = widths;
+    } else {
+      f.activeLength = 0;
+      f.lengths = [];
+      f.widths = [];
+    }
+    f.lines = [{ material: next, width: 0, len: 0, qty: 0, classes: {}, note: '' }];
+    state.x1KhoExportForm = f;
     renderX1KhoCard();
   }
   function x1KhoExportFormHtml() {
-    const f = state.x1KhoExportForm || {};
-    const groups = x1WarehouseStockSummary().groups || [];
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    state.x1KhoExportForm = f;
+    const summary = x1WarehouseStockSummary();
+    const groups = (summary && Array.isArray(summary.groups) ? summary.groups : [])
+      .filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0);
     // SỬA LỖI "BẤM NÚT KHÔNG CÓ TÁC DỤNG": trạng thái mở/đóng phải dựa theo STATE
     // (trước đây đọc `#x1-kho-export-form.classList.contains('show')` — element bị innerHTML
     // dựng lại mỗi lần render nên không bao giờ có class 'show' ⇒ form không bao giờ mở).
@@ -22625,46 +22898,126 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     // SỬA LỖI 3: options nguyên liệu phải lấy từ TỒN KHO THỰC (groups — srcType thật như
     // "Vầu thanh không cạo"), không lấy từ lịch sử xuất/cứng 'Vầu'/'Nứa' — chọn option nào
     // cũng không khớp material của tồn ⇒ luôn báo "Không đủ tồn".
-    const materials = [...new Set(groups.map(g => g.material).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, 'vi'));
-    if (!materials.length) materials.push('Vầu', 'Nứa');
-    const sizes = [...new Set(groups.map(g => `${g.width}|${g.len}`).filter(Boolean))];
+    const materials = x1KhoMatrixMaterial(summary);
+    f.material = materials.includes(f.material)
+      ? f.material
+      : (materials.includes(x1KhoMatCategoryOf(f.material)) ? x1KhoMatCategoryOf(f.material) : '');
+    if (!f.material) {
+      f.lengths = [];
+      f.widths = [];
+      f.lines.forEach(line => {
+        line.material = '';
+        line.width = 0;
+        line.len = 0;
+      });
+    }
+    f.lines.forEach(line => {
+      const lineCat = x1KhoMatCategoryOf(line.material);
+      line.material = materials.includes(lineCat) ? lineCat
+        : (materials.includes(String(line.material || '').trim()) ? String(line.material).trim() : '');
+      const w = Number(line.width) || 0;
+      const l = Number(line.len) || 0;
+      const sizeExists = line.material
+        ? groups.some(g => x1KhoMatrixMatchCategory(g.material, line.material) &&
+          (Number(g.width) || 0) === w && (Number(g.len) || 0) === l)
+        : false;
+      if (!sizeExists) {
+        line.width = 0;
+        line.len = 0;
+      }
+    });
+    state.x1KhoExportForm = f;
+    let totalKg = 0;
+    f.lines.forEach(line => {
+      const classQty = line.classes && typeof line.classes === 'object'
+        ? Object.values(line.classes).reduce((sum, v) => sum + (Number(v) || 0), 0) : 0;
+      totalKg += classQty > 0 ? classQty : (Number(line.qty) > 0 ? Number(line.qty) : 0);
+    });
     return isOpen ? `<div class="x1-kho-export-form show" id="x1-kho-export-form">
       <div class="x1-kho-export-head">
         <span class="x1-kho-export-type ${f.type === 'xuat' ? 'is-xuat' : 'is-tieu-huy'}">${f.type === 'xuat' ? '📤 Xuất hàng' : '🗑️ Tiêu hủy'}</span>
         <button class="x1-kho-export-close" title="Đóng" data-x1-kho-export-close>×</button>
       </div>
-      <div class="x1-kho-export-grid">
-        <div class="form-group">
+      <div class="x1-kho-matrix-declare">
+        <div class="form-group x1-kho-matrix-material-zone">
           <label>Loại nguyên liệu</label>
-          <select id="x1-kho-export-material" class="form-control">${materials.map(m => `<option value="${escapeHTML(m)}" ${f.material === m ? 'selected' : ''}>${escapeHTML(m)}</option>`).join('')}</select>
-        </div>
-        <div class="form-group">
-          <label>Kích thước (bản rộng × dài)</label>
-          <select id="x1-kho-export-size" class="form-control">
-            <option value="">-- Chọn kích thước --</option>
-            ${sizes.map(sz => {
-              const [w, l] = sz.split('|');
-              const sel = String(f.width) === w && String(f.len) === l ? 'selected' : '';
-              const label = (Number(w) > 0 && Number(l) > 0)
-                ? `${w} ly × ${l} mm`
-                : 'Không kích thước (Bó xô / khác)';
-              return `<option value="${w}|${l}" ${sel}>${label}</option>`;
-            }).join('')}
+          <select id="x1-kho-export-material" data-x1-kho-matrix-material class="form-control">
+            <option value="">-- Chọn loại nguyên liệu --</option>
+            ${materials.map(m => `<option value="${escapeHTML(m)}" ${f.material === m ? 'selected' : ''}>${escapeHTML(m)}</option>`).join('')}
           </select>
+          <select id="x1-kho-export-size" hidden>
+            <option value="">--</option>
+            ${[...new Set(groups.map(g => `${Number(g.width) || 0}|${Number(g.len) || 0}`))]
+              .map(sz => `<option value="${sz}" ${`${Number(f.lines[0]?.width) || 0}|${Number(f.lines[0]?.len) || 0}` === sz ? 'selected' : ''}>${sz}</option>`).join('')}
+          </select>
+          <input id="x1-kho-export-qty" type="hidden" value="${Number(f.lines[0]?.qty) || 0}">
+          <input id="x1-kho-export-note" type="hidden" value="${escapeHTML(f.lines[0]?.note || '')}">
         </div>
-        <div class="form-group">
-          <label>Số lượng (kg)</label>
-          <input type="number" inputmode="decimal" min="0" step="any" id="x1-kho-export-qty" class="form-control x2-num6" value="${Number(f.qty) || 0}">
-        </div>
-        <div class="form-group">
-          <label>Ghi chú</label>
-          <input type="text" id="x1-kho-export-note" class="form-control" value="${escapeHTML(f.note || '')}" placeholder="VD: bán cho khách …">
-        </div>
+        ${(() => {
+          const stockLengths = f.material ? x1KhoMatrixLen(f.material, summary) : [];
+          const stockWidths = f.material ? x1KhoMatrixWidth(f.material, summary) : [];
+          const fallbackLengths = f.material
+            ? [...new Set(groups.filter(g =>
+                x1KhoMatrixMatchCategory(g.material, f.material)
+              ).map(g => Number(g.len) || 0).filter(v => v > 0))]
+                .sort((a, b) => a - b)
+            : [];
+          const fallbackWidths = f.material
+            ? [...new Set(groups.filter(g =>
+                x1KhoMatrixMatchCategory(g.material, f.material)
+              ).map(g => Number(g.width) || 0).filter(v => v > 0))]
+                .sort((a, b) => a - b)
+            : [];
+          const lengths = stockLengths.length ? stockLengths : fallbackLengths;
+          const widths = stockWidths.length ? stockWidths : fallbackWidths;
+              if (!f.activeLength && lengths.length) f.activeLength = lengths[0];
+              if (f.activeLength) f.lengths = [f.activeLength];
+              state.x1KhoExportForm = f;
+              return `<div class="x1-kho-matrix-picker">
+                <div class="x1-kho-matrix-length-zone"><strong>Chiều dài</strong><div class="x1-kho-chip-row">${lengths.map(v => `<button type="button" class="x1-kho-chip ${f.activeLength === v ? 'is-on' : ''}" data-x1-kho-matrix-length="${v}" aria-pressed="${f.activeLength === v}">${v} mm</button>`).join('') || '<span class="x1-kho-chip-empty">Chưa có chiều dài</span>'}</div></div>
+                <div class="x1-kho-matrix-width-zone"><strong>Bản rộng</strong><div class="x1-kho-chip-row">${widths.map(v => `<button type="button" class="x1-kho-chip ${f.widths.includes(v) ? 'is-on' : ''}" data-x1-kho-matrix-width="${v}" aria-pressed="${f.widths.includes(v)}">${v} ly</button>`).join('') || '<span class="x1-kho-chip-empty">Chưa có bản rộng</span>'}</div></div>
+          </div>`;
+        })()}
+      </div>
+      <div class="x1-kho-export-lines x1-kho-matrix-grid" style="--x1-kho-width-count: ${f.widths.length};">
+        ${(() => {
+          if (!f.material) return '<div class="x1-kho-detail-empty">Chọn loại nguyên liệu để hiện chiều dài và bản rộng.</div>';
+          if (!f.lengths.length || !f.widths.length) return '<div class="x1-kho-detail-empty">Chọn ít nhất một chiều dài và một bản rộng để tạo thẻ.</div>';
+          const len = f.activeLength || f.lengths[0];
+          const activeLengths = f.activeLength ? [f.activeLength] : (f.lengths[0] ? [f.lengths[0]] : []);
+          const title = `<div class="x1-kho-matrix-grid-active"><strong>${len} mm</strong><span>Đang xem chiều dài · nhập bản rộng bên dưới</span></div>`;
+          const head = `<div class="x1-kho-matrix-grid-head">${f.widths.map(width => `<strong>${width} ly</strong>`).join('')}</div>`;
+          const rows = activeLengths.map((len, lenIndex) => {
+            const cells = f.widths.map((width, widthIndex) => {
+              const kinds = x1KhoMatrixKinds(f.material, width, len, summary);
+              if (!kinds.length) return '<div class="x1-kho-matrix-grid-cell is-empty"></div>';
+              const line = f.lines.find(l => Number(l.len) === len && Number(l.width) === width) || { width, len, classes: {}, qty: 0, note: '' };
+              const available = x1KhoLineAvailableQty(f.material, width, len, summary);
+              const classInputs = kinds.map(c =>
+                `<label class="x1-kho-class-input"><span>${escapeHTML(c.label)} · Tồn ${fmtKg(c.qty)} kg</span><input type="number" min="0" step="any" data-x1-kho-matrix-class="${escapeHTML(c.id)}" data-x1-kho-matrix-width="${width}" data-x1-kho-matrix-length="${len}" value="${Number(line.classes && line.classes[c.id]) || 0}" title="${escapeHTML(c.label)}"></label>`
+              ).join('');
+              const sumClass = Object.values(line.classes || {}).reduce((sum, v) => sum + (Number(v) || 0), 0) || (Number(line.qty) || 0);
+              const hidden = lenIndex === 0 && widthIndex === 0
+                ? `<select id="x1-kho-export-size" hidden data-x1-kho-matrix-size><option value="${width}|${len}" selected>${width}|${len}</option></select><input id="x1-kho-export-qty" type="hidden" value="${sumClass}"><input id="x1-kho-export-note" type="hidden" value="${escapeHTML(line.note || '')}">`
+                : '';
+              return `<article class="x1-kho-matrix-card x1-kho-matrix-grid-cell" data-x1-kho-matrix-card="${width}|${len}">
+                <div class="x1-kho-matrix-card-head"><strong>${width} ly × ${len} mm</strong><span>Tồn ${fmtKg(available)} kg</span></div>
+                <div class="x1-kho-matrix-classes">${classInputs}</div>
+                <div class="x1-kho-matrix-card-foot"><span>Tổng thẻ: <strong>${fmtKg(sumClass)} kg</strong></span><input type="text" class="form-control" data-x1-kho-matrix-note="${width}|${len}" value="${escapeHTML(line.note || '')}" placeholder="Ghi chú thẻ"></div>
+                ${hidden}
+              </article>`;
+            }).join('');
+            return `<div class="x1-kho-matrix-grid-row">${cells}</div>`;
+          }).join('');
+          return title + head + rows;
+        })()}
+      </div>
+      <div class="x1-kho-export-add-row">
+        <div class="x1-kho-export-totals">Tổng dòng: <strong data-x1-kho-export-line-count>${f.lengths.length * f.widths.length}</strong> · Tổng kg: <strong data-x1-kho-export-total-kg>${fmtKg(totalKg)}</strong> kg</div>
       </div>
       <div class="x1-kho-export-actions">
         <button type="button" class="btn btn-outline" data-x1-kho-export-cancel>Hủy</button>
-        <button type="button" class="btn btn-primary" data-x1-kho-export-save>Lưu giao dịch</button>
+        <button type="button" class="btn btn-primary" data-x1-kho-export-save>Lưu phiếu</button>
       </div>
     </div>` : `<div class="x1-kho-export-toolbar">
       <button type="button" class="btn btn-success" data-x1-kho-export-open="xuat"><i data-lucide="send"></i> Xuất hàng</button>
@@ -22672,99 +23025,513 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     </div>`;
   }
   function x1KhoExportHistoryHtml() {
-    const list = (state.x1KhoExports || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    if (!list.length) return ''; // trống → không vẽ khối (gợi ý mờ nằm trong thanh nút)
+    const list = (state.x1KhoExports || []).slice();
+    if (!list.length) {
+      const backup = x1KhoGetValidExportBackup();
+      return backup ? `<div class="x1-kho-history-wrap"><div class="x1-kho-history-head">Lịch sử xuất kho</div><div class="x1-kho-history-actions"><button type="button" class="btn btn-outline" data-x1-kho-export-restore><i data-lucide="history"></i> Khôi phục bản gần nhất</button></div></div>` : '';
+    }
+    const batchMap = new Map();
+    list.forEach(e => {
+      const key = e.batchId ? `batch:${e.batchId}` : `legacy:${e.id || ''}`;
+      if (!batchMap.has(key)) batchMap.set(key, { batchId: e.batchId || '', legacyId: e.batchId ? '' : (e.id || ''), rows: [] });
+      batchMap.get(key).rows.push(e);
+    });
+    const batches = [...batchMap.values()].sort((a, b) => {
+      const ad = String(a.rows[0]?.date || '');
+      const bd = String(b.rows[0]?.date || '');
+      return bd.localeCompare(ad);
+    });
     return `<div class="x1-kho-history-wrap">
       <div class="x1-kho-history-head">Lịch sử xuất kho</div>
+      ${x1KhoGetValidExportBackup() ? `<div class="x1-kho-history-actions"><button type="button" class="btn btn-outline" data-x1-kho-export-restore><i data-lucide="history"></i> Khôi phục bản gần nhất</button></div>` : ''}
       <table class="data-table x1-kho-history-table">
         <thead><tr><th>Ngày</th><th>Loại giao dịch</th><th>Nguyên liệu</th><th>Kích thước</th><th class="text-right">Khối lượng</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
-        <tbody>${list.map(e => {
-          const size = e.width && e.len ? `${e.width} ly × ${e.len} mm` : '—';
-          const cls = e.type === 'xuat' ? 'is-xuat' : 'is-tieu-huy';
-          const label = e.type === 'xuat' ? 'Xuất hàng' : 'Tiêu hủy';
+        <tbody>${batches.map(batch => {
+          const rows = batch.rows;
+          const first = rows[0] || {};
+          const types = [...new Set(rows.map(e => e.type))];
+          const cls = types.length === 1 && types[0] === 'xuat' ? 'is-xuat' : 'is-tieu-huy';
+          const label = types.length === 1 ? (types[0] === 'xuat' ? 'Xuất hàng' : 'Tiêu hủy') : 'Xuất / Tiêu hủy';
+          const materials = [...new Set(rows.map(e => e.material).filter(Boolean))];
+          const sizes = [...new Set(rows.map(e => e.width && e.len ? `${e.width} ly × ${e.len} mm` : '—'))];
+          const notes = [...new Set(rows.map(e => String(e.note || '').trim()).filter(Boolean))];
+          const qty = rows.reduce((sum, e) => sum + (Number(e.qty) || 0), 0);
+          const action = batch.batchId
+            ? `<button class="btn btn-sm btn-outline" title="Hoàn tác toàn bộ phiếu" data-x1-kho-export-undo="${escapeHTML(batch.batchId)}">Hoàn tác</button>
+               <button class="btn btn-sm btn-danger" title="Hủy/xóa toàn bộ phiếu" data-x1-kho-export-delete-batch="${escapeHTML(batch.batchId)}"><i data-lucide="trash-2"></i> Hủy/Xóa</button>`
+            : `<button class="btn btn-sm btn-danger" title="Xóa" data-x1-kho-export-delete="${escapeHTML(batch.legacyId || '')}"><i data-lucide="trash-2"></i> Hủy/Xóa</button>`;
           return `<tr>
-            <td data-label="Ngày">${formatDateDDMMYY(e.date)}</td>
+            <td data-label="Ngày">${formatDateDDMMYY(first.date)}</td>
             <td data-label="Loại"><span class="x1-kho-history-chip ${cls}">${label}</span></td>
-            <td data-label="Nguyên liệu">${escapeHTML(e.material || '—')}</td>
-            <td data-label="Kích thước">${size}</td>
-            <td class="text-right" data-label="Khối lượng"><strong>${fmtKg(Number(e.qty) || 0)} kg</strong></td>
-            <td data-label="Ghi chú">${escapeHTML(e.note || '—')}</td>
-            <td data-label="Thao tác"><button class="btn btn-sm btn-danger" title="Xóa" data-x1-kho-export-delete="${escapeHTML(e.id || '')}"><i data-lucide="trash-2"></i></button></td>
+            <td data-label="Nguyên liệu">${escapeHTML(materials.join(', ') || '—')}</td>
+            <td data-label="Kích thước">${escapeHTML(sizes.join(', ') || '—')}</td>
+            <td class="text-right" data-label="Khối lượng"><strong>${fmtKg(qty)} kg</strong></td>
+            <td data-label="Ghi chú">${escapeHTML(notes.join(' · ') || '—')}</td>
+            <td data-label="Thao tác">${action}</td>
           </tr>`;
         }).join('')}</tbody>
       </table>
     </div>`;
   }
   function x1KhoSaveExport() {
-    // Đọc KỊP lựa chọn mới nhất từ các ô nhập (phòng khi change chưa kịp bắn)
-    x1KhoSyncFormFields();
-    const f = state.x1KhoExportForm || {};
-    if (!f.type) { showToast('Vui lòng chọn loại giao dịch.', 'error'); return; }
-    if (!f.material) { showToast('Vui lòng chọn nguyên liệu.', 'error'); return; }
-    const sel = document.getElementById('x1-kho-export-size');
-    if (!sel || !sel.value) { showToast('Vui lòng chọn kích thước.', 'error'); return; }
-    const [w, l] = String(sel.value).split('|').map(Number);
-    const qtyEl = document.getElementById('x1-kho-export-qty');
-    const qty = Number(qtyEl && qtyEl.value) || 0;
-    if (qty <= 0) { showToast('Số lượng phải lớn hơn 0.', 'error'); return; }
-    const summary = x1WarehouseStockSummary();
-    const exist = summary.groups.find(g => g.material === f.material && g.width === w && g.len === l && g.unit === 'kg');
-    const existQty = exist ? exist.qty : 0;
-    if (qty > existQty) {
-      showToast(`Không đủ tồn: chỉ còn ${fmtKg(existQty)} kg ${f.material} ${w}×${l} mm.`, 'error');
+    const readOnlyReason = x1KhoReadOnlyReason();
+    if (readOnlyReason) {
+      showToast(readOnlyReason, 'error');
       return;
     }
-    const now = new Date();
-    const rec = {
-      id: 'x1ke-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-      date: now.toISOString().slice(0, 10),
-      type: f.type,
-      material: f.material,
-      width: w,
-      len: l,
-      qty,
-      unit: 'kg',
-      note: f.note || '',
-      createdBy: (state.currentUser && state.currentUser.username) || '—',
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString()
+    x1KhoSyncFormFields();
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    state.x1KhoExportForm = f;
+    if (!f.type) { showToast('Vui lòng chọn loại giao dịch.', 'error'); return; }
+    if (!f.lines.length) { showToast('Vui lòng thêm ít nhất một dòng.', 'error'); return; }
+
+    const summary = x1WarehouseStockSummary();
+    const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
+    const normalizeKind = kind => {
+      const k = String(kind || '').trim();
+      const key = k.toLowerCase();
+      if (key === 'a1') return 'A1';
+      if (key === 'a') return 'A';
+      if (key === 'b' || key === 'bnont') return 'B';
+      if (key === 'bau' || k === 'Cắt đầu') return 'bau';
+      if (key === 'nonbt' || k === 'Bánh tẻ') return 'nonbt';
+      if (k === 'KL Bó' || k === 'kl bo' || key === 'klbo') return 'klbo';
+      if (k === 'KL Loại' || k === 'kl loại' || k === 'klloai') return 'klloai';
+      if (key === 'bo' || k === 'Bó xô') return 'bo';
+      if (key === 'loai' || k === 'Loại') return 'loai';
+      return '';
     };
-    state.x1KhoExports = [...(state.x1KhoExports || []), rec];
-    try { localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, JSON.stringify(state.x1KhoExports)); } catch (err) { showToast('Không lưu được vào bộ nhớ máy.', 'error'); }
-    logDataChange(['x1KhoExports']);
-    if (state.fileStorage.connected) { storageModule().then(m => m && m.writeDataToFile()).catch(() => {}); }
-    firePushSync();
+    const groupKindQty = (g, kindId) => normalizeKind(g.kind) === kindId ? (Number(g.qty) || 0) : 0;
+    const aggregates = new Map();
+    for (let i = 0; i < f.lines.length; i++) {
+      const line = f.lines[i];
+      const material = String(line.material || '').trim();
+      const width = Number(line.width) || 0;
+      const len = Number(line.len) || 0;
+      const classQty = line.classes && typeof line.classes === 'object'
+        ? Object.values(line.classes).reduce((sum, v) => sum + (Number(v) || 0), 0) : 0;
+      const qty = classQty > 0 ? classQty : (Number(line.qty) || 0);
+      if (!material) { showToast(`Dòng ${i + 1}: vui lòng chọn nguyên liệu.`, 'error'); return; }
+      if (!Number.isFinite(qty) || qty <= 0) { showToast(`Dòng ${i + 1}: số lượng kg phải lớn hơn 0.`, 'error'); return; }
+      const classes = line.classes && typeof line.classes === 'object' ? line.classes : {};
+      const classEntries = Object.entries(classes).filter(([, v]) => (Number(v) || 0) > 0);
+      let classInvalid = false;
+      if (classEntries.length) {
+        classEntries.forEach(([kind, value]) => {
+          const kindId = normalizeKind(kind);
+          if (!kindId) return;
+          const entered = Number(value) || 0;
+          if (entered <= 0) return;
+          const candidates = groups.filter(g =>
+            g && g.unit === 'kg' && (Number(g.qty) || 0) > 0 &&
+            x1KhoMatrixMatchCategory(g.material, material) &&
+            (Number(g.width) || 0) === width && (Number(g.len) || 0) === len &&
+            normalizeKind(g.kind) === kindId);
+          if (!candidates.length) {
+            showToast(`Dòng ${i + 1}: không tìm thấy tồn loại ${kindId} tại kích thước này.`, 'error');
+            classInvalid = true;
+            return;
+          }
+          const exactQty = candidates.reduce((sum, g) => sum + (Number(g.qty) || 0), 0);
+          if (entered > exactQty) {
+            showToast(`Không đủ tồn loại ${kind}: chỉ còn ${fmtKg(exactQty)} kg.`, 'error');
+            classInvalid = true;
+            return;
+          }
+          let remain = entered;
+          candidates.forEach(g => {
+            if (remain <= 0) return;
+            const take = Math.min(remain, Number(g.qty) || 0);
+            const exactMaterial = String(g.material || '').trim();
+            const key = [exactMaterial, width, len, kindId, 'kg'].join('|');
+            const current = aggregates.get(key) || { material: exactMaterial, width, len, kind: kindId, qty: 0, notes: [] };
+            current.qty += take;
+            if (String(line.note || '').trim()) current.notes.push(String(line.note).trim());
+            aggregates.set(key, current);
+            remain -= take;
+          });
+        });
+        if (classInvalid) return;
+      } else {
+        const candidates = groups.filter(g =>
+          g && g.unit === 'kg' && (Number(g.qty) || 0) > 0 &&
+          x1KhoMatrixMatchCategory(g.material, material) &&
+          (Number(g.width) || 0) === width && (Number(g.len) || 0) === len);
+        if (!candidates.length) {
+          showToast(`Dòng ${i + 1}: không tìm thấy tồn tại kích thước này.`, 'error');
+          return false;
+        }
+        const exactQty = candidates.reduce((sum, g) => sum + (Number(g.qty) || 0), 0);
+        if (qty > exactQty) {
+          showToast(`Không đủ tồn: chỉ còn ${fmtKg(exactQty)} kg ${material}.`, 'error');
+          return false;
+        }
+        let remain = qty;
+        candidates.forEach(g => {
+          if (remain <= 0) return;
+          const take = Math.min(remain, Number(g.qty) || 0);
+          const exactMaterial = String(g.material || '').trim();
+          const key = [exactMaterial, width, len, 'kg'].join('|');
+          const current = aggregates.get(key) || { material: exactMaterial, width, len, qty: 0, notes: [] };
+          current.qty += take;
+          if (String(line.note || '').trim()) current.notes.push(String(line.note).trim());
+          aggregates.set(key, current);
+          remain -= take;
+        });
+      }
+    }
+
+    for (const line of aggregates.values()) {
+      const exist = summary.groups.find(g =>
+        g.material === line.material &&
+        Number(g.width) === line.width &&
+        Number(g.len) === line.len &&
+        g.unit === 'kg' &&
+        (!line.kind || normalizeKind(g.kind) === line.kind));
+      const existQty = exist ? (Number(exist.qty) || 0) : 0;
+      if (line.qty > existQty) {
+        const sizeLabel = line.width > 0 || line.len > 0
+          ? ` ${line.width}×${line.len} mm`
+          : '';
+        showToast(`Không đủ tồn: chỉ còn ${fmtKg(existQty)} kg ${line.material}${sizeLabel}.`, 'error');
+        return;
+      }
+    }
+
+    const now = new Date();
+    const batchId = 'x1kb-' + now.getTime() + '-' + Math.floor(Math.random() * 100000);
+    const createdBy = (state.currentUser && state.currentUser.username) || '—';
+    const createdAt = now.toISOString();
+    const records = [];
+    aggregates.forEach(line => {
+      records.push({
+        id: 'x1ke-' + now.getTime() + '-' + Math.floor(Math.random() * 100000),
+        date: createdAt.slice(0, 10),
+        type: f.type,
+        material: line.material,
+        width: line.width,
+        len: line.len,
+        qty: line.qty,
+        unit: 'kg',
+        note: line.notes.join(' · '),
+        createdBy,
+        createdAt,
+        updatedAt: createdAt,
+        batchId
+      });
+    });
+
+    if (!x1KhoCommitExportState([...(state.x1KhoExports || []), ...records])) return;
     x1KhoCloseExportForm();
-    showToast(`Đã ghi giao dịch ${f.type === 'xuat' ? 'xuất hàng' : 'tiêu hủy'} ${fmtKg(qty)} kg.`, 'success');
+    const totalQty = records.reduce((sum, rec) => sum + rec.qty, 0);
+    showToast(`Đã lưu phiếu ${f.type === 'xuat' ? 'xuất hàng' : 'tiêu hủy'} ${fmtKg(totalQty)} kg (${records.length} dòng).`, 'success');
+  }
+  function x1KhoReadOnlyReason() {
+    if (typeof window !== 'undefined' && window.__BAMBU_CLOUD_SYNC_FROZEN__ === true) {
+      return 'Kho Nan Xưởng 1 đang ở chế độ read-only: đồng bộ đám mây đang đóng băng.';
+    }
+    if (typeof window !== 'undefined' && window.__BAMBU_RELEASE_READ_ONLY__ === true) {
+      return 'Kho Nan Xưởng 1 đang ở chế độ read-only: bản phát hành không khớp.';
+    }
+    if (state.releaseReadOnly) {
+      return 'Kho Nan Xưởng 1 đang ở chế độ read-only: release hiện tại không cho ghi.';
+    }
+    return '';
+  }
+  function x1KhoGetValidExportBackup() {
+    let raw = null;
+    try { raw = localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()); } catch (e) { return null; }
+    return x1KhoParseArrayRaw(raw);
+  }
+  function x1KhoRestoreRawLocal(key, raw) {
+    try {
+      if (raw === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, raw);
+    } catch (e) {}
+  }
+  function x1KhoCommitExportState(next) {
+    const readOnlyReason = x1KhoReadOnlyReason();
+    if (readOnlyReason) {
+      showToast(readOnlyReason, 'error');
+      return false;
+    }
+    const oldState = (state.x1KhoExports || []).map(rec => ({ ...rec }));
+    let oldMainRaw = null;
+    let oldBackupRaw = null;
+    try { oldMainRaw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS); } catch (e) {}
+    try { oldBackupRaw = localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()); } catch (e) {}
+
+    try {
+      const backupRaw = JSON.stringify(oldState);
+      localStorage.setItem(X1_KHO_EXPORT_BACKUP_KEY(), backupRaw);
+      if (localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()) !== backupRaw) throw new Error('backup verify failed');
+
+      const mainRaw = JSON.stringify(next);
+      localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw);
+      if (localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) !== mainRaw) throw new Error('main verify failed');
+    } catch (e) {
+      state.x1KhoExports = oldState;
+      x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);
+      x1KhoRestoreRawLocal(X1_KHO_EXPORT_BACKUP_KEY(), oldBackupRaw);
+      showToast('Không lưu phiếu Kho Nan: bộ nhớ máy không ghi/verify thành công. Không có thay đổi nào được áp dụng.', 'error');
+      return false;
+    }
+
+    state.x1KhoExports = next.map(rec => ({ ...rec }));
+    logDataChange(['x1KhoExports']);
+    if (state.fileStorage && state.fileStorage.connected) { storageModule().then(m => m && m.writeDataToFile()).catch(() => {}); }
+    firePushSync();
+    renderX1KhoCard();
+    return true;
   }
   // ── ĐỒNG BỘ Ô NHẬP FORM XUẤT KHO VÀO STATE ──
   // Form bị innerHTML dựng lại mỗi lần renderAll (đồng bộ mây 2 phút/lần…) — nếu không ghi
   // ngay lựa chọn vào state thì chọn xong bị vẽ lại là mất. Uỷ nhiệm change/input từ events.js.
-  function x1KhoSyncFormFields() {
-    const f = state.x1KhoExportForm;
-    if (!f || !f.type) return;
-    const mat = document.getElementById('x1-kho-export-material');
-    if (mat && mat.value) f.material = mat.value;
-    const size = document.getElementById('x1-kho-export-size');
-    if (size && size.value) {
-      const [w, l] = String(size.value).split('|').map(Number);
-      if (Number.isFinite(w)) f.width = w;
-      if (Number.isFinite(l)) f.len = l;
+  function x1KhoSyncMatrixCardsOnly() {
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    if (!f.type) return f;
+    const matrixMat = document.querySelector('[data-x1-kho-matrix-material]');
+    if (matrixMat) f.material = matrixMat.value;
+    const cards = document.querySelectorAll('[data-x1-kho-matrix-card]');
+    const merged = new Map();
+    (f.lines || []).forEach(line => {
+      if (!line) return;
+      const key = `${Number(line.width) || 0}|${Number(line.len) || 0}`;
+      if (key !== '0|0') merged.set(key, { ...line });
+    });
+    if (cards && cards.length) {
+      cards.forEach(card => {
+        const key = card.getAttribute('data-x1-kho-matrix-card') || '';
+        const [width, len] = key.split('|').map(Number);
+        if (!width || !len) return;
+        const classes = {};
+        card.querySelectorAll('[data-x1-kho-matrix-class]').forEach(input => {
+          classes[input.getAttribute('data-x1-kho-matrix-class')] = Number(input.value) || 0;
+        });
+        const noteInput = card.querySelector(`[data-x1-kho-matrix-note="${key}"]`);
+        const old = f.lines.find(line => Number(line.width) === width && Number(line.len) === len);
+        const qty = Object.values(classes).reduce((sum, v) => sum + (Number(v) || 0), 0);
+        merged.set(key, {
+          ...(old || {}),
+          material: f.material,
+          width,
+          len,
+          qty,
+          classes,
+          note: noteInput ? noteInput.value : (old ? old.note : '')
+        });
+      });
     }
-    const qty = document.getElementById('x1-kho-export-qty');
-    if (qty) f.qty = Number(qty.value) || 0;
-    const note = document.getElementById('x1-kho-export-note');
-    if (note) f.note = note.value;
+    f.lines = [...merged.values()];
+    state.x1KhoExportForm = f;
+    return f;
+  }
+  function x1KhoBindMatrixChipEvents() {
+    document.querySelectorAll('button[data-x1-kho-matrix-length]').forEach(button => {
+      const clone = button.cloneNode(true);
+      clone.addEventListener('click', e => {
+        e.stopPropagation();
+        x1KhoToggleMatrixLength(clone.getAttribute('data-x1-kho-matrix-length'));
+      });
+      button.replaceWith(clone);
+    });
+    document.querySelectorAll('button[data-x1-kho-matrix-width]').forEach(button => {
+      const clone = button.cloneNode(true);
+      clone.addEventListener('click', e => {
+        e.stopPropagation();
+        x1KhoToggleMatrixWidth(clone.getAttribute('data-x1-kho-matrix-width'));
+      });
+      button.replaceWith(clone);
+    });
+  }
+  function x1KhoSyncFormFields() {
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    if (!f.type) return;
+    const matrixMat = document.querySelector('[data-x1-kho-matrix-material]');
+    if (matrixMat) f.material = matrixMat.value;
+    const matrixCards = document.querySelectorAll('[data-x1-kho-matrix-card]');
+    if (matrixCards && matrixCards.length) {
+      x1KhoSyncMatrixCardsOnly();
+      return;
+    }
+    const rows = document.querySelectorAll('.x1-kho-export-line');
+    if (rows && rows.length) {
+      f.lines = [];
+      rows.forEach((row, index) => {
+        const mat = row.querySelector(`[data-x1-kho-export-line-material="${index}"]`) ||
+          row.querySelector('#x1-kho-export-material');
+        const size = row.querySelector(`[data-x1-kho-export-line-size="${index}"]`) ||
+          row.querySelector('#x1-kho-export-size');
+        const qty = row.querySelector(`[data-x1-kho-export-line-qty="${index}"]`) ||
+          row.querySelector('#x1-kho-export-qty');
+        const note = row.querySelector(`[data-x1-kho-export-line-note="${index}"]`) ||
+          row.querySelector('#x1-kho-export-note');
+        let width = 0;
+        let len = 0;
+        if (size && size.value) {
+          const parts = String(size.value).split('|').map(Number);
+          width = Number.isFinite(parts[0]) ? parts[0] : 0;
+          len = Number.isFinite(parts[1]) ? parts[1] : 0;
+        }
+        f.lines.push({
+          material: mat ? mat.value : '',
+          width,
+          len,
+          qty: qty ? (Number(qty.value) || 0) : 0,
+          note: note ? note.value : ''
+        });
+      });
+    } else {
+      // DOM fallback cho caller/test cũ chưa render danh sách dòng.
+      const mat = document.getElementById('x1-kho-export-material');
+      if (f.lines.length === 1) {
+        if (mat && mat.value) f.lines[0].material = mat.value;
+        const size = document.getElementById('x1-kho-export-size');
+        if (size && size.value) {
+          const [w, l] = String(size.value).split('|').map(Number);
+          if (Number.isFinite(w)) f.lines[0].width = w;
+          if (Number.isFinite(l)) f.lines[0].len = l;
+        }
+        const qty = document.getElementById('x1-kho-export-qty');
+        if (qty) f.lines[0].qty = Number(qty.value) || 0;
+        const note = document.getElementById('x1-kho-export-note');
+        if (note) f.lines[0].note = note.value;
+        f.note = f.lines[0].note;
+      }
+    }
+    if (!f.lines.length) f.lines.push({ material: '', width: 0, len: 0, qty: 0, note: '' });
+    state.x1KhoExportForm = f;
+  }
+  function x1KhoUpdateExportTotals() {
+    x1KhoSyncFormFields();
+    const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
+    const total = f.lines.reduce((sum, line) => sum + (
+      (() => {
+        const classQty = line.classes && typeof line.classes === 'object'
+          ? Object.values(line.classes).reduce((s,v) => s + (Number(v) || 0), 0) : 0;
+        return classQty > 0 ? classQty : (Number(line.qty) > 0 ? Number(line.qty) : 0);
+      })()
+    ), 0);
+    if (typeof document === 'undefined' || !document) return;
+    const countEl = document.querySelector('[data-x1-kho-export-line-count]');
+    const totalEl = document.querySelector('[data-x1-kho-export-total-kg]');
+    if (countEl) countEl.textContent = String(f.lines.length);
+    if (totalEl) totalEl.textContent = fmtKg(total);
+    const summary = x1WarehouseStockSummary();
+    const groups = (summary && Array.isArray(summary.groups) ? summary.groups : [])
+      .filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0);
+    f.lines.forEach(line => {
+      const mat = String(line.material || '').trim();
+      const materials = [...new Set(groups.map(g => String(g.material || '').trim()).filter(Boolean))];
+      if (!materials.includes(mat)) {
+        line.material = '';
+        line.width = 0;
+        line.len = 0;
+        return;
+      }
+      const sizeExists = groups.some(g =>
+        String(g.material || '').trim() === mat &&
+        (Number(g.width) || 0) === (Number(line.width) || 0) &&
+        (Number(g.len) || 0) === (Number(line.len) || 0));
+      if (!sizeExists) {
+        line.width = 0;
+        line.len = 0;
+      }
+    });
+    state.x1KhoExportForm = f;
+    f.lines.forEach((line, index) => {
+      const sizeSelect = document.querySelector(`[data-x1-kho-export-line-size="${index}"]`);
+      if (!sizeSelect) return;
+      const current = sizeSelect.value;
+      const sizes = line.material
+        ? [...new Set(groups.filter(g =>
+          String(g.material || '').trim() === line.material &&
+          (Number(g.qty) || 0) > 0
+        ).map(g => `${Number(g.width) || 0}|${Number(g.len) || 0}`))]
+        : [];
+      if (sizes.length) {
+        sizeSelect.innerHTML = `<option value="">-- Chọn kích thước --</option>` + sizes.map(sz => {
+          const [w, l] = sz.split('|');
+          const avail = x1KhoLineAvailableQty(line.material, w, l, summary);
+          const label = (Number(w) > 0 && Number(l) > 0)
+            ? `${w} ly × ${l} mm — còn ${fmtKg(avail)} kg`
+            : 'Không kích thước (Bó xô / khác)';
+          return `<option value="${sz}" ${current === sz ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+      }
+    });
+    f.lines.forEach((line, index) => {
+      const available = x1KhoLineAvailableQty(line.material, line.width, line.len, summary);
+      const qty = Number(line.qty) || 0;
+      const over = qty > available ? qty - available : 0;
+      const badge = document.querySelector(`[data-x1-kho-export-available="${index}"]`);
+      if (badge) {
+        badge.textContent = over > 0
+          ? `Vượt tồn: ${fmtKg(over)} kg`
+          : `Tồn hiện tại: ${fmtKg(available)} kg`;
+        badge.classList.toggle('is-over', over > 0);
+      }
+    });
   }
   function x1KhoDeleteExport(id) {
+    if (x1KhoReadOnlyReason()) {
+      showToast(x1KhoReadOnlyReason(), 'error');
+      return;
+    }
     if (!confirm('Bạn chắc chắn muốn xóa giao dịch này? Số lượng sẽ được hoàn trả vào tồn kho.')) return;
-    state.x1KhoExports = (state.x1KhoExports || []).filter(e => e.id !== id);
-    try { localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, JSON.stringify(state.x1KhoExports)); } catch (err) { showToast('Không lưu được vào bộ nhớ máy.', 'error'); }
+    const next = (state.x1KhoExports || []).filter(e => e.id !== id);
+    if (x1KhoCommitExportState(next)) showToast('Đã xóa giao dịch xuất kho.', 'success');
+  }
+  function x1KhoDeleteExportBatch(batchId) {
+    if (x1KhoReadOnlyReason()) {
+      showToast(x1KhoReadOnlyReason(), 'error');
+      return;
+    }
+    if (!batchId) return;
+    if (!confirm('Bạn chắc chắn muốn hủy/xóa toàn bộ phiếu này? Tồn kho sẽ được hoàn trả.')) return;
+    const next = (state.x1KhoExports || []).filter(e => e.batchId !== batchId);
+    if (x1KhoCommitExportState(next)) showToast('Đã hủy/xóa toàn bộ phiếu.', 'success');
+  }
+  function x1KhoUndoExportBatch(batchId) {
+    if (x1KhoReadOnlyReason()) {
+      showToast(x1KhoReadOnlyReason(), 'error');
+      return;
+    }
+    if (!batchId) return;
+    const next = (state.x1KhoExports || []).filter(e => e.batchId !== batchId);
+    if (x1KhoCommitExportState(next)) showToast('Đã hoàn tác toàn bộ phiếu.', 'success');
+  }
+  function x1KhoRestoreLastExportBackup() {
+    if (x1KhoReadOnlyReason()) {
+      showToast(x1KhoReadOnlyReason(), 'error');
+      return;
+    }
+    const backup = x1KhoGetValidExportBackup();
+    if (!backup) {
+      showToast('Không có bản xuất kho gần nhất hợp lệ để khôi phục.', 'error');
+      return;
+    }
+    if (!confirm('Khôi phục bản gần nhất của phiếu Kho Nan Xưởng 1?')) return;
+
+    const oldState = (state.x1KhoExports || []).map(rec => ({ ...rec }));
+    let oldMainRaw = null;
+    try { oldMainRaw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS); } catch (e) {}
+    try {
+      const nextRaw = JSON.stringify(backup);
+      localStorage.setItem(STORAGE_KEY_X1_KHO_EXPORTS, nextRaw);
+      if (localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) !== nextRaw) throw new Error('verify failed');
+    } catch (e) {
+      state.x1KhoExports = oldState;
+      x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);
+      showToast('Không khôi phục được bản gần nhất: ghi hoặc verify localStorage thất bại.', 'error');
+      return;
+    }
+    state.x1KhoExports = backup.map(rec => ({ ...rec }));
     logDataChange(['x1KhoExports']);
-    if (state.fileStorage.connected) { storageModule().then(m => m && m.writeDataToFile()).catch(() => {}); }
+    if (state.fileStorage && state.fileStorage.connected) { storageModule().then(m => m && m.writeDataToFile()).catch(() => {}); }
     firePushSync();
     renderX1KhoCard();
-    showToast('Đã xóa giao dịch xuất kho.', 'success');
+    showToast('Đã khôi phục bản xuất kho gần nhất.', 'success');
   }
   function x1LocThanhReadLengthRows() {
     const box = document.getElementById('x1-loc-thanh-length-rows');
@@ -24972,6 +25739,29 @@ export {
   x1KhoCloseExportForm,
   x1KhoSaveExport,
   x1KhoDeleteExport,
+  x1KhoDeleteExportBatch,
+  x1KhoUndoExportBatch,
+  x1KhoRestoreLastExportBackup,
+  x1KhoGetValidExportBackup,
+  x1KhoCommitExportState,
+  x1KhoReadOnlyReason,
+  x1KhoNormalizeExportForm,
+  x1KhoMatCategoryOf,
+  x1KhoLineAvailableQty,
+  x1KhoMatrixKinds,
+  x1KhoMatrixMaterial,
+  x1KhoMatrixWidth,
+  x1KhoMatrixLen,
+  x1KhoSetMatrixMaterial,
+  x1KhoExportFormHtml,
+  x1KhoExportHistoryHtml,
+  x1KhoAddExportLine,
+  x1KhoRemoveExportLine,
+  x1KhoBindMatrixChipEvents,
+  x1KhoToggleMatrixLength,
+  x1KhoToggleMatrixWidth,
+  x1KhoUpdateExportTotals,
+  x1KhoSyncMatrixCardsOnly,
   x1KhoSyncFormFields,
   x1CardCountText,
   x1WarehouseStockSummary,

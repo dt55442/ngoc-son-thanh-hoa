@@ -534,7 +534,7 @@ check('H8: dashboard.js gọi renderTraceCard trong renderDashboardCharts (chỉ
   dashSrc.includes("from './trace.js'") && dashSrc.includes('if (canViewAdvanced()) renderTraceCard();'));
 
 check('H9: sw.js có ./js/trace.js trong APP_SHELL', swJs.includes("'./js/trace.js'"));
-check('H10: sw.js đã tăng cache lên v561', /nha-may-ngoc-son-v561/.test(swJs));
+check('H10: sw.js đã tăng cache lên v564', /nha-may-ngoc-son-v564/.test(swJs));
 
 check('H11: styles.css có khối THẺ TRUY XUẤT (.trace-card/.trace-kpi/.trace-table)',
   cssSrc.includes('THẺ TRUY XUẤT ĐẦU VÀO → ĐẦU RA') &&

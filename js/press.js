@@ -1197,7 +1197,7 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
   }
   // Các lượt bố trí vị trí ÉP VÁN thật trong ngày → NHÓM THEO CA (giờ HC/TC
   // tách đúng cửa sổ ca). Mất bố trí thì khối ca không hiện (không bịa số).
-  function epVanShiftGroups(date) {
+  function epVanShiftGroups(date, qtyByShift) {
     const rows = [];
     hrAssignmentsOf(date).forEach(a => {
       if (a.start && isPressEpPos(hrPosName(a.positionId))) {
@@ -1205,7 +1205,13 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
         rows.push({ shiftIdx: a.shiftIdx || 0, name: hrEmpNameOf(a.employeeId), hc: (h.hc || 0) / 60, tc: (h.tc || 0) / 60 });
       }
     });
-    return shiftGroupRows(rows);
+    const groups = shiftGroupRows(rows);
+    const qtyMap = qtyByShift && typeof qtyByShift === 'object' ? qtyByShift : {};
+    groups.forEach(g => {
+      const raw = qtyMap[g.shiftIdx] ?? qtyMap[String(g.shiftIdx)];
+      g.qty = raw != null && Number.isFinite(Number(raw)) ? Number(raw) : null;
+    });
+    return groups;
   }
 
   // Tên nhân viên theo id (dùng cho tooltip nguồn giờ) — '' nếu không tìm thấy
@@ -1278,10 +1284,8 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     if (!ws.length) {
       return '<span class="x2-day-cutters" title="Chưa có ai được phân vị Ép Ván ngày này ở tab Nhân Sự (Chấm Công & Phân Vị Theo Ngày)"><i data-lucide="users"></i> <em style="color:var(--text-muted);">Chưa phân vị Ép</em></span>';
     }
-    const more = ws.length > 1
-      ? `<em class="x2-day-cutters-more" title="Người khác cùng ngày: ${escapeHTML(ws.slice(1).map(w => w.name).join(', '))}">+${ws.length - 1} người khác</em>`
-      : '';
-    return `<span class="x2-day-cutters" title="Người ép — tự động từ Bảng bố trí vị trí ÉP VÁN (tab Nhân Sự) đúng ngày. KHÔNG lấy người của công đoạn Chọn thanh Bullig / Gia công Bullig."><i data-lucide="users"></i> ${escapeHTML(ws[0].name)} ${more}</span>`;
+    const names = ws.map(w => String(w.name || '').trim()).filter(Boolean);
+    return `<span class="x2-day-cutters" title="Người ép: ${escapeHTML(names.join(', '))} — tự động từ Bảng bố trí vị trí ÉP VÁN (tab Nhân Sự) đúng ngày."><i data-lucide="users"></i> ${ws.length} người ép</span>`;
   }
   // KHUNG 1: BẢNG DỮ LIỆU ÉP VÁN = THẺ NGÀY (như các công đoạn Xưởng 2)
   function renderX2EpVanDayCards() {
@@ -1323,6 +1327,12 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     for (const [date, rows] of groups) {
       const snap = epVanSnapshotOf(date);
       const vol = rows.reduce((s, r) => s + pressRecordVolumeOf(r), 0);
+      const qtyByShift = { 0: 0, 1: 0 };
+      rows.forEach(r => {
+        const rawShift = Number(r.shiftIdx);
+        const shiftIdx = Number.isFinite(rawShift) && rawShift >= 0 && rawShift <= 1 ? rawShift : 0;
+        qtyByShift[shiftIdx] += pressRecordVolumeOf(r);
+      });
       const fpQty = rows.reduce((s, r) => s + (Number(r.finishedQty) || 0), 0);
       const rate = epVanRateOf(date);
       // Giờ SỰ CỐ CHO PHÉP được TRỪ khỏi giờ phân vị Ép khi tính m³/h → HIỆU SUẤT
@@ -1346,6 +1356,9 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
         : '';
       const rowsHtml = rows.map(r => {
         const vol1 = pressRecordVolumeOf(r);
+        const rawShift = Number(r.shiftIdx);
+        const shiftIdx = Number.isFinite(rawShift) && rawShift >= 0 && rawShift <= 1 ? rawShift : 0;
+        const shiftName = shiftIdx === 1 ? 'Ca đêm' : 'Ca ngày';
         // Chip CƠ SỞ TÍNH m³ (17/10/2026): ván thô → thành phẩm → đầu vào (bào tinh)
         const basis = pressRecordVolumeBasisOf(r);
         const basisMap = {
@@ -1365,10 +1378,12 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
         const stickDesc = (r.sticks || []).map(s => `${escapeHTML(s.nanKey)} ×${(s.sticks || 0).toLocaleString('vi-VN')}`).join(' · ') || '—';
         // Nút XEM CHI TIẾT CÔNG NHÂN ÉP của chính lượt này — trước đây nằm ở cột
         // "Công Nhân Ép" của bảng Danh Sách Lượt Ép (bảng đã gỡ) → giữ trên thẻ ngày
-        const workerBtn = hrWorkersForProduct(r.date, r.productName, productIsBullig(r.productId)).length
-          ? ` <button class="btn btn-outline btn-icon btn-sm" onclick="app.pressWorkersDetail('${r.id}')" title="Xem chi tiết công nhân ép — đối chiếu chấm công & phân vị"><i data-lucide="users"></i></button>`
+        const rowWorkers = hrWorkersForProduct(r.date, r.productName, productIsBullig(r.productId));
+        const workerBtn = rowWorkers.length
+          ? ` <button class="btn btn-outline btn-icon btn-sm" onclick="app.pressWorkersDetail('${r.id}')" title="Công nhân ép: ${escapeHTML(rowWorkers.map(w => w && w.name).filter(Boolean).join(', '))} — xem chi tiết chấm công & phân vị"><i data-lucide="users"></i></button>`
           : '';
-        return `<div class="x2-epv-row">
+        return `<div class="x2-epv-row" data-shift-idx="${shiftIdx}">
+          <span class="x2-epv-shift-chip" title="Ca của lượt ép">${escapeHTML(shiftName)}</span>
           <div class="x2-epv-row-main">
             <span class="x2-nan-chip" title="Thành phẩm của lượt ép">${escapeHTML(r.productName || '— (chưa ép TP)')}</span>
             <strong style="color:var(--primary);">${(r.finishedQty || 0).toLocaleString('vi-VN')}</strong> tấm
@@ -1395,11 +1410,12 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
             <span class="x2-day-cap" data-flag-show="see.perf.cap" title="Công suất thực tế = tổng thể tích SẢN PHẨM ép ra trong ngày (m³). Mỗi lượt tính theo thứ tự: ① Ván thô tạo ra → ② Thành phẩm (khi không khai ván thô) → ③ thể tích đầu vào theo thanh đã bào tinh (chỉ khi lượt không khai đầu ra)"><i data-lucide="gauge"></i> Công suất: <strong>${fmtThanh(vol)} m³/ngày</strong></span>
             ${m3hTxt}${rateBadge}
             ${stageIncidentInputHtml('epvan', date)}
+            <span class="x2-day-cap x2-day-finished-chip" title="Tổng thành phẩm trong ngày">Thành phẩm: <strong>${fpQty.toLocaleString('vi-VN')} tấm</strong></span>
             ${shiftBreakdownHtml({
               date, incHours: incH, shiftMeta: epVanShiftMeta(),
-              sections: [{ label: 'Ép ván', groups: epVanShiftGroups(date), qty: vol, unit: 'm³/h', rate, incHours: incH }]
+              perShiftQty: true,
+              sections: [{ label: 'Ép ván', groups: epVanShiftGroups(date, qtyByShift), qty: vol, unit: 'm³/h', rate, incHours: incH }]
             })}
-            <span class="x2-day-cap" title="Tổng thành phẩm trong ngày">Thành phẩm: <strong>${fpQty.toLocaleString('vi-VN')} tấm</strong></span>
           </div>
           <div class="x2-epv-rows">${rowsHtml}</div>
         </div>`;
@@ -1418,8 +1434,16 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
     chart.hidden = !isChart;
     const tabList = document.getElementById('x2-epv-tab-list');
     const tabChart = document.getElementById('x2-epv-tab-chart');
-    if (tabList) tabList.classList.toggle('active', !isChart);
-    if (tabChart) tabChart.classList.toggle('active', isChart);
+    if (tabList) {
+      tabList.classList.toggle('active', !isChart);
+      tabList.setAttribute('aria-selected', (!isChart) ? 'true' : 'false');
+      tabList.setAttribute('aria-controls', 'x2-epv-frame-list');
+    }
+    if (tabChart) {
+      tabChart.classList.toggle('active', isChart);
+      tabChart.setAttribute('aria-selected', isChart ? 'true' : 'false');
+      tabChart.setAttribute('aria-controls', 'x2-epv-frame-chart');
+    }
     if (isChart) renderPressChart(); // vẽ khi khung đã hiển thị (canvas phải visible)
   }
 
@@ -3791,6 +3815,7 @@ export {
   pressExportPeriodDateOf,
   epVanRateOf,
   epVanSnapshotOf,
+  epVanShiftGroups,
   savePressRecords,
   suggestPressMaterialFields,
   shiftPressWeekFilter,

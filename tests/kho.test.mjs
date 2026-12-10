@@ -815,9 +815,27 @@ check('CẤU TRÚC (export-xlsx.js): có nguồn xuất "kho" + dùng khoLedgerE
 check('NHẬP NHANH PHIẾU XUẤT: có bảng kê nhiều dòng và điều khiển thêm dòng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v563', /nha-may-ngoc-son-v563/.test(swJs));
-check('CẤU TRÚC (PWA): APP_VERSION v563 khớp CACHE_NAME v563',
-  jsState.includes("APP_VERSION = 'v563'") && /nha-may-ngoc-son-v563/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v575', /nha-may-ngoc-son-v575/.test(swJs));
+check('CẤU TRÚC (PWA): APP_VERSION v575 khớp CACHE_NAME v575',
+jsState.includes("APP_VERSION = 'v575'") && /nha-may-ngoc-son-v575/.test(swJs));
+check('CẤU TRÚC KHO: ma trận dùng grid và toggle không ghi đè chip arrays',
+  jsXuong2.includes('x1-kho-matrix-grid') &&
+  jsXuong2.includes('x1-kho-matrix-grid-head') &&
+  jsXuong2.includes('x1-kho-matrix-grid-active') &&
+  jsXuong2.includes('Đang xem chiều dài · nhập bản rộng bên dưới') &&
+  jsXuong2.includes('f.activeLength') &&
+  jsXuong2.includes('x1-kho-matrix-grid-cell') &&
+  jsXuong2.includes('x1-kho-matrix-material-zone') &&
+  jsXuong2.includes('x1-kho-matrix-length-zone') &&
+  jsXuong2.includes('x1-kho-matrix-width-zone') &&
+  cssCss.includes('grid-template-columns: minmax(0, 1fr) minmax(260px, 320px)') &&
+  cssCss.includes('flex-wrap: nowrap') &&
+  cssCss.includes('overflow-x: auto') &&
+  cssCss.includes('white-space: nowrap') &&
+  !cssCss.slice(cssCss.indexOf('.x1-kho-matrix-picker'), cssCss.indexOf('.x1-kho-chip', cssCss.indexOf('.x1-kho-matrix-picker'))).includes('84px') &&
+  jsXuong2.includes('x1KhoSyncFormFields();') &&
+  !jsXuong2.includes('f.lengths = [...new Set(f.lines') &&
+  !jsXuong2.includes('f.widths = [...new Set(f.lines'));
 check('CẤU TRÚC KHO: bỏ nguồn top_other, label Loại hẳn rõ và tính m³ theo kích thước',
   idxHtml.includes('Nan Loại hẳn (Bào Tinh / Chọn Nan Thô)') &&
   idxHtml.includes('Khác (không theo cỡ)') &&

@@ -1146,7 +1146,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
       });
       sumNote = `Tổng KL đầu vào ${x2FmtKg(inKg)} kg · KL đạt ${x2FmtKg(okKg)} kg`;
     } else if (source === 'x1saysinh') {
-      head = ['Stt', 'Mã Lô', 'Ngày Sấy', 'Số Ngày Tồn', 'Số Lần Sấy', 'KL Lưu Huỳnh (kg)', 'Đánh Giá QC', 'Phiếu Đầu Vào / Phân Bổ', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Ngày Nguồn', 'Đường Đi', 'KL Nguyên Liệu (kg)', 'Còn Lại Nguồn (kg)', 'Người Sấy', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
+      head = ['Stt', 'Mã Lô', 'Ngày Sấy', 'Số Ngày Tồn', 'Số Lần Sấy', 'KL Lưu Huỳnh (kg)', 'Đánh Giá QC', 'Phiếu Đầu Vào / Phân Bổ', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Ngày Nguồn', 'Đường Đi', 'KL Nguyên Liệu (kg)', 'Còn lại tại bãi (kg)', 'Người Sấy', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
       const list = (state.xuong1SaySinhRecords || []).map(r => x1SaySinhDisplay(r))
         .filter(d => x2InRange(d.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -1157,7 +1157,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
           d.qcStatus === 'pass' ? 'Đạt' : d.qcStatus === 'fail' ? 'Không đạt' : 'Chờ QC',
           d.sourceSummary || '',
           d.srcType || '', d.srcSupplier || '',
-          d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '', d.qty, d.srcRest,
+          d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '', d.qty, d.remaining,
           x2WorkerText(d.workerRows), d.workHoursHC == null ? '—' : d.workHoursHC,
           d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
       });

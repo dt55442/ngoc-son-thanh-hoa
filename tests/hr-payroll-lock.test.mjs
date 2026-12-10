@@ -232,8 +232,8 @@ check('C12. events.js nối modal bulk (form/đóng/mở)',
 check('C13. CSS ẩn nút theo data-pay-perms',
   cssSrc.includes('body:not([data-pay-perms~="apply"]) [data-pay="apply"]') &&
   cssSrc.includes('body:not([data-pay-perms~="lock"]) [data-pay="lock"]'));
-check('C14. Cache + APP_VERSION = v561',
-  swSrc.includes("nha-may-ngoc-son-v561") && stateSrc.includes("'v561'"));
+check('C14. Cache + APP_VERSION = v564',
+  swSrc.includes("nha-may-ngoc-son-v564") && stateSrc.includes("'v564'"));
 check('C15. hr.js xuất các hàm bulk/phụ trợ cho test',
   hrSrc.includes('openCiBulkModal,') && hrSrc.includes('closeCiBulkModal,') &&
   hrSrc.includes('ciBulkSubmit,') && hrSrc.includes('ciPayLockOfMonth,'));

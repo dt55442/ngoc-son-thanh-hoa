@@ -23268,14 +23268,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     try { oldMainRaw = localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS); } catch (e) {}
     try { oldBackupRaw = localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()); } catch (e) {}
 
+    const mainRaw = JSON.stringify(next);
     try {
-      const backupRaw = JSON.stringify(oldState);
-      if (!safeSetItemWithRecovery(X1_KHO_EXPORT_BACKUP_KEY(), backupRaw, 'bản dự phòng Kho Nan Xưởng 1')) {
-        throw new Error('backup write failed');
-      }
-      if (localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()) !== backupRaw) throw new Error('backup verify failed');
-
-      const mainRaw = JSON.stringify(next);
       if (!safeSetItemWithRecovery(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw, 'phiếu Kho Nan Xưởng 1')) {
         throw new Error('main write failed');
       }
@@ -23284,12 +23278,28 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       state.x1KhoExports = oldState;
       const mainRestored = x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);
       const backupRestored = x1KhoRestoreRawLocal(X1_KHO_EXPORT_BACKUP_KEY(), oldBackupRaw);
+      const errorMessage = e && e.message ? e.message : String(e);
+      const errorName = e && e.name ? e.name : 'Error';
+      console.error('[Kho Nan Xưởng 1] Commit chính thất bại:', { message: errorMessage, name: errorName }, e);
+      const report = reportStorageFailure('phiếu Kho Nan Xưởng 1', STORAGE_KEY_X1_KHO_EXPORTS, e);
       if (!mainRestored || !backupRestored) {
-        showToast('Không lưu phiếu Kho Nan: khôi phục hoặc verify localStorage thất bại. Trạng thái bộ nhớ máy có thể không khớp; không có thay đổi nào được áp dụng.', 'error');
+        showToast(`Không lưu phiếu Kho Nan: khôi phục hoặc verify localStorage thất bại (${errorName}: ${errorMessage}). Trạng thái bộ nhớ máy có thể không khớp; không có thay đổi nào được áp dụng.`, 'error');
       } else {
-        showToast('Không lưu phiếu Kho Nan: bộ nhớ máy không ghi/verify thành công. Không có thay đổi nào được áp dụng.', 'error');
+        showToast(`${report} (${errorName}: ${errorMessage})`, 'error');
       }
       return false;
+    }
+
+    const backupRaw = JSON.stringify(oldState);
+    try {
+      if (!safeSetItemWithRecovery(X1_KHO_EXPORT_BACKUP_KEY(), backupRaw, 'bản dự phòng Kho Nan Xưởng 1')) {
+        throw new Error('backup write failed');
+      }
+      if (localStorage.getItem(X1_KHO_EXPORT_BACKUP_KEY()) !== backupRaw) throw new Error('backup verify failed');
+    } catch (e) {
+      const errorMessage = e && e.message ? e.message : String(e);
+      const errorName = e && e.name ? e.name : 'Error';
+      console.warn('[Kho Nan Xưởng 1] Ghi bản dự phòng thất bại; commit chính vẫn được giữ:', { message: errorMessage, name: errorName }, e);
     }
 
     state.x1KhoExports = next.map(rec => ({ ...rec }));

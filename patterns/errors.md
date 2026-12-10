@@ -1,3 +1,10 @@
+# Kho Nan Xưởng 1 — backup không được chặn commit chính
+- **Mô tả lỗi:** Commit Kho Nan từng viết backup trước rồi coi lỗi backup là lỗi toàn bộ giao dịch.
+- **Vị trí:** `js/xuong2.js` `x1KhoCommitExportState`; assertion `tests/xuong1.test.mjs` K24D.
+- **Nguyên nhân:** Luồng cũ gom ghi backup và ghi main trong cùng `try/catch`, nên `throw` backup làm rollback cả commit main.
+- **Cách sửa:** Ghi/verify main bắt buộc trước; chỉ ghi/verify backup trong `try/catch` best-effort sau main, warning có message/name và không đổi kết quả commit. Giữ rollback state và cả hai raw key trong catch main.
+- **Retrospective:** Khi một khóa là redundancy và khóa chính là source-of-truth, tách rõ mandatory vs best-effort trước khi viết; test static guard thứ tự catch và rollback main.
+
 # Kho Nan Xưởng 1 — phiếu batch nhiều dòng
 - **Mô tả lỗi:** Phiếu xuất/tiêu hủy Kho Nan Xưởng 1 chỉ xử lý một dòng, nên nhiều mặt hàng phải lưu riêng và kiểm tra tồn riêng; lưu lỗi có thể làm state và localStorage lệch nhau.
 - **Vị trí:** `js/xuong2.js` form/lưu phiếu và tồn kho X1; `js/events.js` đồng bộ dòng; `js/state.js` khóa lưu; `tests/xuong1.test.mjs`.

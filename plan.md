@@ -1,3 +1,10 @@
+# 2026-12-10 — Sửa phiếu Kho Nan Xưởng 1
+- [x] Bổ sung sửa batch/legacy, prefill form và thay thế an toàn.
+- [x] Bỏ nút khôi phục hiển thị, giữ hàm restore nội bộ.
+- [x] Bỏ qua dòng 0/âm khi còn dòng dương.
+- [x] Loại trừ phiếu cũ khỏi tồn trong quá trình sửa.
+- [x] Giữ tombstone rollback và bump PWA v582.
+
 # 2026-12-10 — Kho Nan: rollback tombstone khi commit thất bại
 - [x] Xóa đơn, batch và undo batch gỡ tombstone nếu commit trả false.
 - [x] Giữ toast success và backup-next behavior.

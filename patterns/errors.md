@@ -1,3 +1,10 @@
+# Kho Nan Xưởng 1 — sửa phiếu thay thế và dòng số 0
+- **Mô tả lỗi:** Batch/legacy không có luồng sửa; lưu đè sai có thể cộng trùng tồn, còn dòng 0/âm bị coi là lỗi dù phiếu ma trận có ô trống.
+- **Vị trí:** `js/xuong2.js` `x1KhoSaveExport`, `x1KhoEditExportBatch`, `x1KhoEditExport`, `x1WarehouseStockSummary`; `js/events.js` delegation.
+- **Nguyên nhân:** Chưa có edit identifiers trong form, chưa loại phiếu cũ khỏi preview, và validate từng dòng dương bằng lỗi cứng thay vì bỏ qua ô 0/âm.
+- **Cách sửa:** Prefill form với editBatchId/editId; tính tồn loại trừ phiếu cũ; thay thế bằng danh sách mới, giữ ID/batchId khớp, đánh tombstone chỉ record bị xóa và gỡ tombstone sau commit thành công/rollback; xóa nút restore hiển thị.
+- **Retrospective:** Mọi replacement phải track old-IDs bị remove và untrack replacement IDs; zero-row chỉ được bỏ khi đã có ít nhất một dòng dương.
+
 # Kho Nan Xưởng 1 — readback main không retry hoặc che dữ liệu
 
 ## Kho Nan Xưởng 1 — rollback tombstone sau commit xóa thất bại

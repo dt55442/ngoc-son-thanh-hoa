@@ -22341,7 +22341,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       </div>
     </article>`;
   }
-  function x1WarehouseStockSummary() {
+  function x1WarehouseStockSummary(excludeBatchId, excludeId) {
     const spec = x1ChainSpecByKey('locThanh');
     const items = [];
     const add = (record, display, kind, width, len, qty, unit) => {
@@ -22409,6 +22409,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     // (nguyên liệu, kích thước, đơn vị) — trừ từ phân loại CÓ NHIỀU nhất trước.
     const exportBySize = new Map();
     (state.x1KhoExports || []).forEach(e => {
+      if (excludeBatchId && e.batchId === excludeBatchId) return;
+      if (excludeId && e.id === excludeId) return;
       const key = [e.material, e.width, e.len, e.unit].join('|');
       exportBySize.set(key, (Number(exportBySize.get(key)) || 0) + (Number(e.qty) || 0));
     });
@@ -22650,8 +22652,64 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       lengths: [],
       widths: [],
       lines: [{ material: '', width: 0, len: 0, qty: 0, note: '' }],
-      note: ''
+      note: '',
+      editBatchId: '',
+      editId: ''
     };
+    renderX1KhoCard();
+  }
+  function x1KhoEditExportBatch(batchId) {
+    if (!batchId) return;
+    const rows = (state.x1KhoExports || []).filter(e => e.batchId === batchId);
+    if (!rows.length) return;
+    const first = rows[0];
+    const lengths = [...new Set(rows.map(r => Number(r.len) || 0).filter(v => v > 0))];
+    const widths = [...new Set(rows.map(r => Number(r.width) || 0).filter(v => v > 0))];
+    const activeLength = lengths[0] || 0;
+    const lines = rows.reduce((out, r) => {
+      const key = `${Number(r.width) || 0}|${Number(r.len) || 0}`;
+      let line = out.find(l => `${l.width}|${l.len}` === key);
+      if (!line) {
+        line = { material: r.material || '', width: Number(r.width) || 0, len: Number(r.len) || 0, qty: 0, classes: {}, note: r.note || '' };
+        out.push(line);
+      }
+      const qty = Number(r.qty) || 0;
+      line.qty += qty;
+      if (r.kind) line.classes[r.kind] = (Number(line.classes[r.kind]) || 0) + qty;
+      if (!line.note && r.note) line.note = r.note;
+      return out;
+    }, []);
+    state.x1KhoExportForm = x1KhoNormalizeExportForm({
+      type: first.type === 'tieu-huy' ? 'tieu-huy' : 'xuat',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(first.date || '').trim()) ? first.date : x1KhoLocalToday(),
+      material: first.material || '',
+      activeLength,
+      lengths,
+      widths,
+      lines: lines.length ? lines : [{ material: first.material || '', width: Number(first.width) || 0, len: Number(first.len) || 0, qty: Number(first.qty) || 0, classes: {}, note: first.note || '' }],
+      note: '',
+      editBatchId: batchId,
+      editId: ''
+    });
+    renderX1KhoCard();
+  }
+  function x1KhoEditExport(id) {
+    if (!id) return;
+    const rec = (state.x1KhoExports || []).find(e => e.id === id);
+    if (!rec) return;
+    const line = { material: rec.material || '', width: Number(rec.width) || 0, len: Number(rec.len) || 0, qty: Number(rec.qty) || 0, classes: rec.kind ? { [rec.kind]: Number(rec.qty) || 0 } : {}, note: rec.note || '' };
+    state.x1KhoExportForm = x1KhoNormalizeExportForm({
+      type: rec.type === 'tieu-huy' ? 'tieu-huy' : 'xuat',
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(rec.date || '').trim()) ? rec.date : x1KhoLocalToday(),
+      material: rec.material || '',
+      activeLength: Number(rec.len) || 0,
+      lengths: (Number(rec.len) || 0) > 0 ? [Number(rec.len)] : [],
+      widths: (Number(rec.width) || 0) > 0 ? [Number(rec.width)] : [],
+      lines: [line],
+      note: rec.note || '',
+      editBatchId: '',
+      editId: id
+    });
     renderX1KhoCard();
   }
   function x1KhoCloseExportForm() {
@@ -22662,7 +22720,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       lengths: [],
       widths: [],
       lines: [{ material: '', width: 0, len: 0, qty: 0, note: '' }],
-      note: ''
+      note: '',
+      editBatchId: '',
+      editId: ''
     };
     renderX1KhoCard();
   }
@@ -22671,7 +22731,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
   function x1KhoNormalizeExportForm(f) {
-    if (!f) return { type: '', date: x1KhoLocalToday(), material: '', activeLength: 0, lengths: [], widths: [], lines: [{ material: '', width: 0, len: 0, qty: 0, classes: {}, note: '' }], note: '' };
+    if (!f) return { type: '', date: x1KhoLocalToday(), material: '', activeLength: 0, lengths: [], widths: [], lines: [{ material: '', width: 0, len: 0, qty: 0, classes: {}, note: '' }], note: '', editBatchId: '', editId: '' };
     let lines = Array.isArray(f.lines) ? f.lines : null;
     if (!lines) {
       lines = [{
@@ -22711,7 +22771,9 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       lengths,
       widths: [...new Set(widths)],
       lines,
-      note: String(f.note || '')
+      note: String(f.note || ''),
+      editBatchId: String(f.editBatchId || ''),
+      editId: String(f.editId || '')
     };
   }
   function x1KhoAddExportLine() {
@@ -22870,7 +22932,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }
     f.material = next;
     if (next) {
-      const summary = x1WarehouseStockSummary();
+      const editBatchId = String(f.editBatchId || '').trim();
+      const editId = String(f.editId || '').trim();
+      const summary = editBatchId || editId
+        ? x1WarehouseStockSummary(editBatchId, editId)
+        : x1WarehouseStockSummary();
       const lengths = x1KhoMatrixLen(next, summary);
       const firstLength = lengths[0] || 0;
       const widths = firstLength
@@ -22896,7 +22962,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   function x1KhoExportFormHtml() {
     const f = x1KhoNormalizeExportForm(state.x1KhoExportForm);
     state.x1KhoExportForm = f;
-    const summary = x1WarehouseStockSummary();
+    const editBatchId = String(f.editBatchId || '').trim();
+    const editId = String(f.editId || '').trim();
+    const summary = editBatchId || editId
+      ? x1WarehouseStockSummary(editBatchId, editId)
+      : x1WarehouseStockSummary();
     const groups = (summary && Array.isArray(summary.groups) ? summary.groups : [])
       .filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0);
     // SỬA LỖI "BẤM NÚT KHÔNG CÓ TÁC DỤNG": trạng thái mở/đóng phải dựa theo STATE
@@ -23038,10 +23108,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   }
   function x1KhoExportHistoryHtml() {
     const list = (state.x1KhoExports || []).slice();
-    if (!list.length) {
-      const backup = x1KhoGetValidExportBackup();
-      return backup ? `<div class="x1-kho-history-wrap"><div class="x1-kho-history-head">Lịch sử xuất kho</div><div class="x1-kho-history-actions"><button type="button" class="btn btn-outline" data-x1-kho-export-restore><i data-lucide="history"></i> Khôi phục bản gần nhất</button></div></div>` : '';
-    }
+    if (!list.length) return '';
     const batchMap = new Map();
     list.forEach(e => {
       const key = e.batchId ? `batch:${e.batchId}` : `legacy:${e.id || ''}`;
@@ -23055,7 +23122,6 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     });
     return `<div class="x1-kho-history-wrap">
       <div class="x1-kho-history-head">Lịch sử xuất kho</div>
-      ${x1KhoGetValidExportBackup() ? `<div class="x1-kho-history-actions"><button type="button" class="btn btn-outline" data-x1-kho-export-restore><i data-lucide="history"></i> Khôi phục bản gần nhất</button></div>` : ''}
       <table class="data-table x1-kho-history-table">
         <thead><tr><th>Ngày</th><th>Loại giao dịch</th><th>Nguyên liệu</th><th>Kích thước</th><th class="text-right">Khối lượng</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
         <tbody>${batches.map(batch => {
@@ -23069,9 +23135,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
           const notes = [...new Set(rows.map(e => String(e.note || '').trim()).filter(Boolean))];
           const qty = rows.reduce((sum, e) => sum + (Number(e.qty) || 0), 0);
           const action = batch.batchId
-            ? `<button class="btn btn-sm btn-outline" title="Hoàn tác toàn bộ phiếu" data-x1-kho-export-undo="${escapeHTML(batch.batchId)}">Hoàn tác</button>
+            ? `<button class="btn btn-sm btn-outline" title="Sửa phiếu" data-x1-kho-export-edit-batch="${escapeHTML(batch.batchId)}"><i data-lucide="pencil"></i> Sửa</button>
+               <button class="btn btn-sm btn-outline" title="Hoàn tác toàn bộ phiếu" data-x1-kho-export-undo="${escapeHTML(batch.batchId)}">Hoàn tác</button>
                <button class="btn btn-sm btn-danger" title="Hủy/xóa toàn bộ phiếu" data-x1-kho-export-delete-batch="${escapeHTML(batch.batchId)}"><i data-lucide="trash-2"></i> Hủy/Xóa</button>`
-            : `<button class="btn btn-sm btn-danger" title="Xóa" data-x1-kho-export-delete="${escapeHTML(batch.legacyId || '')}"><i data-lucide="trash-2"></i> Hủy/Xóa</button>`;
+            : `<button class="btn btn-sm btn-outline" title="Sửa phiếu" data-x1-kho-export-edit="${escapeHTML(batch.legacyId || '')}"><i data-lucide="pencil"></i> Sửa</button>
+               <button class="btn btn-sm btn-danger" title="Xóa" data-x1-kho-export-delete="${escapeHTML(batch.legacyId || '')}"><i data-lucide="trash-2"></i> Hủy/Xóa</button>`;
           return `<tr>
             <td data-label="Ngày">${formatDateDDMMYY(first.date)}</td>
             <td data-label="Loại"><span class="x1-kho-history-chip ${cls}">${label}</span></td>
@@ -23107,7 +23175,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }
     if (!f.lines.length) { showToast('Vui lòng thêm ít nhất một dòng.', 'error'); return; }
 
-    const summary = x1WarehouseStockSummary();
+    const positiveRows = f.lines.filter(line => {
+      const classes = line && line.classes && typeof line.classes === 'object' ? line.classes : {};
+      const classQty = Object.values(classes).reduce((sum, v) => sum + (Number(v) || 0), 0);
+      return classQty > 0 || (Number(line && line.qty) || 0) > 0;
+    });
+    if (!positiveRows.length) {
+      showToast('Chưa nhập số lượng kg để lưu phiếu.', 'error');
+      return;
+    }
+    const editBatchId = String(f.editBatchId || '').trim();
+    const editId = String(f.editId || '').trim();
+    const summary = x1WarehouseStockSummary(editBatchId, editId);
     const groups = summary && Array.isArray(summary.groups) ? summary.groups : [];
     const normalizeKind = kind => {
       const k = String(kind || '').trim();
@@ -23133,8 +23212,8 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       const classQty = line.classes && typeof line.classes === 'object'
         ? Object.values(line.classes).reduce((sum, v) => sum + (Number(v) || 0), 0) : 0;
       const qty = classQty > 0 ? classQty : (Number(line.qty) || 0);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
       if (!material) { showToast(`Dòng ${i + 1}: vui lòng chọn nguyên liệu.`, 'error'); return; }
-      if (!Number.isFinite(qty) || qty <= 0) { showToast(`Dòng ${i + 1}: số lượng kg phải lớn hơn 0.`, 'error'); return; }
       const classes = line.classes && typeof line.classes === 'object' ? line.classes : {};
       const classEntries = Object.entries(classes).filter(([, v]) => (Number(v) || 0) > 0);
       let classInvalid = false;
@@ -23221,13 +23300,32 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     }
 
     const now = new Date();
-    const batchId = 'x1kb-' + now.getTime() + '-' + Math.floor(Math.random() * 100000);
     const createdBy = (state.currentUser && state.currentUser.username) || '—';
     const createdAt = now.toISOString();
+    const oldList = (state.x1KhoExports || []).slice();
+    const oldRows = editBatchId
+      ? oldList.filter(e => e.batchId === editBatchId)
+      : editId
+        ? oldList.filter(e => e.id === editId)
+        : [];
+    const legacyOld = editId ? oldRows[0] : null;
+    const batchId = editBatchId || (legacyOld && legacyOld.batchId) || ('x1kb-' + now.getTime() + '-' + Math.floor(Math.random() * 100000));
     const records = [];
+    const usedOldIds = new Set();
     aggregates.forEach(line => {
+      const kind = line.kind || '';
+      const key = [String(line.material || '').trim(), Number(line.width) || 0, Number(line.len) || 0, kind, 'kg'].join('|');
+      let old = oldRows.find(r => {
+        if (usedOldIds.has(r.id)) return false;
+        const oldKind = String(r.kind || '').trim();
+        const oldKey = [String(r.material || '').trim(), Number(r.width) || 0, Number(r.len) || 0, oldKind, 'kg'].join('|');
+        return oldKey === key || (!oldKind &&
+          String(r.material || '').trim() === String(line.material || '').trim() &&
+          (Number(r.width) || 0) === line.width && (Number(r.len) || 0) === line.len);
+      });
+      if (old && old.id) usedOldIds.add(old.id);
       records.push({
-        id: 'x1ke-' + now.getTime() + '-' + Math.floor(Math.random() * 100000),
+        id: old && old.id ? old.id : ('x1ke-' + now.getTime() + '-' + Math.floor(Math.random() * 100000)),
         date: f.date,
         type: f.type,
         material: line.material,
@@ -23235,15 +23333,28 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         len: line.len,
         qty: line.qty,
         unit: 'kg',
+        kind: kind,
         note: line.notes.join(' · '),
-        createdBy,
-        createdAt,
+        createdBy: old && old.createdBy ? old.createdBy : createdBy,
+        createdAt: old && old.createdAt ? old.createdAt : createdAt,
         updatedAt: createdAt,
         batchId
       });
     });
 
-    if (!x1KhoCommitExportState([...(state.x1KhoExports || []), ...records])) return;
+    const replacementIds = records.map(r => r.id).filter(Boolean);
+    const removedIds = oldRows.map(r => r.id).filter(id => id && !replacementIds.includes(id));
+    if (removedIds.length) trackDeleted('x1KhoExports', removedIds);
+    const next = editBatchId
+      ? oldList.filter(e => e.batchId !== editBatchId).concat(records)
+      : editId
+        ? oldList.filter(e => e.id !== editId).concat(records)
+        : oldList.concat(records);
+    if (!x1KhoCommitExportState(next)) {
+      if (removedIds.length) untrackDeleted('x1KhoExports', removedIds);
+      return;
+    }
+    if (replacementIds.length) untrackDeleted('x1KhoExports', replacementIds);
     x1KhoCloseExportForm();
     const totalQty = records.reduce((sum, rec) => sum + rec.qty, 0);
     showToast(`Đã lưu phiếu ${f.type === 'xuat' ? 'xuất hàng' : 'tiêu hủy'} ${fmtKg(totalQty)} kg (${records.length} dòng).`, 'success');
@@ -23498,7 +23609,11 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const totalEl = document.querySelector('[data-x1-kho-export-total-kg]');
     if (countEl) countEl.textContent = String(f.lines.length);
     if (totalEl) totalEl.textContent = fmtKg(total);
-    const summary = x1WarehouseStockSummary();
+    const editBatchId = String(f.editBatchId || '').trim();
+    const editId = String(f.editId || '').trim();
+    const summary = editBatchId || editId
+      ? x1WarehouseStockSummary(editBatchId, editId)
+      : x1WarehouseStockSummary();
     const groups = (summary && Array.isArray(summary.groups) ? summary.groups : [])
       .filter(g => g && g.unit === 'kg' && (Number(g.qty) || 0) > 0);
     f.lines.forEach(line => {
@@ -25837,6 +25952,8 @@ export {
   x1KhoOpenExportForm,
   x1KhoCloseExportForm,
   x1KhoSaveExport,
+  x1KhoEditExportBatch,
+  x1KhoEditExport,
   x1KhoDeleteExport,
   x1KhoDeleteExportBatch,
   x1KhoUndoExportBatch,

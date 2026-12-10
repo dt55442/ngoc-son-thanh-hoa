@@ -505,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v581/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v583/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -1975,10 +1975,21 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khớp v581',
-  APP_VERSION === 'v581' &&
-  swJs.includes('nha-may-ngoc-son-v581') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v581'"));
+check('L13: PWA/cache + APP_VERSION khớp v583',
+  APP_VERSION === 'v583' &&
+  swJs.includes('nha-may-ngoc-son-v583') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v583'"));
+check('KHO X1: edit batch/legacy có ngày, identifier thay thế và bỏ dòng 0',
+  x2Src.includes('editBatchId: batchId') &&
+  x2Src.includes('editId: id') &&
+  x2Src.includes('editBatchId || (legacyOld && legacyOld.batchId)') &&
+  x2Src.includes('if (!Number.isFinite(qty) || qty <= 0) continue') &&
+  x2Src.includes('Chưa nhập số lượng kg để lưu phiếu.') &&
+  x2Src.includes('x1WarehouseStockSummary(editBatchId, editId)') &&
+  x2Src.includes('function x1KhoExportHistoryHtml()') &&
+  !x2Src.slice(x2Src.indexOf('function x1KhoExportHistoryHtml()'), x2Src.indexOf('function x1KhoSaveExport()')).includes('data-x1-kho-export-restore') &&
+  eventsSrc.includes('x1KhoEditExportBatch') &&
+  eventsSrc.includes('x1KhoEditExport'));
 check('K24-KHO-UI: ma trận kho có nhãn phân loại, tồn kho và tổng thẻ',
   x2Src.includes('x1KhoMatCategoryOf') &&
   x2Src.includes('Chiều dài') &&

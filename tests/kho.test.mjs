@@ -815,9 +815,23 @@ check('CẤU TRÚC (export-xlsx.js): có nguồn xuất "kho" + dùng khoLedgerE
 check('NHẬP NHANH PHIẾU XUẤT: có bảng kê nhiều dòng và điều khiển thêm dòng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v581', /nha-may-ngoc-son-v581/.test(swJs));
-check('CẤU TRÚC (PWA): APP_VERSION v581 khớp CACHE_NAME v581',
-jsState.includes("APP_VERSION = 'v581'") && /nha-may-ngoc-son-v581/.test(swJs));
+check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v583', /nha-may-ngoc-son-v583/.test(swJs));
+check('CẤU TRÚC (PWA): APP_VERSION v583 khớp CACHE_NAME v583',
+jsState.includes("APP_VERSION = 'v583'") && /nha-may-ngoc-son-v583/.test(swJs));
+check('KHO X1: sửa phiếu, bỏ nút khôi phục, bỏ qua dòng 0 và giữ tombstone thay thế',
+  jsXuong2.includes('function x1WarehouseStockSummary(excludeBatchId, excludeId)') &&
+  jsXuong2.includes('function x1KhoEditExportBatch(batchId)') &&
+  jsXuong2.includes('function x1KhoEditExport(id)') &&
+  jsXuong2.includes('Chưa nhập số lượng kg để lưu phiếu.') &&
+  jsXuong2.includes('data-x1-kho-export-edit-batch') &&
+  jsXuong2.includes('data-x1-kho-export-edit') &&
+  !jsXuong2.includes('data-x1-kho-export-restore') &&
+  jsXuong2.includes('x1WarehouseStockSummary(editBatchId, editId)') &&
+  jsXuong2.includes('type: rec.type ===') &&
+  jsEvents.includes('data-x1-kho-export-edit-batch') &&
+  jsEvents.includes('data-x1-kho-export-edit') &&
+  jsXuong2.includes("trackDeleted('x1KhoExports', removedIds)") &&
+  jsXuong2.includes("untrackDeleted('x1KhoExports', replacementIds)"));
 check('CẤU TRÚC KHO: ma trận dùng grid và toggle không ghi đè chip arrays',
   jsXuong2.includes('x1-kho-matrix-grid') &&
   jsXuong2.includes('x1-kho-matrix-grid-head') &&

@@ -505,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v578/.test(swJs));
+check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v579/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -1340,6 +1340,9 @@ check('K24D: backup save/restore và rollback khi localStorage ghi thất bại'
       x2Src.includes('for (let attempt = 0; attempt < 2; attempt++)') &&
       x2Src.includes('for (let read = 0; read < 2; read++)') &&
       x2Src.includes('x1KhoVerifyRawKey(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw)') &&
+      x2Src.includes('let eitherReadMatched = false') &&
+      x2Src.includes('if (verification.ok)') &&
+      x2Src.includes('eitherReadMatched = true') &&
       x2Src.includes('main verify failed (readback mismatch, actualLength=${mismatch.actualLength}, actualEqualsOld=${mismatch.actualEqualsOld})') &&
       x2Src.includes('const actualEqualsOld = verification.actual === oldMainRaw');
     const backupIsBestEffort = readbackRetryVerified &&
@@ -1961,10 +1964,10 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khớp v578',
-  APP_VERSION === 'v578' &&
-  swJs.includes('nha-may-ngoc-son-v578') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v578'"));
+check('L13: PWA/cache + APP_VERSION khớp v579',
+  APP_VERSION === 'v579' &&
+  swJs.includes('nha-may-ngoc-son-v579') &&
+  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v579'"));
 check('K24-KHO-UI: ma trận kho có nhãn phân loại, tồn kho và tổng thẻ',
   x2Src.includes('x1KhoMatCategoryOf') &&
   x2Src.includes('Chiều dài') &&

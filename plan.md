@@ -1,3 +1,10 @@
+# 2026-12-10 — Storage interceptor và verify Kho Nan X1
+- [x] Core interceptor ghi native localStorage đồng bộ trước, giữ quota exception, mirror IndexedDB KV bất đồng bộ.
+- [x] Commit Kho Nan X1 đọc main 2 readbacks mỗi attempt, chấp nhận nếu một trong hai khớp mainRaw, chỉ throw sau 2 attempt; metadata actualLength/actualEqualsOld.
+- [x] Thêm static assertions storage/X1 retry và bump PWA/cache v579.
+- [x] Cập nhật pattern lỗi storage interceptor.
+- [x] Chạy lại bộ ba suite sau khi sửa assertion PWA storage.
+
 # 2026-12-09 — Handoff: batch Kho Nan Xưởng 1
 - Task: Thêm form phiếu xuất/tiêu hủy nhiều dòng cho Kho Nan Xưởng 1.
 - Result: Form hỗ trợ thêm/xóa dòng, fallback dữ liệu form một dòng; lưu các dòng hợp lệ thành một batch dùng chung `batchId`, gộp kiểm tra trùng mặt hàng/kích thước và chặn vượt tồn trước khi ghi.

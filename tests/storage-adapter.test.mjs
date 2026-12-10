@@ -56,6 +56,7 @@ const repoSrc = fs.readFileSync(new URL('../js/repo.js', import.meta.url), 'utf8
 const mainSrc = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const stateSrc = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+const adapterSrc = fs.readFileSync(new URL('../js/storage-adapter.js', import.meta.url), 'utf8');
 
 check('B1: repo has a key-value IndexedDB store',
   repoSrc.includes('REPO_KV_STORE') && repoSrc.includes('putKv') && repoSrc.includes('loadKv'));
@@ -64,9 +65,14 @@ check('B2: boot initializes and restores core storage',
 check('B3: PWA precaches the storage adapter',
   swSrc.includes("'./js/storage-adapter.js'"));
 check('B4: PWA cache and app version stay synchronized',
-  swSrc.includes('nha-may-ngoc-son-v564')
-  && stateSrc.includes("APP_VERSION = 'v564'")
-  && /nha-may-ngoc-son-v(\d+)/.exec(swSrc)[1] === '561');
+  swSrc.includes('nha-may-ngoc-son-v579')
+  && stateSrc.includes("APP_VERSION = 'v579'")
+  && /nha-may-ngoc-son-v(\d+)/.exec(swSrc)[1] === '579');
+check('B5: core interceptor writes native localStorage first and also puts IndexedDB KV',
+  adapterSrc.includes('const nativeResult = nativeSetItem.call(this, key, json);')
+  && adapterSrc.includes('repo.putKv(String(key), json)')
+  && adapterSrc.includes('return nativeResult;')
+  && !adapterSrc.includes('return undefined;'));
 
 console.log(`\nSTORAGE-ADAPTER: ${pass} PASS, ${fail} FAIL`);
 if (fail) process.exit(1);

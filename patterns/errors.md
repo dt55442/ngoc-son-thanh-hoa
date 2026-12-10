@@ -426,3 +426,10 @@
 - **Cách sửa:** Mở rộng phạm vi theo broad category thay vì patch hẹp; khởi tạo chip mặc định ngay init; ép smoke Playwright desktop/mobile kiểm tra screenshot và DOM; không đổi source/test ngoài bản ghi handoff.
 - **Kết quả:** PWA v569 pass nghiêm ngặt; Xuong1 210/210, Kho 136/136; desktop/mobile đều PASS; không thay source/test.
 - **Quy tắc:** Lỗi UI rõ ràng từ screenshot được thực hiện trực tiếp, không hỏi lại; chỉ hỏi khi scope/business/data model không rõ hoặc cần phê duyệt.
+﻿# Interceptor core — IndexedDB không được che lỗi ghi localStorage
+- **Mô tả lỗi:** Interceptor core trả `undefined` hoặc viết IndexedDB trước localStorage, nên lỗi quota native bị che, luồng gọi tưởng đã lưu thành công nhưng native không ghi.
+- **Vị trí:** `js/storage-adapter.js` `installCoreSetInterceptor` cho khóa trong `CORE_BY_KEY`.
+- **Nguyên nhân:** Cũ `void repo.putKv(...)` và `return undefined`; không gọi native trước, hoặc fallback promise còn gọi native lại sau khi IndexedDB fail thay vì giữ exception native.
+- **Cách sửa:** Với khóa core, gọi `nativeSetItem.call(this, key, json)` trước và giữ nguyên kết quả/exception quota; chỉ sau đó async `repo.putKv` để mirror IndexedDB, không ghi lại native trong promise callback.
+- **Retrospective:** localStorage là phép ghi đồng bộ bắt buộc; IndexedDB là mirror bất đồng bộ best-effort. Không bắt hoặc đảo thứ tự lỗi native.
+

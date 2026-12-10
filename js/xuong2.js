@@ -23285,16 +23285,22 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         }
 
         mismatch = null;
+        let eitherReadMatched = false;
         for (let read = 0; read < 2; read++) {
           const verification = x1KhoVerifyRawKey(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw);
-          if (!verification.ok) {
+          if (verification.ok) {
+            eitherReadMatched = true;
+            break;
+          } else {
             const actualLength = typeof verification.actual === 'string' ? verification.actual.length : 0;
             const actualEqualsOld = verification.actual === oldMainRaw;
             mismatch = { actualLength, actualEqualsOld };
-            break;
           }
         }
-        if (!mismatch) break;
+        if (eitherReadMatched) {
+          mismatch = null;
+          break;
+        }
       }
       if (mismatch) {
         throw new Error(`main verify failed (readback mismatch, actualLength=${mismatch.actualLength}, actualEqualsOld=${mismatch.actualEqualsOld})`);

@@ -197,17 +197,13 @@ function installCoreSetInterceptor() {
     const domain = CORE_BY_KEY.get(String(key));
     if (!domain) return nativeSetItem.call(this, key, value);
     const json = typeof value === 'string' ? value : String(value);
+    const nativeResult = nativeSetItem.call(this, key, json);
     void repo.putKv(String(key), json).then(result => {
       if (!result.persisted) {
         migrationErrors.push(result.error || new Error(`Không ghi được domain ${key} vào IndexedDB.`));
-        try {
-          nativeSetItem.call(this, key, json);
-        } catch (error) {
-          migrationErrors.push(error);
-        }
       }
     });
-    return undefined;
+    return nativeResult;
   };
 }
 

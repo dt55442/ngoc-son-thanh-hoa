@@ -23256,6 +23256,14 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return false;
     }
   }
+  function x1KhoVerifyRawKey(key, expectedRaw) {
+    try {
+      const actual = localStorage.getItem(key);
+      return { ok: actual === expectedRaw, actual, error: null };
+    } catch (e) {
+      return { ok: false, actual: null, error: e };
+    }
+  }
   function x1KhoCommitExportState(next) {
     const readOnlyReason = x1KhoReadOnlyReason();
     if (readOnlyReason) {
@@ -23270,10 +23278,27 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
 
     const mainRaw = JSON.stringify(next);
     try {
-      if (!safeSetItemWithRecovery(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw, 'phiếu Kho Nan Xưởng 1')) {
-        throw new Error('main write failed');
+      let mismatch = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (!safeSetItemWithRecovery(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw, 'phiếu Kho Nan Xưởng 1')) {
+          throw new Error('main write failed');
+        }
+
+        mismatch = null;
+        for (let read = 0; read < 2; read++) {
+          const verification = x1KhoVerifyRawKey(STORAGE_KEY_X1_KHO_EXPORTS, mainRaw);
+          if (!verification.ok) {
+            const actualLength = typeof verification.actual === 'string' ? verification.actual.length : 0;
+            const actualEqualsOld = verification.actual === oldMainRaw;
+            mismatch = { actualLength, actualEqualsOld };
+            break;
+          }
+        }
+        if (!mismatch) break;
       }
-      if (localStorage.getItem(STORAGE_KEY_X1_KHO_EXPORTS) !== mainRaw) throw new Error('main verify failed');
+      if (mismatch) {
+        throw new Error(`main verify failed (readback mismatch, actualLength=${mismatch.actualLength}, actualEqualsOld=${mismatch.actualEqualsOld})`);
+      }
     } catch (e) {
       state.x1KhoExports = oldState;
       const mainRestored = x1KhoRestoreRawLocal(STORAGE_KEY_X1_KHO_EXPORTS, oldMainRaw);

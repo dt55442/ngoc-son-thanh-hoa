@@ -1,3 +1,10 @@
+# Kho Nan Xưởng 1 — readback main không retry hoặc che dữ liệu
+- **Mô tả lỗi:** Verify main chỉ đọc một lần bằng `localStorage.getItem`; mismatch không tự ghi lại và lỗi trước đây chỉ báo chuỗi chung.
+- **Vị trí:** `js/xuong2.js` `x1KhoCommitExportState`; assertion `tests/xuong1.test.mjs` K24D.
+- **Nguyên nhân:** Thiếu helper verify bắt lỗi đọc và thiếu vòng retry có giới hạn sau mismatch; catch rollback không cung cấp metadata mismatch an toàn.
+- **Cách sửa:** Giữ raw main cũ, viết bằng `safeSetItemWithRecovery`, đọc/verify 2 lần liên tiếp, retry write tối đa 1 lần khi mismatch; báo độ dài actual và so sánh với raw cũ thay vì nội dung snapshot.
+- **Retrospective:** Helper write giữ responsibility retry riêng; mismatch readback có vòng retry ngoài helper và luôn rollback/restore raw cũ nếu hai lần verify vẫn khác.
+
 # Kho Nan Xưởng 1 — backup không được chặn commit chính
 - **Mô tả lỗi:** Commit Kho Nan từng viết backup trước rồi coi lỗi backup là lỗi toàn bộ giao dịch.
 - **Vị trí:** `js/xuong2.js` `x1KhoCommitExportState`; assertion `tests/xuong1.test.mjs` K24D.

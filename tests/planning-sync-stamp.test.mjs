@@ -170,8 +170,11 @@ function check(name, cond) {
     /createdAt: rateId \? \(oldRate && oldRate\.createdAt\) \|\| nowIso : nowIso/.test(src));
   check('E4: cloud.js so sánh bản ghi đã chuẩn hóa thứ tự khóa (recSame/canonicalJson)',
     /function canonicalJson/.test(SRC('js/cloud.js')) && /function recSame/.test(SRC('js/cloud.js')));
-  check('E5: sw.js + APP_VERSION đã tăng cache',
-    /nha-may-ngoc-son-v564/.test(SRC('sw.js')) && /v564/.test(SRC('js/state.js')));
+  check('E5: sw.js + APP_VERSION hợp lệ và khớp nhau', (() => {
+    const s = (SRC('sw.js').match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+    const a = (SRC('js/state.js').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+    return !!s && !!a && s === a;
+  })());
 }
 
 console.log('\nKết quả: ' + pass + ' pass, ' + fail + ' fail');

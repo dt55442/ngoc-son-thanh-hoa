@@ -354,7 +354,11 @@ check('K9 (styles.css): khối CSS riêng (.x2-ht-worker-tools + #x2-ht-workers 
 check('K10 (export-xlsx): nguồn "hotro" + nhánh cột Ngày/Nội dung/Người/Mô tả/Giờ',
   jsXlsx.includes("id: 'hotro'") && jsXlsx.includes('state.xuong2HoTroRecords') &&
   jsXlsx.includes("source === 'hotro'"));
-check('K11 (sw.js): đã tăng CACHE_NAME v564', /nha-may-ngoc-son-v564/.test(swJs));
+check('K11 (sw.js): CACHE_NAME hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (jsState.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('K12 (index.html): gợi ý ô người nêu rõ CHỈ vị trí "Hỗ Trợ + Công Đoạn Lẻ" (Xưởng 2)',
   idxHtml.includes('Chỉ hiện người đang bố trí vị trí <b>"Hỗ Trợ + Công Đoạn Lẻ"</b>'));
 

@@ -375,7 +375,11 @@ check('F4: X1 chỉ tự điền ô số lượng khi ĐANG TRỐNG (không xoá
   xuong2Src.includes('current.has(id) ? current.get(id)') &&
   xuong2Src.includes("x1BocSyncLinked(!qtyEl") &&
   xuong2Src.includes("x1ChainSyncLinked(spec, !inEl"));
-check('F5: sw.js đã tăng cache cho giao diện mới', /nha-may-ngoc-son-v564/.test(swSrc));
+check('F5: sw.js cache hợp lệ và khớp APP_VERSION cho giao diện mới', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('F6: 8 thẻ Xưởng 1 — 4 hàm reset dùng helper giữ nguồn qua form.reset()',
   xuong2Src.includes('function x1ResetKeepingSelect(formEl, selId)') &&
   (xuong2Src.match(/x1ResetKeepingSelect\(f, /g) || []).length === 4);

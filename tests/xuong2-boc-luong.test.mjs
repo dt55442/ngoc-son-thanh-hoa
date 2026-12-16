@@ -343,7 +343,11 @@ check('NỐI (export): nguồn "boluong" + cột + nhánh dựng bảng',
   jsXlsx.includes("id: 'boluong'") && jsXlsx.includes("source === 'boluong'") &&
   jsXlsx.includes('boluongDisplay'));
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('CẤU TRÚC (sw.js): CACHE_NAME đã tăng v564', /nha-may-ngoc-son-v564/.test(swSrc));
+check('CẤU TRÚC (sw.js): CACHE_NAME hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (jsState.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 
 // ─── M. BẢNG TỔNG HỢP CÔNG SUẤT ĐỌC ĐÚC DỮ LIỆU THẺ ────────────
 const cap = await import('../js/capacity.js');

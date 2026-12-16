@@ -120,9 +120,12 @@ check('B11: boot yield giữa các nhóm khởi tạo để overlay có cơ hộ
 
 // ═══ C. SW.JS ══════════════════════════════════════════════════
 console.log('--- C. SW.JS ---');
-check('C1: CACHE_NAME v564 (PWA không dùng cache cũ) + loading.js & sprite vào APP_SHELL',
-  /nha-may-ngoc-son-v564/.test(swJs) && swJs.includes("'./js/loading.js'") &&
-  swJs.includes("'./icons/loading/tre-sprite.png'"));
+check('C1: CACHE_NAME hợp lệ khớp APP_VERSION (PWA không dùng cache cũ) + loading.js & sprite vào APP_SHELL', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (rd('js/state.js').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a && swJs.includes("'./js/loading.js'") &&
+    swJs.includes("'./icons/loading/tre-sprite.png'");
+})());
 
 // ═══ D. HÀNH VI (stub DOM) ══════════════════════════════════════
 console.log('--- D. HÀNH VI refcount + 2 pha (stub DOM) ---');

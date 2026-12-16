@@ -232,8 +232,11 @@ check('C12. events.js nối modal bulk (form/đóng/mở)',
 check('C13. CSS ẩn nút theo data-pay-perms',
   cssSrc.includes('body:not([data-pay-perms~="apply"]) [data-pay="apply"]') &&
   cssSrc.includes('body:not([data-pay-perms~="lock"]) [data-pay="lock"]'));
-check('C14. Cache + APP_VERSION = v564',
-  swSrc.includes("nha-may-ngoc-son-v564") && stateSrc.includes("'v564'"));
+check('C14. Cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('C15. hr.js xuất các hàm bulk/phụ trợ cho test',
   hrSrc.includes('openCiBulkModal,') && hrSrc.includes('closeCiBulkModal,') &&
   hrSrc.includes('ciBulkSubmit,') && hrSrc.includes('ciPayLockOfMonth,'));
@@ -418,7 +421,9 @@ check('E6. Bản chốt lưu đúng số: HC 9h · TC 2h · TC ghi nhận 2h',
   (() => { const r = lock1.rows[0]; const t = lock1.totals[0];
     return r.hc === 540 && r.tc === 120 && r.otAcceptedMin === 120 && t.hcMin === 540 && t.tcMin === 120 && t.otMin === 120; })());
 check('E7. Bản chốt ghi người trình + phiên bản app',
-  lock1.preparedByName === 'Người Nhập Liệu' && lock1.appVersion === 'v561');
+  lock1.preparedByName === 'Người Nhập Liệu' &&
+  /^v\d+$/.test(String(lock1.appVersion || '')) &&
+  lock1.appVersion === (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1]);
 check('E8. Băm tất định (cùng dữ liệu → cùng mã)', hr.payHashStr('abc') === hr.payHashStr('abc') && hr.payHashStr('abc') !== hr.payHashStr('abd'));
 
 check('E9. Editor KHÔNG duyệt được chốt công',
@@ -528,4 +533,134 @@ check('F10. Nút In Phiếu chỉ hiện cho người có quyền chốt công',
 check('F11. events nối in phiếu + đánh dấu phiếu giấy',
   evSrc.includes("safeOn('btn-pay-print-do', 'click', doPayPrint)") &&
   evSrc.includes("'[data-pay-paper]'"));
+
+// ═══════════════ G. FALLBACK GIỜ BỐ TRÍ KHI CHƯA CÓ GIỜ MÁY ═══════════════
+const D_OCT2 = '2026-10-06';
+reset({
+  hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }],
+  hrCheckins: []
+});
+grantPay(true, true);
+const scanPlan = hr.payLockScan(MONTH);
+check('G1. Có bố trí, chưa có giờ máy → lấy giờ bố trí (source plan)', (() => {
+  const r = scanPlan.rows.find(x => x.employeeId === 'e1');
+  const t = scanPlan.totals.find(x => x.employeeId === 'e1');
+  return !!r && r.hoursSource === 'plan' && r.hc > 0 && r.tc >= 0 &&
+    !!t && t.hoursSource === 'plan' && t.hcMin === r.hc && t.missingDays === 0;
+})());
+check('G2. Có máy hợp lệ → ưu tiên giờ máy (source machine)', (() => {
+  reset({
+    hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }],
+    hrCheckins: [{ id: 'ci-oct-e1', employeeId: 'e1', date: D_OCT, in: '07:00', out: '17:30', punchTimes: ['07:00', '17:30'], punches: 2 }]
+  });
+  const s = hr.payLockScan(MONTH);
+  const r = s.rows.find(x => x.employeeId === 'e1');
+  const t = s.totals.find(x => x.employeeId === 'e1');
+  return !!r && r.hoursSource === 'machine' && r.hc === 540 &&
+    !!t && t.hoursSource === 'machine' && t.missingDays === 0;
+})());
+check('G3. Máy có dữ liệu ngày đó nhưng NV không quẹt → vẫn blocker no_punch', (() => {
+  reset({
+    hrAssignments: [
+      { id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' },
+      { id: 'a2', employeeId: 'e2', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }
+    ],
+    hrCheckins: [{ id: 'ci-oct-e2', employeeId: 'e2', date: D_OCT, in: '07:00', out: '17:30', punchTimes: ['07:00', '17:30'], punches: 2 }]
+  });
+  const s = hr.payLockScan(MONTH);
+  const r = s.rows.find(x => x.employeeId === 'e1');
+  return !!r && r.hoursSource === 'plan' &&
+    s.blockers.some(b => b.employeeId === 'e1' && b.reasons.join(' ').indexOf('Không quẹt máy') !== -1);
+})());
+check('G4. Không có cả bố trí lẫn giờ máy → source none, missingDays tăng', (() => {
+  reset({
+    hrAssignments: [], hrCheckins: [],
+    hrOvertimes: [{ id: 'ot-none', employeeId: 'e2', date: D_OCT, start: '17:30', end: '19:30', plannedMin: 120, status: 'approved' }],
+    hrAttendance: [{ employeeId: 'e2', date: D_OCT, status: 'work' }]
+  });
+  const s = hr.payLockScan(MONTH);
+  const r = s.rows.find(x => x.employeeId === 'e2');
+  const t = s.totals.find(x => x.employeeId === 'e2');
+  return !!r && r.hoursSource === 'none' && r.hc === 0 && r.tc === 0 &&
+    !!t && t.hoursSource === 'none' && t.missingDays === 1;
+})());
+check('G5. Trộn ngày có máy và ngày chỉ có bố trí → totals hoursSource mixed', (() => {
+  reset({
+    hrAssignments: [
+      { id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' },
+      { id: 'a2', employeeId: 'e1', date: D_OCT2, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }
+    ],
+    hrCheckins: [{ id: 'ci-oct-e1', employeeId: 'e1', date: D_OCT, in: '07:00', out: '17:30', punchTimes: ['07:00', '17:30'], punches: 2 }]
+  });
+  const s = hr.payLockScan(MONTH);
+  const t = s.totals.find(x => x.employeeId === 'e1');
+  return !!t && t.hoursSource === 'mixed' && t.hcMin > 540;
+})());
+check('G6. Trộn ngày có bố trí + ngày công không giờ → mixed, missingDays > 0', (() => {
+  reset({
+    hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }],
+    hrCheckins: [],
+    hrAttendance: [{ employeeId: 'e1', date: D_OCT2, status: 'work' }],
+    hrOvertimes: [{ id: 'ot-g6', employeeId: 'e1', date: D_OCT2, start: '17:30', end: '19:30', plannedMin: 120, status: 'approved' }]
+  });
+  const s = hr.payLockScan(MONTH);
+  const t = s.totals.find(x => x.employeeId === 'e1');
+  return !!t && t.hoursSource === 'mixed' && t.missingDays === 1 && t.hcMin > 0;
+})());
+check('G7. Nguồn plan: TC vượt đơn KHÔNG tạo blocker, KHÔNG tính TC Hủy', (() => {
+  reset({
+    hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '21:00' }],
+    hrCheckins: []
+  });
+  const s = hr.payLockScan(MONTH);
+  const r = s.rows.find(x => x.employeeId === 'e1');
+  const t = s.totals.find(x => x.employeeId === 'e1');
+  return !!r && r.hoursSource === 'plan' && r.tc > r.otApprovedMin &&
+    r.otRejectedMin === 0 && r.otAcceptedMin === Math.min(r.tc, r.otApprovedMin) &&
+    !s.blockers.some(b => b.employeeId === 'e1' && b.reasons.join(' ').indexOf('TC vượt đơn') !== -1) &&
+    !!t && t.otRejectedMin === 0;
+})());
+check('G8. Bản chốt cũ < v584: bỏ qua khác biệt fallback plan (hc=0/tc=0 → plan)', (() => {
+  reset({
+    hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }],
+    hrCheckins: []
+  });
+  const scan = hr.payLockScan(MONTH);
+  const row = scan.rows.find(x => x.employeeId === 'e1');
+  state.hrPayLocks = [{
+    id: 'paylock-' + MONTH, month: MONTH, status: 'cho_duyet', version: 1, appVersion: 'v583',
+    rows: [{ employeeId: 'e1', employeeName: row.employeeName, date: D_OCT, hc: 0, tc: 0, otAcceptedMin: 0, otRejectedMin: 0 }],
+    totals: scan.totals
+  }];
+  const d = hr.payDriftOfLock(state.hrPayLocks[0]);
+  return row.hoursSource === 'plan' && d.changedCount === 0 && d.same === true;
+})());
+check('G9. Bản v584 vẫn báo lệch plan; bản cũ vẫn báo lệch khác', (() => {
+  reset({
+    hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }],
+    hrCheckins: []
+  });
+  const scan = hr.payLockScan(MONTH);
+  const row = scan.rows.find(x => x.employeeId === 'e1');
+  const mk = (ver, hc) => ({ id: 'paylock-' + MONTH, month: MONTH, status: 'cho_duyet', version: 1, appVersion: ver,
+    rows: [{ employeeId: 'e1', employeeName: row.employeeName, date: D_OCT, hc, tc: 0, otAcceptedMin: 0, otRejectedMin: 0 }],
+    totals: scan.totals });
+  const dNew = hr.payDriftOfLock(mk('v584', 0));
+  const dOldOther = hr.payDriftOfLock(mk('v583', 999));
+  return row.hoursSource === 'plan' && dNew.changedCount > 0 && dOldOther.changedCount > 0;
+})());
+check('G10. Dòng quét tháng của ca đêm có nightMin > 0 (ẩn cờ night) + cộng vào totals', (() => {
+  reset({
+    hrShifts: [{ id: 'Xưởng 2', type: 'lamca', shifts: [
+      { name: 'Ca ngày', start: '07:00', end: '19:00', brk: 1.5 },
+      { name: 'Ca đêm', start: '19:00', end: '07:00', brk: 1 }] }],
+    hrAssignments: [{ id: 'a1', employeeId: 'e1', date: D_OCT, department: 'Xưởng 2', positionId: 'p1', shiftIdx: 1, start: '19:00', end: '' }],
+    hrCheckins: [{ id: 'ci-n', employeeId: 'e1', date: D_OCT, in: '19:00', out: '07:00', punchTimes: ['19:00', '07:00'], punches: 2 }]
+  });
+  const scan = hr.payLockScan(MONTH);
+  const row = scan.rows.find(x => x.employeeId === 'e1' && x.date === D_OCT);
+  const t = scan.totals.find(x => x.employeeId === 'e1');
+  return !!row && row.hc === 0 && row.tc === 660 && row.nightMin === 660 && row.night === true &&
+    !!t && t.nightMin === 660;
+})());
 

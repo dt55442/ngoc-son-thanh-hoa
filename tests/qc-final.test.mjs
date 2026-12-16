@@ -587,8 +587,11 @@ check('CẤU TRÚC (4 nơi): storage (restore) · cloud (snapshot/core) · histo
   stoJs.includes('restoreQcFinal') && stoJs.includes('qcFinalRecords') &&
   clJs.includes('qcFinalRecords') && clJs.includes('qcFinalRates') &&
   hiJs.includes('qcFinalRecords') && mnJs.includes('loadQcFinal'));
-check('CẤU TRÚC (sw.js): CACHE_NAME v564 + js/qc-final.js vào APP_SHELL',
-  /nha-may-ngoc-son-v564/.test(swJs) && swJs.includes("'./js/qc-final.js'"));
+check('CẤU TRÚC (sw.js): CACHE_NAME hợp lệ khớp APP_VERSION + js/qc-final.js vào APP_SHELL', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stJs.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a && swJs.includes("'./js/qc-final.js'");
+})());
 check('CẤU TRÚC (styles.css): khối CSS riêng của thẻ (form gọn + dropdown nổi position:absolute + dòng lượt kiểm + popup ĐM)',
   cssHtml.includes('.qcf-picker') && cssHtml.includes('.qcf-row-main') && cssHtml.includes('.qcf-ws-chip') &&
   cssHtml.includes('.qcf-kind-chip') && cssHtml.includes('.qcf-product-meta') &&

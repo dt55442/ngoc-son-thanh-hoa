@@ -505,7 +505,7 @@ check('F7: capacity.js có 3 dòng CAP_STAGES ws:"x1" + 3 sparkline + khóa gi�
 
 // ─── G. CẤU TRÚC SW + TIÊU ĐỀ TAB ─────────────────────────────────
 console.log('--- G. CẤU TRÚC SW + TAB ---');
-check('G1: sw.js đã tăng CACHE_NAME cho giao diện mới', /nha-may-ngoc-son-v583/.test(swJs));
+check('G1: sw.js CACHE_NAME hợp lệ cho giao diện mới', /CACHE_NAME = 'nha-may-ngoc-son-v\d+'/.test(swJs));
 check('G2: nav desktop + mobile đổi nhãn "Công Đoạn SX"',
   idxHtml.includes('<span>Công đoạn</span>') &&
   idxHtml.includes('aria-label="Công Đoạn SX"'));
@@ -1975,10 +1975,12 @@ check('L12: storage/cloud/history/main nối x1NanPlans',
   cloudSrc.includes("if (data.x1NanPlans)") &&
   historySrc.includes('x1NanPlans:') &&
   mainSrc.includes('loadX1NanPlans()'));
-check('L13: PWA/cache + APP_VERSION khớp v583',
-  APP_VERSION === 'v583' &&
-  swJs.includes('nha-may-ngoc-son-v583') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v583'"));
+check('L13: PWA/cache + APP_VERSION hợp lệ và khớp nhau', (() => {
+  const stateSrc = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return /^v\d+$/.test(String(APP_VERSION || '')) && !!s && !!a && s === a && APP_VERSION === a;
+})());
 check('KHO X1: edit batch/legacy có ngày, identifier thay thế và bỏ dòng 0',
   x2Src.includes('editBatchId: batchId') &&
   x2Src.includes('editId: id') &&

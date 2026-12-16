@@ -94,8 +94,8 @@ global.XLSX = {
 // ─── A. DANH MỤC BÁO CÁO ─────────────────────────────────────────
 check('A1. Có đủ 6 nhóm báo cáo (X2/X1/Kế Hoạch/Nguyên Liệu/QC/Nhân Sự)',
   specs.REPORT_GROUPS.length === 6 && specs.REPORT_GROUPS.map(g => g.id).join(',') === 'x2,x1,planning,materials,qc,hr');
-check('A2. Danh mục báo cáo cập nhật sau gộp thẻ (47 báo cáo)',
-  specs.REPORT_SPECS.length === 47);
+check('A2. Danh mục báo cáo cập nhật sau gộp thẻ (48 báo cáo)',
+  specs.REPORT_SPECS.length === 48);
 check('A3. 16 báo cáo Xưởng 2 (gồm Xử lý lỗi + sự cố) + 9 báo cáo Xưởng 1',
   specs.reportsOfGroup('x2').length === 16 && specs.reportsOfGroup('x1').length === 9);
 check('A4. Thẻ Xử lý lỗi có báo cáo riêng và hai alias cũ vẫn có vùng dữ liệu',
@@ -108,6 +108,18 @@ check('A5. Thẻ Xưởng 1 trỏ ĐÚNG báo cáo X1 (không còn rơi về bat
   specs.reportIdForCard('x1-nan-plan-card') === 'x1nanplan' &&
   specs.reportById('x1nanplan').source === 'x1nanplan' &&
   specs.reportById('x1catong').source === 'x1catong');
+check('A5a. Có báo cáo hr-evaluation trong nhóm Nhân sự (đúng builder/filters)',
+  (() => {
+    const sp = specs.reportById('hr-evaluation');
+    return !!sp && sp.group === 'hr' && sp.builder === 'hr' &&
+      sp.filters.includes('dept') && sp.filters.includes('month');
+  })());
+check('A5a2. Bộ lọc bộ phận của hr-evaluation ẩn Văn Phòng', (() => {
+  rc.openReportCenter('hr-evaluation');
+  const html = String(document.getElementById('report-center-filters').innerHTML);
+  return html.includes('id="rc-f-dept"') && html.includes('id="rc-f-month"') &&
+    !/value="Văn Phòng"/.test(html);
+})());
 check('A5b. Export kế hoạch nan bỏ TT La Mã và gom A+A1 thành một quy cách',
   (() => {
     state.x1NanPlans = [
@@ -263,9 +275,12 @@ check('F3. events.js nối center: mở theo thẻ/tab + 4 nút + lọc',
   evSrc.includes("safeOn('btn-report-multi'") && evSrc.includes("openReportCenter(x2OpenCardExportSource())") &&
   evSrc.includes("openReportCenter('plan-items')") && evSrc.includes("openReportCenter('qc-export')") &&
   evSrc.includes("safeOn('report-center-filters',      'change', onReportFilterChange)"));
-check('F4. sw.js: cache v275 + nạp report-specs.js/report-center.js vào APP_SHELL',
-  swSrc.includes("nha-may-ngoc-son-v564") && swSrc.includes("./js/report-specs.js") &&
-  swSrc.includes("./js/report-center.js"));
+check('F4. sw.js: cache hợp lệ khớp APP_VERSION + nạp report-specs.js/report-center.js vào APP_SHELL', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a && swSrc.includes("./js/report-specs.js") &&
+    swSrc.includes("./js/report-center.js");
+})());
 check('F5. CSS có khối .rc-* + in lặp tiêu đề + JS ghi rõ giới hạn viền/màu',
   cssSrc.includes('.rc-card') && cssSrc.includes('.rc-filter-grid') &&
   cssSrc.includes('#export-preview-print-area thead { display: table-header-group; }') &&
@@ -313,6 +328,76 @@ check('F7. Báo cáo Định Mức NVL: đủ cột + cỡ sản phẩm KHÔNG c
   !!dRates && dRates.aoa[4].join('|').includes('Sử Dụng Nan') &&
   dRates.aoa[4].join('|').includes('Số Lượng Nan 1') &&
   dRates.aoa[5][1] === '1200x382x12' && dRates.aoa[5][2] === 'Ván');
+
+// Báo cáo Tổng Hợp Công: ngày công nhưng chưa có giờ → hiển thị "—" + nguồn giờ
+state.hrEmployees = [{ id: 'e1', code: 'NV01', name: 'Nguyễn Văn A', department: 'Xưởng 2', status: 'active', skills: [] }];
+state.hrPositions = [{ id: 'p1', name: 'Cắt chọn', department: 'Xưởng 2' }];
+state.hrShifts = []; state.hrWorkCalendar = {};
+state.hrAssignments = []; state.hrCheckins = [];
+state.hrOvertimes = [{ id: 'ot-none', employeeId: 'e1', date: '2026-10-05', start: '17:30', end: '19:30', plannedMin: 120, status: 'approved' }];
+state.hrAttendance = [{ employeeId: 'e1', date: '2026-10-05', status: 'work' }];
+state.hrLeaves = []; state.hrCiAcks = []; state.hrPayRows = []; state.hrPayLocks = [];
+rc.openReportCenter('hr-pay-summary');
+rc.rcValues.periodMode = 'month';
+rc.rcValues.periodKey = '2026-10';
+const dPaySum = rc.buildReportData();
+check('G1. Tổng Hợp Công: có cột Nguồn Giờ; thiếu giờ hiển thị "—" thay vì 0', (() => {
+  if (!dPaySum) return false;
+  const hd = dPaySum.aoa[4];
+  const row = dPaySum.aoa[5];
+  const iSrc = hd.indexOf('Nguồn Giờ'), iHc = hd.indexOf('Giờ HC (h)'), iTc = hd.indexOf('Giờ TC (h)');
+  const iOt = hd.indexOf('TC Ghi Nhận (h)'), iRej = hd.indexOf('TC Hủy (h)');
+  return iSrc > 0 && row[iSrc] === 'Chưa có giờ · thiếu 1 ngày' &&
+    row[iHc] === '—' && row[iTc] === '—' && row[iOt] === '—' && row[iRej] === '—';
+})());
+
+// G2. Bản chốt cũ trước v584: totals thiếu missingDays nhưng days>0 + hc=tc=0 → vẫn hiển thị "—"
+state.hrPayLocks = [{
+  id: 'paylock-2026-10', month: '2026-10', status: 'da_chot', appVersion: 'v583',
+  rows: [{ employeeId: 'e1', employeeName: 'Nguyễn Văn A', empCode: 'NV01', dept: 'Xưởng 2', date: '2026-10-05',
+    hc: 0, tc: 0, otAcceptedMin: 0, otRejectedMin: 0 }],
+  totals: [{ employeeId: 'e1', employeeName: 'Nguyễn Văn A', empCode: 'NV01', dept: 'Xưởng 2',
+    days: 1, hcMin: 0, tcMin: 0, otMin: 0, otRejectedMin: 0 }]
+}];
+const dPayLegacy = rc.buildReportData();
+check('G2. Bản chốt cũ thiếu missingDays: days>0 + hc=tc=0 vẫn hiển thị "—"', (() => {
+  if (!dPayLegacy) return false;
+  const hd = dPayLegacy.aoa[4], row = dPayLegacy.aoa[5];
+  const iHc = hd.indexOf('Giờ HC (h)'), iTc = hd.indexOf('Giờ TC (h)');
+  return row[iHc] === '—' && row[iTc] === '—';
+})());
+
+// G3. hr-evaluation: dept lưu từ báo cáo khác ('Văn Phòng') → gán lại 'all'
+rc.openReportCenter('hr-evaluation');
+rc.rcValues.dept = 'Văn Phòng';
+rc.renderReportCenter();
+const deptAfterOffice = rc.rcValues.dept;
+const evalFilterHtml = document.getElementById('report-center-filters').innerHTML;
+check('G3. hr-evaluation: dept "Văn Phòng" không hợp lệ → trả về "all"',
+  deptAfterOffice === 'all' && !/value="Văn Phòng"/.test(evalFilterHtml));
+rc.rcValues.dept = 'Xưởng 2';
+rc.renderReportCenter();
+check('G3b. hr-evaluation: dept hợp lệ được giữ nguyên', rc.rcValues.dept === 'Xưởng 2');
+
+// G4. Tổng Hợp Công: trộn plan + ngày thiếu giờ → "Hỗn hợp · thiếu 1 ngày"
+state.hrPayLocks = [];
+state.hrAssignments = [{ id: 'a1', employeeId: 'e1', date: '2026-10-05', department: 'Xưởng 2', positionId: 'p1', shiftIdx: 0, start: '07:00', end: '' }];
+state.hrCheckins = [];
+state.hrAttendance = [
+  { employeeId: 'e1', date: '2026-10-05', status: 'work' },
+  { employeeId: 'e1', date: '2026-10-06', status: 'work' }
+];
+state.hrOvertimes = [{ id: 'ot-g4', employeeId: 'e1', date: '2026-10-06', start: '17:30', end: '19:30', plannedMin: 120, status: 'approved' }];
+rc.openReportCenter('hr-pay-summary');
+rc.rcValues.periodMode = 'month';
+rc.rcValues.periodKey = '2026-10';
+const dPayMixed = rc.buildReportData();
+check('G4. Tổng Hợp Công: trộn nguồn + thiếu ngày → "Hỗn hợp · thiếu 1 ngày"', (() => {
+  if (!dPayMixed) return false;
+  const hd = dPayMixed.aoa[4], row = dPayMixed.aoa[5];
+  const iSrc = hd.indexOf('Nguồn Giờ');
+  return row[iSrc] === 'Hỗn hợp · thiếu 1 ngày';
+})());
 
 console.log(`\n=== TRUNG TÂM XUẤT EXCEL: ${passed} PASS / ${failed} FAIL ===`);
 process.exit(failed ? 1 : 0);

@@ -216,10 +216,12 @@ check('E19: CSS có spinner + thanh chạy + ẩn panel bằng [hidden] !importa
   css.includes('body[data-fx="low"] .btn-spinner') && css.includes('prefers-reduced-motion: reduce'));
 check('E20: ngoặc CSS cân bằng', (css.match(/\{/g) || []).length === (css.match(/\}/g) || []).length);
 const swJs = rd('sw.js');
-check('E21: sw.js cache hiện hành + ./js/auth-ui.js trong APP_SHELL',
-  swJs.includes("'nha-may-ngoc-son-v564'") && swJs.includes("'./js/auth-ui.js'"));
-check('E22: APP_VERSION = v564 (khớp CACHE_NAME hiện hành — không bump)',
-  rd('js/state.js').includes("APP_VERSION = 'v564'"));
+const swVer = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+const appVer = (rd('js/state.js').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+check('E21: sw.js cache hợp lệ + ./js/auth-ui.js trong APP_SHELL',
+  !!swVer && swJs.includes(`'nha-may-ngoc-son-${swVer}'`) && swJs.includes("'./js/auth-ui.js'"));
+check('E22: APP_VERSION hợp lệ và khớp CACHE_NAME hiện hành',
+  !!appVer && swVer === appVer);
 check('E23: tests/auth-ui.test.mjs đã nằm trong chuỗi npm test',
   rd('package.json').includes('tests/auth-ui.test.mjs'));
 check('E24: staging Viewer grant dùng role viewer hiện có, không owner/backdoor',
@@ -260,6 +262,53 @@ check('E29: email @ dùng Firebase SDK dù isFirebaseOnline false, không rơi l
   evJs.includes("Firebase Auth chưa nạp được. Kiểm tra vendor/firebase-*.js hoặc tải lại bản triển khai mới.") &&
   !/if \(isFirebaseOnline\(\) && userVal\.includes\('@'\)\)/.test(evJs) &&
   /if \(userVal\.includes\('@'\)\)[\s\S]*?return;\s*\}\s*[\r\n]*\s*\/\/ Chỉ tên đăng nhập cục bộ/.test(evJs));
+
+console.log('--- E4. VIEWER PREVIEW: KHÔNG GHI MÂY, KHÔNG BANNER RELEASE ---');
+function fnHead(src, name, span = 900) {
+  const re = new RegExp('(?:async\\s+)?function\\s+' + name + '\\s*\\([^)]*\\)\\s*\\{');
+  const m = re.exec(src);
+  return m ? src.slice(m.index, m.index + span) : null;
+}
+const cloudGuarded = ['initFirebase', 'readCloudReleaseMetadata', 'setReleaseMetadata',
+  'applyReleaseReadOnlyUI', 'isReleaseSyncAllowed', 'ensureCloudReleaseApproved',
+  'retryAdminReleaseApproval', 'deepPermissionDiagnosis', 'firePushSync',
+  'flushPendingCloudPush', 'doFirePush', 'writeCloudSnapshot', 'doWriteCloudSnapshot',
+  'syncNow', 'uploadLocalDataToCloud', 'pullCloudToLocal'];
+const missingGuards = cloudGuarded.filter((n) => {
+  const h = fnHead(clJs, n);
+  return !h || !h.includes('viewerPreviewModeOf()');
+});
+check('E30: cloud.js có guard viewerPreviewModeOf trong mọi cổng ghi/đọc release/sync',
+  missingGuards.length === 0);
+check('E31: canPushToCloud KHÔNG chặn cứng viewerPreview (vẫn cho ghi nháp local)',
+  (() => { const h = fnHead(clJs, 'canPushToCloud', 260); return !!h && !h.includes('viewerPreviewModeOf()'); })());
+check('E32: initFirebase viewerPreview ép approved/không gọi readCloudReleaseMetadata; updateSyncBadge nhãn Viewer',
+  /if \(viewerPreviewModeOf\(\)\) \{\s*setViewerPreviewReleaseState\(\);\s*\} else \{\s*await readCloudReleaseMetadata\(\);/.test(clJs) &&
+  fnHead(clJs, 'updateSyncBadge').includes('Viewer — chỉ ghi nháp máy'));
+check('E33: applyReleaseReadOnlyUI viewerPreview xóa banner và return sớm (không tạo banner)',
+  (() => { const h = fnHead(clJs, 'applyReleaseReadOnlyUI', 500);
+    return !!h && /if \(viewerPreviewModeOf\(\)\) \{[\s\S]*?removeChild[\s\S]*?return;/.test(h); })());
+check('E35: CSS ẩn hẳn #release-readonly-banner khi body.is-viewer-preview (kể cả bundle cũ tạo banner)',
+  /body\.is-viewer-preview\s+#release-readonly-banner\s*\{\s*display:\s*none\s*!important;\s*\}/.test(css) &&
+  /body\.is-viewer-preview\s+#release-readonly-banner\s*\{\s*display:\s*none\s*!important;\s*\}/.test(rd('index.html')));
+check('E36: banner release dùng pointer-events:none, nút retry dùng pointer-events:auto',
+  clJs.includes('text-align:center;pointer-events:none;') &&
+  /retryBtn\.style\.cssText = '[^']*pointer-events:auto;/.test(clJs));
+check('E37: chip viewer-preview-banner không che thanh điều hướng đáy (không bottom:12px, dùng top + pointer-events:none)',
+  /banner\.style\.cssText = 'position:fixed;z-index:9000;left:12px;top:64px;bottom:auto;[^']*pointer-events:none'/.test(authJs) &&
+  !/banner\.style\.cssText = '[^']*bottom:12px/.test(authJs) &&
+  authJs.includes('Chế độ Viewer — chỉ ghi nháp trên máy, không đồng bộ mây'));
+check('E37b: banner viewer-preview-banner nằm DƯỚI modal (z-index < 10000, không còn 99999) để không đè tiêu đề modal',
+  (() => { const m = /banner\.style\.cssText = '[^']*z-index:(\d+)/.exec(authJs); return !!m && Number(m[1]) < 10000; })() &&
+  !/viewer-preview-banner[^\n]*z-index:99999/.test(authJs));
+check('E38: APP_VERSION + CACHE_NAME hợp lệ và khớp nhau',
+  !!swVer && !!appVer && swVer === appVer);
+const photoJs = rd('js/photo-sync.js');
+check('E34: photo-sync.js import viewerPreviewModeOf + guard trong kick/now/run',
+  /import \{[^}]*viewerPreviewModeOf[^}]*\} from '\.\/auth\.js'/.test(photoJs) &&
+  fnHead(photoJs, 'photoSyncKick').includes('viewerPreviewModeOf()') &&
+  fnHead(photoJs, 'photoSyncNow').includes('viewerPreviewModeOf()') &&
+  fnHead(photoJs, 'photoSyncRun').includes('viewerPreviewModeOf()'));
 
 console.log('\n────────────────────────────────────────');
 console.log(`KẾT QUẢ: ${pass} PASS / ${fail} FAIL`);

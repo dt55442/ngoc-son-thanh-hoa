@@ -95,8 +95,12 @@ check('D5. tôn trọng giảm hiệu ứng + ẩn khi in',
 // ─── E. WIRING + PHIÊN BẢN ──────────────────────────────────────
 check('E1. events giữ menu mở khi bấm vùng trống/nhãn nhóm (chỉ item mới đóng)',
   /dropdown\.addEventListener\('click'[\s\S]{0,220}?closest\('\.dropdown-item'\)[\s\S]{0,80}?stopPropagation\(\)/.test(evSrc));
-check('E2. sw.js cache v564', swSrc.includes('nha-may-ngoc-son-v564'));
-check('E3. APP_VERSION v564', stateSrc.includes("APP_VERSION = 'v564'"));
+check('E2. sw.js cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
+check('E3. APP_VERSION hợp lệ', /APP_VERSION = 'v\d+'/.test(stateSrc));
 check('E4. thanh điều khiển: tên tab cho phép xuống dòng, Header dùng grid tách 3 vùng',
   css.includes('grid-template-columns: auto minmax(0, 1fr) auto') &&
   css.includes('.nav-btn span') && css.includes('white-space: normal') &&

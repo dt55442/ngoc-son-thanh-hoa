@@ -179,11 +179,101 @@ const CORE_DOMAINS = [
 const CORE_BY_KEY = new Map(CORE_DOMAINS.map(([key, stateKey]) => [key, { key, stateKey }]));
 let interceptInstalled = false;
 let nativeSetItem = null;
+let nativeGetItem = null;
+let nativeRemoveItem = null;
+// Bản JSON mới nhất trong RAM cho từng core key — đọc trước khi IndexedDB
+// nạp xong, và là nguồn ưu tiên khi restore.
+const kvCache = new Map();
+// Core key đã chắc chắn nằm trong IndexedDB (migrate/ghi thành công/loadKv thấy).
+const indexedDbKeys = new Set();
+// Chuỗi ghi IndexedDB cho core domains — gộp tuần tự, không chặn UI.
+let coreWriteChain = Promise.resolve();
+// Chỉ cho ghi core key sau khi restoreCoreStorage() chạy xong — tránh load*()
+// thấy rỗng rồi saveData() ghi [] đè dữ liệu IndexedDB chưa kịp đọc.
+let coreRestoreDone = false;
 const migrated = new Set();
 const migrationErrors = [];
 
 function parseJson(raw) {
   try { return JSON.parse(raw); } catch (error) { return null; }
+}
+
+function readNativeCoreItem(key) {
+  try {
+    if (nativeGetItem) return nativeGetItem.call(localStorage, key);
+    return localStorage.getItem(key);
+  } catch (error) { return null; }
+}
+
+function removeNativeCoreItem(key) {
+  try {
+    if (nativeRemoveItem) nativeRemoveItem.call(localStorage, key);
+    else localStorage.removeItem(key);
+  } catch (error) { migrationErrors.push(error); }
+}
+
+function writeNativeCoreFallback(key, json) {
+  try {
+    if (nativeSetItem) nativeSetItem.call(localStorage, key, json);
+    else localStorage.setItem(key, json);
+    return true;
+  } catch (error) {
+    migrationErrors.push(error);
+    return false;
+  }
+}
+
+function notifyCoreWriteFailure(key, error) {
+  console.error('[STORAGE] Không lưu được domain core — cả IndexedDB và localStorage đều thất bại:', key, error);
+  // Dynamic import để tránh circular import tĩnh với utils.js.
+  try {
+    import('./utils.js').then(m => {
+      if (m && typeof m.showToast === 'function') {
+        m.showToast('Bộ nhớ máy đầy — không lưu được dữ liệu mới. Hãy xuất JSON sao lưu và dọn bộ nhớ.', 'error');
+      }
+    }).catch(() => {});
+  } catch (e) { /* bỏ qua */ }
+}
+
+function handleCoreWriteFailure(key, json, error, message) {
+  migrationErrors.push(error);
+  // Chỉ fallback native khi đây vẫn là bản mới nhất trong kvCache (tránh ghi đè
+  // bản mới hơn đang chờ trong chuỗi ghi).
+  if (kvCache.get(key) !== json) {
+    console.warn(message, key, error);
+    return;
+  }
+  if (writeNativeCoreFallback(key, json)) {
+    console.warn(message + ' giữ bản localStorage fallback:', key, error);
+    return;
+  }
+  // Cả IndexedDB lẫn native đều fail → dữ liệu chỉ còn trong RAM, phải báo người dùng.
+  notifyCoreWriteFailure(key, error);
+}
+
+function queueCoreWrite(key, json) {
+  coreWriteChain = coreWriteChain.then(() => repo.putKv(key, json)).then(result => {
+    if (result && result.persisted) {
+      indexedDbKeys.add(key);
+      return;
+    }
+    const error = (result && result.error) || new Error(`Không ghi được domain ${key} vào IndexedDB.`);
+    handleCoreWriteFailure(key, json, error, '[STORAGE] Không ghi được domain core vào IndexedDB,');
+  }).catch(error => {
+    handleCoreWriteFailure(key, json, error, '[STORAGE] Lỗi ghi domain core vào IndexedDB,');
+  });
+}
+
+function queueCoreClear(key) {
+  coreWriteChain = coreWriteChain.then(() => repo.clearKv(key)).then(() => {
+    indexedDbKeys.delete(key);
+  }).catch(error => {
+    migrationErrors.push(error);
+  });
+}
+
+function flushCoreStorage() {
+  return coreWriteChain;
 }
 
 function installCoreSetInterceptor() {
@@ -193,18 +283,48 @@ function installCoreSetInterceptor() {
   const proto = window.Storage.prototype;
   if (typeof proto.setItem !== 'function') return;
   nativeSetItem = proto.setItem;
+  nativeGetItem = typeof proto.getItem === 'function' ? proto.getItem : null;
+  nativeRemoveItem = typeof proto.removeItem === 'function' ? proto.removeItem : null;
+
+  if (nativeGetItem) {
+    proto.getItem = function interceptedGetItem(key) {
+      const k = String(key);
+      if (CORE_BY_KEY.has(k) && kvCache.has(k)) return kvCache.get(k);
+      return nativeGetItem.call(this, key);
+    };
+  }
+
   proto.setItem = function interceptedSetItem(key, value) {
-    const domain = CORE_BY_KEY.get(String(key));
+    const k = String(key);
+    const domain = CORE_BY_KEY.get(k);
     if (!domain) return nativeSetItem.call(this, key, value);
     const json = typeof value === 'string' ? value : String(value);
-    const nativeResult = nativeSetItem.call(this, key, json);
-    void repo.putKv(String(key), json).then(result => {
-      if (!result.persisted) {
-        migrationErrors.push(result.error || new Error(`Không ghi được domain ${key} vào IndexedDB.`));
-      }
-    });
-    return nativeResult;
+    if (!repo.available()) {
+      kvCache.set(k, json);
+      return nativeSetItem.call(this, k, json);
+    }
+    // Restore chưa xong: bỏ qua ghi core để load*() không ghi [] đè dữ liệu IDB.
+    if (!coreRestoreDone) return undefined;
+    kvCache.set(k, json);
+    // IndexedDB là nguồn chính: KHÔNG ghi localStorage native; gỡ bản cũ để
+    // giải phóng hạn mức localStorage.
+    try { if (nativeRemoveItem) nativeRemoveItem.call(this, k); } catch (error) { /* bỏ qua */ }
+    queueCoreWrite(k, json);
+    return undefined;
   };
+
+  if (nativeRemoveItem) {
+    proto.removeItem = function interceptedRemoveItem(key) {
+      const k = String(key);
+      if (CORE_BY_KEY.has(k)) {
+        kvCache.delete(k);
+        if (repo.available()) queueCoreClear(k);
+        nativeRemoveItem.call(this, key);
+        return undefined;
+      }
+      return nativeRemoveItem.call(this, key);
+    };
+  }
 }
 
 async function initializeCoreStorage() {
@@ -213,15 +333,28 @@ async function initializeCoreStorage() {
     return { migrated: 0, remainingLocal: localCoreUsage(), errors: [new Error('IndexedDB không khả dụng')] };
   }
   for (const [key] of CORE_DOMAINS) {
-    let raw = null;
-    try { raw = localStorage.getItem(key); } catch (error) {
-      migrationErrors.push(error);
-      continue;
+    const raw = readNativeCoreItem(key);
+    if (raw) {
+      const result = await repo.putKv(key, raw);
+      if (result && result.persisted) {
+        migrated.add(key);
+        indexedDbKeys.add(key);
+        kvCache.set(key, raw);
+        removeNativeCoreItem(key);
+      } else {
+        migrationErrors.push((result && result.error) || new Error(`Không sao chép được ${key} vào IndexedDB.`));
+        // Giữ native làm fallback nhưng vẫn có kvCache để đọc đồng bộ.
+        kvCache.set(key, raw);
+      }
+    } else {
+      const kv = await repo.loadKv(key);
+      if (kv && kv.found) {
+        indexedDbKeys.add(key);
+        kvCache.set(key, kv.json);
+      } else if (kv && kv.error) {
+        migrationErrors.push(kv.error);
+      }
     }
-    if (!raw) continue;
-    const result = await repo.putKv(key, raw);
-    if (result.persisted) migrated.add(key);
-    else migrationErrors.push(result.error || new Error(`Không sao chép được ${key} vào IndexedDB.`));
   }
   return {
     migrated: migrated.size,
@@ -232,42 +365,44 @@ async function initializeCoreStorage() {
 
 async function restoreCoreStorage() {
   const restored = [];
-  for (const [key, stateKey] of CORE_DOMAINS) {
-    let value = null;
-    let found = false;
+  try {
+    for (const [key, stateKey] of CORE_DOMAINS) {
+      let raw = null;
+      let fromIndexedDb = false;
 
-    if (repo.available()) {
-      const kv = await repo.loadKv(key);
-      if (kv.found) {
-        value = parseJson(kv.json);
-        found = value !== null;
-      }
-    }
-
-    if (!found) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          value = parseJson(raw);
-          found = value !== null;
-          if (found) {
-            const saved = await repo.putKv(key, raw);
-            if (saved.persisted) migrated.add(key);
-          }
+      if (kvCache.has(key)) {
+        raw = kvCache.get(key);
+        fromIndexedDb = true;
+      } else if (repo.available()) {
+        const kv = await repo.loadKv(key);
+        if (kv && kv.found) {
+          raw = kv.json;
+          fromIndexedDb = true;
+          indexedDbKeys.add(key);
+          kvCache.set(key, raw);
+        } else if (kv && kv.error) {
+          // Lỗi đọc tạm thời: ghi nhận, không set state rỗng, không xoá native.
+          migrationErrors.push(kv.error);
         }
-      } catch (error) {
-        migrationErrors.push(error);
       }
-    }
 
-    if (found) {
-      state[stateKey] = value;
-      restored.push(stateKey);
-    }
+      if (!fromIndexedDb) raw = readNativeCoreItem(key);
 
-    if (migrated.has(key)) {
-      try { localStorage.removeItem(key); } catch (error) { migrationErrors.push(error); }
+      if (raw != null && raw !== '') {
+        const value = parseJson(raw);
+        if (value !== null) {
+          state[stateKey] = value;
+          restored.push(stateKey);
+        }
+      }
+
+      // Chỉ xoá bản native khi chắc chắn đã có bản trong IndexedDB (không xoá
+      // fallback của lần migrate thất bại).
+      if (fromIndexedDb && indexedDbKeys.has(key)) removeNativeCoreItem(key);
     }
+  } finally {
+    // Luôn mở khoá ghi sau khi restore kết thúc (kể cả khi lỗi).
+    coreRestoreDone = true;
   }
   return {
     restored,
@@ -281,7 +416,7 @@ function localCoreUsage() {
   let keys = 0;
   for (const [key] of CORE_DOMAINS) {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = readNativeCoreItem(key);
       if (raw) {
         chars += raw.length;
         keys++;
@@ -332,6 +467,7 @@ function isCoreStorageKey(key) {
 export {
   CORE_DOMAINS,
   estimateBrowserStorage,
+  flushCoreStorage,
   initializeCoreStorage,
   isCoreStorageKey,
   localCoreUsage,

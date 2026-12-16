@@ -43,7 +43,7 @@ import { setupFormCalculations, initVnDateInputs, showToast } from './utils.js';
 import { loadModulesForView, preloadModulesForView } from './module-loader.js'; // Giai đoạn 2: lazy-load module theo tab
 import { cleanupByPrefix, safeAddEventListener } from './cleanup2.js'; // Giai đoạn 3: resource cleanup
 import { registerChart, getChart } from './cleanup.js'; // Chart.js management
-import { initializeCoreStorage, restoreCoreStorage } from './storage-adapter.js';
+import { flushCoreStorage, initializeCoreStorage, restoreCoreStorage } from './storage-adapter.js';
 
 setWorkerEvaluationEfficiencyProvider(computeWorkerStageEfficiency);
 
@@ -278,6 +278,13 @@ function yieldBootFrame() {
       if (coreMigration.errors && coreMigration.errors.length) {
         console.warn('[STORAGE] Không migrate hết dữ liệu core vào IndexedDB:', coreMigration.errors);
       }
+
+      // Restore state core TỪ IndexedDB/kvCache TRƯỚC khi load*() chạy — nếu
+      // restore sau runLoadGroups() sẽ ghi đè dữ liệu nhiều tháng vừa nạp.
+      const coreRestore = await restoreCoreStorage();
+      if (coreRestore.errors && coreRestore.errors.length) {
+        console.warn('[STORAGE] Không restore hết dữ liệu core:', coreRestore.errors);
+      }
       
       // Load modules cho tab mặc định (dashboard-view) trước
       await loadModulesForView(state.activeView || 'dashboard-view');
@@ -286,10 +293,6 @@ function yieldBootFrame() {
 
       // Chạy các nhóm load song song
       await runLoadGroups();
-      const coreRestore = await restoreCoreStorage();
-      if (coreRestore.errors && coreRestore.errors.length) {
-        console.warn('[STORAGE] Không restore hết dữ liệu core:', coreRestore.errors);
-      }
       
       await yieldBootFrame(); // yield 2: sau load dữ liệu
 
@@ -379,9 +382,15 @@ function yieldBootFrame() {
       })();
       // Lưới an toàn đồng bộ
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') { flushPendingCloudPush(); flushPersistAllLocal(); photoSyncKick(); }
+        if (document.visibilityState === 'hidden') {
+          flushPendingCloudPush(); flushPersistAllLocal(); photoSyncKick();
+          try { void flushCoreStorage(); } catch (e) { /* bỏ qua */ }
+        }
       });
-      window.addEventListener('pagehide', () => { flushPendingCloudPush(); flushPersistAllLocal(); photoSyncKick(); });
+      window.addEventListener('pagehide', () => {
+        flushPendingCloudPush(); flushPersistAllLocal(); photoSyncKick();
+        try { void flushCoreStorage(); } catch (e) { /* bỏ qua */ }
+      });
       window.addEventListener('online', () => { flushPendingCloudPush(); photoSyncKick(); });
       // Trạng thái kênh ảnh
       updatePhotoSyncUI();

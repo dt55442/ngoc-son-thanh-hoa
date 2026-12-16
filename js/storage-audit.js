@@ -175,24 +175,25 @@ export function saPruneTombstones(days) {
 
 // ─── HÀNH ĐỘNG DỌN — render nút + chạy theo data-sa-act ──────
 const SA_ACTIONS = [
-  { act: 'autobackup', label: 'Bản cất tự động → giữ 1 bản mới nhất', warn: 'Các bản cũ vẫn có bản sao JSON/mây/file. Chỉ giữ 1 bản mới nhất trên máy này?', run: () => saTrimAutoBackups(1) },
-  { act: 'history', label: 'Lịch sử sửa đổi → giữ 60 dòng gần nhất', warn: 'Các dòng lịch sử cũ sẽ bị bỏ (chỉ là vết audit, không phải dữ liệu)?', run: () => saTrimHistory(60) },
-  { act: 'conflicts', label: 'Xoá sổ xung đột đồng bộ', warn: 'Các dòng xung đột chưa xử lý sẽ mất khỏi sổ (hệ thống tự phát hiện lại khi 2 máy khác nhau). Tiếp tục?', run: () => saClearSyncConflicts() },
-  { act: 'hrcache', label: 'Cache Nhân sự → giữ 1 tháng gần nhất', warn: 'Chỉ cắt CACHE localStorage — dữ liệu đầy vẫn nằm trong kho IndexedDB và mây, mở app tự nạp bù. Tiếp tục?', run: () => saTrimHrCache() },
-  { act: 'tombstones', label: 'Dọn dấu vết xóa quá 90 ngày', warn: 'Dấu vết xóa quá 90 ngày sẽ bị gỡ (chuẩn hệ thống — bản ghi đã bị xoá không hồi sinh trong 90 ngày đầu). Tiếp tục?', run: () => saPruneTombstones(90) },
+  { act: 'autobackup', label: 'Bản cất tự động → giữ 1 bản mới nhất', run: () => saTrimAutoBackups(1) },
+  { act: 'history', label: 'Lịch sử sửa đổi → giữ 60 dòng gần nhất', run: () => saTrimHistory(60) },
+  { act: 'conflicts', label: 'Xoá sổ xung đột đồng bộ', run: () => saClearSyncConflicts() },
+  { act: 'hrcache', label: 'Cache Nhân sự → giữ 1 tháng gần nhất', run: () => saTrimHrCache() },
+  { act: 'tombstones', label: 'Dọn dấu vết xóa quá 90 ngày', run: () => saPruneTombstones(90) },
 ];
 
 export function runStorageAuditAction(act) {
   const def = SA_ACTIONS.find(a => a.act === act);
   if (!def) return 0;
-  if (!confirm(def.warn)) return 0;
+  // Không dùng confirm() native: viewer/iframe chặn hoặc auto-cancel dialog
+  // khiến nút bấm như không phản hồi. Chạy trực tiếp + báo toast + render lại.
   let freed = 0;
   try { freed = def.run() || 0; } catch (e) { console.error('[BỘ NHỚ] Lỗi khi dọn:', e); }
   const msg = freed > 0
     ? 'Đã dọn "' + def.label.split('→')[0].trim() + '" — giải phóng khoảng ' + fmtSaBytes(freed * 2) + '.'
     : 'Không có gì cần dọn ở mục này (đã gọn).';
   try { showToast(msg, freed > 0 ? 'success' : 'info'); } catch (e) { console.info(msg); }
-  if (freed > 0) { try { renderStorageAudit(); } catch (e) { /* modal chưa mở */ } }
+  try { renderStorageAudit(); } catch (e) { /* modal chưa mở */ }
   return freed;
 }
 
@@ -257,6 +258,8 @@ export function renderStorageAudit() {
     '<button type="button" class="btn btn-outline btn-sm" id="btn-sa-persistent">Bảo vệ dữ liệu offline</button>' +
     '<div class="sa-tip">💡 Nên <strong>xuất JSON sao lưu trước</strong> (menu ⋮ → Sao Lưu JSON) rồi mới bấm dọn. ' +
     'Các nút dưới đây chỉ dọn dữ liệu PHỤ TRỢ — <u>không bao giờ</u> đụng dữ liệu chính.</div>' +
+    '<p class="sa-note">Bảng dưới đo <strong>localStorage</strong> — dữ liệu chính đã nằm trong <strong>IndexedDB</strong>; ' +
+    'dung lượng origin thực tế (gồm IndexedDB) xem ở dòng <strong>"Dung lượng origin thực tế"</strong> phía trên.</p>' +
     (top.length ? '<div class="table-responsive sa-table-wrap"><table class="sa-table"><thead><tr>' +
       '<th>#</th><th>Thành phần</th><th>Dung lượng</th><th>Tỷ trọng</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' + emptyNote : '') +

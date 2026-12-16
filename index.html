@@ -55,10 +55,12 @@
     .tre-progress-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 800; color: #14532d; }
     @keyframes treChop { 0% { background-position: 0% 0%; } 7.69% { background-position: 20% 0%; } 15.38% { background-position: 40% 0%; } 23.08% { background-position: 60% 0%; } 30.77% { background-position: 80% 0%; } 38.46% { background-position: 100% 0%; } 46.15% { background-position: 0% 50%; } 53.85% { background-position: 20% 50%; } 61.54% { background-position: 40% 50%; } 69.23% { background-position: 60% 50%; } 76.92% { background-position: 80% 50%; } 84.62% { background-position: 100% 50%; } 92.31% { background-position: 0% 100%; } 100% { background-position: 0% 0%; } }
     @keyframes treLoadingSpin { to { transform: rotate(360deg); } }
+    /* Viewer preview: ẩn banner chỉ-đọc ngay cả khi styles.css bản cũ còn trong cache SW. */
+    body.is-viewer-preview #release-readonly-banner { display: none !important; }
   </style>
 
   <!-- CSS Style -->
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles-ac2376f4eb.css">
 </head>
 <body data-theme="night" data-fx="normal" data-frame="original">
   <!-- Áp GIAO DIỆN TRƯỚC PAINT ĐẦU TIÊN — hết chớp giao diện sáng cũ khi reload:
@@ -5511,9 +5513,10 @@
           </button>
         </div>
         <div class="hr-filter-toolbar">
-          <div class="filter-item">
+          <div class="filter-item hr-eval-month-item">
             <label for="hr-eval-month">Kỳ đánh giá:</label>
-            <input type="month" id="hr-eval-month" style="width:160px;">
+            <input type="month" id="hr-eval-month">
+            <span class="hr-eval-month-label" id="hr-eval-month-label"></span>
           </div>
           <div class="filter-item">
             <label for="hr-eval-filter-dept">Bộ phận:</label>
@@ -5523,6 +5526,9 @@
             <label for="hr-eval-search">Nhân viên:</label>
             <input type="search" id="hr-eval-search" placeholder="Tên hoặc mã nhân viên">
           </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-hr-eval-reset" title="Xóa bộ lọc bộ phận và tìm kiếm">
+            <i data-lucide="rotate-ccw"></i> <span>Xóa lọc</span>
+          </button>
           <div class="hr-eval-view-toggle" role="group" aria-label="Kiểu hiển thị danh sách công nhân">
             <button type="button" class="hr-eval-view-btn active" id="hr-eval-view-table" data-eval-view="table" aria-pressed="true" title="Xem dạng bảng chi tiết">
               <i data-lucide="table-2"></i><span>Bảng</span>
@@ -8164,7 +8170,7 @@
 
   <!-- App Script -->
   <script defer src="firebase-config.js"></script>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="assets/main-EW5WPQBS.js"></script>
 
   <!-- BOOT WATCHDOG: phát hiện lỗi nạp (mở trực tiếp file:// hoặc cache/SW cũ chặn module) -->
   <script>

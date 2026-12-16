@@ -153,11 +153,11 @@ check('A7: Hành chính → brk = 0, không cần ô nghỉ', (() => {
 })());
 
 // A8: XEM TRƯỚC dùng cfg TẠM THỜI của dòng đang nhập (không tra state) — ca đêm 20:00–06:00 nghỉ 1h = 9h HC
-check('A8: ca đêm 20:00–06:00 nghỉ 1h qua cfgIn = 9h HC · 0 TC (không phải tăng ca)', (() => {
+check('A8: ca đêm 20:00–06:00 nghỉ 1h qua cfgIn = 0 HC · 9h TC · nightMin 9h', (() => {
   const cfg = { type: 'lamca', shifts: [{ name: 'Ca đêm', start: '20:00', end: '06:00', brk: 1 }] };
   const rng = hr.hrShiftRange(cfg, 0);
   const r = hr.hrSplitHoursHCMin('Xưởng 2', rng.startMin, rng.endMin, 0, null, cfg);
-  return r.hc === 540 && r.tc === 0;
+  return r.hc === 0 && r.tc === 540 && r.nightMin === 540;
 })());
 check('A9: cfgIn ca ngày 07:00–17:00 nghỉ 1h30 = 8h30 HC (đúng form đang nhập)', (() => {
   const cfg = { type: 'lamca', shifts: [{ name: 'Ca ngày', start: '07:00', end: '17:00', brk: 1.5 }] };
@@ -165,11 +165,11 @@ check('A9: cfgIn ca ngày 07:00–17:00 nghỉ 1h30 = 8h30 HC (đúng form đang
   const r = hr.hrSplitHoursHCMin('Xưởng 2', rng.startMin, rng.endMin, 0, null, cfg);
   return r.hc === 510 && r.tc === 0;
 })());
-check('A10: cfgIn giờ nghỉ CỤ THỂ ca đêm (00:30–01:30) = 9h HC', (() => {
+check('A10: cfgIn giờ nghỉ CỤ THỂ ca đêm (00:30–01:30) = 0 HC · 9h TC · nightMin 9h', (() => {
   const cfg = { type: 'lamca', shifts: [{ name: 'Ca đêm', start: '20:00', end: '06:00', brk: 1, brkMode: 'exact', brkStart: '00:30', brkEnd: '01:30' }] };
   const rng = hr.hrShiftRange(cfg, 0);
   const r = hr.hrSplitHoursHCMin('Xưởng 2', rng.startMin, rng.endMin, 0, null, cfg);
-  return r.hc === 540 && r.tc === 0;
+  return r.hc === 0 && r.tc === 540 && r.nightMin === 540;
 })());
 
 // ═══ B. LƯU THEO MỐC HIỆU LỰC (handleShiftSubmit qua DOM giả) ═══
@@ -194,7 +194,7 @@ check('C2: ngày 05/11 → cấu hình MỚI (17:30)', hr.hrShiftCfg('Xưởng 2
 check('C3: hôm nay (không truyền date) → cấu hình MỚI', hr.hrShiftCfg('Xưởng 2').shifts[0].end === '17:30');
 check('C4: tính giờ quá khứ (04/11, đủ ca) = 10h30 — KHÔNG bị tính lại', eq(H('Xưởng 2', '07:00', '', 0, '2026-11-04'), 630, 0));
 check('C5: tính giờ từ mốc mới (05/11, đủ ca) = 9h', eq(H('Xưởng 2', '07:00', '', 0, '2026-11-05'), 540, 0));
-check('C6: ca đêm mới (20:00–06:00) đủ ca = 10h HC (12h − 1h mặc định... 20:00–06:00 = 10h − 1h = 9h)', eq(H('Xưởng 2', '20:00', '', 1, '2026-11-05'), 540, 0));
+check('C6: ca đêm mới (20:00–06:00) đủ ca = 0 HC · 9h TC · nightMin 9h', eq(H('Xưởng 2', '20:00', '', 1, '2026-11-05'), 0, 540) && H('Xưởng 2', '20:00', '', 1, '2026-11-05').nightMin === 540);
 check('C7: bố trí để trống giờ ra (hết ca) trước mốc → vẫn lấy giờ kết thúc CŨ', (() => {
   // Lượt bố trí ngày 20/10 (trước mốc 05/11), ca 0, end rỗng = hết ca
   const a = state.hrAssignments[0];
@@ -278,7 +278,11 @@ check('H3: CSS khối mới ở cấp cao nhất (depth = 0)', (() => {
   return depth('.shift-card {') === 0 && depth('.shift-history-box {') === 0;
 })());
 check('H4: history.js có vùng hrShifts (nhật ký đổi ca)', histSrc.includes('hrShifts:') && histSrc.includes('Cấu hình ca làm việc'));
-check('H5: sw.js v564', /nha-may-ngoc-son-v564/.test(swSrc));
+check('H5: sw.js cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync('js/state.js', 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('H6: parse/submit/version/migrate đã export',
   typeof hr.hrShiftRowsFromDom === 'function' && typeof hr.hrShiftApplyVersion === 'function' && typeof hr.migrateShiftEffectiveDates === 'function' && typeof hr.renderShiftHistory === 'function');
 

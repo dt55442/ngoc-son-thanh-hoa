@@ -554,7 +554,13 @@ check("Lô X2 có lượt cắt KIỂU CŨ → chip xám Đã dùng hết 5.000 
 check("Lô X1 Cắt Ống 2.000 + Sấy thẳng 1.000 → chip Đã dùng 3.000/6.000 kg", tblChip.includes("Đã dùng 3.000/6.000 kg"));
 const rowLh = (tblChip.split('data-mat-row="mlh"')[1] || '').split('</tr>')[0] || '';
 check('Lô Lò hơi → KHÔNG gắn nhãn (chưa có sổ dùng)', rowLh.includes('Vầu khô') && !rowLh.includes('mat-use-chip'));
-check('CSS nhãn + sw.js v564', matCssHtml.includes('.mat-use-chip') && /nha-may-ngoc-son-v564/.test(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8')));
+check('CSS nhãn + sw.js cache hợp lệ khớp APP_VERSION', matCssHtml.includes('.mat-use-chip') && (() => {
+  const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const stateSrc = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 console.log(`\n=== KẾT QUẢ: ${passed} PASS / ${failed} FAIL ===`);
 process.exit(failed ? 1 : 0);
 

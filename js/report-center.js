@@ -187,7 +187,7 @@ function periodFieldHtml() {
     <p class="rc-period-label">${escapeHTML(periodLabel(mode, key))}</p>
   </div>`;
 }
-function filterFieldHtml(k) {
+function filterFieldHtml(k, spec) {
   const v = rcValues;
   if (k === 'period') return periodFieldHtml();
   if (k === 'year') {
@@ -207,8 +207,11 @@ function filterFieldHtml(k) {
       <select id="rc-f-worker">${rcOptList(rcWorkers(), v.worker, 'Tất cả công nhân')}</select></div>`;
   }
   if (k === 'dept') {
+    const excludeOffice = spec && spec.id === 'hr-evaluation';
+    const depts = excludeOffice ? HR_DEPARTMENTS.filter(d => d !== 'Văn Phòng') : HR_DEPARTMENTS;
+    const allLabel = excludeOffice ? 'Tất cả bộ phận (trừ Văn Phòng)' : 'Tất cả bộ phận';
     return `<div class="form-group rc-filter"><label for="rc-f-dept">Bộ phận</label>
-      <select id="rc-f-dept">${rcOptList(HR_DEPARTMENTS, v.dept, 'Tất cả bộ phận')}</select></div>`;
+      <select id="rc-f-dept">${rcOptList(depts, v.dept, allLabel)}</select></div>`;
   }
   if (k === 'month') {
     return `<div class="form-group rc-filter"><label for="rc-f-month">Tháng</label>
@@ -248,7 +251,7 @@ function filtersHtml(spec) {
   if (!spec.filters || !spec.filters.length) {
     return '<p class="rc-note">Báo cáo này xuất toàn bộ dữ liệu (không có bộ lọc).</p>';
   }
-  return `<div class="rc-filter-grid">${spec.filters.map(filterFieldHtml).join('')}</div>`;
+  return `<div class="rc-filter-grid">${spec.filters.map(k => filterFieldHtml(k, spec)).join('')}</div>`;
 }
 
 
@@ -302,6 +305,12 @@ function renderReportCenter() {
     listEl.innerHTML = reportsOfGroup(gid).map(r =>
       `<button type="button" class="rc-chip${r.id === rcReportId ? ' is-on' : ''}" data-rc-report="${r.id}">
         ${escapeHTML(r.label)}</button>`).join('');
+  }
+  if (spec.id === 'hr-evaluation') {
+    // Giá trị dept lưu từ báo cáo khác (vd 'Văn Phòng') không có trong select này
+    // → trả về 'all' để "Xuất Cả Nhóm" không lọc ra 0 dòng.
+    const validDepts = HR_DEPARTMENTS.filter(d => d !== 'Văn Phòng');
+    if (validDepts.indexOf(rcValues.dept) === -1) rcValues.dept = 'all';
   }
   const fEl = document.getElementById('report-center-filters');
   if (fEl) fEl.innerHTML = filtersHtml(spec);
@@ -651,18 +660,37 @@ function buildPayLockReport(spec) {
     + ` · ${rcPayLockStateText(lock)}` + (lock && lock.hash ? ` · băm ${String(lock.hash).slice(0, 12)}` : '');
   return rcFrame('BẢNG CHỐT CÔNG THEO THÁNG', sub, header, body, { sheet: 'ChotCong', file: spec.code });
 }
+const PAY_HOURS_SOURCE_LABEL = {
+  machine: 'Máy', plan: 'Bố trí (chưa có máy)', mixed: 'Hỗn hợp', none: 'Chưa có giờ'
+};
+function payHoursSourceText(t) {
+  if (t && t.hoursSource) return PAY_HOURS_SOURCE_LABEL[t.hoursSource] || t.hoursSource;
+  if (t && ((Number(t.hcMin) || 0) > 0 || (Number(t.tcMin) || 0) > 0)) return PAY_HOURS_SOURCE_LABEL.machine;
+  if (t && (Number(t.missingDays) || 0) > 0) return PAY_HOURS_SOURCE_LABEL.none;
+  return '—';
+}
 function buildPaySummaryReport(spec) {
   const { month, lock, totals, fromLock } = rcPaySource();
   if (!totals.length) { showToast('Chưa có dữ liệu công trong kỳ!', 'error'); return null; }
   const h = m => Math.round(((Number(m) || 0) / 60) * 100) / 100;
   const signed = new Set(((lock && lock.paperSigned) || []).map(x => x && x.employeeId));
-  const header = ['Stt', 'Bộ Phận', 'Mã NV', 'Họ Tên', 'Ngày Công', 'Giờ HC (h)', 'Giờ TC (h)',
+  const header = ['Stt', 'Bộ Phận', 'Mã NV', 'Họ Tên', 'Ngày Công', 'Nguồn Giờ', 'Giờ HC (h)', 'Giờ TC (h)',
     'TC Ghi Nhận (h)', 'TC Hủy (h)', 'Phiếu Giấy', 'Trạng Thái Kỳ'];
   const body = totals.slice().sort((a, b) => String(a.dept).localeCompare(String(b.dept), 'vi')
     || String(a.employeeName).localeCompare(String(b.employeeName), 'vi'))
-    .map((t, i) => [i + 1, t.dept || '', t.empCode || '', t.employeeName, t.days,
-      h(t.hcMin), h(t.tcMin), h(t.otMin), h(t.otRejectedMin || 0),
-      signed.has(t.employeeId) ? 'Đã thu' : 'Chưa thu', lock ? (lock.status === 'da_chot' ? 'Đã chốt' : 'Chờ duyệt') : 'Chưa chốt']);
+    .map((t, i) => {
+      const hcZero = (Number(t.hcMin) || 0) === 0 && (Number(t.tcMin) || 0) === 0;
+      // Bản chốt cũ trước v584 không có missingDays: days>0 + hc=tc=0 vẫn là thiếu giờ
+      const noHours = hcZero && ((Number(t.missingDays) || 0) > 0 ||
+        (t.missingDays == null && (Number(t.days) || 0) > 0));
+      const missDays = Number(t.missingDays) || 0;
+      const srcText = payHoursSourceText(t) + (missDays > 0 ? ` · thiếu ${missDays} ngày` : '');
+      return [i + 1, t.dept || '', t.empCode || '', t.employeeName, t.days,
+        srcText,
+        noHours ? '—' : h(t.hcMin), noHours ? '—' : h(t.tcMin),
+        noHours ? '—' : h(t.otMin), noHours ? '—' : h(t.otRejectedMin || 0),
+        signed.has(t.employeeId) ? 'Đã thu' : 'Chưa thu', lock ? (lock.status === 'da_chot' ? 'Đã chốt' : 'Chờ duyệt') : 'Chưa chốt'];
+    });
   const sub = `${rcMonthText(month)} · ${totals.length} nhân viên · ${fromLock ? 'SỐ CỦA BẢN ĐÃ LƯU' : 'SỐ HIỆN TẠI (chưa chốt)'}`
     + ` · ${rcPayLockStateText(lock)}`;
   return rcFrame('TỔNG HỢP CÔNG THEO NHÂN VIÊN', sub, header, body, { sheet: 'TongHopCong', file: spec.code });

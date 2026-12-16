@@ -196,8 +196,8 @@ reset({
 const rNight = hr.ciCompareDay('e1', '2026-09-10');
 check('D1 ghép giờ ra qua đêm (07:05 làm tròn xuống mốc 30\' = 07:00)',
   rNight.actual.crossNight === true && rNight.actual.outMin === 1440 + 420);
-check('D2 giờ HC ca đêm = 11h (đã trừ 1h nghỉ cuối ca), TC 0',
-  rNight.actual.hc === 660 && rNight.actual.tc === 0);
+check('D2 giờ ca đêm = 11h TC (đã trừ 1h nghỉ), HC 0, nightMin 11h',
+  rNight.actual.hc === 0 && rNight.actual.tc === 660 && rNight.actual.nightMin === 660 && rNight.actual.night === true);
 
 // ─── E. NGHỈ PHÉP: CẢ NGÀY / THEO GIỜ ─────────────────────────────
 reset({
@@ -403,7 +403,11 @@ check('L5 hr.js có engine + hàm chia giờ theo phút',
   hrSrc.includes('CI_OT_BLOCK_MIN'));
 check('L6 styles.css có khối .ci-*',
   /\.ci-row-review\s*>\s*td\s*\{/.test(cssSrc) && /\.ci-ack-chip\s*\{/.test(cssSrc));
-check('L7 sw.js cache v564', swSrc.includes('nha-may-ngoc-son-v564'));
+check('L7 sw.js cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 const specsSrc = fs.readFileSync(new URL('../js/report-specs.js', import.meta.url), 'utf8');
 const rcSrc = fs.readFileSync(new URL('../js/report-center.js', import.meta.url), 'utf8');
 check('L8 báo cáo "Đối Chiếu Bố Trí ↔ Máy" có trong Trung tâm Xuất Excel',
@@ -446,6 +450,8 @@ function nightData(over) {
 nightData();
 const plan17 = hr.ciPlannedOf('e1', N17);
 check('M1 nhận đúng ca đêm (khung 20:00→06:00 vắt qua nửa đêm)', !!hr.ciPlanNightOf(plan17));
+check('M1b bố trí ca đêm: HC 0 · TC 9h · nightMin 9h',
+  plan17.hc === 0 && plan17.tc === 540 && plan17.nightMin === 540);
 const pair17 = hr.ciNightPairOf('e1', N17, plan17);
 check('M2 ghép VÀO 19:46 hôm nay + RA 06:02 NGÀY KẾ (+1440), dùng đúng lần quẹt sáng',
   pair17 && pair17.inMin === 1186 && pair17.outMin === 1440 + 362 &&
@@ -455,8 +461,8 @@ check('M3 lần quẹt sáng 06:01 của ngày 17/10 bị ca đêm 16/10 lấy �
 const rN17 = hr.ciCompareDay('e1', N17);
 check('M4 giờ vào tính từ 20:00 (quẹt 19:46 sớm 14\' < 30\'), giờ ra 06:02 → làm tròn xuống 06:00',
   rN17.actual.inMin === 1200 && rN17.actual.outMin === 1440 + 360 && rN17.actual.crossNight === true);
-check('M5 HC 9h · TC 0 (2 phút lẻ làm tròn XUỐNG 0) — KHÔNG còn "06:00→19:46 = 13h45"',
-  rN17.actual.hc === 540 && rN17.actual.tc === 0);
+check('M5 HC 0 · TC 9h · nightMin 9h (2 phút lẻ làm tròn XUỐNG 0) — KHÔNG còn "06:00→19:46 = 13h45"',
+  rN17.actual.hc === 0 && rN17.actual.tc === 540 && rN17.actual.nightMin === 540 && rN17.actual.night === true);
 check('M6 kết luận "Khớp" — hết "Về sớm −614\'" của cách tính cũ',
   rN17.verdict === 'ok' && rN17.actual.earlyOutMin === 0 && !rN17.flags.includes('early'));
 check('M7 cột giờ máy hiện cặp ĐÃ GHÉP + đánh dấu qua ngày',
@@ -472,8 +478,8 @@ check('M11 ẩn khỏi danh sách "chỉ dòng cần xác nhận"',
 const rN19 = hr.ciCompareDay('e1', N19);
 check('M12 ca đêm chưa có lần quẹt sáng hôm sau → "Thiếu giờ ra" (không bịa giờ)',
   rN19.verdict === 'no_out' && rN19.actual.inMin === 1200 && rN19.actual.outMin === 0);
-check('M13 Bảng chấm công tháng lấy đúng HC ca đêm (9h)',
-  hr.ciTimesheetHours({ id: 'e1' }, 'Xưởng 2', N17).hc === 540);
+check('M13 Bảng chấm công tháng lấy đúng TC ca đêm (9h) + nightMin 9h',
+  (() => { const t = hr.ciTimesheetHours({ id: 'e1' }, 'Xưởng 2', N17); return t.hc === 0 && t.tc === 540 && t.nightMin === 540; })());
 const sugN = hr.ciSuggestEndFills({ round: false });
 const sugN17 = sugN.find(x => x.date === N17);
 check('M14 tự điền giờ kết thúc ca đêm = 06:00 (giờ ra ngày kế, đã làm tròn 30\')',

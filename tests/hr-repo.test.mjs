@@ -157,7 +157,7 @@ check('NỐI: sw.js có đủ module lưu Chọn Nan Thô trong APP_SHELL',
   ['./js/monthly-domain.js', './js/record-merge.js', './js/storage-diagnostics.js']
     .every(path => swSrc.includes(`'${path}'`)));
 check('CACHE: sw.js và APP_VERSION cùng phiên bản', (() => {
-  const c = /nha-may-ngoc-son-(v\d+)/.exec(swSrc); const a = /APP_VERSION = '(v\d+)'/.exec(stateSrc);
+  const c = /CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/.exec(swSrc); const a = /APP_VERSION = '(v\d+)'/.exec(stateSrc);
   return !!c && !!a && c[1] === a[1];
 })());
 check('CACHE: repo.js xuất CACHE_MONTHS = 1 (cache Nhân sự 1 tháng — 17/11/2026)',

@@ -216,7 +216,11 @@ check('E2. events có Esc đóng dock (ưu tiên đóng pop-up chi tiết)',
   /hrDockState\(\)\.level === 0[\s\S]{0,400}?hrDockClose\(\)/.test(evSrc));
 check('E3. rời tab Nhân Sự tự đóng dock (main.js)',
   mainSrc.includes('hrDockClose') && /closeViewScopedModals[\s\S]{0,900}?hrDockClose/.test(mainSrc));
-check('E4. sw.js cache v564', swSrc.includes('nha-may-ngoc-son-v564'));
+check('E4. sw.js cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 
 console.log(`\nHR-DOCK: ${pass} PASS, ${fail} FAIL`);
 if (fail > 0) process.exit(1);

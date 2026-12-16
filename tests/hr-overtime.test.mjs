@@ -78,10 +78,10 @@ function check(name, cond) {
 }
 
 
-const { state, STORAGE_KEY_HR_OVERTIMES, STORAGE_KEY_RATE_APPROVALS } = await import('../js/state.js');
+const { state, STORAGE_KEY_HR_OVERTIMES, STORAGE_KEY_RATE_APPROVALS, APP_VERSION } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, status: 'approved' });
 
 state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: [], allowAdvanced: true };
 state.activeView = 'hr-view';
@@ -1306,6 +1306,77 @@ check('OT: export bộ lọc vị trí tăng ca',
   /populateOvertimeDepartmentOptions,\r?\n  populateOvertimePositionOptions,\r?\n/.test(overtimeComboboxHrJs));
 check('OT: đổi bộ phận reset vị trí theo bộ phận mới',
   /updateOvertimeDefaultTimes\(\);\r?\n\s*populateOvertimePositionOptions\(''\);\r?\n\s*renderOvertimeEmployeeSuggestions\(\);/.test(overtimeComboboxEventsJs));
+
+// ─── L. VỊ TRÍ TĂNG CA: TỰ TẠO PHÂN CÔNG KHI CHƯA ĐƯỢC BỐ TRÍ ─────
+state.currentUser = { uid: 'admin-1', username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: [], allowAdvanced: true };
+state.hrEmployees[0].department = 'Xưởng 1';
+state.hrPositions = [
+  { id: 'px1', name: 'Ép ván', department: 'Xưởng 1', note: '' },
+  { id: 'px2', name: 'Bào ván', department: 'Xưởng 1', note: '' }
+];
+state.hrShifts = [{
+  id: 'Xưởng 1', type: 'hanhchinh', effectiveFrom: '2000-01-01',
+  shifts: [{ name: 'Hành chính', start: '07:00', end: '17:00' }]
+}];
+state.hrAssignments = [{
+  id: 'a-ot-base', date: '2024-09-01', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
+}];
+const otCreatePos = {
+  id: 'ot-create-pos', employeeId: 'empA', date: '2024-09-01',
+  start: '17:00', end: '19:00', status: 'approved',
+  overtimePositionId: 'px2', overtimePositionName: 'Bào ván'
+};
+const createProposal = hr.overtimeAssignmentProposal(otCreatePos);
+check('OT: chọn vị trí tăng ca chưa được bố trí -> proposal create đúng vị trí và giờ',
+  createProposal.type === 'create'
+  && createProposal.positionId === 'px2'
+  && createProposal.start === '17:00' && createProposal.end === '19:00'
+  && createProposal.department === 'Xưởng 1');
+const createApplied = hr.applyOvertimeAssignmentSync(otCreatePos);
+const createdAssign = state.hrAssignments.find(a => a.overtimeId === 'ot-create-pos');
+check('OT: áp dụng proposal create tạo dòng phân công mới tại vị trí tăng ca',
+  createApplied.ok && createApplied.created === true
+  && !!createdAssign && createdAssign.positionId === 'px2'
+  && createdAssign.start === '17:00' && createdAssign.end === '19:00'
+  && createdAssign.endSource === 'overtime' && createdAssign.overtimeCreated === true
+  && state.hrAssignments.find(a => a.id === 'a-ot-base').end === '17:00');
+const restoredCreated = hr.overtimeRestoreAssignment({ id: 'ot-create-pos', employeeId: 'empA', date: '2024-09-01' });
+check('OT: hủy đơn gỡ hẳn dòng phân công do đơn tạo mới',
+  restoredCreated === 1
+  && !state.hrAssignments.some(a => a.overtimeId === 'ot-create-pos')
+  && state.hrAssignments.some(a => a.id === 'a-ot-base'));
+
+state.hrAssignments = [];
+state.hrOvertimes = [{
+  id: 'ot-auto-approve', employeeId: 'empA', date: '2024-09-02',
+  start: '17:00', end: '19:00', status: 'pending',
+  overtimePositionId: 'px2', overtimePositionName: 'Bào ván',
+  createdBy: { uid: 'employee-a', email: 'a@test.local', name: 'Nhân viên A' }, auditTrail: []
+}];
+hr.closeOvertimeSyncModal();
+hr.approveOvertime('ot-auto-approve');
+const autoAssign = state.hrAssignments.find(a => a.overtimeId === 'ot-auto-approve');
+check('OT: duyệt đơn có vị trí tăng ca tự xếp phân công, không cần xác nhận modal',
+  state.hrOvertimes[0].status === 'approved'
+  && !!autoAssign && autoAssign.positionId === 'px2'
+  && autoAssign.start === '17:00' && autoAssign.end === '19:00'
+  && !document.getElementById('modal-overtime-sync').classList.contains('show'));
+
+state.hrAssignments = [];
+state.hrOvertimes = [
+  { id: 'ot-dec-1', employeeId: 'empA', date: '2026-12-15', start: '17:00', end: '19:00', status: 'approved', overtimePositionId: 'px2', overtimePositionName: 'Bào ván' },
+  { id: 'ot-dec-keep', employeeId: 'empA', date: '2026-12-16', start: '17:00', end: '19:00', status: 'approved' },
+  { id: 'ot-dec-pending', employeeId: 'empA', date: '2026-12-17', start: '17:00', end: '19:00', status: 'pending', overtimePositionId: 'px2', overtimePositionName: 'Bào ván' }
+];
+const backfilled = hr.backfillOvertimeAssignments();
+const backfilledAgain = hr.backfillOvertimeAssignments();
+check('OT: bù vị trí tăng ca tháng 12/2026 tạo đúng 1 dòng và idempotent',
+  backfilled === 1 && backfilledAgain === 0
+  && state.hrAssignments.length === 1
+  && state.hrAssignments[0].overtimeId === 'ot-dec-1'
+  && state.hrAssignments[0].positionId === 'px2'
+  && state.hrAssignments[0].date === '2026-12-15');
 
 console.log(`KẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

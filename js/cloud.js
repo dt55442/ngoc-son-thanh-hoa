@@ -116,12 +116,35 @@ export const RELEASE_SCHEMA_VERSION = 1;
   }
 
   function isReleaseSyncAllowed() {
+    if (viewerPreviewModeOf()) return false;
     return isReleaseMatched() &&
       !!state.currentUser &&
       canPushToCloud();
   }
 
+  function setViewerPreviewReleaseState() {
+    fbReleaseInfo = {
+      checked: true,
+      approved: true,
+      buildId: APP_VERSION,
+      schemaVersion: RELEASE_SCHEMA_VERSION,
+      status: 'approved',
+      reason: '',
+      mismatchReason: '',
+      code: null,
+      operation: null
+    };
+    state.releaseReadOnly = false;
+    state.releaseInfo = releaseMismatchInfo();
+    window.__BAMBU_RELEASE_READ_ONLY__ = false;
+    try { applyReleaseReadOnlyUI(); } catch (e) {}
+  }
+
   function setReleaseMetadata(info) {
+    if (viewerPreviewModeOf()) {
+      setViewerPreviewReleaseState();
+      return true;
+    }
     const d = info && typeof info === 'object' ? info : {};
     fbReleaseInfo = {
       checked: d.checked !== false,
@@ -142,6 +165,10 @@ export const RELEASE_SCHEMA_VERSION = 1;
   }
 
   async function readCloudReleaseMetadata() {
+    if (viewerPreviewModeOf()) {
+      setViewerPreviewReleaseState();
+      return true;
+    }
     if (!fbDb) return false;
     try {
       const snap = await fbDb.collection(FB_SETTINGS_COLL).doc('release').get();
@@ -212,6 +239,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   }
 
   async function ensureCloudReleaseApproved(role) {
+    if (viewerPreviewModeOf()) return false;
     if (!fbDb) return false;
 
     const normalizedRole = String(role || '').trim().toLowerCase();
@@ -267,6 +295,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   let fbReleaseRetryInFlight = false;
 
   async function retryAdminReleaseApproval() {
+    if (viewerPreviewModeOf()) return false;
     if (fbReleaseRetryInFlight) return false;
     if (!state.currentUser || state.currentUser.role !== 'admin') {
       showToast('Chỉ Quản Trị (Admin) mới được thử duyệt release lại.', 'error');
@@ -344,6 +373,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   // Phép thử phân biệt: nếu cả bước thêm quyền cũng bị chặn -> Firebase đang chạy RULES CŨ.
   let fbDiagRunning = false;
   async function deepPermissionDiagnosis() {
+    if (viewerPreviewModeOf()) return;
     if (fbDiagRunning || !fbDb) return;
     fbDiagRunning = true;
     try {
@@ -691,6 +721,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
   // Khi shard: ghi các MẢNH trước (epoch mới) → mục lục apps/main SAU CÙNG. Nếu
   // ghi dở giữa chừng, mục lục vẫn trỏ dữ liệu cũ nguyên vẹn → không mất dữ liệu mây.
   function writeCloudSnapshot() {
+    if (viewerPreviewModeOf()) return false;
     if (!isReleaseMatched()) return false;
     if (window.__BAMBU_CLOUD_SYNC_FROZEN__) return false;
     const run = () => doWriteCloudSnapshot();
@@ -699,6 +730,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     return p;
   }
   async function doWriteCloudSnapshot() {
+    if (viewerPreviewModeOf()) return false;
     if (window.__BAMBU_CLOUD_SYNC_FROZEN__) return false;
     let snap = collectCloudPayload(); // ĐẨY bản GỠ ảnh base64 (674KB thumb ở lại máy)
     let shieldedHashes = null;
@@ -1079,7 +1111,11 @@ export const RELEASE_SCHEMA_VERSION = 1;
     }
     fbEnabled = true;
     await waitForInitialFirebaseAuth(2500);
-    await readCloudReleaseMetadata();
+    if (viewerPreviewModeOf()) {
+      setViewerPreviewReleaseState();
+    } else {
+      await readCloudReleaseMetadata();
+    }
     if (!isReleaseMatched()) {
       console.warn('[FB] Release mismatch/read-only:', fbReleaseInfo.reason);
       // Mismatch: chỉ cho phép nghe/đọc snapshot, tuyệt đối không nạp luồng ghi.
@@ -2325,7 +2361,7 @@ function mergeRemoteReadOnly(remote) {
     const remoteVal = remote[key];
     if (Array.isArray(remoteVal)) {
       const localVal = Array.isArray(state[key]) ? state[key] : [];
-      const merged = localVal.map(r => r);
+      let merged = localVal.map(r => r);
       const localIds = new Set(merged.filter(r => r && r.id).map(r => r.id));
       const localIdIndexes = new Map();
       merged.forEach((r, i) => { if (r && r.id) localIdIndexes.set(r.id, i); });
@@ -3347,6 +3383,7 @@ function mergeRemoteReadOnly(remote) {
   // ─── ĐỒNG BỘ NGAY: đọc mục lục mây 1 lần rồi xử lý như snapshot ──────
   // Dùng cho nút "Đồng Bộ Ngay"; listener xử lý thay đổi realtime.
   async function syncNow(opts) {
+    if (viewerPreviewModeOf()) return false;
     if (!isReleaseMatched() || !isReleaseSyncAllowed()) return false;
     if (window.__BAMBU_CLOUD_SYNC_FROZEN__) return false;
     if (!isFirebaseOnline() || !fbDb) return false;
@@ -3647,7 +3684,11 @@ function mergeRemoteReadOnly(remote) {
       const p = (n) => String(n).padStart(2, '0');
       return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
     };
-    if (state.releaseReadOnly) {
+    if (viewerPreviewModeOf()) {
+      cls = 'off';
+      label = 'Viewer — chỉ ghi nháp máy';
+    }
+    else if (state.releaseReadOnly) {
       cls = fbDidLoadRemote ? 'ok' : 'wait';
       label = fbDidLoadRemote
         ? 'Đã tải dữ liệu mây — chỉ đọc'
@@ -3693,12 +3734,20 @@ function mergeRemoteReadOnly(remote) {
   }
 
   function applyReleaseReadOnlyUI() {
+    if (viewerPreviewModeOf()) {
+      const old = document.getElementById('release-readonly-banner');
+      if (old) {
+        if (old.parentNode && typeof old.parentNode.removeChild === 'function') old.parentNode.removeChild(old);
+        else if (typeof old.remove === 'function') old.remove();
+      }
+      return;
+    }
     const el = document.getElementById('release-readonly-banner');
     if (!el) {
       const banner = document.createElement('div');
       banner.id = 'release-readonly-banner';
       banner.setAttribute('role', 'alert');
-      banner.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;padding:10px 14px;border:2px solid #d97706;background:#fff7ed;color:#9a3412;border-radius:8px;font-weight:700;text-align:center;';
+      banner.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;padding:10px 14px;border:2px solid #d97706;background:#fff7ed;color:#9a3412;border-radius:8px;font-weight:700;text-align:center;pointer-events:none;';
       (document.body || document.documentElement).appendChild(banner);
     }
     const banner = document.getElementById('release-readonly-banner');
@@ -3733,7 +3782,7 @@ function mergeRemoteReadOnly(remote) {
           retryBtn.type = 'button';
           retryBtn.id = 'retry-release-approval';
           retryBtn.textContent = 'Thử duyệt release lại';
-          if (retryBtn.style) retryBtn.style.cssText = 'margin-left:10px;padding:6px 10px;border:1px solid #9a3412;border-radius:6px;background:#fff;color:#9a3412;font-weight:800;cursor:pointer;';
+          if (retryBtn.style) retryBtn.style.cssText = 'margin-left:10px;padding:6px 10px;border:1px solid #9a3412;border-radius:6px;background:#fff;color:#9a3412;font-weight:800;cursor:pointer;pointer-events:auto;';
           retryBtn.onclick = () => retryAdminReleaseApproval();
           if (typeof banner.appendChild === 'function') banner.appendChild(retryBtn);
         }
@@ -3795,6 +3844,7 @@ function mergeRemoteReadOnly(remote) {
 
   // Đẩy dữ liệu hiện tại lên mây (admin/editor/manager)
   function firePushSync() {
+    if (viewerPreviewModeOf()) return false;
     if (!isReleaseMatched()) {
       state.releaseReadOnly = true;
       applyReleaseReadOnlyUI();
@@ -3842,6 +3892,7 @@ function mergeRemoteReadOnly(remote) {
 
   // Đẩy NGAY phần dữ liệu chờ đẩy (dùng khi rời trang / vừa có quyền / vừa online)
   function flushPendingCloudPush() {
+    if (viewerPreviewModeOf()) return Promise.resolve(true);
     if (!fbDirty && pendingLocalChanges()) fbDirty = true;
     if (!fbDirty) return Promise.resolve(true);
     clearTimeout(fbPushTimer);
@@ -3851,6 +3902,7 @@ function mergeRemoteReadOnly(remote) {
   }
 
   async function doFirePush() {
+    if (viewerPreviewModeOf()) return false;
     if (!isReleaseMatched() || !isReleaseSyncAllowed()) return false;
     if (fbApplying) {
       if (fbDirty && !fbPushTimer) {
@@ -3971,6 +4023,10 @@ function mergeRemoteReadOnly(remote) {
 
   // Đẩy MẠNH toàn bộ dữ liệu hiện tại (local) lên mây - dùng cho nút thủ công
   async function uploadLocalDataToCloud() {
+    if (viewerPreviewModeOf()) {
+      showToast('Chế độ Viewer: chỉ ghi nháp trên máy, không đồng bộ mây.', 'info');
+      return;
+    }
     if (!isReleaseMatched() || !isReleaseSyncAllowed()) {
       showToast('Phiên bản này không khớp bản mây; app đang ở chế độ chỉ đọc. Không đẩy dữ liệu.', 'error');
       return;
@@ -4047,6 +4103,10 @@ function mergeRemoteReadOnly(remote) {
   // TẢI dữ liệu từ mây về máy (ghi đè máy) - chiều NGƯỢC LẠI với uploadLocalDataToCloud.
   // Dùng khi máy này bị "tua ngược"/thiếu dữ liệu và muốn lấy đúng bản mới nhất trên mây.
   async function pullCloudToLocal() {
+    if (viewerPreviewModeOf()) {
+      showToast('Chế độ Viewer: chỉ ghi nháp trên máy, không đồng bộ mây.', 'info');
+      return;
+    }
     if (!isReleaseMatched()) {
       showToast('Phiên bản này không khớp bản mây; app đang ở chế độ chỉ đọc. Không tải dữ liệu.', 'error');
       return;

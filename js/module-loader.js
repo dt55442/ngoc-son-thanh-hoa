@@ -15,6 +15,33 @@ const TAB_MODULES = {
   'leadership-view': ['leadership-dashboard']
 };
 
+// Static map để bundler (esbuild) phân tích được các dynamic import.
+// Tên module phải khớp TAB_MODULES.
+const MODULE_LOADERS = {
+  'dashboard': () => import('./dashboard.js'),
+  'capacity': () => import('./capacity.js'),
+  'planning': () => import('./planning.js'),
+  'press': () => import('./press.js'),
+  'materials': () => import('./materials.js'),
+  'trace': () => import('./trace.js'),
+  'leadership-dashboard': () => import('./leadership-dashboard.js'),
+  'xuong2': () => import('./xuong2.js'),
+  'kanban': () => import('./kanban.js'),
+  'kiln': () => import('./kiln.js'),
+  'batch-modals': () => import('./batch-modals.js'),
+  'suppliers': () => import('./suppliers.js'),
+  'qc': () => import('./qc.js'),
+  'qc-final': () => import('./qc-final.js'),
+  'qc-press': () => import('./qc-press.js'),
+  'hr': () => import('./hr.js')
+};
+
+function importModule(moduleName) {
+  const loader = MODULE_LOADERS[moduleName];
+  if (!loader) return Promise.reject(new Error(`Unknown module: ${moduleName}`));
+  return loader();
+}
+
 const loadedModules = new Map(); // cache module đã nạp
 const loadingPromises = new Map(); // tránh nạp trùng khi click nhanh
 
@@ -36,7 +63,7 @@ export async function loadModulesForView(viewId) {
       return;
     }
     
-    const promise = import(`./${moduleName}.js`)
+    const promise = importModule(moduleName)
       .then(() => {
         loadedModules.set(moduleName, true);
         console.log(`[ModuleLoader] Loaded: ${moduleName}`);
@@ -80,7 +107,7 @@ export function preloadModulesForView(viewId) {
   const modules = TAB_MODULES[viewId] || [];
   modules.forEach(moduleName => {
     if (!loadedModules.has(moduleName) && !loadingPromises.has(moduleName)) {
-      const promise = import(`./${moduleName}.js`)
+      const promise = importModule(moduleName)
         .then(() => { loadedModules.set(moduleName, true); })
         .catch(() => {})
         .finally(() => { loadingPromises.delete(moduleName); });

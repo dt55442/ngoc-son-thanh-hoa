@@ -74,10 +74,10 @@ function check(name, cond) {
 }
 
 // ─── IMPORT MODULES (sau khi stub xong) ───────────────────────────
-const { state, STORAGE_KEY_DELETED_IDS } = await import('../js/state.js');
+const { state, STORAGE_KEY_DELETED_IDS, APP_VERSION } = await import('../js/state.js');
 const tomb = await import('../js/tombstone.js');
 const cloud = await import('../js/cloud.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, schemaVersion: 1, status: 'approved' });
 
 function storedTomb() {
   try { return JSON.parse(storeBacking.get(STORAGE_KEY_DELETED_IDS) || '{}'); } catch (e) { return {}; }

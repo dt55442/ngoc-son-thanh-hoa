@@ -69,7 +69,8 @@ global.fetch = async () => ({ ok: false, status: 0, statusText: 'offline-stub', 
 // ─── IMPORT MODULES ───────────────────────────────────────────────
 const cloud = await import('../js/cloud.js');
 const { state } = await import('../js/state.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v561', schemaVersion: 1, status: 'approved' });
+const CURRENT_APP_VERSION = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: CURRENT_APP_VERSION, schemaVersion: 1, status: 'approved' });
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -156,7 +157,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 {
   const store = new Map();
   const stats = { sets: 0, gets: 0 };
-  store.set('settings/release', { buildId: 'v561', schemaVersion: 1, status: 'approved' });
+  store.set('settings/release', { buildId: CURRENT_APP_VERSION, schemaVersion: 1, status: 'approved' });
   let failCloudWrites = false;
   const makeDoc = (collPath, id) => {
     const key = collPath + '/' + id;
@@ -209,7 +210,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const adminReleaseOk = await cloud.retryAdminReleaseApproval();
   const adminRelease = store.get('settings/release');
   check('F0A: Admin xác nhận rồi retry mới nâng release khớp build/schema và đánh dấu approved',
-    adminReleaseOk && adminRelease.buildId === 'v561' &&
+    adminReleaseOk && adminRelease.buildId === CURRENT_APP_VERSION &&
     adminRelease.schemaVersion === 1 && adminRelease.status === 'approved' &&
     typeof adminRelease.updatedAt === 'string' && stats.sets === 1 &&
     state.releaseReadOnly === false);
@@ -252,8 +253,8 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     buildMismatchMatched === false && buildMismatchWrite === false &&
     state.releaseReadOnly === true &&
     /Build không khớp/.test(cloud.releaseMismatchInfo().mismatchReason));
-  store.set('settings/release', { buildId: 'v561', schemaVersion: 1, status: 'approved' });
-  cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v561', schemaVersion: 1, status: 'approved' });
+  store.set('settings/release', { buildId: CURRENT_APP_VERSION, schemaVersion: 1, status: 'approved' });
+  cloud.setReleaseMetadata({ checked: true, approved: true, buildId: CURRENT_APP_VERSION, schemaVersion: 1, status: 'approved' });
 
   // Reset sổ đồng bộ + dữ liệu tối thiểu
   const st = cloud.loadSyncState();
@@ -382,7 +383,10 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   check('H7: đường NHẬN không còn dùng add-only (mọi bản sửa đều được xét)',
     !/mergeRemoteIntoLocal\(partial, true, true\)/.test(cl) &&
     !/mergeRemoteIntoLocal\(remote, true, true\)/.test(cl));
-  check('H8: sw.js đã tăng cache cho bản đồng bộ mới', /nha-may-ngoc-son-v564/.test(sw));
+  check('H8: sw.js cache hợp lệ và khớp APP_VERSION cho bản đồng bộ mới', (() => {
+    const s = (sw.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+    return !!s && s === CURRENT_APP_VERSION;
+  })());
   check('H9: updateSyncBadge có nhãn tiếng Việt UTF-8 và không còn marker mojibake',
     (() => {
       const start = cl.indexOf('function updateSyncBadge');
@@ -686,9 +690,11 @@ await (async () => {
   check('J9: hr recovery persistence không dùng dropMissing=true',
     /hrSaveRecoveryUnionToRepo/.test(hrSrc) &&
     /dropMissing:\s*false/.test(hrSrc));
-  check('J10: PWA v564 khớp state và service worker',
-    /APP_VERSION = 'v564'/.test(stateSrc) &&
-    /nha-may-ngoc-son-v564/.test(swSrc));
+  check('J10: PWA cache khớp state và service worker', (() => {
+    const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+    const a = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+    return !!s && !!a && s === a && a === CURRENT_APP_VERSION;
+  })());
   check('J11: release gate đọc settings/release và export schema v1',
     /doc\(['"]release['"]\)/.test(cloudSrc) &&
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(cloudSrc) &&
@@ -705,7 +711,7 @@ await (async () => {
     /btn-cloud-pull/.test(cloudSrc));
   check('J14: state export schema/build và freeze read-only',
     /RELEASE_SCHEMA_VERSION\s*=\s*1/.test(stateSrc) &&
-    /APP_VERSION\s*=\s*['"]v564['"]/.test(stateSrc) &&
+    /APP_VERSION\s*=\s*['"]v\d+['"]/.test(stateSrc) &&
     /releaseReadOnly/.test(stateSrc));
   check('J15: release thiếu doc read-only và auth re-read không flush/ensure/ghi',
     /approved:\s*false/.test(cloudSrc.slice(cloudSrc.indexOf('if (!snap.exists)'), cloudSrc.indexOf('} else {', cloudSrc.indexOf('if (!snap.exists)')))) &&

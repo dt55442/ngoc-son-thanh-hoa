@@ -116,8 +116,8 @@ import { escapeHTML, showToast } from './utils.js';
         if (!banner) {
           banner = document.createElement('div');
           banner.id = 'viewer-preview-banner';
-          banner.textContent = 'Chế độ Viewer - quyền Admin nội bộ máy cá nhân';
-          banner.style.cssText = 'position:fixed;z-index:99999;left:12px;bottom:12px;padding:8px 12px;border-radius:8px;background:#fef3c7;color:#78350f;border:1px solid #d97706;font-weight:800;pointer-events:none';
+          banner.textContent = 'Chế độ Viewer — chỉ ghi nháp trên máy, không đồng bộ mây';
+          banner.style.cssText = 'position:fixed;z-index:9000;left:12px;top:64px;bottom:auto;padding:8px 12px;border-radius:8px;background:#fef3c7;color:#78350f;border:1px solid #d97706;font-weight:800;pointer-events:none';
           document.body.appendChild(banner);
         }
       } else {

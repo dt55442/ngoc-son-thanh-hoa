@@ -269,8 +269,10 @@ check('Events và CSS nối đủ giao diện nhiều lô, danh mục và ma tr�
   stylesCss.includes('.x1-lt-source-rows') &&
   stylesCss.includes('.x1-kho-history-block') &&
   (idxHtml.includes('Ma Trận Tồn Nan') || idxHtml.includes('Tồn Theo Kích Thước') || idxHtml.includes('Lịch Sử Xuất Hàng')));
-check('Cache APP_VERSION đồng bộ giữa state.js và sw.js',
-  !!appVersion && read('../sw.js').includes(`nha-may-ngoc-son-${appVersion}`));
+check('Cache APP_VERSION đồng bộ giữa state.js và sw.js', (() => {
+  const swVersion = (read('../sw.js').match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  return /^v\d+$/.test(appVersion || '') && !!swVersion && swVersion === appVersion;
+})());
 check('Export Excel có các trường phân bổ nguồn và chênh kg',
   exportSrc.includes('Nguồn theo lô / kg lấy') &&
   exportSrc.includes('KL Chênh (kg)') && exportSrc.includes('Lý do chênh'));

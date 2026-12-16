@@ -1030,7 +1030,11 @@ check('CẤU TRÚC (events.js + xuong2.js): nối 2 ô số lượng + hàm lọ
   jsX2.includes('function baoTinhQtyQuery') && jsX2.includes('function baoTinhListMatch') &&
   jsX2.includes('baoTinhQtyMatchVals([it.remaining, it.total], qQty)') && jsX2.includes('plainTxt'));
 check('CẤU TRÚC (styles.css): ô tìm số lượng .al-search-qty dùng chung', cssHtml.includes('.al-search-qty {'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v564', /nha-may-ngoc-son-v564/.test(swJs));
+check('CẤU TRÚC (sw.js): CACHE_NAME hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (jsState.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('CẤU TRÚC BÀO TINH: Loại hẳn thay Khác, bỏ ghi chú riêng và gom vào pool Nan',
   jsX2.includes('<th title="Số thanh Loại hẳn">Loại hẳn</th>') &&
   !jsX2.includes('placeholder="nội dung khác…"') &&

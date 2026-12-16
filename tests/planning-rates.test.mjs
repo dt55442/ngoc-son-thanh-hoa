@@ -246,7 +246,11 @@ check('js/press.js: nhãn dùng rateDisplayLabel + nhóm Total dùng rateNanUse/
   jsPress.includes('rateDisplayLabel(rate)') && jsPress.includes("rateNanUse(rate) === 'Bullig'") && jsPress.includes("rateUnit(rate) === 'Thanh'"));
 check("js/press.js: ĐÃ BỎ cách gộp Total theo tên (nm.includes('bullig'))",
   !jsPress.includes("nm.includes('bullig')"));
-check('sw.js: đã tăng CACHE_NAME v564', /nha-may-ngoc-son-v564/.test(swSrc));
+check('sw.js: CACHE_NAME hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 
 // ─── H. NHẬN DIỆN BULLIG THEO "Sử Dụng Nan" (tên chỉ còn kích thước) ──────
 console.log('--- H. NHẬN DIỆN BULLIG KHÔNG DÙNG TÊN ---');

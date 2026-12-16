@@ -13,7 +13,8 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = parseInt(process.argv[2], 10) || 8080;
-const ROOT = __dirname;
+// Thư mục gốc phục vụ tĩnh (mặc định repo root; có thể trỏ dist: node server.cjs 8080 dist)
+const ROOT = path.resolve(__dirname, process.argv[3] || '.');
 
 // ─── Bảng MIME đầy đủ cho mọi loại file app dùng ───────────────
 const MIME = {

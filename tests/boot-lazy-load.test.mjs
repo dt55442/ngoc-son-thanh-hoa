@@ -73,9 +73,10 @@ check('F. ensureXlsx giải NGAY khi window.XLSX có sẵn', resolved === global
 
 // ─── G. sw.js CACHE_NAME = APP_VERSION ─────────────────────────
 const stateSrc = rd('js/state.js');
-const swVer = (sw.match(/nha-may-ngoc-son-v(\d+)/) || [])[1];
-check('G. sw.js CACHE_NAME = v564', swVer === '564');
-check('G. APP_VERSION khớp CACHE_NAME (quy tắc 73)', stateSrc.includes("APP_VERSION = 'v" + swVer + "'"));
+const swVer = (sw.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+const appVer = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+check('G. sw.js CACHE_NAME hợp lệ', !!swVer);
+check('G. APP_VERSION khớp CACHE_NAME (quy tắc 73)', !!appVer && swVer === appVer);
 
 // ─── H. Bảo vệ rapid switchView + retry module lỗi ─────────────────
 check('H. switchViewCore dùng latest-request guard',

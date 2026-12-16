@@ -323,11 +323,14 @@ check('H3: đã ẩn 19 nút định mức cũ trong các thẻ (giữ id cho t�
 check('H4: events.js nối mở/đóng + uỷ nhiệm click trong #rc-body',
   ev.includes("safeOn('btn-rate-center'") && ev.includes("safeOn('rc-body'") &&
   ev.includes('onRateCenterClick') && ev.includes("safeOn('btn-rc-close'"));
-check('H5: sw.js CACHE_NAME v564 + js/rate-center.js trong APP_SHELL',
-  sw.includes('nha-may-ngoc-son-v564') && sw.includes("'./js/rate-center.js'"));
-check('H6: state.js có key + mảng rateApprovals + APP_VERSION v564',
+check('H5: sw.js CACHE_NAME hợp lệ + js/rate-center.js trong APP_SHELL', (() => {
+  const s = (sw.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a && sw.includes("'./js/rate-center.js'");
+})());
+check('H6: state.js có key + mảng rateApprovals + APP_VERSION hợp lệ',
   stSrc.includes('bamboo_tracker_rate_approvals_v1') &&
-  stSrc.includes('rateApprovals: []') && stSrc.includes("APP_VERSION = 'v564'"));
+  stSrc.includes('rateApprovals: []') && /APP_VERSION = 'v\d+'/.test(stSrc));
 check('H7: storage.js nối restore + ghi vào 2 file snapshot',
   stg.includes('function restoreRateApprovals') &&
   (stg.match(/rateApprovals: state\.rateApprovals \|\| \[\]/g) || []).length >= 2);

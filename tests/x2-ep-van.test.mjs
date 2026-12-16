@@ -361,7 +361,11 @@ check('CẤU TRÚC: định mức ép ván nối storage/cloud/history (x2EpVanR
       hi.includes('x2EpVanRates');
   })());
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v566', /nha-may-ngoc-son-v566/.test(swJs));
+check('CẤU TRÚC (sw.js): CACHE_NAME hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('CẤU TRÚC: thẻ Xử lý lỗi giữ markup và export hiện hành',
   idxHtml.includes('id="x2-xu-ly-loi-card"') &&
   xuong2Src.includes('renderX2XuLyLoiCard') &&
@@ -937,9 +941,13 @@ check('R13: events.js tính lại thể tích khi gõ SỐ LƯỢNG (.ps-sticks)
 check('R14: CSS có khối 3 dòng đầu vào + tổng thể tích + chip cơ sở tính',
   cssHtml.includes('.ps-bt-line') && cssHtml.includes('.press-input-vol-total') &&
   cssHtml.includes('.press-vol-basis'));
-check('R15: sw.js đã tăng cache (v566) để PWA không dùng bản cũ',
-  fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes('nha-may-ngoc-son-v566') &&
-  fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').includes("APP_VERSION = 'v566'"));
+check('R15: sw.js cache hợp lệ khớp APP_VERSION để PWA không dùng bản cũ', (() => {
+  const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const stSrc = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('R16: ô nhiều cỡ có khung .ps-qty-list + N ô .ps-size-qty (hàm đồng bộ riêng)',
   pressSrc.includes('ps-qty-list') && pressSrc.includes('ps-size-qty') &&
   pressSrc.includes('function syncPressStickQtyInputs') && pressSrc.includes('function readPressSizeQtys'));

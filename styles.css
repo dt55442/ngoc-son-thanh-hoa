@@ -8379,8 +8379,20 @@ body[data-theme="night"] .hr-detail-content > .planning-card {
 .hr-eval-disclosure summary { cursor: pointer; color: inherit; line-height: 1.7; }
 .hr-eval-disclosure summary::marker { color: var(--primary); }
 .hr-eval-disclosure summary:focus-visible, .hr-eval-help summary:focus-visible, .hr-eval-source:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; border-radius: 3px; }
-.hr-eval-coverage { display: inline-block; margin-left: 5px; color: var(--text-muted); font-size: .72rem; white-space: nowrap; }
+.hr-eval-coverage { display: inline-block; color: var(--text-muted); font-size: .72rem; white-space: normal; }
+#hr-eval-month { width: 160px; max-width: 100%; }
+.hr-eval-month-label { display: inline-block; margin-left: 6px; color: var(--text-muted); font-size: .76rem; font-weight: 600; white-space: nowrap; }
+.hr-eval-metric-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.hr-eval-metric-wrap .hr-eval-badge { margin: 0; }
 .hr-eval-disclosure .hr-eval-badge { margin: 2px 3px 2px 0; }
+#hr-worker-eval-card .hr-filter-toolbar { flex-wrap: wrap; }
+#hr-worker-eval-card .hr-filter-toolbar .filter-item { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 639.98px) {
+  #hr-worker-eval-card .hr-filter-toolbar .filter-item { flex: 1 1 100%; }
+  #hr-worker-eval-card .hr-filter-toolbar .hr-eval-month-item { flex-wrap: wrap; row-gap: 4px; }
+  #hr-eval-month { flex: 1 1 140px; width: auto; min-width: 0; }
+  .hr-eval-month-label { margin-left: 0; flex: 1 1 100%; white-space: normal; }
+}
 .hr-eval-detail-panel { margin-top: 8px; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); font-size: .75rem; line-height: 1.5; }
 .hr-eval-detail-panel p { margin: 5px 0; }
 .hr-eval-source { padding: 4px 0; border: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
@@ -20220,3 +20232,7 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
   .cap-eff-detail-kpis strong { font-size: 12px; }
   .cap-eff-detail-stage-cards { grid-template-columns: 1fr; }
 }
+
+/* Viewer preview: banner chỉ-đọc của release không bao giờ được hiện/che thanh điều hướng,
+   kể cả khi bundle JS cũ vẫn còn tạo phần tử này. */
+body.is-viewer-preview #release-readonly-banner { display: none !important; }

@@ -662,13 +662,23 @@ function rafDebounced(callback) {
     safeOn('btn-close-storage-audit', 'click', () => closeStorageAudit());
     safeOn('btn-sa-ok', 'click', () => closeStorageAudit());
     safeOn('btn-sa-refresh', 'click', () => renderStorageAudit());
-    safeOn('btn-sa-persistent', 'click', () => requestPersistentStorageFromAudit());
-    safeOn('sa-actions', 'click', (e) => {
-      const btn = e.target.closest('[data-sa-act]');
-      if (btn) runStorageAuditAction(btn.getAttribute('data-sa-act'));
-    });
+    // #sa-actions và #btn-sa-persistent là phần tử ĐỘNG (renderStorageAudit tạo lại mỗi lần mở)
+    // → không gắn listener trực tiếp; dùng event delegation trên overlay tĩnh.
     const saOverlay = document.getElementById('modal-storage-audit');
-    if (saOverlay) saOverlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStorageAudit(); });
+    if (saOverlay) {
+      saOverlay.addEventListener('click', (e) => {
+        const actBtn = e.target && e.target.closest ? e.target.closest('[data-sa-act]') : null;
+        if (actBtn) {
+          runStorageAuditAction(actBtn.getAttribute('data-sa-act'));
+          try { renderStorageAudit(); } catch (err) { /* bỏ qua */ }
+          return;
+        }
+        if (e.target && e.target.closest && e.target.closest('#btn-sa-persistent')) {
+          requestPersistentStorageFromAudit();
+        }
+      });
+      saOverlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStorageAudit(); });
+    }
 
     safeOn('btn-hard-reload', 'click', async () => {
       if (!confirm('Xoá cache ứng dụng rồi tải lại bản MỚI NHẤT?\n(Dữ liệu trên máy KHÔNG bị xoá — chỉ xoá mã nguồn cũ đã cache)')) return;
@@ -1791,6 +1801,14 @@ function rafDebounced(callback) {
     safeOn('hr-eval-month', 'change', renderWorkerEvaluation);
     safeOn('hr-eval-filter-dept', 'change', renderWorkerEvaluation);
     safeOn('hr-eval-search', 'input', renderWorkerEvaluation);
+    safeOn('btn-hr-eval-reset', 'click', () => {
+      const dept = document.getElementById('hr-eval-filter-dept');
+      if (dept) dept.value = 'all';
+      const search = document.getElementById('hr-eval-search');
+      if (search) search.value = '';
+      renderWorkerEvaluation();
+      if (search) search.focus();
+    });
     safeOn('hr-eval-view-table', 'click', () => setWorkerEvaluationView('table'));
     safeOn('hr-eval-view-cards', 'click', () => setWorkerEvaluationView('cards'));
     safeOn('btn-toggle-hr-worker-eval', 'click', () => { toggleRateTableCollapse('hr-worker-eval-card'); syncHrMiniActive(); });

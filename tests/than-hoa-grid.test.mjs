@@ -477,7 +477,11 @@ check('HIỆU NĂNG: bộ chọn nguồn và nhập SL dùng bản đồ Đã D�
   sourceListBlock.includes('alCandidatesOf(stage, alloc, usedByNan)') &&
   setLineBlock.includes('const usedByNan = nanCardUsageMap();') &&
   setLineBlock.includes('alGridApplyGroupLines(key, inputEl, usedByNan)'));
-check('CẤU TRÚC (sw.js): cache đã tăng lên v564', swHtml.includes('nha-may-ngoc-son-v564'));
+check('CẤU TRÚC (sw.js): cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swHtml.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('CẤU TRÚC (package.json): bộ kiểm thử này nằm trong chuỗi npm test',
   pkg.includes('tests/than-hoa-grid.test.mjs'));
 

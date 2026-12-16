@@ -18,7 +18,7 @@ set ERR=0
 cd /d "%~dp0"
 
 echo.
-echo === 1/5 Kiểm tra git trong thư mục dự án ===
+echo === 1/6 Kiểm tra git trong thư mục dự án ===
 if not exist .git (
     echo    Chưa có git - khởi tạo mới...
     git init
@@ -32,20 +32,33 @@ if errorlevel 1 (
 )
 
 echo.
-echo === 2/5 Kiểm tra có thay đổi không ===
+echo === 2/6 Build file sản xuất (hash + sw.build.js) ===
+where node >nul 2>&1
+if errorlevel 1 goto :loinode
+if not exist "node_modules\esbuild" (
+    echo    Chưa có esbuild - đang chạy npm install...
+    call npm install
+    if errorlevel 1 goto :loinpm
+)
+node scripts\build.cjs
+if errorlevel 1 goto :loibuild
+echo    Build xong.
+
+echo.
+echo === 3/6 Kiểm tra có thay đổi không ===
 set COUNT=0
 for /f "delims=" %%A in ('git status --porcelain 2^>nul') do set /a COUNT+=1
 if %COUNT%==0 goto :khongthaydoi
 echo    Có %COUNT% đường dẫn thay đổi đang chờ đẩy.
 
 echo.
-echo === 3/5 Gom tất cả thay đổi (git add -A) ===
+echo === 4/6 Gom tất cả thay đổi (git add -A) ===
 git add -A
 if errorlevel 1 goto :loiadd
 echo    Đã gom xong.
 
 echo.
-echo === 4/5 Ghi chú cập nhật (commit) ===
+echo === 5/6 Ghi chú cập nhật (commit) ===
 git diff --cached --quiet >nul 2>&1
 if not errorlevel 1 goto :khongthaydoi
 git commit -m "Cập nhật app %date% %time%"
@@ -53,7 +66,7 @@ if errorlevel 1 goto :loicommit
 git log -1 --oneline
 
 echo.
-echo === 5/5 Đẩy lên GitHub (sau ~1 phút web tự động cập nhật) ===
+echo === 6/6 Đẩy lên GitHub (sau ~1 phút web tự động cập nhật) ===
 git push -u origin main
 if errorlevel 1 goto :loipush
 echo    Đẩy THÀNH CÔNG - chờ ~1 phút rồi tải lại trang web.
@@ -63,6 +76,27 @@ goto :ketqua
 :khongthaydoi
 echo.
 echo    Không có thay đổi nào mới để đẩy lên.
+goto :ketqua
+
+:loinode
+echo.
+echo    [LỖI] Không tìm thấy Node.js (lệnh "node").
+echo    Cài Node.js từ https://nodejs.org rồi double-click lại file bat này.
+set ERR=1
+goto :ketqua
+
+:loinpm
+echo.
+echo    [LỖI] npm install THẤT BẠI - xem thông báo lỗi NGAY PHÍA TRÊN.
+echo    Kiểm tra kết nối mạng / quyền ghi thư mục rồi thử lại.
+set ERR=1
+goto :ketqua
+
+:loibuild
+echo.
+echo    [LỖI] BUILD THẤT BẠI - xem thông báo lỗi NGAY PHÍA TRÊN.
+echo    Chưa commit / push gì cả. Sửa lỗi build rồi double-click lại file bat này.
+set ERR=1
 goto :ketqua
 
 :loiadd

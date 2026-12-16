@@ -71,7 +71,7 @@ global.fetch = async () => ({ ok: false, status: 0, statusText: 'offline-stub', 
 // ─── IMPORT MODULES (sau khi stub xong) ───────────────────────────
 const cloud = await import('../js/cloud.js');
 const perms = await import('../js/permissions.js');
-const { state, STORAGE_KEY_X2_CAP_RATE, STORAGE_KEY_QC_FINAL_RATE, STORAGE_KEY_X2_EP_VAN_RATE, STORAGE_KEY_MATERIAL_RATES } = await import('../js/state.js');
+const { state, STORAGE_KEY_X2_CAP_RATE, STORAGE_KEY_QC_FINAL_RATE, STORAGE_KEY_X2_EP_VAN_RATE, STORAGE_KEY_MATERIAL_RATES, APP_VERSION } = await import('../js/state.js');
 const x2 = await import('../js/xuong2.js');
 const press = await import('../js/press.js');
 const qcf = await import('../js/qc-final.js');
@@ -237,7 +237,7 @@ check('D5: đủ điểm chặn requireRatePermission trong 4 module (≥ 17)', 
 // ─── E. NHẬN MÂY: ĐỦ KHÓA + CHỌN BÊN MỚI HƠN ───────────────────
 console.log('--- E. ĐỒNG BỘ ĐỊNH MỨC KHI NHẬN MÂY ---');
 cloud.clearPendingLocal();
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, schemaVersion: 1, status: 'approved' });
 // E1–E5: applyFireSnapshot (nút "Tải Từ Mây Về Máy") — nhóm khóa TRƯỚC ĐÂY BỊ THIẾU
 state.x2CapRates = { '2026-09': 111 };
 state.xuong2CutRecords = [];

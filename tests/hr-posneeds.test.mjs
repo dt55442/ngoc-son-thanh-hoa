@@ -63,10 +63,10 @@ function check(name, cond) { if (cond) { pass++; console.log('PASS — ' + name)
 
 
 // ─── Dữ liệu giả lập ────────────────────────────────────────────
-const { state, STORAGE_KEY_HR_POSNEEDS } = await import('../js/state.js');
+const { state, STORAGE_KEY_HR_POSNEEDS, APP_VERSION } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, status: 'approved' });
 
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
 state.hrEmployees = [

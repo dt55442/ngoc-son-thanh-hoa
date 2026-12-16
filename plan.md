@@ -1,3 +1,9 @@
+# 2026-12-16 — Trung Tâm Xuất Excel hr-evaluation + fallback giờ bố trí
+- [x] Thêm spec `hr-evaluation` vào nhóm hr, ẩn Văn Phòng ở bộ lọc bộ phận của báo cáo này.
+- [x] `payLockScan`: fallback giờ bố trí khi chưa có giờ máy, thêm `hoursSource`/`missingDays`; báo cáo Tổng Hợp Công hiển thị Nguồn Giờ và "—" khi thiếu giờ.
+- [x] Làm gọn thẻ Đánh Giá Công Nhân: nhãn kỳ, nút Xóa lọc, wrapper badge/coverage; không thêm nút xuất.
+- [x] Bump PWA v584; cập nhật test report count 48, cache/version và test fallback.
+
 # 2026-12-10 — Sửa phiếu Kho Nan Xưởng 1
 - [x] Bổ sung sửa batch/legacy, prefill form và thay thế an toàn.
 - [x] Bỏ nút khôi phục hiển thị, giữ hàm restore nội bộ.

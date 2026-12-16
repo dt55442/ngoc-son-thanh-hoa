@@ -447,3 +447,25 @@
 - **Cách sửa:** Với khóa core, gọi `nativeSetItem.call(this, key, json)` trước và giữ nguyên kết quả/exception quota; chỉ sau đó async `repo.putKv` để mirror IndexedDB, không ghi lại native trong promise callback.
 - **Retrospective:** localStorage là phép ghi đồng bộ bắt buộc; IndexedDB là mirror bất đồng bộ best-effort. Không bắt hoặc đảo thứ tự lỗi native.
 
+
+# Tổng Hợp Công hiển thị 0 giờ khi chưa có giờ máy
+- **Mô tả lỗi:** Nhân viên có ngày công nhưng chưa có giờ máy → báo cáo hiển thị Giờ HC/TC = 0.
+- **Vị trí:** `js/hr.js` `payLockScan`; `js/report-center.js` `buildPaySummaryReport`.
+- **Nguyên nhân:** Chỉ lấy `actual.hc/tc` từ máy, không fallback giờ bố trí và không phân biệt thiếu giờ với 0 thật.
+- **Cách sửa:** Fallback `plan.hc/plan.tc` khi máy không có giờ hợp lệ; thêm `hoursSource`/`missingDays`; báo cáo thêm cột Nguồn Giờ và hiển thị "—" khi hcMin=tcMin=0 và missingDays>0.
+- **Retrospective:** Phân biệt "không có dữ liệu" với số 0 thật ở mọi báo cáo tổng hợp; kiểm tra nguồn dữ liệu theo từng dòng trước khi cộng tổng.
+
+
+# 2026-12-16 — Core storage vẫn dual-write localStorage → QuotaExceeded
+- **Mô tả lỗi:** Core domain vẫn ghi native localStorage trước khi putKv, nên localStorage đầy lại và mọi write lỗi QuotaExceeded.
+- **Vị trí:** js/storage-adapter.js interceptor Storage.prototype; js/storage-audit.js runStorageAuditAction.
+- **Nguyên nhân:** Dual-write native+IndexedDB; confirm(def.warn) bị chặn trong viewer/iframe.
+- **Cách sửa:** kvCache + coreWriteChain; IndexedDB là nguồn chính, gỡ native core key sau migrate/restore; fallback native chỉ khi IndexedDB unavailable hoặc putKv persisted:false; bỏ confirm, chạy trực tiếp + toast + render lại.
+- **Retrospective:** Test runtime với fake Storage.prototype + fake IndexedDB để khóa hồi quy quota; localCoreUsage phải đọc native method gốc.
+
+# 2026-12-16 — Nút "Bộ Nhớ Máy" không phản hồi + banner Viewer đè tiêu đề modal
+- **Mô tả lỗi:** Bấm nút dọn trong modal "Bộ Nhớ Máy" không có toast/render; banner "Chế độ Viewer" (z-index 99999) đè tiêu đề modal (10000).
+- **Vị trí:** js/events.js (setup listener Bộ Nhớ Máy); js/auth.js (tạo #viewer-preview-banner).
+- **Nguyên nhân:** `safeOn('sa-actions'/'btn-sa-persistent')` gắn lúc setup nhưng 2 phần tử này do `renderStorageAudit()` tạo động sau khi mở modal → listener chưa từng gắn. Banner z-index cao hơn modal.
+- **Cách sửa:** Bỏ 2 safeOn động; event delegation `click` trên overlay tĩnh `#modal-storage-audit` xử lý `[data-sa-act]` (gọi runStorageAuditAction + renderStorageAudit) và `#btn-sa-persistent`. Hạ z-index banner xuống 9000.
+- **Retrospective:** Phần tử do JS render động phải dùng delegation trên container tĩnh; overlay/banner phụ phải có z-index thấp hơn modal (10000). Test tĩnh cần kiểm delegation thay vì chỉ kiểm chuỗi safeOn.

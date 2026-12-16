@@ -1,5 +1,12 @@
 # Quy tắc làm việc với project "web theo dõi nan"
 
+## Thứ tự nguồn chân lý
+
+- Thứ tự ưu tiên: system/developer rules > file này > skill scoped > `.clinerules`.
+- Cache PWA: đọc nguồn chân lý từ `js/state.js` và `sw.js`; không dùng số cache trong tài liệu lịch sử.
+- Kiểm thử và công cụ: đọc `package.json` để lấy scripts, devDependency và cách chạy test; không hardcode số file/suite.
+- Có thể dùng các lịch sử trước đây làm ngữ cảnh, nhưng phải đối chiếu nguồn hiện hành trước khi sửa.
+
 ## 1. Quy tắc đọc file lớn (BẮT BUỘC)
 
 ### 1.1. File CẤM đọc nguyên — không có ngoại lệ
@@ -7,7 +14,7 @@
 | File | Kích thước | Lý do |
 |---|---|---|
 | `bamboo_data.json` | 3.5 MB | Dữ liệu, không phải code |
-| `.clinerules` | 528 KB | Đã nạp tự động, không cần đọc |
+| `.clinerules` | Đã nạp tự động, không cần đọc nguyên |
 | `tmp-*.txt` | 160-210 KB | File rác tạm |
 | `tmp-out*.txt`, `tmp-final-test.txt` | lớn | File rác tạm |
 
@@ -93,3 +100,15 @@ Danh sách file lớn hiện tại:
 - CSS nằm trong `styles.css` (760 KB) — **luôn** `grep` tên class trước.
 - Markup nằm trong `index.html` (625 KB) — **luôn** `grep` id/class trước.
 - Không sửa CSS toàn cục khi chỉ cần sửa 1 component.
+
+## Quy trình duyệt giao diện trước code
+
+- Với task UI/layout, trước tiên hiểu đúng intent của người dùng.
+- Tạo preview/wireframe hoặc mockup tĩnh chi phí thấp để dễ hình dung.
+- Chỉ khi cần thiết, trình bày 1–2 phương án khả thi; không quá tải với nhiều biến thể.
+- Xin duyệt rõ ràng, ghi lại variant đã được chọn, rồi chỉ triển khai đúng scope đã duyệt.
+- Không bắt đầu triển khai CSS/HTML/JS trước khi có approval.
+- Skill `unslop`, `emoji`, `UI` hoặc skill tương tự không được tự động vượt quy tắc duyệt layout; không dùng chúng để tự động sửa CSS/HTML khi chưa có approval.
+- Giữ nguyên các quy tắc layout/file hiện có và scope thay đổi phải bám theo từng component.
+- Chỉ chạy focused tests; đồng thời kiểm tra view desktop/mobile.
+- Chỉ cập nhật PWA/cache khi hành vi sản phẩm hoặc cache thực sự thay đổi.

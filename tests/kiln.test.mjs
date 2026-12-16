@@ -67,7 +67,7 @@ function check(name, cond) {
 }
 
 // ─── IMPORT MODULES (sau khi stub xong) ────────────────────────────
-const { state, STORAGE_KEY_QC_KILN_HUMIDITY, STORAGE_KEY_QC_KILN_THRESHOLD, STORAGE_KEY_X2_SAY_FRAME } = await import('../js/state.js');
+const { state, STORAGE_KEY_QC_KILN_HUMIDITY, STORAGE_KEY_QC_KILN_THRESHOLD, STORAGE_KEY_X2_SAY_FRAME, APP_VERSION } = await import('../js/state.js');
 const kiln = await import('../js/kiln.js');
 const bm = await import('../js/batch-modals.js');
 const x2 = await import('../js/xuong2.js');
@@ -161,7 +161,7 @@ check('MÂY: snapshot chứa qcKilnReadings + qcKilnThresholds',
 check('MÂY: cloudCore có 2 khóa mới',
   cloud.cloudCore(snap).includes('"qcKilnReadings"') && cloud.cloudCore(snap).includes('"qcKilnThresholds"'));
 const kept = state.qcKilnReadings;
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, schemaVersion: 1, status: 'approved' });
 cloud.applyFireSnapshot({ qcKilnReadings: [{ id: 'kh-remote', date: todayIso, location: 'LS9', value: 9, updatedAt: new Date().toISOString() }], qcKilnThresholds: { say1: 14, say2: 11 } });
 check('MÂY: applyFireSnapshot nhận số đo từ mây + ngưỡng theo mây',
   state.qcKilnReadings.some(r => r.id === 'kh-remote') && state.qcKilnThresholds.say1 === 14);
@@ -531,8 +531,11 @@ check('CẤU TRÚC (styles.css): pop NỔI TRÊN CÙNG (hover có z-index:40) + 
   /\.kiln-row\.kiln-row-2\s*\{[^}]*justify-content: flex-end|\.kiln-row:last-child \{ justify-content: flex-end; \}/.test(cssHtml) &&
   cssHtml.includes('calc((100% - 11 * 8px) / 6 + 8px)') &&
   cssHtml.includes('.kiln-tile.kiln-todo'));
-check('CẤU TRÚC (sw.js): CACHE_NAME v564 + js/kiln.js trong APP_SHELL',
-  /nha-may-ngoc-son-v564/.test(swJs) && swJs.includes("'./js/kiln.js'"));
+check('CẤU TRÚC (sw.js): CACHE_NAME hợp lệ khớp APP_VERSION + js/kiln.js trong APP_SHELL', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (jsState.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a && swJs.includes("'./js/kiln.js'");
+})());
 check('CẤU TRÚC (js): key riêng + nối đủ state/storage/cloud/history/main/events',
   jsState.includes('bamboo_tracker_qc_kiln_humidity_v1') && jsState.includes('bamboo_tracker_qc_kiln_threshold_v1') &&
   jsState.includes('bamboo_tracker_x2_say_frame_v1') && jsStorage.includes('restoreQcKilnReadings') &&

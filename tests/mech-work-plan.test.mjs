@@ -94,7 +94,7 @@ function isoDay(offset = 0) {
   return date.toISOString().slice(0, 10);
 }
 
-const { state, STORAGE_KEY_MECH_WORK_PLANS } = await import('../js/state.js');
+const { state, STORAGE_KEY_MECH_WORK_PLANS, APP_VERSION } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
 const mech = await import('../js/mech-work.js');
@@ -141,7 +141,7 @@ check('Kế hoạch: tạo việc hợp lệ và lưu localStorage', mech.handle
 check('Đồng bộ: snapshot và cloudCore mang danh sách kế hoạch', cloud.collectCloudSnapshot().mechWorkPlans.length === 1 &&
   cloud.cloudCore(cloud.collectCloudSnapshot()).includes('"mechWorkPlans"'));
 const cloudPlan = { ...state.mechWorkPlans[0], title: 'Việc nhận từ mây' };
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, schemaVersion: 1, status: 'approved' });
 cloud.applyFireSnapshot({ mechWorkPlans: [cloudPlan] });
 check('Đồng bộ: nhận kế hoạch từ snapshot mây và lưu localStorage', state.mechWorkPlans[0]?.title === 'Việc nhận từ mây' &&
   JSON.parse(store.get(STORAGE_KEY_MECH_WORK_PLANS))[0]?.title === 'Việc nhận từ mây');
@@ -191,8 +191,11 @@ check('UI: hai màn hình Cơ điện dùng lớp phủ toàn màn hình, có t�
 check('Sự cố: thẻ Cơ điện mở chế độ riêng, vẫn nhóm phiếu theo ngày và giữ điểm mở cũ',
   incidentSource.includes('function openMechanicalIncidentCenter()') && incidentSource.includes('function incidentDayCardHtml') &&
   incidentSource.includes('byDate.get(dt)') && events.includes("safeOn('btn-incident-reports', 'click', () => openIncidentReports())"));
-check('PWA: cache v564 đồng bộ APP_VERSION và đưa module Cơ điện vào shell', sw.includes('nha-may-ngoc-son-v564') &&
-  sw.includes("'./js/mech-work.js'") && stateSource.includes("APP_VERSION = 'v564'"));
+check('PWA: cache hợp lệ đồng bộ APP_VERSION và đưa module Cơ điện vào shell', (() => {
+  const s = (sw.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stateSource.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a && sw.includes("'./js/mech-work.js'");
+})());
 
 console.log(`MECH-WORK-PLAN: ${passed} PASS, ${failed} FAIL`);
 if (failed) process.exitCode = 1;

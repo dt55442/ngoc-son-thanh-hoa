@@ -815,9 +815,15 @@ check('CẤU TRÚC (export-xlsx.js): có nguồn xuất "kho" + dùng khoLedgerE
 check('NHẬP NHANH PHIẾU XUẤT: có bảng kê nhiều dòng và điều khiển thêm dòng',
   idxHtml.includes('id="x2-kho-bulk-toggle"') && idxHtml.includes('id="x2-kho-bulk-rows"') &&
   idxHtml.includes('id="x2-kho-bulk-add-row"') && jsEvents.includes('x2-kho-bulk-toggle'));
-check('CẤU TRÚC (sw.js): đã tăng CACHE_NAME v583', /nha-may-ngoc-son-v583/.test(swJs));
-check('CẤU TRÚC (PWA): APP_VERSION v583 khớp CACHE_NAME v583',
-jsState.includes("APP_VERSION = 'v583'") && /nha-may-ngoc-son-v583/.test(swJs));
+check('CẤU TRÚC (sw.js): CACHE_NAME hợp lệ', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  return !!s && swJs.includes(`'nha-may-ngoc-son-${s}'`);
+})());
+check('CẤU TRÚC (PWA): APP_VERSION khớp CACHE_NAME', (() => {
+  const s = (swJs.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (jsState.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('KHO X1: sửa phiếu, bỏ nút khôi phục, bỏ qua dòng 0 và giữ tombstone thay thế',
   jsXuong2.includes('function x1WarehouseStockSummary(excludeBatchId, excludeId)') &&
   jsXuong2.includes('function x1KhoEditExportBatch(batchId)') &&

@@ -66,11 +66,11 @@ function check(name, cond) {
 }
 
 // ─── IMPORT MODULES (sau khi stub xong) ───────────────────────────
-const { state, STORAGE_KEY_PRESS_INVENTORY_ADJUSTMENTS, STORAGE_KEY_QC_EXPORTS } = await import('../js/state.js');
+const { state, STORAGE_KEY_PRESS_INVENTORY_ADJUSTMENTS, STORAGE_KEY_QC_EXPORTS, APP_VERSION } = await import('../js/state.js');
 const qc = await import('../js/qc.js');
 const press = await import('../js/press.js');
 const cloud = await import('../js/cloud.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', schemaVersion: 1, status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, schemaVersion: 1, status: 'approved' });
 const perms = await import('../js/permissions.js');
 
 const ev = { preventDefault(){} };

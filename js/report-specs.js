@@ -89,6 +89,7 @@ export const REPORT_SPECS = [
   { id: 'hr-timesheet',   group: 'hr', label: 'Bảng Chấm Công Theo Tháng (HC/TC)',   builder: 'hr', filters: ['dept', 'month'], code: 'NhanSu_ChamCongThang' },
   { id: 'hr-att-day',     group: 'hr', label: 'Chấm Công & Phân Vị — Theo Ngày',     builder: 'hr', filters: ['dept', 'date'], code: 'NhanSu_ChamCongNgay' },
   { id: 'hr-att-stats',   group: 'hr', label: 'Thống Kê Đi Làm — Theo Tháng',        builder: 'hr', filters: ['dept', 'month'], code: 'NhanSu_TK_DiLam' },
+  { id: 'hr-evaluation',  group: 'hr', label: 'Đánh Giá Công Nhân — Theo Tháng',     builder: 'hr', filters: ['dept', 'month'], code: 'NhanSu_DanhGiaCongNhan' },
   { id: 'hr-pos',         group: 'hr', label: 'Vị Trí Làm Việc & Kỹ Năng',           builder: 'hr', filters: ['dept'], code: 'NhanSu_ViTri' },
   { id: 'hr-ci',          group: 'hr', label: 'Giờ Máy Chấm Công',                   builder: 'hr', filters: ['dept'], code: 'NhanSu_GioMay' },
   { id: 'hr-ci-compare',  group: 'hr', label: 'Đối Chiếu Bố Trí ↔ Máy Chấm Công',     kind: 'ciCompare', filters: ['period', 'dept'], code: 'NhanSu_DoiChieuChamCong' },

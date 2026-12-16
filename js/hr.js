@@ -305,8 +305,55 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       try { migrateShiftEffectiveDates(); }
       catch (e) { console.error('[NHÂN SỰ] Không di trú được cấu hình ca:', e); }
       if (hrReconcileAllAssignmentEnds()) saveHrData(['hrAssignments']);
+      try { backfillOvertimeAssignments(); }
+      catch (e) { console.error('[NHÂN SỰ] Không bù được vị trí tăng ca tháng 12:', e); }
       return true;
     });
+  }
+
+  // ─── BÙ VỊ TRÍ TĂNG CA THÁNG 12/2026 ────────────────────────────
+  // Trước bản sửa này, duyệt đơn TC có chọn "Vị trí tăng ca" nhưng nhân viên
+  // chưa được bố trí vị trí đó trong ngày → không tạo dòng phân công, không
+  // điền giờ kết thúc. Quét các đơn đã duyệt trong tháng 12/2026 và áp dụng
+  // đúng logic mới (tạo mới / cập nhật). Idempotent: đơn đã có dòng phân công
+  // mang overtimeId của nó thì bỏ qua; đơn không chọn vị trí thì giữ nguyên.
+  function overtimeBackfillCandidates() {
+    const monthPrefix = '2026-12';
+    return (state.hrOvertimes || []).filter(ot => {
+      if (!ot || !ot.id || !ot.employeeId || !ot.date || !ot.end) return false;
+      if (String(ot.date).slice(0, 7) !== monthPrefix) return false;
+      if (overtimeNormalizedStatus(ot) !== 'approved') return false;
+      const positionId = String(ot.overtimePositionId || '').trim();
+      const positionName = String(ot.overtimePositionName || '').trim();
+      if (!positionId && !positionName) return false;
+      return !(state.hrAssignments || []).some(a =>
+        a && a.employeeId === ot.employeeId && a.date === ot.date && a.overtimeId === ot.id);
+    });
+  }
+
+  function backfillOvertimeAssignments() {
+    hrOvertimeBackfillChecked = true;
+    let applied = 0;
+    overtimeBackfillCandidates().forEach(ot => {
+      const proposal = overtimeAssignmentProposal(ot);
+      if (!proposal || (proposal.type !== 'update' && proposal.type !== 'create')) return;
+      const result = applyOvertimeAssignmentSync(ot);
+      if (result.ok) applied++;
+    });
+    if (applied > 0) {
+      saveHrData(['hrAssignments', 'hrAttendance']);
+      try { showToast(`Đã bù vị trí tăng ca cho ${applied} đơn tháng 12/2026.`, 'info'); } catch (e) {}
+    }
+    return applied;
+  }
+
+  // Dữ liệu về muộn từ mây/backup sau lúc boot → thử bù 1 lần khi vẽ thẻ TC.
+  let hrOvertimeBackfillChecked = false;
+  function ensureOvertimeBackfill() {
+    if (hrOvertimeBackfillChecked) return 0;
+    if (!overtimeBackfillCandidates().length) return 0;
+    hrOvertimeBackfillChecked = true;
+    return backfillOvertimeAssignments();
   }
 
   // ─── DI TRÚ BỘ PHẬN: "Lò Hơi" → "Cơ Điện" (21/10/2026) ──────────
@@ -1352,26 +1399,88 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
   // ═══ HELPERS: OVERTIME ASSIGNMENT SYNC ═══
   // Tạo đề xuất gán giờ kết thúc từ đơn tăng ca (KHÔNG ghi ngay — chỉ trả về proposal)
+  // Đề xuất TẠO MỚI phân công tại "Vị trí tăng ca" khi nhân viên chưa được bố
+  // trí vị trí đó trong ngày (vị trí phải còn trong danh mục hrPositions).
+  // Giờ bắt đầu = giờ bắt đầu TC, nhưng không sớm hơn giờ kết thúc của lượt bố
+  // trí cuối cùng trong ngày (tránh cắt mất giờ ca chuẩn của nhân viên).
+  function overtimeAssignmentCreateProposal(ot) {
+    if (!ot || !ot.employeeId || !ot.date) return null;
+    const positionId = String(ot.overtimePositionId || '').trim();
+    const positionName = String(ot.overtimePositionName || '').trim();
+    let position = positionId ? hrPosById(positionId) : null;
+    if (!position && positionName) {
+      const key = hrStripDiacritics(positionName).toLowerCase().replace(/\s+/g, ' ').trim();
+      position = (state.hrPositions || []).find(p => p && p.id
+        && hrStripDiacritics(p.name || '').toLowerCase().replace(/\s+/g, ' ').trim() === key) || null;
+    }
+    if (!position || !position.id) return null;
+    const startClock = String(ot.start || '').trim();
+    const endClock = String(ot.end || '').trim();
+    if (!/^\d{1,2}:\d{2}$/.test(startClock) || !/^\d{1,2}:\d{2}$/.test(endClock)) return null;
+    const otStartMin = toMinT(startClock);
+    let otEndMin = toMinT(endClock);
+    if (otEndMin <= otStartMin) otEndMin += 1440;
+    const assignments = hrAssignmentsOf(ot.date).filter(a => a && a.employeeId === ot.employeeId);
+    const schedule = hrAssignmentScheduleOf(assignments);
+    let startMin = otStartMin;
+    let shiftIdx = 0;
+    let lastStart = -1;
+    assignments.forEach(a => {
+      const aStart = hrAssignmentStartMin(a);
+      if (aStart >= lastStart) { lastStart = aStart; shiftIdx = Number(a.shiftIdx) || 0; }
+      const aEnd = schedule.endById.get(a.id) || '';
+      if (!aEnd) return;
+      const interval = hrAssignmentInterval(a, aEnd);
+      if (interval.endMin > startMin) startMin = interval.endMin;
+    });
+    if (startMin >= otEndMin) return null;
+    const department = hrDeptAliasOf(position.department || '')
+      || hrDeptAliasOf(hrEmpDept(ot.employeeId) || '');
+    return {
+      type: 'create',
+      employeeId: ot.employeeId,
+      date: ot.date,
+      positionId: position.id,
+      positionName: position.name || '',
+      department,
+      shiftIdx,
+      start: overtimeClockFromAbsMin(startMin),
+      end: overtimeClockFromAbsMin(otEndMin),
+      proposedEnd: ot.end,
+      overtimeId: ot.id
+    };
+  }
+
   function overtimeAssignmentProposal(ot) {
     if (!ot || !ot.employeeId || !ot.date || !ot.end) return null;
     const assignments = hrAssignmentsOf(ot.date).filter(a => a && a.employeeId === ot.employeeId);
-    if (!assignments.length) return { type: 'none', employeeId: ot.employeeId, date: ot.date, proposedEnd: ot.end, overtimeId: ot.id };
-    let candidates = assignments;
     const positionId = String(ot.overtimePositionId || '').trim();
+    const positionName = String(ot.overtimePositionName || '').trim();
+    const hasPositionChoice = !!(positionId || positionName);
+    const noneProposal = () => ({ type: 'none', employeeId: ot.employeeId, date: ot.date, proposedEnd: ot.end, overtimeId: ot.id });
+    if (!assignments.length) {
+      if (hasPositionChoice) {
+        const createProposal = overtimeAssignmentCreateProposal(ot);
+        if (createProposal) return createProposal;
+      }
+      return noneProposal();
+    }
+    let candidates = assignments;
     if (positionId) {
       candidates = assignments.filter(a => String(a.positionId || '').trim() === positionId);
-    } else {
-      const positionName = String(ot.overtimePositionName || '').trim();
-      if (positionName) {
-        const normalizedName = hrStripDiacritics(positionName).toLowerCase().replace(/\s+/g, ' ').trim();
-        candidates = assignments.filter(a => {
-          const assignmentName = String(a.positionName || hrPosName(a.positionId) || '').trim();
-          return hrStripDiacritics(assignmentName).toLowerCase().replace(/\s+/g, ' ').trim() === normalizedName;
-        });
-      }
+    } else if (positionName) {
+      const normalizedName = hrStripDiacritics(positionName).toLowerCase().replace(/\s+/g, ' ').trim();
+      candidates = assignments.filter(a => {
+        const assignmentName = String(a.positionName || hrPosName(a.positionId) || '').trim();
+        return hrStripDiacritics(assignmentName).toLowerCase().replace(/\s+/g, ' ').trim() === normalizedName;
+      });
     }
     if (!candidates.length) {
-      return { type: 'none', employeeId: ot.employeeId, date: ot.date, proposedEnd: ot.end, overtimeId: ot.id };
+      if (hasPositionChoice) {
+        const createProposal = overtimeAssignmentCreateProposal(ot);
+        if (createProposal) return createProposal;
+      }
+      return noneProposal();
     }
     const schedule = hrAssignmentScheduleOf(assignments);
     const sorted = candidates.slice().sort((a, b) => hrAssignmentStartMin(a) - hrAssignmentStartMin(b));
@@ -1413,7 +1522,16 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const assignments = hrAssignmentsOf(ot.date).filter(a => a && a.employeeId === ot.employeeId && a.overtimeId === ot.id);
     let restored = 0;
     const now = new Date().toISOString();
+    // Dòng phân công do chính đơn TC tạo mới (không phải dòng bố trí có sẵn)
+    // → gỡ hẳn khi hủy/điều chỉnh đơn, kèm tombstone để đồng bộ mây không hồi sinh.
+    const createdIds = assignments.filter(a => a.overtimeCreated === true).map(a => a.id).filter(Boolean);
+    if (createdIds.length) {
+      trackDeleted('hrAssignments', createdIds);
+      state.hrAssignments = (state.hrAssignments || []).filter(a => !(a && createdIds.includes(a.id)));
+      restored += createdIds.length;
+    }
     assignments.forEach(a => {
+      if (a.overtimeCreated === true) return;
       let changed = false;
       const hasOvertimeEndOriginal = a.overtimeEndOriginal !== undefined
         && a.overtimeEndOriginal !== null;
@@ -1487,7 +1605,14 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       && String(a.overtimeId || '') === overtimeId);
     let reset = 0;
     const now = new Date().toISOString();
+    const createdIds = assignments.filter(a => a.overtimeCreated === true).map(a => a.id).filter(Boolean);
+    if (createdIds.length) {
+      trackDeleted('hrAssignments', createdIds);
+      state.hrAssignments = (state.hrAssignments || []).filter(a => !(a && createdIds.includes(a.id)));
+      reset += createdIds.length;
+    }
     assignments.forEach(a => {
+      if (a.overtimeCreated === true) return;
       let changed = false;
       const department = String(a.department || hrEmpDept(employeeId) || '').trim();
       const shiftIdx = Number(a.shiftIdx) || 0;
@@ -1522,6 +1647,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
   // Áp dụng proposal: cập nhật assignment cuối cùng khi proposal cho phép.
   // Lưu endSource='overtime', overtimeId, overtimeEndOriginal/endSourceOriginal.
+  // proposal.type === 'create' → tạo dòng phân công mới tại vị trí tăng ca.
   function applyOvertimeAssignmentSync(ot) {
     if (!ot || !ot.employeeId || !ot.date || !ot.end || !ot.id) return { ok: false, reason: 'invalid_ot' };
     const proposal = overtimeAssignmentProposal(ot);
@@ -1531,10 +1657,37 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       // Không có assignment nào — không tự tạo mới, trả về để UI quyết định
       return { ok: false, reason: 'no_assignment', proposal };
     }
+    const now = new Date().toISOString();
+    if (proposal.type === 'create') {
+      const cfg = hrShiftCfg(proposal.department, proposal.date);
+      const shiftIdx = Number(proposal.shiftIdx) || 0;
+      const created = {
+        id: `asg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: proposal.date,
+        department: proposal.department,
+        positionId: proposal.positionId,
+        shiftIdx,
+        employeeId: proposal.employeeId,
+        start: proposal.start,
+        end: proposal.end,
+        shiftLabel: cfg.type === 'lamca' ? (cfg.shifts[shiftIdx]?.name || '') : 'Hành chính',
+        endSource: 'overtime',
+        overtimeId: ot.id,
+        overtimeCreated: true,
+        createdAt: now,
+        updatedAt: now
+      };
+      state.hrAssignments = [...(state.hrAssignments || []), created];
+      hrReconcileAssignmentEnds(state.hrAssignments, proposal.employeeId, proposal.date);
+      const rec = ensureAttRecord(proposal.employeeId, proposal.date);
+      if (rec.status !== 'leave') rec.status = 'work';
+      rec.updatedAt = now;
+      hrSyncAttPositionsFromAssignments(proposal.employeeId, proposal.date);
+      return { ok: true, assignmentId: created.id, created: true };
+    }
     // type === 'update'
     const a = (state.hrAssignments || []).find(x => x.id === proposal.assignmentId);
     if (!a) return { ok: false, reason: 'assignment_not_found' };
-    const now = new Date().toISOString();
     // Lưu giá trị gốc trước khi ghi đè (chỉ lần đầu overtimeId này chạm vào assignment này)
     if (a.overtimeEndOriginal === undefined) a.overtimeEndOriginal = a.end || '';
     if (a.overtimeEndSourceOriginal === undefined) a.overtimeEndSourceOriginal = a.endSource || 'manual';
@@ -1550,12 +1703,16 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const syncInfo = {
       ot,
       proposal,
-      title: proposal.type === 'conflict' ? 'Xung đột giờ kết thúc' : (proposal.type === 'none' ? 'Chưa có phân công' : 'Xác nhận áp dụng giờ kết thúc'),
+      title: proposal.type === 'conflict' ? 'Xung đột giờ kết thúc'
+        : (proposal.type === 'none' ? 'Chưa có phân công'
+          : (proposal.type === 'create' ? 'Xếp vị trí tăng ca' : 'Xác nhận áp dụng giờ kết thúc')),
       message: proposal.type === 'conflict'
         ? 'Nhân viên ' + hrEmpName(ot.employeeId) + ' ngày ' + fmtDateDMY(ot.date) + ' đã có phân công kết thúc lúc ' + fmtHour(proposal.currentEnd) + ' (nguồn: ' + proposal.currentEndSource + '). Đơn TC ' + ot.id + ' muốn đặt ' + fmtHour(proposal.proposedEnd) + '.'
         : proposal.type === 'none'
           ? 'Nhân viên ' + hrEmpName(ot.employeeId) + ' ngày ' + fmtDateDMY(ot.date) + ' chưa có phân công nào. Đơn TC ' + ot.id + ' muốn đặt giờ kết thúc ' + fmtHour(proposal.proposedEnd) + '.'
-          : 'Áp dụng giờ kết thúc ' + fmtHour(proposal.proposedEnd) + ' cho phân công cuối cùng của ' + hrEmpName(ot.employeeId) + ' ngày ' + fmtDateDMY(ot.date) + ' (hiện tại: ' + (proposal.currentEnd || 'chưa có') + ').'
+          : proposal.type === 'create'
+            ? 'Xếp ' + hrEmpName(ot.employeeId) + ' vào vị trí "' + (proposal.positionName || hrPosName(proposal.positionId)) + '" ngày ' + fmtDateDMY(ot.date) + ' từ ' + fmtHour(proposal.start) + ' đến ' + fmtHour(proposal.end) + ' (theo đơn TC ' + ot.id + ').'
+            : 'Áp dụng giờ kết thúc ' + fmtHour(proposal.proposedEnd) + ' cho phân công cuối cùng của ' + hrEmpName(ot.employeeId) + ' ngày ' + fmtDateDMY(ot.date) + ' (hiện tại: ' + (proposal.currentEnd || 'chưa có') + ').'
     };
 
     const title = document.getElementById('ot-sync-title');
@@ -1614,7 +1771,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       closeOvertimeSyncModal();
       if (typeof renderHrAfterBoardChange === 'function') renderHrAfterBoardChange();
       else renderHrView();
-      showToast('Đã đồng bộ giờ kết thúc tăng ca cho phân công.', 'success');
+      showToast(result.created
+        ? 'Đã xếp vị trí tăng ca vào Bảng bố trí vị trí.'
+        : 'Đã đồng bộ giờ kết thúc tăng ca cho phân công.', 'success');
       return result;
     }
 
@@ -1808,6 +1967,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function renderHrOvertimesTable() {
     const tbody = document.getElementById('hr-ot-body');
     if (!tbody) return;
+    try { ensureOvertimeBackfill(); } catch (e) { /* không chặn render */ }
     const list = state.hrOvertimes || [];
     const counts = {
       all: list.length,
@@ -2619,7 +2779,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
             date: oldDate
           });
           const proposal = overtimeAssignmentProposal(ot);
-          if (proposal && proposal.type === 'update') {
+          if (proposal && (proposal.type === 'update' || proposal.type === 'create')) {
             const applied = applyOvertimeAssignmentSync(ot);
             assignmentChanged = applied.ok;
             if (!applied.ok && applied.reason === 'conflict') {
@@ -2801,10 +2961,16 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     saveHrData(['hrOvertimes']);
     // Dòng công đang chờ "Bổ sung đơn TC" → tự chốt nếu TC đã được phủ đủ
     paySyncOtApproved(o);
-    // Mở modal đồng bộ giờ kết thúc (proposal) — không ghi đè ngay
+    // Tự động xếp vị trí / điền giờ kết thúc khi duyệt (không cần xác nhận thêm);
+    // chỉ mở modal khi xung đột hoặc chưa xác định được phân công.
     const proposal = overtimeAssignmentProposal(o);
-    if (proposal) {
-      openOvertimeSyncModal(o, proposal);
+    let autoApplied = null;
+    if (proposal && (proposal.type === 'update' || proposal.type === 'create')) {
+      autoApplied = applyOvertimeAssignmentSync(o);
+      if (autoApplied.ok) saveHrData(['hrAssignments', 'hrAttendance']);
+    }
+    if (proposal && (!autoApplied || !autoApplied.ok)) {
+      openOvertimeSyncModal(o, autoApplied && autoApplied.proposal ? autoApplied.proposal : proposal);
       showToast('Đã duyệt đơn TC. Cần xác nhận áp dụng giờ kết thúc cho phân công.', 'info');
     }
     renderHrView();
@@ -2934,7 +3100,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         noAssignmentCount++;
         return;
       }
-      if (proposal.type !== 'update') return;
+      if (proposal.type !== 'update' && proposal.type !== 'create') return;
       const applied = applyOvertimeAssignmentSync(latestOt);
       if (applied.ok) {
         assignmentAppliedCount++;
@@ -3192,11 +3358,16 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     amendment.reviewedAt = new Date().toISOString();
     ot.updatedAt = amendment.reviewedAt;
     appendOvertimeAudit(ot, 'amendment_approved', before, overtimeSnapshot(ot), amendment.reason);
-    // Mở modal đồng bộ giờ kết thúc (proposal) — không ghi đè ngay
+    // Tự động xếp vị trí / điền giờ kết thúc khi duyệt điều chỉnh; chỉ mở modal
+    // khi xung đột hoặc chưa xác định được phân công.
     const proposal = overtimeAssignmentProposal(ot);
-    if (restored > 0) saveHrData(['hrAssignments', 'hrAttendance']);
-    if (proposal) {
-      openOvertimeSyncModal(ot, proposal);
+    let autoApplied = null;
+    if (proposal && (proposal.type === 'update' || proposal.type === 'create')) {
+      autoApplied = applyOvertimeAssignmentSync(ot);
+    }
+    if (restored > 0 || (autoApplied && autoApplied.ok)) saveHrData(['hrAssignments', 'hrAttendance']);
+    if (proposal && (!autoApplied || !autoApplied.ok)) {
+      openOvertimeSyncModal(ot, autoApplied && autoApplied.proposal ? autoApplied.proposal : proposal);
       showToast('Đã duyệt điều chỉnh TC. Cần xác nhận áp dụng giờ kết thúc cho phân công.', 'info');
     }
     saveHrData(['hrOvertimes']);
@@ -4246,7 +4417,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   // Tách HC/TC theo PHÚT + xét ngày nghỉ/lễ (ngày nghỉ → toàn bộ giờ = TC)
   function ciSplitForDate(dept, date, startMin, endMin, shiftIdx) {
     const r = hrSplitHoursHCMin(dept, startMin, endMin, shiftIdx, date);
-    if (date && hrIsRestDay(date) && r.hc > 0) return { hc: 0, tc: r.hc + r.tc };
+    if (date && hrIsRestDay(date) && r.hc > 0) return { hc: 0, tc: r.hc + r.tc, nightMin: r.nightMin || 0 };
     return r;
   }
   // Tập NGÀY máy có dữ liệu (để biết ngày nào đã nạp file) — cache theo số bản ghi
@@ -4293,7 +4464,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       endMin = endMin === null ? e : Math.max(endMin, e);
       shifts.add(`${idx}|${ad}`);
     });
-    let hc = 0, tc = 0;
+    let hc = 0, tc = 0, nightMin = 0;
     groups.forEach(g => {
       const ivs = g.ivs.slice().sort((x, y) => x[0] - y[0]);
       const merged = [];
@@ -4304,12 +4475,12 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       });
       merged.forEach(([ms, me]) => {
         const r = hrSplitHoursHCDate(g.ad, date, ciFromMin(ms % 1440), ciFromMin(me % 1440), g.idx);
-        hc += r.hc; tc += r.tc;
+        hc += r.hc; tc += r.tc; nightMin += r.nightMin || 0;
       });
     });
     return {
       assignments: list, hasPlan: list.length > 0, dept: dept0,
-      startMin, endMin, hc, tc,
+      startMin, endMin, hc, tc, nightMin,
       shiftIdx: list.length ? (list[0].shiftIdx || 0) : 0,
       multiShift: shifts.size > 1
     };
@@ -4379,7 +4550,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       return { hasPunch: false, incomplete: true, inMin: 0, outMin: 0, hc: null, tc: null,
         tcRaw: null, workedMin: null, dept, shiftIdx: 0, crossNight: false,
         flags: [], lateMin: 0, earlyOutMin: 0, planStart: 0, nightPair: null, nightOutOfPrev: consumed,
-        inRaw: 0, outRaw: 0 };
+        inRaw: 0, outRaw: 0, nightMin: 0, night: false };
     }
     // ── GIỜ QUẸT THÔ (để đối chiếu / xuất Excel) — trước khi làm tròn mốc 30'
     const inRaw = inMin0, outRaw = outMin0;
@@ -4407,7 +4578,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       if (early >= CI_EARLY_ALLOW_MIN) flags.push('early_punch');
     }
     const incomplete = !outMin0 || !inMin0;
-    let hc = null, tc = null, tcRaw = null, workedMin = null;
+    let hc = null, tc = null, tcRaw = null, workedMin = null, nightMin = 0;
     if (inMin && outMin0) {
       let outMin = outMin0;
       // +1 ngày CHỈ khi giờ ra THÔ nhỏ hơn giờ vào THÔ (ca đêm vắt qua nửa đêm
@@ -4418,12 +4589,15 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         workedMin = outMin - inMin;
         const r = ciSplitForDate(dept, date, inMin, outMin, shiftIdx);
         hc = r.hc; tcRaw = r.tc;
+        const restDay = hrIsRestDay(date);
         // TC tính theo khối 30' — ngày nghỉ/lễ giữ nguyên (đó là ngày công)
-        tc = hrIsRestDay(date) ? r.tc : Math.floor(r.tc / CI_OT_BLOCK_MIN) * CI_OT_BLOCK_MIN;
+        tc = restDay ? r.tc : Math.floor(r.tc / CI_OT_BLOCK_MIN) * CI_OT_BLOCK_MIN;
+        // Phút đêm không được vượt quá TC đã làm tròn (ngày thường); ngày nghỉ giữ nguyên
+        nightMin = restDay ? (r.nightMin || 0) : Math.min(r.nightMin || 0, tc);
       } else {
         // ĐOẠN LÀM VIỆC 0 PHÚT (VD quẹt 06:48–17:30 nhưng bố trí 17:30–19:30):
         // không tính giờ nào cả — KHÔNG để hàm chia giờ phình thành "cả ca".
-        workedMin = 0; hc = 0; tc = 0; tcRaw = 0;
+        workedMin = 0; hc = 0; tc = 0; tcRaw = 0; nightMin = 0;
         flags.push('zero_span');
       }
     }
@@ -4431,6 +4605,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       hasPunch: true, incomplete, inMin, outMin: outMin0,
       inRaw, outRaw,
       hc, tc, tcRaw, workedMin, dept, shiftIdx, crossNight, flags, planStart,
+      nightMin, night: nightMin > 0,
       nightPair: nightPair ? { inMin: nightPair.inMin, outMin: nightPair.outMin, outNextDay: nightPair.outNextDay } : null,
       nightOutOfPrev: consumed,
       lateMin: (plan.hasPlan && inMin0 && plan.startMin) ? Math.max(0, inMin0 - plan.startMin) : 0,
@@ -5803,8 +5978,22 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     });
     list.forEach(r => {
       const a = r.actual || {};
+      const plan = r.plan || {};
       const pr = prMap.get(`${r.employeeId}|${r.date}`) || null;
-      const tc = Number(a.tc) || 0;
+      // NGUỒN GIỜ: ưu tiên giờ máy hợp lệ; nếu chưa có máy thì lấy giờ bố trí
+      // sản xuất tự điền (plan.hc/plan.tc); không có cả hai thì để 0, không bịa số.
+      let hc = 0, tc = 0, hoursSource = 'none', nightMin = 0;
+      if (a.hasPunch && a.hc != null) {
+        hc = Number(a.hc) || 0;
+        tc = Number(a.tc) || 0;
+        nightMin = Number(a.nightMin) || 0;
+        hoursSource = 'machine';
+      } else if (plan.hasPlan) {
+        hc = Number(plan.hc) || 0;
+        tc = Number(plan.tc) || 0;
+        nightMin = Number(plan.nightMin) || 0;
+        hoursSource = 'plan';
+      }
       const approved = Number(r.ot ? r.ot.approvedMin : 0) || 0;
       const done = pr && (pr.status === 'da_chot' || pr.status === 'mien');
       // SỐ HiỆU LỰC = số SỐNG hiện tại + QUYẾT ĐỊNH của dòng xử lý:
@@ -5812,23 +6001,25 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       //  • accept (chỉ theo đơn) / reject_ot / add_ot → tối đa bằng TC đơn đã duyệt
       // Nhờ vậy sửa giờ máy SAU khi chốt vẫn phát hiện được LỆCH (payDriftOfLock).
       let otAccepted = Math.min(tc, approved);
-      if (done) {
+      if (hoursSource !== 'plan' && done) {
         if (pr.action === 'accept') otAccepted = (pr.otMode === 'orderOnly') ? Math.min(tc, approved) : tc;
         else if (pr.action === 'waive') otAccepted = tc;
         else otAccepted = Math.min(tc, approved);
       }
+      // Nguồn 'plan' (chưa có giờ máy) KHÔNG tính TC vượt đơn là "TC Hủy" —
+      // chỉ ghi nhận phần đơn đã duyệt, tránh báo cáo hiện TC Hủy oan.
       const eff = {
-        hc: Number(a.hc) || 0, tc,
+        hc, tc,
         otAcceptedMin: Math.max(0, otAccepted),
-        otRejectedMin: Math.max(0, tc - otAccepted)
+        otRejectedMin: hoursSource === 'plan' ? 0 : Math.max(0, tc - otAccepted)
       };
       const em = hrEmpById(r.employeeId);
-      const has = eff.hc > 0 || eff.tc > 0 || approved > 0 || !!r.leave || a.hasPunch || r.plan.hasPlan;
+      const has = eff.hc > 0 || eff.tc > 0 || approved > 0 || !!r.leave || a.hasPunch || plan.hasPlan;
       if (!has) return;
       const row = {
         employeeId: r.employeeId, employeeName: hrEmpName(r.employeeId), empCode: (em && em.code) || '',
         dept: r.dept || '', date: r.date,
-        hc: eff.hc, tc: eff.tc,
+        hc: eff.hc, tc: eff.tc, hoursSource, nightMin, night: nightMin > 0,
         otApprovedMin: approved, otAcceptedMin: eff.otAcceptedMin, otRejectedMin: eff.otRejectedMin,
         attStatus: r.att || '', verdict: r.verdict || '', note: pr ? (pr.reason || '') : '',
         payStatus: pr ? pr.status : '', payRowId: pr ? pr.id : '', anomalies: (r.anomalies || []).slice()
@@ -5838,7 +6029,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
       const why = [];
       if (pr && pr.status === 'cho_duyet') why.push('Đề nghị xử lý đang CHỜ DUYỆT');
       if (pr && pr.status === 'tu_choi') why.push('Đề nghị xử lý BỊ TỪ CHỐI');
-      if (!done && tc > approved) why.push(`TC vượt đơn ${fmtHm(tc - approved)} chưa có đơn`);
+      if (!done && hoursSource === 'machine' && tc > approved) why.push(`TC vượt đơn ${fmtHm(tc - approved)} chưa có đơn`);
       if (!done && row.anomalies.some(k => ['zero_span', 'too_long', 'out_before_in'].indexOf(k) !== -1)) why.push('Bất thường nặng (vào = ra / >16h / ra trước vào)');
       if (!done && (r.verdict === 'no_out' || r.verdict === 'no_in')) why.push('Thiếu giờ vào/ra');
       if (!done && r.verdict === 'no_punch') why.push('Không quẹt máy (có bố trí)');
@@ -5850,10 +6041,18 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     });
     const totalsMap = new Map();
     rows.forEach(r => {
-      const t = totalsMap.get(r.employeeId) || { employeeId: r.employeeId, employeeName: r.employeeName, empCode: r.empCode, dept: r.dept, days: 0, hcMin: 0, tcMin: 0, otMin: 0, otRejectedMin: 0 };
-      if (r.hc > 0 || r.tc > 0 || r.attStatus === 'work' || r.attStatus === 'leave') t.days += 1;
-      t.hcMin += r.hc; t.tcMin += r.tc; t.otMin += r.otAcceptedMin; t.otRejectedMin += r.otRejectedMin;
+      const t = totalsMap.get(r.employeeId) || { employeeId: r.employeeId, employeeName: r.employeeName, empCode: r.empCode, dept: r.dept, days: 0, hcMin: 0, tcMin: 0, nightMin: 0, otMin: 0, otRejectedMin: 0, missingDays: 0, hoursSource: 'none', _srcSet: new Set() };
+      const countedDay = r.hc > 0 || r.tc > 0 || r.attStatus === 'work' || r.attStatus === 'leave';
+      if (countedDay) t.days += 1;
+      if (r.hoursSource === 'none' && countedDay) { t.missingDays += 1; t._srcSet.add('none'); }
+      if (r.hoursSource && r.hoursSource !== 'none') t._srcSet.add(r.hoursSource);
+      t.hcMin += r.hc; t.tcMin += r.tc; t.nightMin += r.nightMin || 0; t.otMin += r.otAcceptedMin; t.otRejectedMin += r.otRejectedMin;
       totalsMap.set(r.employeeId, t);
+    });
+    totalsMap.forEach(t => {
+      const src = t._srcSet;
+      t.hoursSource = src.size === 0 ? 'none' : (src.size === 1 ? [...src][0] : 'mixed');
+      delete t._srcSet;
     });
     const totals = [...totalsMap.values()].sort((x, y) => String(x.dept).localeCompare(String(y.dept), 'vi') || String(x.employeeName).localeCompare(String(y.employeeName), 'vi'));
     return { month: m, rows, totals, blockers, warns };
@@ -5912,11 +6111,18 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const keyOf = r => `${r.employeeId}|${r.date}`;
     const nowMap = new Map(scan.rows.map(r => [keyOf(r), r]));
     const lockMap = new Map((lock.rows || []).map(r => [keyOf(r), r]));
+    // Bản chốt cũ trước v584 chưa có fallback giờ bố trí: dòng hc=0/tc=0 nay
+    // thành nguồn 'plan' → bỏ qua khác biệt này để không chặn oan bản chốt cũ.
+    const verNum = v => { const mm = /^v?(\d+)/.exec(String(v || '')); return mm ? Number(mm[1]) : 0; };
+    const legacyLock = verNum(lock.appVersion) < 584;
     const changed = [];
     lockMap.forEach((lr, k) => {
       const nr = nowMap.get(k);
       if (!nr) { changed.push({ key: k, employeeName: lr.employeeName, date: lr.date, type: 'missing' }); return; }
       if (lr.hc !== nr.hc || lr.tc !== nr.tc || lr.otAcceptedMin !== nr.otAcceptedMin) {
+        const planFallback = legacyLock && nr.hoursSource === 'plan' &&
+          (Number(lr.hc) || 0) === 0 && (Number(lr.tc) || 0) === 0;
+        if (planFallback) return;
         changed.push({ key: k, employeeName: nr.employeeName, date: nr.date, type: 'value',
           before: { hc: lr.hc, tc: lr.tc, ot: lr.otAcceptedMin }, after: { hc: nr.hc, tc: nr.tc, ot: nr.otAcceptedMin } });
       }
@@ -6292,8 +6498,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     // Dùng ENGINE ghép ca đêm: ngày chỉ có lần quẹt sáng của ca đêm hôm trước
     // KHÔNG phải ngày làm riêng; ca đêm lấy giờ ra từ lần quẹt sáng NGÀY KẾ.
     const act = ciActualSplit(e.id, date);
-    if (!act || !act.hasPunch || act.hc == null) return { hc: 0, tc: 0, worked: false };
-    return { hc: act.hc, tc: act.tc || 0, worked: (act.hc + (act.tc || 0)) > 0 };
+    if (!act || !act.hasPunch || act.hc == null) return { hc: 0, tc: 0, worked: false, nightMin: 0 };
+    return { hc: act.hc, tc: act.tc || 0, worked: (act.hc + (act.tc || 0)) > 0, nightMin: act.nightMin || 0 };
   }
 
 
@@ -6908,6 +7114,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const monthEl = document.getElementById('hr-eval-month');
     if (!monthEl) return;
     if (!/^\d{4}-\d{2}$/.test(monthEl.value || '')) monthEl.value = hrTodayISO().slice(0, 7);
+    const monthLabel = document.getElementById('hr-eval-month-label');
+    if (monthLabel) monthLabel.textContent = `Tháng ${monthEl.value.slice(5, 7)}/${monthEl.value.slice(0, 4)}`;
     const result = computeWorkerEvaluation(monthEl.value);
     const deptSelect = document.getElementById('hr-eval-filter-dept');
     const deptFilter = deptSelect && deptSelect.value ? deptSelect.value : 'all';
@@ -6953,12 +7161,12 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     const renderRow = row => {
       const isMechanical = isHrMechanicalDepartment(row.department);
       const formatEfficiencyNumber = value => Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-      const attendance = `<details class="hr-eval-disclosure"><summary title="Xem chi tiết chuyên cần">` +
+      const attendance = `<details class="hr-eval-disclosure"><summary title="Xem chi tiết chuyên cần"><span class="hr-eval-metric-wrap">` +
         (row.attendanceRate === null
           ? `<span class="hr-eval-badge needs-data">${row.standardDays === 0 ? 'Không có công chuẩn' : 'Chưa có dữ liệu'}</span>`
           : `<strong class="hr-eval-rate">${row.attendanceRate}%</strong>`) +
         (row.unmarked ? ` <span class="hr-eval-badge needs-data">${row.unmarked} chưa chấm</span>` : '') +
-        `</summary><div class="hr-eval-detail-panel"><strong>Chuyên cần</strong>` +
+        `</span></summary><div class="hr-eval-detail-panel"><strong>Chuyên cần</strong>` +
         `<p>${row.workedStandardDays} ngày đi làm trong lịch chuẩn / ${row.standardDays} công chuẩn · ${row.workedRestDays} ngày làm vào ngày nghỉ</p>` +
         `<p>${row.leave} nghỉ có phép · ${row.absent} vắng (chưa xác định phép) · ${row.unmarked} chưa chấm</p>` +
         `<p>Công chuẩn tính theo lịch cả tháng, trong thời gian làm việc của nhân viên; ngày làm vào ngày nghỉ không tính vào chuyên cần. Ngày chưa chấm được đếm đến hôm nay, kể cả ngày nghỉ. Kết quả tháng hiện tại là tạm thời.</p>` +
@@ -6988,9 +7196,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
           ).join('')}</ul>`
         : '';
       const efficiency = isMechanical
-        ? `<details class="hr-eval-disclosure"><summary title="Xem công việc Cơ Điện"><strong>${row.assignedTasks} việc</strong> · ${row.verifiedTasks} nghiệm thu</summary>` +
+        ? `<details class="hr-eval-disclosure"><summary title="Xem công việc Cơ Điện"><span class="hr-eval-metric-wrap"><strong>${row.assignedTasks} việc</strong> · ${row.verifiedTasks} nghiệm thu</span></summary>` +
           `<div class="hr-eval-detail-panel"><strong>Công việc Cơ Điện</strong><p>${row.inProgressTasks} đang xử lý · ${row.completedTasks} hoàn thành/đã nghiệm thu</p>${verifiedMetrics}${recurrenceMetrics}${taskDetails}</div></details>`
-        : `<details class="hr-eval-disclosure"><summary title="Xem chi tiết hiệu suất tham chiếu và cảnh báo phân công">` +
+        : `<details class="hr-eval-disclosure"><summary title="Xem chi tiết hiệu suất tham chiếu và cảnh báo phân công"><span class="hr-eval-metric-wrap">` +
           (row.stageEfficiency === null
             ? `<span class="hr-eval-badge needs-data">Chưa đủ dữ liệu hiệu suất</span>`
             : `<span class="hr-eval-badge has-data">${formatEfficiencyNumber(row.stageEfficiency)}% công đoạn</span>` +
@@ -6999,7 +7207,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
           (row.stageEfficiencyOverlapCount > 0 ? `<span class="hr-eval-badge needs-data" title="Mở chi tiết để xem ngày và phân công bị trùng">Có lịch trùng (${row.stageEfficiencyOverlapCount})</span>` : '') +
           (row.stageEfficiencyUnmatchedCount ? `<span class="hr-eval-badge needs-data" title="Mở chi tiết để xem vị trí/giờ chưa nhận diện">Có phân công chưa xác định (${row.stageEfficiencyUnmatchedCount})</span>` : '') +
           (row.stageEfficiencyTieMissing ? '<span class="hr-eval-badge needs-data">Chưa đủ dữ liệu so sánh</span>' : '') +
-          `</summary><div class="hr-eval-detail-panel"><strong>Hiệu suất tham chiếu</strong>` +
+          `</span></summary><div class="hr-eval-detail-panel"><strong>Hiệu suất tham chiếu</strong>` +
           (row.stageEfficiencyDetails.length
             ? row.stageEfficiencyDetails.map(stage => `<p><strong>${escapeHTML(stage.label)}</strong>${stage.selected ? (hasAssignmentIssues ? ' · nhiều giờ nhất trong dữ liệu nhận diện' : ' · công đoạn chính') : row.stageEfficiencyDetails.length > 1 ? ' · đồng giờ' : ' · nhiều giờ nhất trong dữ liệu nhận diện'}: ${stage.efficiency === null ? 'chưa đủ dữ liệu hiệu suất' : formatEfficiencyNumber(stage.efficiency) + '%'}; ${formatEfficiencyNumber(stage.validHours)} / ${formatEfficiencyNumber(stage.assignedHours)} giờ phân công có hiệu suất · độ phủ ${stage.coverageRate === null ? '—' : formatEfficiencyNumber(stage.coverageRate) + '%'}.${stage.estimatedHours > 0 ? ` ${formatEfficiencyNumber(stage.estimatedHours)} giờ dùng sản lượng quy đổi/ước tính.` : ''}${stage.rawEfficiency !== null && row.stageEfficiencyDetails.length > 1 ? ` Tỷ lệ trước làm tròn: ${stage.rawEfficiency.toLocaleString('vi-VN', { maximumFractionDigits: 12 })}%.` : ''}</p>`).join('')
             : '<p>Không đủ phân công có công đoạn và giờ được nhận diện để xác định công đoạn chính.</p>') +
@@ -8647,9 +8855,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
 
   function hrSplitAssignmentHoursDate(a, date, schedule) {
     const interval = schedule?.intervals.get(a.id) || hrAssignmentInterval(a, schedule?.endById.get(a.id));
-    if (interval.endMin <= interval.startMin) return { hc: 0, tc: 0 };
+    if (interval.endMin <= interval.startMin) return { hc: 0, tc: 0, nightMin: 0 };
     const r = hrSplitHoursHCMin(a.department || hrEmpDept(a.employeeId), interval.startMin, interval.endMin, a.shiftIdx || 0, date);
-    if (date && hrIsRestDay(date) && r.hc > 0) return { hc: 0, tc: r.hc + r.tc };
+    if (date && hrIsRestDay(date) && r.hc > 0) return { hc: 0, tc: r.hc + r.tc, nightMin: r.nightMin || 0 };
     return r;
   }
 
@@ -8712,6 +8920,13 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
     // KHÔNG còn `e === s` (đoạn làm việc 0 phút từng bị phình thành cả ca →
     // "HC 9h · TC 13h30" cho người vào muộn hơn cả giờ bắt đầu bố trí).
     if (!e) e = rEnd;
+    // Ca đêm vắt qua nửa đêm: mốc phút sau nửa đêm (VD 00:30 = 30) phải
+    // chuẩn hoá vào khung ca [rStart, rEnd) (VD 1140–1860) — chỉ cộng 1 lần,
+    // mốc đã >= rStart giữ nguyên (tránh cộng kép).
+    if (cfg.type === 'lamca' && rEnd > 1440) {
+      if (s < rStart) s += 1440;
+      if (e < rStart) e += 1440;
+    }
     if (e <= s) e += 1440;        // làm qua nửa đêm
 
     // Các cửa sổ giờ HC (hành chính: từng buổi, đã loại nghỉ trưa)
@@ -8761,9 +8976,17 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
         });
       }
     }
+    // CA ĐÊM (khung ca vắt qua nửa đêm, endMin > 1440): toàn bộ giờ làm tính TC,
+    // phần nằm trong khung ca (đã trừ nghỉ) lưu riêng vào nightMin để sau này
+    // tính lương đêm 130% (khác TC ngày 150%). Giờ ngoài khung ca vẫn là TC ngày.
+    if (cfg.type === 'lamca' && rEnd > 1440) {
+      const nightMin = hc;
+      const tc = Math.max(0, (e - s) - gap);
+      return { hc: 0, tc, nightMin };
+    }
     // TC = phần còn lại của giờ làm ngoài HC và ngoài nghỉ
     //     (= làm trước giờ vào / sau giờ ra của ca chuẩn)
-    return { hc, tc: Math.max(0, (e - s) - hc - gap) };
+    return { hc, tc: Math.max(0, (e - s) - hc - gap), nightMin: 0 };
   }
 
   // ─── LỊCH LÀM VIỆC THEO THÁNG (ngày nghỉ / lễ) ──────────────────
@@ -8803,7 +9026,7 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — đọc f
   function hrSplitHoursHCDate(dept, date, start, end, shiftIdx) {
     // PHAI truyen date → lay cau hinh co hieu luc NGAY DO (moc hieu luc)
     const r = hrSplitHoursHC(dept, start, end, shiftIdx, date);
-    if (date && hrIsRestDay(date) && r.hc > 0) return { hc: 0, tc: r.hc + r.tc };
+    if (date && hrIsRestDay(date) && r.hc > 0) return { hc: 0, tc: r.hc + r.tc, nightMin: r.nightMin || 0 };
     return r;
   }
 
@@ -10834,6 +11057,9 @@ export {
   overtimeCanRequestAmendment,
   overtimeCanProcessOvertimeActor,
   overtimeAssignmentProposal,
+  overtimeAssignmentCreateProposal,
+  overtimeBackfillCandidates,
+  backfillOvertimeAssignments,
   overtimeRestoreAssignment,
   overtimeResetAssignmentsToShiftEnd,
   applyOvertimeAssignmentSync,

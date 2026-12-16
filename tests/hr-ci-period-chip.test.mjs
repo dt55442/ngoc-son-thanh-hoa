@@ -313,8 +313,11 @@ check('F8. Dòng có data-ci-row + ô Ngày/Tên bấm được + giờ máy m�
   hrSrc.includes('data-ci-open-pay="1"'));
 check('F9. Chip là BUTTON (không còn span tĩnh) + có aria-pressed',
   hrSrc.includes('data-ci-chip="${d.key}"') && hrSrc.includes('aria-pressed='));
-check('F10. Cache + APP_VERSION = v564',
-  swSrc.includes("nha-may-ngoc-son-v564") && stateSrc.includes("'v564'"));
+check('F10. Cache hợp lệ và khớp APP_VERSION', (() => {
+  const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
+  const a = (stateSrc.match(/APP_VERSION = '(v\d+)'/) || [])[1];
+  return !!s && !!a && s === a;
+})());
 check('F11. Modal bulk ghi rõ KỲ (ngày/tuần/tháng) chứ không chỉ tháng',
   idxHtml.includes('KỲ đang xem') && hrSrc.includes('plan.range && plan.range.label'));
 

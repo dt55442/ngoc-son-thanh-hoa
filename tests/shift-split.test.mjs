@@ -249,8 +249,8 @@ state.x1Rates = { catOng: { '2026-10': 500 } };
 x2.renderX1CatOngCard();
 const x1Html = els.get('x1-cat-ong-day-cards').innerHTML;
 check('F1: thẻ ngày Xưởng 1 có khối theo ca', x1Html.includes('class="x2-shift-rows"'));
-check('F2: người + giờ từng ca theo bộ phận Xưởng 1 (10h30 · 5h30 HC)',
-  x1Html.includes('Lê Văn C') && x1Html.includes('Phạm Thị D') && x1Html.includes('10,5h HC') && x1Html.includes('5,5h HC'));
+check('F2: người + giờ từng ca theo bộ phận Xưởng 1 (10h30 HC · ca đêm 5h30 TC)',
+  x1Html.includes('Lê Văn C') && x1Html.includes('Phạm Thị D') && x1Html.includes('10,5h HC') && x1Html.includes('5,5h TC'));
 
 // ═══ G. ÉP VÁN (thẻ trong tab Công Đoạn SX) ═════════════════════════════
 const press = await import('../js/press.js');
@@ -270,8 +270,8 @@ state.x2EpVanRates = { '2026-10': 1 };
 press.renderX2EpVanDayCards();
 const pvHtml = els.get('x2-epv-day-cards').innerHTML;
 check('G1: thẻ ngày Ép Ván có khối theo ca (m³/h)', pvHtml.includes('class="x2-shift-rows"') && pvHtml.includes('Ép ván'));
-check('G2: người + giờ từng ca của Ép Ván',
-  pvHtml.includes('10,5h HC') && pvHtml.includes('5,5h HC') && pvHtml.includes('Lê Văn C') && pvHtml.includes('Phạm Thị D'));
+check('G2: người + giờ từng ca của Ép Ván (ca đêm = TC)',
+  pvHtml.includes('10,5h HC') && pvHtml.includes('5,5h TC') && pvHtml.includes('Lê Văn C') && pvHtml.includes('Phạm Thị D'));
 
 // ═══ H. QC — KIỂM SAU SẢN XUẤT ══════════════════════════════════════════
 const qcf = await import('../js/qc-final.js');
@@ -288,8 +288,8 @@ state.qcFinalRates = { '2026-10': { van: 20, thanh: 100 } };
 qcf.renderQcFinalTable();
 const qcfHtml = els.get('qcf-day-cards').innerHTML;
 check('H1: thẻ ngày QC có khối theo ca', qcfHtml.includes('class="x2-shift-rows"'));
-check('H2: người + giờ từng ca của QC (10h30 · 5h30 HC)',
-  qcfHtml.includes('10,5h HC') && qcfHtml.includes('5,5h HC') && qcfHtml.includes('Lê Văn C'));
+check('H2: người + giờ từng ca của QC (10h30 HC · ca đêm 5h30 TC)',
+  qcfHtml.includes('10,5h HC') && qcfHtml.includes('5,5h TC') && qcfHtml.includes('Lê Văn C'));
 
 // ═══ I. CẤU TRÚC (styles / sw / js) ═════════════════════════════════════
 const cssSrc = fs.readFileSync('styles.css', 'utf8');
@@ -337,8 +337,8 @@ document.getElementById('x2-cn-shift').value = '1';          // CA ĐÊM
 x2.handleXuong2ChonNanSubmit({ preventDefault(){} });
 const cnShiftRec = (state.xuong2ChonNanThoRecords || []).find(r => r.date === DAY && r.shiftIdx === 1);
 check('J1: lưu lượt Chọn Nan có ghi CA → bản ghi lưu shiftIdx = 1', !!cnShiftRec && cnShiftRec.shiftIdx === 1);
-check('J2: SNAPSHOT giờ của lượt = CHỈ ca đêm (5h30 HC · 0h TC, không cộng ca ngày)',
-  cnShiftRec && Math.abs(Number(cnShiftRec.workHoursHC) - 5.5) < 1e-9 && Math.abs(Number(cnShiftRec.workHoursTC)) < 1e-9);
+check('J2: SNAPSHOT giờ của lượt = CHỈ ca đêm (0h HC · 5h30 TC, không cộng ca ngày)',
+  cnShiftRec && Math.abs(Number(cnShiftRec.workHoursHC)) < 1e-9 && Math.abs(Number(cnShiftRec.workHoursTC) - 5.5) < 1e-9);
 check('J3: SNAPSHOT người của lượt = CHỈ người ca đêm', cnShiftRec && cnShiftRec.worker === 'Trần Thị B');
 
 // ── J4. THẺ NGÀY TÁCH THEO (NGÀY, CA) + CHIP SO SÁNH ─────────────────────

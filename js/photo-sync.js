@@ -14,6 +14,7 @@
 // Hàng đợi KHÔNG lên mây (là "hộp thư đi" của MÁY này) — như STORAGE_KEY_PV_CHART_MODE.
 // ═══════════════════════════════════════════════════════════
 import { canPushToCloud, fbDb, isFirebaseOnline } from './cloud.js';
+import { viewerPreviewModeOf } from './auth.js';
 import { allThumbIds, getThumbDataURL, getThumbURL, putThumb } from './photo-store.js';
 import { STORAGE_KEY_PHOTO_QUEUE, STORAGE_KEY_PHOTO_UPLOADED, state } from './state.js';
 import { showToast } from './utils.js';
@@ -251,6 +252,9 @@ let photoSyncRunning = false;
 function photoSyncRunningNow() { return photoSyncRunning; }
 
 async function photoSyncRun() {
+  if (viewerPreviewModeOf()) {
+    return { pushed: 0, deleted: 0, skipped: 0, remaining: photoQueueCount(state.photoQueue), blocked: true };
+  }
   photoSyncRunning = true;
   try {
     const res = await photoPushBatch(fbDb, state.photoQueue, {
@@ -274,6 +278,7 @@ async function photoSyncRun() {
 // Chưa đủ điều kiện → KHÔNG hẹn lại (tránh timer treo khi test); việc đẩy sẽ
 // được kích lại khi: thêm/xóa ảnh · có mạng · rời trang · vừa đăng nhập.
 function photoSyncKick() {
+  if (viewerPreviewModeOf()) return Promise.resolve({ blocked: true, remaining: photoQueueCount(state.photoQueue) });
   if (photoSyncRunning) return Promise.resolve({ skippedRun: true });
   if (!isFirebaseOnline() || !canPushToCloud()) return Promise.resolve({ blocked: true, remaining: photoQueueCount(state.photoQueue) });
   if (!photoQueueCount(state.photoQueue)) return Promise.resolve({ remaining: 0 });
@@ -282,6 +287,10 @@ function photoSyncKick() {
 
 // Nút "Đồng Bộ Ảnh Ngay" — đẩy rồi báo kết quả cho người dùng
 async function photoSyncNow() {
+  if (viewerPreviewModeOf()) {
+    showToast('Chế độ Viewer: ảnh chỉ lưu nháp trên máy, không đồng bộ mây.', 'info');
+    return;
+  }
   const before = photoQueueCount(state.photoQueue);
   if (!before) { showToast('Không có ảnh nào đang chờ đồng bộ.', 'info'); return; }
   if (!isFirebaseOnline()) { showToast('Đang offline — ảnh sẽ đồng bộ khi có mạng.', 'info'); return; }

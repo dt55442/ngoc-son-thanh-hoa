@@ -139,13 +139,19 @@ backing.set('bamboo_tracker_autobackup_v1', JSON.stringify([
   { ts: '2026-11-17T03:00:00Z', reason: 'R2', data: 'q'.repeat(400) },
   { ts: '2026-11-16T03:00:00Z', reason: 'R1', data: 'q'.repeat(400) },
 ]));
+// confirm bị chặn/auto-cancel trong viewer → nút vẫn phải chạy trực tiếp.
 confirmYes = false;
-check('G1: người dùng từ chối confirm → không dọn', sa.runStorageAuditAction('autobackup') === 0 && JSON.parse(backing.get('bamboo_tracker_autobackup_v1')).length === 2);
-confirmYes = true;
 toasts = [];
-const freedG = sa.runStorageAuditAction('autobackup');
-check('G2: chạy dọn — giải phóng > 0 + còn đúng 1 bản', freedG > 0 && JSON.parse(backing.get('bamboo_tracker_autobackup_v1')).length === 1);
+const freedG1 = sa.runStorageAuditAction('autobackup');
+check('G1: bấm nút chạy trực tiếp không cần confirm → freed > 0 + còn đúng 1 bản',
+  freedG1 > 0 && JSON.parse(backing.get('bamboo_tracker_autobackup_v1')).length === 1);
+const freedG2 = sa.runStorageAuditAction('autobackup');
+check('G2: chạy lại khi đã gọn → freed = 0, không lỗi', freedG2 === 0);
+check('G2b: freed = 0 vẫn có thông điệp toast (không im lặng)',
+  fs.readFileSync(new URL('../js/storage-audit.js', import.meta.url), 'utf8').includes('Không có gì cần dọn ở mục này'));
 check('G3: act lạ → trả 0 an toàn', sa.runStorageAuditAction('khong-ton-tai') === 0);
+const auditSrc = fs.readFileSync(new URL('../js/storage-audit.js', import.meta.url), 'utf8');
+check('G3b: module không còn confirm(def.warn)', !auditSrc.includes('confirm(def.warn)') && !/if\s*\(\s*!?\s*confirm\s*\(/.test(auditSrc));
 const body = document.getElementById('sa-body');
 sa.renderStorageAudit();
 check('G4: render tổng + bảng + 5 nút dọn + dặn sao lưu + ghi chú hạn mức',
@@ -172,22 +178,46 @@ check('H1: index.html có nút menu (admin-only) + modal + các id cần thiết
   && idx.includes('id="modal-storage-audit"') && idx.includes('id="btn-close-storage-audit"')
   && idx.includes('id="btn-sa-refresh"') && idx.includes('id="btn-sa-ok"'));
 check('H2: modal nằm cấp trang (sau modal-pending-list)', idx.indexOf('id="modal-pending-list"') < idx.indexOf('id="modal-storage-audit"'));
-check('H3: events.js import + wire mở/đóng/đo lại/nút dọn/Esc',
+check('H3: events.js import + wire mở/đóng/đo lại/Esc + delegation trên overlay tĩnh',
   ev.includes("from './storage-audit.js'")
   && /safeOn\('btn-storage-audit', 'click', \(\) => openStorageAudit\(\)\)/.test(ev)
   && ev.includes("safeOn('btn-sa-refresh', 'click', () => renderStorageAudit())")
-  && /safeOn\('sa-actions', 'click'/.test(ev)
-  && ev.includes("getAttribute('data-sa-act')")
+  && ev.includes("safeOn('btn-close-storage-audit', 'click', () => closeStorageAudit())")
+  && ev.includes("safeOn('btn-sa-ok', 'click', () => closeStorageAudit())")
   && ev.includes("if (e.key === 'Escape') closeStorageAudit()"));
+check('H3b: KHÔNG còn safeOn gắn vào phần tử động #sa-actions/#btn-sa-persistent',
+  !/safeOn\('sa-actions', 'click'/.test(ev)
+  && !/safeOn\('btn-sa-persistent', 'click'/.test(ev));
+check('H3c: delegation trên overlay #modal-storage-audit xử lý [data-sa-act] + #btn-sa-persistent',
+  (() => {
+    const i = ev.indexOf("getElementById('modal-storage-audit')");
+    if (i === -1) return false;
+    const block = ev.slice(i, i + 1200);
+    return /addEventListener\('click'/.test(block)
+      && block.includes("closest('[data-sa-act]')")
+      && block.includes("getAttribute('data-sa-act')")
+      && block.includes('runStorageAuditAction(')
+      && block.includes("closest('#btn-sa-persistent')")
+      && block.includes('requestPersistentStorageFromAudit()');
+  })());
+check('H3d: runStorageAuditAction luôn toast + render lại kể cả freed=0',
+  (() => {
+    const src = fs.readFileSync(new URL('../js/storage-audit.js', import.meta.url), 'utf8');
+    const fnStart = src.indexOf('export function runStorageAuditAction');
+    if (fnStart === -1) return false;
+    const fn = src.slice(fnStart, fnStart + 900);
+    return /showToast\(msg/.test(fn) && /renderStorageAudit\(\)/.test(fn)
+      && /freed > 0 \? 'success' : 'info'/.test(fn);
+  })());
 check('H4: sw.js có js/storage-audit.js trong APP_SHELL', sw.includes("'./js/storage-audit.js'"));
 const cssAt = css.indexOf('.sa-card {');
 check('H5: khối CSS .sa-* đặt CUỐI file + depth 0 (không lọt vào @media)',
   cssAt > 0 && css.indexOf('.sa-card {') === cssAt // lần ĐẦU tiên xuất hiện chính là khối CUỐI file
   && (() => { let d = 0; for (const ch of css.slice(0, cssAt)) { if (ch === '{') d++; else if (ch === '}') d--; } return d === 0; })()
   && css.slice(cssAt).includes('.sa-act-btn'));
-const swVer = /nha-may-ngoc-son-v(\d+)/.exec(sw);
-const appVer = /APP_VERSION = 'v(\d+)'/.exec(stateSrc);
-check('H6: cache sw.js khớp APP_VERSION (v564)', swVer && appVer && swVer[1] === appVer[1] && swVer[1] === '564');
+const swVer = /CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/.exec(sw);
+const appVer = /APP_VERSION = '(v\d+)'/.exec(stateSrc);
+check('H6: cache sw.js hợp lệ và khớp APP_VERSION', !!swVer && !!appVer && swVer[1] === appVer[1]);
 
 console.log('\n───────────────────────────');
 console.log('STORAGE-AUDIT: ' + pass + ' PASS, ' + fail + ' FAIL');

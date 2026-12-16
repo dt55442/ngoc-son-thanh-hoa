@@ -63,10 +63,10 @@ function check(name, cond) { if (cond) { pass++; console.log('PASS — ' + name)
 
 
 // ─── Dữ liệu giả lập ────────────────────────────────────────────
-const { state, STORAGE_KEY_HR_SHIFTS, STORAGE_KEY_HR_ASSIGN } = await import('../js/state.js');
+const { state, STORAGE_KEY_HR_SHIFTS, STORAGE_KEY_HR_ASSIGN, APP_VERSION } = await import('../js/state.js');
 const hr = await import('../js/hr.js');
 const cloud = await import('../js/cloud.js');
-cloud.setReleaseMetadata({ checked: true, approved: true, buildId: 'v533', status: 'approved' });
+cloud.setReleaseMetadata({ checked: true, approved: true, buildId: APP_VERSION, status: 'approved' });
 
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
 state.hrEmployees = [
@@ -294,13 +294,13 @@ check('HC/TC: làm ca 07:00–20:30 -> HC 10h30 (12h − 1h30 nghỉ mặc đị
   const r = hr.hrSplitHoursHC('Xưởng 2', '07:00', '20:30', 0);
   return r.hc === 630 && r.tc === 90;
 })());
-check('HC/TC: ca đêm 19:00–07:00 (qua đêm) -> HC 11h (12h − 1h nghỉ mặc định), TC 0', (() => {
+check('HC/TC: ca đêm 19:00–07:00 (qua đêm) -> HC 0, TC 11h (12h − 1h nghỉ mặc định), nightMin 11h', (() => {
   const r = hr.hrSplitHoursHC('Xưởng 2', '19:00', '07:00', 1);
-  return r.hc === 660 && r.tc === 0;
+  return r.hc === 0 && r.tc === 660 && r.nightMin === 660;
 })());
-check('HC/TC: ca đêm để TRỐNG giờ ra = HẾT CA -> HC 11h (KHÔNG còn đoán 8h)', (() => {
+check('HC/TC: ca đêm để TRỐNG giờ ra = HẾT CA -> HC 0, TC 11h, nightMin 11h (KHÔNG còn đoán 8h)', (() => {
   const r = hr.hrSplitHoursHC('Xưởng 2', '19:00', '', 1);
-  return r.hc === 660 && r.tc === 0;
+  return r.hc === 0 && r.tc === 660 && r.nightMin === 660;
 })());
 state.hrShifts = [];
 
@@ -471,10 +471,10 @@ submitDynamicAssignment('2030-05-13', 'px2', '19:00', '', 1);
 submitDynamicAssignment('2030-05-13', 'pkh2', '01:00', '02:00', 1);
 const nightTimes = hr.hrAssignTimesOf('empA', '2030-05-13');
 check('CHAIN: ca đêm sắp xếp 19:00 trước 01:00 và nối giờ qua nửa đêm', nightTimes.length === 2 && nightTimes[0].start === '19:00' && nightTimes[0].end === '01:00' && nightTimes[1].start === '01:00');
-check('CHAIN: ca đêm qua nửa đêm tính HC đúng, không bị nhầm sang ngày khác', (() => {
+check('CHAIN: ca đêm qua nửa đêm tính TC/nightMin đúng, không bị nhầm sang ngày khác', (() => {
   const first = hr.hrSplitHoursHC('Xưởng 2', '19:00', '01:00', 1);
   const second = hr.hrSplitHoursHC('Xưởng 2', '01:00', '02:00', 1);
-  return first.hc === 330 && second.hc === 30 && first.tc === 0 && second.tc === 0;
+  return first.hc === 0 && second.hc === 0 && first.tc === 330 && second.tc === 30 && first.nightMin === 330 && second.nightMin === 30;
 })());
 
 // ─── L. CẢNH BÁO NHÂN VIÊN CHƯA ĐƯỢC BỐ TRÍ ───────────────────

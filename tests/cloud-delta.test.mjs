@@ -75,7 +75,7 @@ global.fetch = async () => ({ ok: false, status: 0, statusText: 'offline-stub', 
 
 // ─── IMPORT MODULES (sau khi stub xong) ───────────────────────────
 const cloud = await import('../js/cloud.js');
-const { state } = await import('../js/state.js');
+const { state, APP_VERSION } = await import('../js/state.js');
 
 // ─── KHUNG CHẠY TEST ──────────────────────────────────────────────
 let pass = 0, fail = 0;
@@ -142,7 +142,7 @@ function check(name, cond) {
 // ─── C. HÀNH VI THOÁT NHANH / VẪN GỘP ─────────────────────────────
 {
   const previousRelease = cloud.releaseMismatchInfo();
-  cloud.setReleaseMetadata({ checked:true, approved:true, buildId:'v561', schemaVersion:1, status:'approved' });
+  cloud.setReleaseMetadata({ checked:true, approved:true, buildId:APP_VERSION, schemaVersion:1, status:'approved' });
   state.pressRecords = [{ id: 'L1', qty: 1, updatedAt: '2020-01-01T00:00:00.000Z' }];
   const snap = cloud.collectCloudPayload();
   const dh = cloud.domainHashes(snap);

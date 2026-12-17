@@ -60,7 +60,7 @@
   </style>
 
   <!-- CSS Style -->
-  <link rel="stylesheet" href="styles-ac2376f4eb.css">
+  <link rel="stylesheet" href="styles-e39e82056a.css">
 </head>
 <body data-theme="night" data-fx="normal" data-frame="original">
   <!-- Áp GIAO DIỆN TRƯỚC PAINT ĐẦU TIÊN — hết chớp giao diện sáng cũ khi reload:
@@ -104,7 +104,7 @@
   <div class="tre-loading" id="tre-loading-overlay" role="status" aria-live="polite">
     <div class="tre-loading-card" id="tre-loading-card">
       <!-- CẢNH = SPRITE 18 FRAME 640×360 (icons/loading/tre-sprite.png, 6 cột × 3 dòng)
-           — do make-loading-sprite.cjs ghép từ 3 sheet AI (nông dân · tre · hiệu ứng).
+           — do scripts/make-loading-sprite.cjs ghép từ 3 sheet AI (nông dân · tre · hiệu ứng).
            CSS styles.css chạy 2 pha: treChop (frame 1–13) → treFall (14–18, .is-fall). -->
       <div class="tre-scene" id="tre-loading-scene" aria-hidden="true"></div>
       <div class="tre-loading-status">
@@ -2202,7 +2202,7 @@
                 <div class="form-group" style="flex:2; min-width:270px;">
                   <label for="x2-cv-source">Đầu Vào — Ván thô / Thành phẩm / Loại/Lỗi (chỉ sản phẩm đơn vị Tấm) <span class="required">*</span></label>
                   <select id="x2-cv-source" required></select>
-                  <small style="color:var(--text-muted);"><strong>Cắt:</strong> Ván thô + Thành phẩm lũy kế đã trừ phần đã Cắt/Xẻ. <strong>Xẻ:</strong> chỉ sản phẩm/biến thể đơn vị Tấm ở Ép Ván hoặc Loại/Lỗi sau kiểm sản xuất; không nhận đơn vị Thanh.</small>
+                  <small style="color:var(--text-muted);"><strong>Cắt:</strong> Ván thô + Thành phẩm lũy kế đã trừ phần đã Cắt/Xẻ (Loại/Lỗi chỉ áp dụng cho Xẻ thanh). <strong>Xẻ:</strong> chỉ sản phẩm/biến thể đơn vị Tấm ở Ép Ván hoặc Loại/Lỗi sau kiểm sản xuất; không nhận đơn vị Thanh.</small>
                 </div>
                 <div class="form-group" style="flex:1;">
                   <label for="x2-cv-qty">Số Lượng Tấm Vào <span class="required">*</span></label>
@@ -2295,14 +2295,14 @@
               <!-- HÀNG 2: ĐẦU VÀO (ván ở Ép Ván lũy kế) + SỐ LƯỢNG (tấm) -->
               <div class="x2-form-row">
                 <div class="form-group" style="flex:2; min-width:270px;">
-                  <label for="x2-bv-source">Đầu Vào — Ván ở Ép Ván (lũy kế) <span class="required">*</span></label>
+                  <label for="x2-bv-source">Đầu Vào — Ván Ép Ván / Thanh từ Xẻ thanh (lũy kế) <span class="required">*</span></label>
                   <select id="x2-bv-source" required></select>
-                  <small style="color:var(--text-muted);">2 nhóm RIÊNG: <strong>Ván thô</strong> + <strong>Thành phẩm</strong> lũy kế — ĐÃ trừ phần đã Bào/Chà (sổ riêng của thẻ này), hết hàng tự ẩn.</small>
+                  <small style="color:var(--text-muted);">3 nhóm RIÊNG: <strong>Ván thô</strong> + <strong>Thành phẩm</strong> + <strong>Thanh từ Xẻ thanh</strong> lũy kế — ĐÃ trừ phần đã Bào/Chà (sổ riêng của thẻ này), hết hàng tự ẩn.</small>
                 </div>
                 <div class="form-group" style="flex:1;">
-                  <label for="x2-bv-qty">Số Lượng Ván Vào (tấm) <span class="required">*</span></label>
+                  <label for="x2-bv-qty">Số Lượng Vào (tấm/thanh) <span class="required">*</span></label>
                   <input type="number" id="x2-bv-qty" min="0" step="1" placeholder="VD: 24">
-                  <small style="color:var(--text-muted);">= số tấm Bào / Chà trong lượt này (không vượt tồn ván lũy kế).</small>
+                  <small style="color:var(--text-muted);">= số tấm/thanh Bào / Chà trong lượt này (không vượt tồn lũy kế).</small>
                 </div>
               </div>
               <!-- Ô TỰ TÍNH -->
@@ -7932,6 +7932,13 @@
           <label for="export-x2-source"><i data-lucide="database"></i> Vùng dữ liệu (theo thẻ đang mở)</label>
           <select id="export-x2-source"></select>
         </div>
+        <div class="form-group">
+          <label for="export-x2-variant"><i data-lucide="list"></i> Dạng xuất</label>
+          <select id="export-x2-variant">
+            <option value="detail">Chi tiết (từng lượt)</option>
+            <option value="summary">Tóm tắt (theo ngày)</option>
+          </select>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
           <div class="form-group">
             <label for="export-x2-from">Từ ngày</label>
@@ -8170,7 +8177,7 @@
 
   <!-- App Script -->
   <script defer src="firebase-config.js"></script>
-  <script type="module" src="assets/main-EW5WPQBS.js"></script>
+  <script type="module" src="assets/main-M5FXQW5I.js"></script>
 
   <!-- BOOT WATCHDOG: phát hiện lỗi nạp (mở trực tiếp file:// hoặc cache/SW cũ chặn module) -->
   <script>

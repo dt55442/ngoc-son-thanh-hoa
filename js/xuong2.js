@@ -28,8 +28,8 @@ import { logDataChange } from './history.js';
 import { hrAssignmentsOf, hrEmpById, hrPosById, hrShiftCfg, hrSplitHoursHCDate, hrAssignmentInterval } from './hr.js';
 import { renderAll } from './main.js'; // vẽ lại toàn bộ (Kanban cột Kho ẩn lô hết) — dùng lúc chạy
 import { materialWeekLabel } from './materials.js';
-import { pressRecordWeek, pressVolumeTotalOf, renderX2EpVanCard } from './press.js';
-import { rateNanUse } from './planning.js';
+import { pressRecordWeek, pressVolumeTotalOf, renderX2EpVanCard, pressRecordDateOf, pressDateISOOf, isoWeekStartDate, pressFinishedStockPool } from './press.js';
+import { rateNanUse, rateUnit } from './planning.js';
 import { supplierKey } from './suppliers.js';
 import { STORAGE_KEY_XUONG2_BAO_THO, STORAGE_KEY_XUONG2_BAO_TINH, STORAGE_KEY_XUONG2_BULLIG, STORAGE_KEY_XUONG2_BO_ONG, STORAGE_KEY_XUONG2_BOLUONG, STORAGE_KEY_XUONG2_CHON_NAN, STORAGE_KEY_XUONG2_CUTS, STORAGE_KEY_XUONG2_CAT_VAN, STORAGE_KEY_XUONG2_BAO_VAN, STORAGE_KEY_XUONG2_HO_TRO, STORAGE_KEY_X2_BAO_THO_RATE, STORAGE_KEY_X2_BAO_TINH_RATE, STORAGE_KEY_X2_BULLIG_RATE, STORAGE_KEY_X2_CAT_VAN_RATE, STORAGE_KEY_X2_CAT_VAN_SPAN, STORAGE_KEY_X2_BAO_VAN_RATE, STORAGE_KEY_X2_BAO_VAN_SPAN, STORAGE_KEY_X2_BO_ONG_RATE, STORAGE_KEY_X2_BOLUONG_RATE, STORAGE_KEY_X2_CAP_RATE, STORAGE_KEY_X2_CHON_NAN_RATE, STORAGE_KEY_X2_KANBAN_COLLAPSED, STORAGE_KEY_X2_SAY_FRAME, STORAGE_KEY_X2_SAY_RATE, STORAGE_KEY_X2_SAY_TIMES, STORAGE_KEY_X2_SAY_INCIDENT, STORAGE_KEY_X2_STAGE_INCIDENT, STORAGE_KEY_X2_BAO_THANH_OUT_SIZES, STORAGE_KEY_KHO_NOTES, STORAGE_KEY_KHO_SHOW_USED, STORAGE_KEY_STAGE_WS, STORAGE_KEY_XUONG1_CAT_ONG, STORAGE_KEY_XUONG1_SAY_SINH, STORAGE_KEY_XUONG1_BOC, STORAGE_KEY_XUONG1_LOC_ONG, STORAGE_KEY_XUONG1_CAT_MAT, STORAGE_KEY_XUONG1_BO, STORAGE_KEY_XUONG1_PHOI_SAY, STORAGE_KEY_XUONG1_LOC_THANH, STORAGE_KEY_X1_BO_LENGTHS, STORAGE_KEY_X1_BO_WIDTHS, STORAGE_KEY_X1_RATES, STORAGE_KEY_X1_KHO_EXPORTS, STORAGE_KEY_X1_NAN_PLAN, state } from './state.js';
 import { applyTombstonesToRecordList, trackDeleted, untrackDeleted } from './tombstone.js';
@@ -8221,8 +8221,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
   // Nhóm ĐẦU VÀO từ Ép Ván — 2 sổ RIÊNG, KHÔNG trừ chéo dù trùng kích thước
   const CAT_VAN_GROUPS = {
     vantho: 'Ván thô (Ép Ván)',
-    thanhpham: 'Thành phẩm (Ép Ván)'
+    thanhpham: 'Thành phẩm (Ép Ván)',
+    loai_loi: 'Loại/Lỗi — Kiểm sau sản xuất (QC)',
+    xe_thanh: 'Thanh từ Xẻ thanh'
   };
+  // Nhãn optgroup dùng chung cho 2 thẻ Cắt/Xẻ và Bào/Chà.
+  function x2GroupOptLabel(g) {
+    return g === 'loai_loi' ? 'Loại/Lỗi QC'
+      : g === 'vantho' ? 'Ván thô Ép Ván'
+      : g === 'thanhpham' ? 'Thành phẩm Ép Ván'
+      : g === 'xe_thanh' ? 'Thanh từ Xẻ thanh'
+      : (CAT_VAN_GROUPS[g] || g);
+  }
 
   // Đầu vào Xẻ thanh chỉ nhận sản phẩm/biến thể có ĐVT = Tấm.
   // Đơn vị lấy từ chính bản ghi (nếu có) hoặc dòng định mức khớp ID/tên/kích thước.
@@ -8437,200 +8447,126 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (m[3]) weeks.push(Number(m[3]));
     return { year: Number(m[1]), weeks };
   }
-  // ─── POOL ĐẦU VÀO: VÁN CỦA KỲ − PHẦN ĐÃ CẮT/XẺ TRONG CÙNG KỲ ──
-  // key = '<nhóm>|<kích thước>' — ván thô & thành phẩm KHÔNG trừ chéo.
-  // DÙNG CHUNG cho 2 thẻ: Cắt Ván (`catVanInputPool` — sổ catVanRecords) và
-  // Bào Ván (`baoVanInputPool` — sổ baoVanRecords RIÊNG, không trừ chéo 2 thẻ).
-  function pressVanPoolOf(dateISO, span, recList, excludeId) {
-    const pkey = catVanPeriodKeyOf(dateISO, span);
+  // ─── POOL ĐẦU VÀO DÙNG CHUNG: x2InputPool('catxe' | 'baocha', dateISO, excludeId) ──
+  // • Ván thô: CHỈ từ field vanTho của lượt Ép Ván (ngày ép <= dateISO; thiếu ngày vẫn tính).
+  // • Thành phẩm: tồn LIVE từ bảng "Kế hoạch vs Đã ép" (pressFinishedStockPool — ĐVT Tấm, bỏ Bullig).
+  // • catxe: trừ theo sổ Cắt Ván + Xẻ thanh (cả kind cat/xe) + nguồn Loại/Lỗi QC (loai_loi).
+  // • baocha: trừ theo sổ Bào Ván (cả kind bao/cha) + nguồn thanh từ Xẻ thanh (xe_thanh).
+  // key = '<nhóm>|<kích thước>' — 2 nhóm Cắt-xẻ và Bào-chà KHÔNG trừ chéo.
+  function x2InputPool(groupKey, dateISO, excludeId) {
+    const isCat = groupKey !== 'baocha';
     const ex = excludeId || '';
+    const dISO = String(dateISO || '').trim();
+    const inDate = d => !dISO || !d || String(d) <= dISO;
     const map = new Map();
-    const add = (group, dimStr, qty, pressId) => {
-      const dims = bulligParseOutDims(dimStr); // GIỮ ĐÚNG THỨ TỰ Dài→Rộng→Dày
+    const add = (group, dims, qty, unit, pressId) => {
       if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0) || !(qty > 0)) return;
-      const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
-      const key = `${group}|${sizeKey}`;
-      let it = map.get(key);
-      if (!it) {
-        it = { key, group, groupLabel: CAT_VAN_GROUPS[group] || group, sizeKey, dims, total: 0, pressIds: [] };
-        map.set(key, it);
-      }
-      it.total += qty;
-      if (pressId && it.pressIds.indexOf(pressId) < 0) it.pressIds.push(pressId);
-    };
-    catVanPressOfPeriod(dateISO, span).forEach(r => {
-      (Array.isArray(r.vanTho) ? r.vanTho : []).forEach(l => add('vantho', l && l.vtDim, Number(l && l.vtQty) || 0, r.id));
-      const fp = Number(r.finishedQty) || 0;
-      if (fp > 0) add('thanhpham', String(r.fpDim || '').trim() || String(r.productName || '').trim(), fp, r.id);
-    });
-    // ĐÃ DÙNG = Σ SL ván vào của lượt CẮT VÁN TRÙNG NĂM + KỲ CHỒNG NHAU
-    // (trừ lượt ĐANG SỬA → phần của nó được trả lại khi sửa).
-    // Chồng nhau: lượt lưu ở CẶP 41–42 vẫn trừ khi xem 1 tuần 41 (và ngược
-    // lại) → KHÔNG thể cắt trùng 1 tấm khi đổi chế độ 1/2 tuần.
-    const cur = catVanPeriodOf(dateISO, span);
-    const curWeeks = cur.start ? [cur.start].concat(cur.end != null ? [cur.end] : []) : [];
-    const usedMap = new Map();
-    (recList || []).forEach(r => {
-      if (!r || r.id === ex) return;
-      const pk = catVanPeriodWeeksOfKey(r.periodKey);
-      if (!pk.weeks.length || !curWeeks.length) return;
-      if (pk.year !== cur.year) return;
-      if (!pk.weeks.some(w => curWeeks.indexOf(w) >= 0)) return;
-      const k = `${r.inGroup || 'vantho'}|${r.inSizeKey || ''}`;
-      usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
-    });
-    return [...map.values()].map(it => {
-      const used = usedMap.get(it.key) || 0;
-      return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
-    }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
-  }
-  // Pool tồn VÁN KHÔNG theo cặp tuần: Cắt ván, Bào và Chà thùng dùng tồn
-  // Ép Ván lũy kế đến thời điểm nhập, không giới hạn theo 1 hoặc 2 tuần.
-  function pressVanAllPool(recList, excludeId) {
-    const ex = excludeId || '';
-    const map = new Map();
-    const add = (group, dimStr, qty, pressId) => {
-      const dims = bulligParseOutDims(dimStr);
-      if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0) || !(qty > 0)) return;
-      const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
-      const key = `${group}|${sizeKey}`;
-      let it = map.get(key);
-      if (!it) {
-        it = { key, group, groupLabel: CAT_VAN_GROUPS[group] || group, sizeKey, dims, total: 0, pressIds: [] };
-        map.set(key, it);
-      }
-      it.total += qty;
-      if (pressId && it.pressIds.indexOf(pressId) < 0) it.pressIds.push(pressId);
-    };
-    (state.pressRecords || []).forEach(r => {
-      if (!r) return;
-      (Array.isArray(r.vanTho) ? r.vanTho : []).forEach(l => add('vantho', l && l.vtDim, Number(l && l.vtQty) || 0, r.id));
-      const fp = Number(r.finishedQty) || 0;
-      if (fp > 0) add('thanhpham', String(r.fpDim || '').trim() || String(r.productName || '').trim(), fp, r.id);
-    });
-    const usedMap = new Map();
-    (recList || []).forEach(r => {
-      if (!r || r.id === ex) return;
-      const k = `${r.inGroup || 'vantho'}|${r.inSizeKey || ''}`;
-      usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
-    });
-    return [...map.values()].map(it => {
-      const used = usedMap.get(it.key) || 0;
-      return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
-    }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
-  }
-  // Pool RIÊNG cho Xẻ thanh: chỉ lấy ván có qtyReject (Loại/Lỗi) trong
-  // lượt Kiểm Ván của tab QC — kiểm sau sản xuất, không lấy nguồn theo kỳ.
-  // Chỉ nhận biến thể ĐVT = Tấm; record/định mức ĐVT = Thanh bị loại.
-  function catVanXeRejectPool(excludeId) {
-    const ex = excludeId || '';
-    const map = new Map();
-    (state.qcFinalRecords || []).forEach(r => {
-      if (!r || r.kind !== 'van') return;
-      const reject = Number(r.qtyReject) || 0;
-      if (reject <= 0) return;
-      const dims = catVanDimensionsOfRef(r);
-      if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0)) return;
-      const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
-      if (!sizeKey) return;
-      if (!catVanIsTamVariant(Object.assign({}, r, { sizeKey, sizeDims: dims }))) return;
-      const key = `loai_loi|${sizeKey}`;
-      let it = map.get(key);
-      if (!it) {
-        it = {
-          key, group: 'loai_loi', groupLabel: 'Loại/Lỗi — Kiểm sau sản xuất (QC)',
-          sizeKey, dims, total: 0, pressIds: [], qcIds: []
-        };
-        map.set(key, it);
-      }
-      it.total += reject;
-      if (r.id && it.qcIds.indexOf(r.id) < 0) it.qcIds.push(r.id);
-    });
-    const usedMap = new Map();
-    (state.xuong2CatVanRecords || []).forEach(r => {
-      if (!r || r.id === ex || r.kind !== 'xe') return;
-      const k = `loai_loi|${r.inSizeKey || ''}`;
-      usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
-    });
-    return [...map.values()].map(it => {
-      const used = usedMap.get(it.key) || 0;
-      return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
-    }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
-  }
-  // Thành phẩm/ván lũy kế từ Ép Ván, chỉ nhận biến thể ĐVT = Tấm.
-  function catVanXePressPool(excludeId) {
-    const ex = excludeId || '';
-    const map = new Map();
-    const add = (group, dimStr, qty, pressId, ref) => {
-      const dims = catVanDimensionsOfRef(ref || dimStr);
-      if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0) || !(qty > 0)) return;
-      if (!catVanIsTamVariant(ref || { sizeKey: dimKeyOf(dims[0], dims[1], dims[2]), sizeDims: dims })) return;
       const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
       const key = `${group}|${sizeKey}`;
       let it = map.get(key);
       if (!it) {
         it = {
-          key,
-          group,
-          groupLabel: group === 'vantho'
-            ? 'Ván thô lũy kế — Ép Ván (đơn vị Tấm)'
-            : 'Thành phẩm lũy kế — Ép Ván (đơn vị Tấm)',
-          sizeKey,
-          dims,
-          total: 0,
-          pressIds: []
+          key, group, groupLabel: CAT_VAN_GROUPS[group] || group,
+          sizeKey, dims, total: 0, used: 0, remaining: 0,
+          unit: unit || 'tấm', pressIds: []
         };
         map.set(key, it);
       }
       it.total += qty;
       if (pressId && it.pressIds.indexOf(pressId) < 0) it.pressIds.push(pressId);
     };
+    // Ván thô: CHỈ field vanTho của lượt Ép Ván, lọc ngày ép <= dateISO.
+    // Ngày ép: chuẩn hóa ISO; không có ISO hợp lệ → đầu tuần ISO từ week/year;
+    // vẫn không xác định được → tính vào (không loại oan).
+    const pressFilterDateOf = r => {
+      const iso = pressDateISOOf(r && r.date);
+      if (iso) return iso;
+      const wm = String((r && r.week) || '').match(/(\d+)/);
+      const w = wm ? Number(wm[1]) : 0;
+      const y = Number(r && r.year) || Number(String((r && r.date) || '').slice(0, 4)) || 0;
+      return (y && w) ? isoWeekStartDate(y, w) : '';
+    };
     (state.pressRecords || []).forEach(r => {
       if (!r) return;
+      const d = pressFilterDateOf(r);
+      if (dISO && d && d > dISO) return;
       (Array.isArray(r.vanTho) ? r.vanTho : []).forEach(l => {
-        const dimStr = l && l.vtDim;
-        const ref = Object.assign({}, r, l || {}, {
-          sizeKey: dimStr,
-          sizeDims: bulligParseOutDims(dimStr)
-        });
-        add('vantho', dimStr, Number(l && l.vtQty) || 0, r.id, ref);
+        add('vantho', bulligParseOutDims(l && l.vtDim), Number(l && l.vtQty) || 0, 'tấm', r.id);
       });
-      const fp = Number(r.finishedQty) || 0;
-      if (fp > 0) {
-        const dimStr = String(r.fpDim || '').trim() || String(r.productName || '').trim();
-        add('thanhpham', dimStr, fp, r.id, r);
-      }
     });
+    // Thành phẩm: tồn LIVE từ Dashboard (ĐVT Tấm, đã bỏ Bullig).
+    if (dISO) {
+      pressFinishedStockPool(dISO).forEach(it => {
+        add('thanhpham', it.dims, Number(it.qty) || 0, 'tấm');
+      });
+    }
+    if (isCat) {
+      // Loại/Lỗi QC (chỉ Xẻ thanh dùng) — kind van, ĐVT Tấm, ngày <= dateISO.
+      (state.qcFinalRecords || []).forEach(r => {
+        if (!r || r.kind !== 'van') return;
+        if (!inDate(r.date)) return;
+        const reject = Number(r.qtyReject) || 0;
+        if (reject <= 0) return;
+        const dims = catVanDimensionsOfRef(r);
+        if (!(dims[0] > 0 && dims[1] > 0 && dims[2] > 0)) return;
+        const sizeKey = dimKeyOf(dims[0], dims[1], dims[2]);
+        if (!catVanIsTamVariant(Object.assign({}, r, { sizeKey, sizeDims: dims }))) return;
+        add('loai_loi', dims, reject, 'tấm');
+        const it = map.get(`loai_loi|${sizeKey}`);
+        if (it && r.id) {
+          it.qcIds = it.qcIds || [];
+          if (it.qcIds.indexOf(r.id) < 0) it.qcIds.push(r.id);
+        }
+      });
+    } else {
+      // Đầu ra Xẻ thanh → nguồn thanh cho Bào/Chà (kind xe, ngày <= dateISO).
+      (state.xuong2CatVanRecords || []).forEach(r => {
+        if (!r || r.kind !== 'xe') return;
+        if (!inDate(r.date)) return;
+        let dims = Array.isArray(r.outDims) ? r.outDims.map(Number) : [];
+        if (!(dims.length === 3 && dims.every(n => n > 0))) dims = bulligParseOutDims(r.outSizeKey || '');
+        add('xe_thanh', dims, Number(r.quantity) || 0, 'thanh');
+      });
+    }
+    // ĐÃ DÙNG: trừ theo sổ RIÊNG của nhóm (Cắt-xẻ vs Bào-chà KHÔNG trừ chéo),
+    // lọc ngày <= dateISO và bỏ lượt đang sửa (excludeId).
     const usedMap = new Map();
-    (state.xuong2CatVanRecords || []).forEach(r => {
-      if (!r || r.id === ex || r.kind !== 'xe') return;
-      if (r.inGroup !== 'vantho' && r.inGroup !== 'thanhpham') return;
-      const k = `${r.inGroup || 'vantho'}|${r.inSizeKey || ''}`;
+    const recList = isCat ? (state.xuong2CatVanRecords || []) : (state.xuong2BaoVanRecords || []);
+    recList.forEach(r => {
+      if (!r || r.id === ex) return;
+      if (!inDate(r.date)) return;
+      const g = r.inGroup || (r.kind === 'xe' ? 'loai_loi' : 'vantho');
+      const k = `${g}|${r.inSizeKey || ''}`;
       usedMap.set(k, (usedMap.get(k) || 0) + (Number(r.qtyIn) || 0));
     });
     return [...map.values()].map(it => {
       const used = usedMap.get(it.key) || 0;
       return Object.assign(it, { used, remaining: Math.max(0, it.total - used) });
     }).sort((a, b) => (b.remaining - a.remaining) || (b.total - a.total));
+  }
+  // Tương thích cũ: các pool export hoạt động trên pool mới.
+  function catVanXeRejectPool(excludeId) {
+    return x2InputPool('catxe', '', excludeId).filter(it => it.group === 'loai_loi');
+  }
+  function catVanXePressPool(excludeId) {
+    return x2InputPool('catxe', '', excludeId)
+      .filter(it => it.group === 'vantho' || it.group === 'thanhpham');
   }
   function catVanXePool(excludeId) {
-    const ex = excludeId || '';
-    const press = catVanXePressPool(ex);
-    const reject = catVanXeRejectPool(ex);
-    return press.concat(reject).sort((a, b) =>
-      (b.remaining - a.remaining) || (b.total - a.total));
+    return x2InputPool('catxe', '', excludeId);
   }
-  // Pool của THẺ CẮT VÁN: Cắt ván dùng tồn lũy kế, Xẻ thanh dùng nguồn Ép Ván/QC
-  // hợp lệ đơn vị Tấm. Bất kỳ record/biến thể đơn vị Thanh đều không xuất hiện.
+  // Pool của THẺ CẮT VÁN: Cắt ván + Xẻ thanh dùng chung tồn nền (Ván thô + Thành phẩm);
+  // Xẻ thanh có thêm nguồn Loại/Lỗi QC.
   function catVanInputPool(dateISO) {
     const kind = catVanActiveKindOf();
-    return kind === 'xe'
-      ? catVanXePool(state.x2CatVanEditId || '')
-      : pressVanAllPool(state.xuong2CatVanRecords || [], state.x2CatVanEditId || '');
+    const ex = state.x2CatVanEditId || '';
+    const items = x2InputPool('catxe', dateISO, ex);
+    return kind === 'xe' ? items : items.filter(it => it.group !== 'loai_loi');
   }
-  // Pool của THẺ BÀO VÁN: không cặp tuần, sổ baoVanRecords RIÊNG — KHÔNG trừ chéo 2 thẻ.
+  // Pool của THẺ BÀO VÁN: sổ baoVanRecords RIÊNG — KHÔNG trừ chéo với Cắt-xẻ;
+  // có thêm nguồn thanh đầu ra từ Xẻ thanh (xe_thanh).
   function baoVanInputPool(dateISO) {
-    return pressVanAllPool(state.xuong2BaoVanRecords || [], state.x2BaoVanEditId || '');
+    return x2InputPool('baocha', dateISO, state.x2BaoVanEditId || '');
   }
 
   // Ô ĐẦU VÀO: 2 optgroup (Ván thô / Thành phẩm) — chỉ hiện phần CÒN LẠI > 0;
@@ -8644,9 +8580,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const editing = state.x2CatVanEditId
       ? (state.xuong2CatVanRecords || []).find(r => r.id === state.x2CatVanEditId) : null;
     const editKey = editing
-      ? `${kind === 'xe'
-          ? (editing.inGroup || 'loai_loi')
-          : (editing.inGroup || 'vantho')}|${editing.inSizeKey || ''}`
+      ? `${editing.inGroup || (editing.kind === 'xe' ? 'loai_loi' : 'vantho')}|${editing.inSizeKey || ''}`
       : '';
     const visible = items.filter(it => it.remaining > 0 || (editKey && it.key === editKey));
     if (!visible.length) {
@@ -8656,15 +8590,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       return;
     }
     const prev = sel.value;
+    const grpLabel = x2GroupOptLabel;
     const grp = (g, list) => !list.length ? '' :
-      `<optgroup label="${escapeHTML(g === 'loai_loi'
-        ? 'Loại/Lỗi'
-        : g === 'vantho'
-          ? (kind === 'xe' ? 'Ván thô' : 'Ván thô (Ép Ván)')
-          : g === 'thanhpham'
-            ? (kind === 'xe' ? 'Thành phẩm' : 'Thành phẩm (Ép Ván)')
-            : (CAT_VAN_GROUPS[g] || g))}">${list.map(it =>
-        `<option value="${escapeHTML(it.key)}">${escapeHTML(it.sizeKey)} — còn ${fmtThanh(it.remaining)} tấm</option>`).join('')}</optgroup>`;
+      `<optgroup label="${escapeHTML(grpLabel(g))}">${list.map(it =>
+        `<option value="${escapeHTML(it.key)}">${escapeHTML(it.sizeKey)} — còn ${fmtThanh(it.remaining)} ${escapeHTML(it.unit || 'tấm')}</option>`).join('')}</optgroup>`;
     sel.innerHTML = kind === 'xe'
       ? (grp('vantho', visible.filter(it => it.group === 'vantho')) +
          grp('thanhpham', visible.filter(it => it.group === 'thanhpham')) +
@@ -8813,7 +8742,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       span, periodKey: r.periodKey || '',
       periodLabel: catVanPeriodLabel(r.date, span),
       group: r.inGroup || 'vantho',
-      groupLabel: kind === 'xe'
+      groupLabel: r.inGroup === 'loai_loi'
         ? 'Loại/Lỗi — Kiểm sau sản xuất (QC)'
         : (CAT_VAN_GROUPS[r.inGroup || 'vantho'] || r.inGroup || ''),
       inSizeKey, inDims, outSizeKey, outDims,
@@ -8855,20 +8784,17 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const tot = list => list.reduce((s, it) => s + it.total, 0);
     const kind = catVanActiveKindOf();
     if (kind === 'xe') {
-      const itemsXe = catVanXePool(state.x2CatVanEditId || '');
-      const vanThoItems = itemsXe.filter(it => it.group === 'vantho');
-      const thanhPhamItems = itemsXe.filter(it => it.group === 'thanhpham');
-      const rejectItems = itemsXe.filter(it => it.group === 'loai_loi');
+      const rejectItems = items.filter(it => it.group === 'loai_loi');
       bar.innerHTML = `
-        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Ván thô lũy kế Ép Ván có đơn vị Tấm"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vanThoItems))} tấm</strong></span>
-        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Thành phẩm lũy kế Ép Ván có đơn vị Tấm"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(thanhPhamItems))} tấm</strong></span>
+        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Ván thô Ép Ván (lọc theo ngày ép <= ngày đang chọn)"><i data-lucide="layers"></i> Ván thô Ép Ván: <strong>${fmtThanh(rem(vt))} tấm</strong></span>
+        <span class="x2-stock-title x2-xe-stock-title" title="Tồn Thành phẩm Ép Ván LIVE từ Dashboard (ĐVT Tấm, bỏ Bullig)"><i data-lucide="package"></i> Thành phẩm Ép Ván: <strong>${fmtThanh(rem(fp))} tấm</strong></span>
         <span class="x2-stock-title x2-xe-stock-title" title="Tồn Loại/Lỗi QC ghi nhận cho sản phẩm đơn vị Tấm"><i data-lucide="alert-circle"></i> Loại/Lỗi QC: <strong>${fmtThanh(rem(rejectItems))} tấm</strong></span>`;
       initLucide();
       return;
     }
     bar.innerHTML = `
-      <span class="x2-stock-title" title="Tồn ván THÔ Ép Ván lũy kế — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
-      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván lũy kế — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm ép)</small></span>`;
+      <span class="x2-stock-title" title="Tồn ván THÔ Ép Ván — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="layers"></i> Ván thô Ép Ván: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
+      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván LIVE từ Dashboard — ĐÃ trừ phần đã cắt/xẻ"><i data-lucide="package"></i> Thành phẩm Ép Ván: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm)</small></span>`;
     initLucide();
   }
 
@@ -8943,15 +8869,17 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
         : 'Hãy chọn ĐẦU VÀO là ván ở Ép Ván lũy kế!', 'error');
       return;
     }
+    if (kind === 'cat' && item.group === 'loai_loi') {
+      showToast('Loại/Lỗi QC chỉ dùng cho Xẻ thanh — hãy chọn Ván thô hoặc Thành phẩm!', 'error');
+      return;
+    }
     // pool đã LOẠI trừ phần của lượt đang sửa → remaining = phần được phép ghi
     const remaining = item.remaining;
     const qtyIn = Math.floor(Number((document.getElementById('x2-cv-qty') || {}).value) || 0);
     if (qtyIn <= 0) { showToast('Số lượng ván vào phải lớn hơn 0!', 'error'); return; }
     if (qtyIn > remaining) {
-      showToast(kind === 'xe'
-        ? `Vượt tồn sản phẩm đơn vị Tấm (còn ${fmtThanh(remaining)} tấm)!`
-        : `Vượt tồn ván Ép Ván lũy kế (còn ${fmtThanh(remaining)} tấm)!`, 'error');
-      return;
+      const unitTxt = item.unit === 'thanh' ? 'thanh' : 'tấm';
+      showToast(`Cảnh báo: vượt tồn ${item.groupLabel || 'nguồn'} (còn ${fmtThanh(remaining)} ${unitTxt}) — vẫn lưu!`, 'warning');
     }
     const span = 1;
     const periodKey = '';
@@ -9050,7 +8978,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     moveX2XuLyLoiKind(rec.kind === 'xe' ? 'xe' : 'cat');
     renderX2CatVanSource();
     const src = document.getElementById('x2-cv-source');
-    if (src) src.value = `${rec.inGroup || 'vantho'}|${rec.inSizeKey || ''}`;
+    if (src) src.value = `${rec.inGroup || (rec.kind === 'xe' ? 'loai_loi' : 'vantho')}|${rec.inSizeKey || ''}`;
     const q = document.getElementById('x2-cv-qty');
     if (q) q.value = Number(rec.qtyIn) || 0;
     const o = document.getElementById('x2-cv-out');
@@ -9655,15 +9583,16 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const editKey = editing ? `${editing.inGroup || 'vantho'}|${editing.inSizeKey || ''}` : '';
     const visible = items.filter(it => it.remaining > 0 || (editKey && it.key === editKey));
     if (!visible.length) {
-      sel.innerHTML = '<option value="">— Không còn ván Ép Ván —</option>';
+      sel.innerHTML = '<option value="">— Không còn ván Ép Ván / thanh từ Xẻ thanh —</option>';
       return;
     }
     const prev = sel.value;
     const grp = (g, list) => !list.length ? '' :
-      `<optgroup label="${escapeHTML(CAT_VAN_GROUPS[g] || g)}">${list.map(it =>
-        `<option value="${escapeHTML(it.key)}">${escapeHTML(it.sizeKey)} — còn ${fmtThanh(it.remaining)} / ${fmtThanh(it.total)} tấm${it.remaining > 0 ? '' : ' (đang sửa)'}</option>`).join('')}</optgroup>`;
+      `<optgroup label="${escapeHTML(x2GroupOptLabel(g))}">${list.map(it =>
+        `<option value="${escapeHTML(it.key)}">${escapeHTML(it.sizeKey)} — còn ${fmtThanh(it.remaining)} / ${fmtThanh(it.total)} ${it.unit === 'thanh' ? 'thanh' : 'tấm'}${it.remaining > 0 ? '' : ' (đang sửa)'}</option>`).join('')}</optgroup>`;
     sel.innerHTML = grp('vantho', visible.filter(it => it.group === 'vantho')) +
-                    grp('thanhpham', visible.filter(it => it.group === 'thanhpham'));
+                    grp('thanhpham', visible.filter(it => it.group === 'thanhpham')) +
+                    grp('xe_thanh', visible.filter(it => it.group === 'xe_thanh'));
     if (visible.some(it => it.key === prev)) sel.value = prev;
   }
   function baoVanSelectedItem() {
@@ -9802,6 +9731,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
       periodLabel: catVanPeriodLabel(r.date, span),
       group: r.inGroup || 'vantho',
       groupLabel: CAT_VAN_GROUPS[r.inGroup || 'vantho'] || r.inGroup || '',
+      unit: r.inGroup === 'xe_thanh' ? 'thanh' : 'tấm',
       inSizeKey, inDims,
       qtyIn, quantity, unitVol, volume,
       pressIds: Array.isArray(r.pressIds) ? r.pressIds : [],
@@ -9817,11 +9747,13 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const item = baoVanSelectedItem();
     const qtyIn = Math.floor(Number((document.getElementById('x2-bv-qty') || {}).value) || 0);
     const inVol = item && item.dims[0] > 0 ? unitVolOf(item.dims[0], item.dims[1], item.dims[2]) : 0;
+    const isThanh = !!item && item.unit === 'thanh';
+    const unitTxt = isThanh ? 'thanh' : 'tấm';
     box.innerHTML = `
-      <span class="x2-ong-calc-item" title="Tồn ván lũy kế SAU khi đã trừ phần đã bào/chà"><span class="x2-ong-calc-label">Tồn đầu vào:</span><strong>${item ? `${fmtThanh(item.remaining)} / ${fmtThanh(item.total)} tấm` : '—'}</strong></span>
-      <span class="x2-ong-calc-item x2-ong-calc-bo" title="Số tấm ván đem bào / chà"><span class="x2-ong-calc-label">Ván vào:</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>
-      <span class="x2-ong-calc-item" title="Thể tích ván vào (m³) = số tấm × thể tích 1 tấm"><span class="x2-ong-calc-label">Thể tích:</span><strong>${(qtyIn * inVol).toFixed(4)} m³</strong></span>
-      <span class="x2-ong-calc-item x2-ong-calc-after" title="Cả Bào và Chà thùng đều tính bằng TẤM — số lượng xử lý = số tấm ván vào"><span class="x2-ong-calc-label">${baoVanKindLabel(kind)} được:</span><strong>${fmtThanh(qtyIn)} tấm</strong></span>`;
+      <span class="x2-ong-calc-item" title="Tồn nguồn SAU khi đã trừ phần đã bào/chà"><span class="x2-ong-calc-label">Tồn đầu vào:</span><strong>${item ? `${fmtThanh(item.remaining)} / ${fmtThanh(item.total)} ${unitTxt}` : '—'}</strong></span>
+      <span class="x2-ong-calc-item x2-ong-calc-bo" title="${isThanh ? 'Số thanh đem bào / chà' : 'Số tấm ván đem bào / chà'}"><span class="x2-ong-calc-label">${isThanh ? 'Thanh vào:' : 'Ván vào:'}</span><strong>${fmtThanh(qtyIn)} ${unitTxt}</strong></span>
+      <span class="x2-ong-calc-item" title="Thể tích đầu vào (m³) = số lượng × thể tích 1 đơn vị"><span class="x2-ong-calc-label">Thể tích:</span><strong>${(qtyIn * inVol).toFixed(4)} m³</strong></span>
+      <span class="x2-ong-calc-item x2-ong-calc-after" title="Cả Bào và Chà thùng đều tính bằng ${isThanh ? 'THANH' : 'TẤM'} — số lượng xử lý = số lượng vào"><span class="x2-ong-calc-label">${baoVanKindLabel(kind)} được:</span><strong>${fmtThanh(qtyIn)} ${unitTxt}</strong></span>`;
   }
 
   // ─── THANH TỒN (form Bào/Chà) — nguồn ván Ép Ván lũy kế ────────────
@@ -9832,11 +9764,13 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const items = baoVanInputPool(dateVal);
     const vt = items.filter(it => it.group === 'vantho');
     const fp = items.filter(it => it.group === 'thanhpham');
+    const xt = items.filter(it => it.group === 'xe_thanh');
     const rem = list => list.reduce((s, it) => s + it.remaining, 0);
     const tot = list => list.reduce((s, it) => s + it.total, 0);
     bar.innerHTML = `
-      <span class="x2-stock-title" title="Tồn ván THÔ lũy kế — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng của thẻ Bào Ván)"><i data-lucide="layers"></i> Ván thô: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
-      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván lũy kế — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng)"><i data-lucide="package"></i> Thành phẩm: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm ép)</small></span>`;
+      <span class="x2-stock-title" title="Tồn ván THÔ Ép Ván — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng của thẻ Bào Ván)"><i data-lucide="layers"></i> Ván thô Ép Ván: <strong>${fmtThanh(rem(vt))} tấm</strong> <small>(${fmtThanh(tot(vt))} tấm ép)</small></span>
+      <span class="x2-stock-title" title="Tồn THÀNH PHẨM Ép Ván LIVE từ Dashboard — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng)"><i data-lucide="package"></i> Thành phẩm Ép Ván: <strong>${fmtThanh(rem(fp))} tấm</strong> <small>(${fmtThanh(tot(fp))} tấm)</small></span>
+      <span class="x2-stock-title" title="Thanh đầu ra từ Xẻ thanh — ĐÃ trừ phần đã BÀO/CHÀ (sổ riêng)"><i data-lucide="git-branch"></i> Thanh từ Xẻ thanh: <strong>${fmtThanh(rem(xt))} thanh</strong> <small>(${fmtThanh(tot(xt))} thanh)</small></span>`;
     initLucide();
   }
 
@@ -9879,10 +9813,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const vol = disp.reduce((s, d) => s + (Number(d.volume) || 0), 0);
     box.innerHTML = `
       <div class="material-stat"><span class="material-stat-value">${bao.length}</span><span class="material-stat-label">Lượt Bào</span></div>
-      <div class="material-stat"><span class="material-stat-value">${fmtThanh(baoTam)}</span><span class="material-stat-label">Tấm đã bào</span></div>
+      <div class="material-stat"><span class="material-stat-value">${fmtThanh(baoTam)}</span><span class="material-stat-label">Sản phẩm đã bào</span></div>
       <div class="material-stat"><span class="material-stat-value">${cha.length}</span><span class="material-stat-label">Lượt Chà thùng</span></div>
-      <div class="material-stat"><span class="material-stat-value">${fmtThanh(chaTam)}</span><span class="material-stat-label">Tấm đã chà</span></div>
-      <div class="material-stat"><span class="material-stat-value">${fmtThanh(baoTam + chaTam)}</span><span class="material-stat-label">Tổng tấm xử lý</span></div>
+      <div class="material-stat"><span class="material-stat-value">${fmtThanh(chaTam)}</span><span class="material-stat-label">Sản phẩm đã chà</span></div>
+      <div class="material-stat"><span class="material-stat-value">${fmtThanh(baoTam + chaTam)}</span><span class="material-stat-label">Tổng sản phẩm xử lý</span></div>
       <div class="material-stat"><span class="material-stat-value">${fmtM3(vol)}</span><span class="material-stat-label">Thể tích ván vào (m³)</span></div>`;
   }
   // ─── LƯU FORM (THÊM / SỬA) — form CHỈ có Đầu vào + Số lượng ─────────
@@ -9894,11 +9828,18 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     if (!dateVal) { showToast('Ngày không được để trống!', 'error'); return; }
     const item = baoVanSelectedItem();
     if (!item) { showToast(`Hãy chọn ĐẦU VÀO là ván ở Ép Ván lũy kế cho ${kind === 'cha' ? 'Chà' : 'Bào'}!`, 'error'); return; }
-    // pool đã LOẠI trừ phần của lượt đang sửa → remaining = phần được phép ghi
+    if (item.group === 'loai_loi') {
+      showToast('Loại/Lỗi QC không dùng cho Bào/Chà — hãy chọn nguồn hợp lệ!', 'error');
+      return;
+    }
+    // pool đã LOẠI trừ phần của lượt đang sửa → remaining = phần còn lại
     const remaining = item.remaining;
     const qtyIn = Math.floor(Number((document.getElementById('x2-bv-qty') || {}).value) || 0);
     if (qtyIn <= 0) { showToast('Số lượng ván vào phải lớn hơn 0!', 'error'); return; }
-    if (qtyIn > remaining) { showToast(`Vượt tồn ván Ép Ván lũy kế (còn ${fmtThanh(remaining)} tấm)!`, 'error'); return; }
+    if (qtyIn > remaining) {
+      const unitTxt = item.unit === 'thanh' ? 'thanh' : 'tấm';
+      showToast(`Cảnh báo: vượt tồn ${item.groupLabel || 'nguồn'} (còn ${fmtThanh(remaining)} ${unitTxt}) — vẫn lưu!`, 'warning');
+    }
     const span = 1;
     const periodKey = '';
     const shiftIdx = x2ShiftValueOf('x2-bv-shift');
@@ -10054,7 +9995,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     return `
       <tr class="x2-day-row" data-x2-bv-row="${escapeHTML(d.id)}">
         <td>${escapeHTML(d.groupLabel || '—')}<span class="x2-nan-chip" style="margin-left:6px;">${escapeHTML(d.inSizeKey || '—')}</span><div class="x2-row-note">Kỳ ${escapeHTML(d.periodLabel)} · ${d.pressIds.length || 0} lượt ép</div></td>
-        <td class="text-right"><strong style="color:#475569;">${fmtThanh(d.qtyIn)}</strong> <small style="color:var(--text-muted);">tấm</small></td>
+        <td class="text-right"><strong style="color:#475569;">${fmtThanh(d.qtyIn)}</strong> <small style="color:var(--text-muted);">${d.unit === 'thanh' ? 'thanh' : 'tấm'}</small></td>
         <td class="text-right"><strong style="color:#0f766e;">${d.volume.toFixed(4)}</strong> <small style="color:var(--text-muted);">m³</small></td>
         <td class="text-right">
           <button class="btn btn-icon btn-outline" title="Sửa" data-x2-bv-edit="${escapeHTML(d.id)}"><i data-lucide="pencil"></i></button>
@@ -10091,10 +10032,10 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     const baoTam = baoDisp.reduce((s, d) => s + d.qtyIn, 0);
     const chaTam = chaDisp.reduce((s, d) => s + d.qtyIn, 0);
     const baoFoot = baoDisp.length
-      ? `<tfoot><tr class="x2-bl-day-total"><td colspan="2">Tổng ngày: <strong>${fmtThanh(baoTam)}</strong> tấm đã bào</td><td colspan="2" class="text-right">Thể tích: <strong>${baoDisp.reduce((s, d) => s + (Number(d.volume) || 0), 0).toFixed(4)}</strong> m³</td></tr></tfoot>`
+      ? `<tfoot><tr class="x2-bl-day-total"><td colspan="2">Tổng ngày: <strong>${fmtThanh(baoTam)}</strong> sản phẩm đã bào</td><td colspan="2" class="text-right">Thể tích: <strong>${baoDisp.reduce((s, d) => s + (Number(d.volume) || 0), 0).toFixed(4)}</strong> m³</td></tr></tfoot>`
       : '';
     const chaFoot = chaDisp.length
-      ? `<tfoot><tr class="x2-bl-day-total"><td colspan="2">Tổng ngày: <strong>${fmtThanh(chaTam)}</strong> tấm đã chà thùng</td><td colspan="2" class="text-right">Thể tích: <strong>${chaDisp.reduce((s, d) => s + (Number(d.volume) || 0), 0).toFixed(4)}</strong> m³</td></tr></tfoot>`
+      ? `<tfoot><tr class="x2-bl-day-total"><td colspan="2">Tổng ngày: <strong>${fmtThanh(chaTam)}</strong> sản phẩm đã chà thùng</td><td colspan="2" class="text-right">Thể tích: <strong>${chaDisp.reduce((s, d) => s + (Number(d.volume) || 0), 0).toFixed(4)}</strong> m³</td></tr></tfoot>`
       : '';
     const emptyZone = (msg) => `<tr class="x2-day-row"><td colspan="4" style="color:var(--text-muted); font-style:italic; text-align:center; padding:8px;">${msg}</td></tr>`;
     const periodChip = disp.length
@@ -10124,7 +10065,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
           <thead>
             <tr>
               <th>Đầu Vào (nhóm · kích thước)</th>
-              <th class="text-right">SL bào (tấm)</th>
+              <th class="text-right">SL bào</th>
               <th class="text-right">Thể tích</th>
               <th class="text-right">Thao tác</th>
             </tr>
@@ -10138,7 +10079,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
           <thead>
             <tr>
               <th>Đầu Vào (nhóm · kích thước)</th>
-              <th class="text-right">SL chà (tấm)</th>
+              <th class="text-right">SL chà</th>
               <th class="text-right">Thể tích</th>
               <th class="text-right">Thao tác</th>
             </tr>
@@ -10158,7 +10099,7 @@ import { renderX2PhuPhamCard, setX2PhuPhamStageDataReader, x2PhuPhamCardCount } 
     });
     const countEl = document.getElementById('x2-bv-table-count');
     const totalTam = list.reduce((s, r) => s + (Number(r.qtyIn) || 0), 0);
-    if (countEl) countEl.textContent = list.length ? `${list.length} lượt Bào Ván · ${fmtThanh(totalTam)} tấm ván` : '';
+    if (countEl) countEl.textContent = list.length ? `${list.length} lượt Bào Ván · ${fmtThanh(totalTam)} sản phẩm` : '';
     if (!list.length) {
       box.innerHTML = `
         <div class="x2-day-card x2-day-card-empty">
@@ -26308,6 +26249,7 @@ export {
   catVanDisplay,
   catVanRateOf,
   catVanInputPool,
+  x2InputPool,
   catVanXeRejectPool,
   catVanXePressPool,
   catVanXePool,

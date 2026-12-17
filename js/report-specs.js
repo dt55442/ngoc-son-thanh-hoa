@@ -48,9 +48,17 @@ export const X1_REPORTS = [
   { id: 'x1nanplan',  label: 'Kế Hoạch Xuất Nan', cardId: 'x1-nan-plan-card' }
 ];
 
+// Nguồn X2/X1 HỖ TRỢ xuất dạng TÓM TẮT (theo ngày) — chỉ các nguồn này mới có bộ lọc 'variant'.
+// ⚠ Giữ KHỚP danh sách id với SUMMARY_STAGES_BY_SOURCE trong js/export-xlsx.js.
+export const X2_SUMMARY_SOURCES = [
+  'batch', 'boluong', 'cut', 'boong', 'baotho', 'chonnan', 'baotinh', 'bullig',
+  'x1catong', 'x1saysinh', 'x1boc', 'x1locong', 'x1catmat', 'x1bo', 'x1locthanh'
+];
+const filtersFor = r => (X2_SUMMARY_SOURCES.includes(r.id) ? ['period', 'variant'] : ['period']);
+
 export const REPORT_SPECS = [
   // ── XƯỞNG 2 ───────────────────────────────────────────────────
-  ...X2_REPORTS.map(r => ({ ...r, group: 'x2', source: r.id, filters: ['period'], code: `X2_${r.id}` })),
+  ...X2_REPORTS.map(r => ({ ...r, group: 'x2', source: r.id, filters: filtersFor(r), code: `X2_${r.id}` })),
   { id: 'x2-balance', group: 'x2', label: 'Cân Đối Khối Lượng Theo Tháng',
     kind: 'massBalance', filters: ['period'], code: 'X2_CanDoiKhoiLuong' },
   { id: 'x2-costing', group: 'x2', label: 'Giá Thành 1 KG Ống Đạt (theo tháng)',
@@ -60,7 +68,7 @@ export const REPORT_SPECS = [
   { id: 'suco', group: 'x2', label: 'Báo Cáo Sự Cố (X2 + Than Hóa + X1)',
     kind: 'incidents', filters: ['period'], code: 'BaoCao_SuCo' },
   // ── XƯỞNG 1 ───────────────────────────────────────────────────
-  ...X1_REPORTS.map(r => ({ ...r, group: 'x1', source: r.id, filters: ['period'], code: `X1_${r.id}` })),
+  ...X1_REPORTS.map(r => ({ ...r, group: 'x1', source: r.id, filters: filtersFor(r), code: `X1_${r.id}` })),
 
   // ── KẾ HOẠCH ──────────────────────────────────────────────────
   { id: 'plan-items', group: 'planning', label: 'Kế Hoạch Sản Xuất Theo Tuần',

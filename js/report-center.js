@@ -32,7 +32,8 @@ let rcValues = {
   year: 'all', week: 'all', product: 'all', worker: 'all',
   dept: 'all', month: '', date: '',
   matLoc: 'all', matType: 'all', matSup: 'all',
-  qcProduct: 'all', qcfKind: 'all', verdict: 'all'
+  qcProduct: 'all', qcfKind: 'all', verdict: 'all',
+  variant: 'detail'
 };
 
 const pad2 = n => String(n).padStart(2, '0');
@@ -245,6 +246,14 @@ function filterFieldHtml(k, spec) {
     return `<div class="form-group rc-filter"><label for="rc-f-verdict">Kết quả QC</label>
       <select id="rc-f-verdict">${rcOptList([{ v: 'pass', l: 'PASS' }, { v: 'fail', l: 'Fail' }, { v: 'unchecked', l: 'Chưa kiểm' }], v.verdict, 'Tất cả')}</select></div>`;
   }
+  if (k === 'variant') {
+    const cur = v.variant === 'summary' ? 'summary' : 'detail';
+    return `<div class="form-group rc-filter"><label for="rc-f-variant">Dạng xuất</label>
+      <select id="rc-f-variant">
+        <option value="detail"${cur === 'detail' ? ' selected' : ''}>Chi tiết (từng lượt)</option>
+        <option value="summary"${cur === 'summary' ? ' selected' : ''}>Tóm tắt (theo ngày)</option>
+      </select></div>`;
+  }
   return '';
 }
 function filtersHtml(spec) {
@@ -263,6 +272,7 @@ function loadReportUi() {
     const ui = JSON.parse(raw) || {};
     if (ui.lastReport && reportById(ui.lastReport)) rcReportId = ui.lastReport;
     if (ui.values && typeof ui.values === 'object') rcValues = Object.assign(rcValues, ui.values);
+    if (rcValues.variant !== 'summary') rcValues.variant = 'detail';
   } catch (e) { /* dữ liệu lỗi → dùng mặc định */ }
 }
 function saveReportUi() {
@@ -291,6 +301,8 @@ function closeReportCenter() {
 function renderReportCenter() {
   const spec = reportById(rcReportId) || reportById(defaultReportId());
   rcReportId = spec.id;
+  // Báo cáo không có bộ lọc 'variant' → luôn về dạng Chi tiết
+  if (!(spec.filters || []).includes('variant') && rcValues.variant !== 'detail') rcValues.variant = 'detail';
   const gid = spec.group;
   const tabsEl = document.getElementById('report-center-tabs');
   if (tabsEl) {
@@ -337,8 +349,9 @@ function syncReportValuesFromDom() {
   }
   const pkey = val('rc-f-period-key');
   if (pkey != null) rcValues.periodKey = pkey;
-  ['year', 'week', 'product', 'worker', 'dept', 'month', 'date', 'matLoc', 'matType', 'matSup', 'qcProduct', 'qcfKind', 'verdict']
+  ['year', 'week', 'product', 'worker', 'dept', 'month', 'date', 'matLoc', 'matType', 'matSup', 'qcProduct', 'qcfKind', 'verdict', 'variant']
     .forEach(k => { const v = val('rc-f-' + k); if (v != null) rcValues[k] = v; });
+  if (rcValues.variant !== 'summary') rcValues.variant = 'detail';
 }
 function shiftReportPeriod(delta) {
   const mode = rcValues.periodMode || 'all';
@@ -548,6 +561,7 @@ function buildReportData() {
     return buildX2ExportData(spec.source, {
       from,
       to,
+      variant: f.variant === 'summary' ? 'summary' : 'detail',
       year: f.periodMode === 'year'
         ? f.periodKey
         : (f.periodMode === 'month' || f.periodMode === 'day' || f.periodMode === 'week'

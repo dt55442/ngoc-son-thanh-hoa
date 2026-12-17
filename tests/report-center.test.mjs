@@ -166,22 +166,64 @@ check('B3. Bộ lọc KỲ tự sinh (chọn kiểu kỳ + giá trị + nút ‹
 rc.rcValues.periodMode = 'all';
 rc.rcValues.periodKey = '';
 const dCut = rc.buildReportData();
-check('B4. Báo cáo Cắt Chọn: header hàng 5 (index 4) + 1 dòng dữ liệu (có cột LOẠI ĐẦU VÀO + SỐ XE)',
+check('B4. Báo cáo Cắt Chọn: header hàng 5 (index 4) + 1 dòng dữ liệu (cột chính lên trước, có LOẠI ĐẦU VÀO + SỐ XE)',
   !!dCut && dCut.headerRow === 4 && dCut.aoa[4][0] === 'Stt' &&
-  dCut.aoa[4][5] === 'Loại Đầu Vào' && dCut.aoa[4][6] === 'Số Xe' &&
-  dCut.aoa[4][7] === 'KL Đầu Vào (kg)' &&
+  dCut.aoa[4][5] === 'KL Đầu Vào (kg)' && dCut.aoa[4][6] === 'KL Ống Đạt (kg)' &&
+  dCut.aoa[4].includes('Loại Đầu Vào') && dCut.aoa[4].includes('Số Xe') &&
   dCut.aoa.length === 7);
 check('B5. Ô SỐ là NUMBER THẬT (1000 kg vào + 450 kg ống đạt) — không còn chuỗi "1.000"',
-  typeof dCut.aoa[5][7] === 'number' && dCut.aoa[5][7] === 1000 &&
-  typeof dCut.aoa[5][8] === 'number' && dCut.aoa[5][8] === 450);
+  typeof dCut.aoa[5][5] === 'number' && dCut.aoa[5][5] === 1000 &&
+  typeof dCut.aoa[5][6] === 'number' && dCut.aoa[5][6] === 450);
 check('B6. Có dòng TỔNG CỘNG + tổng KL đầu vào = 1000',
-  String(dCut.aoa[6][1]).includes('TỔNG CỘNG') && dCut.aoa[6][7] === 1000);
+  String(dCut.aoa[6][1]).includes('TỔNG CỘNG') && dCut.aoa[6][5] === 1000);
 check('B7. AutoFilter chỉ trên VÙNG DỮ LIỆU, KHÔNG gồm dòng tổng (A5:T6)',
   dCut.autofilter === 'A5:T6');
 check('B8. Có zCells định dạng số cho cột kg (2 chữ số thập phân)',
-  Object.keys(dCut.zCells || {}).length > 0 && dCut.zCells['5,7'] === '#,##0.00');
+  Object.keys(dCut.zCells || {}).length > 0 && dCut.zCells['5,5'] === '#,##0.00');
 check('B9. Ngày xuất dùng GIỜ MÁY (dd/mm/yyyy HH:mm), không phải UTC ISO',
   /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(String(dCut.aoa[1][0]).replace('Ngày xuất: ', '')));
+// Dạng xuất TÓM TẮT (theo ngày + hiệu suất) — 2 khối công đoạn/ngày, Cắt Chọn có dòng phụ
+const dCutSummary = xlsx.buildX2ExportData('cut', { variant: 'summary', from: '', to: '' });
+const dCutDetail = xlsx.buildX2ExportData('cut', { variant: 'detail', from: '', to: '' });
+const cutB2 = dCutSummary ? dCutSummary.aoa.findIndex(r => r && r[0] === 'Ngày') : -1;
+check('B10. Dạng TÓM TẮT: tiêu đề + 2 khối có nhãn + dòng phụ Cắt/Chọn + tên file TomTat',
+  !!dCutSummary && String(dCutSummary.aoa[0][0]).includes('(TÓM TẮT)') &&
+  dCutSummary.aoa[4][0] === 'TỔNG HỢP CÔNG ĐOẠN' && dCutSummary.aoa[5][0] === 'Công đoạn' &&
+  dCutSummary.aoa[8][0] === 'CHI TIẾT THEO NGÀY' && cutB2 === 9 &&
+  dCutSummary.headerRow === cutB2 && dCutSummary.aoa[cutB2][6] === 'Công suất / Quy đổi' &&
+  dCutSummary.autofilter === `A${cutB2 + 1}:I${dCutSummary.aoa.length}` &&
+  String(dCutSummary.aoa[cutB2 + 2][0]).includes('Cắt') && String(dCutSummary.aoa[cutB2 + 3][0]).includes('Chọn') &&
+  /Xuong2_cut_TomTat_.*\.xlsx/.test(dCutSummary.filename));
+check('B10b. Tóm tắt Bullig gồm ĐỦ 2 công đoạn (Gia công + Chọn thanh)',
+  (() => {
+    const saved = state.xuong2BulligRecords;
+    state.xuong2BulligRecords = [
+      { id: 'bg1', date: '2026-10-05', kind: 'gc', quantity: 100, workHours: 4, workHoursHC: 4, workHoursTC: 0 },
+      { id: 'bc1', date: '2026-10-05', kind: 'ct', qtyOk: 50, qtyErr: 10, workHours: 2, workHoursHC: 2, workHoursTC: 0 }
+    ];
+    const d = xlsx.buildX2ExportData('bullig', { variant: 'summary', from: '', to: '' });
+    state.xuong2BulligRecords = saved;
+    if (!d) return false;
+    const b1 = d.aoa.findIndex(r => r && r[0] === 'Công đoạn');
+    const b2 = d.aoa.findIndex(r => r && r[0] === 'Công đoạn' && r[1] === 'Ngày');
+    return b1 > 0 && b2 > b1 &&
+      String(d.aoa[b1 + 1][0]).includes('Gia công') && String(d.aoa[b1 + 2][0]).includes('Chọn thanh') &&
+      d.aoa[b2].includes('Công suất / Quy đổi') &&
+      d.aoa.slice(b2 + 1).some(r => String(r[0]).includes('Gia công')) &&
+      d.aoa.slice(b2 + 1).some(r => String(r[0]).includes('Chọn thanh'));
+  })());
+check('B10c. Chỉ nguồn hỗ trợ tóm tắt mới có bộ lọc variant',
+  specs.reportById('bullig').filters.includes('variant') &&
+  !specs.reportById('epvan').filters.includes('variant') &&
+  !specs.reportById('kho').filters.includes('variant') &&
+  !specs.reportById('hotro').filters.includes('variant') &&
+  !specs.reportById('phupham').filters.includes('variant') &&
+  !specs.reportById('xulyloi').filters.includes('variant') &&
+  !specs.reportById('x1phoisay').filters.includes('variant') &&
+  !specs.reportById('x1nanplan').filters.includes('variant') &&
+  xlsx.x2SummarySupported('bullig') && !xlsx.x2SummarySupported('kho'));
+check('B11. Dạng CHI TIẾT giữ bảng từng lượt (khác dạng Tóm tắt)',
+  !!dCutDetail && dCutDetail.aoa[4][0] === 'Stt' && dCutDetail !== dCutSummary);
 // ─── C. XƯỞNG 1 KHÔNG CÒN XUẤT NHẦM LÔ NAN ─────────────────────
 rc.openReportCenter('x1catong');
 const dX1 = rc.buildReportData();

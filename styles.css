@@ -10991,6 +10991,10 @@ tr.cap-stage-tr > td, tr.cap-day-tr > td {
 tr.cap-row-open .cap-stage-name { color: var(--primary); }
 .cap-day-table td:first-child { white-space: nowrap; }
 .cap-day-row svg { width: 12px; height: 12px; color: var(--text-muted); margin-right: 3px; }
+tr.cap-day-subrow td { font-size: 0.74rem; color: var(--text-main); background: rgba(15, 118, 110, 0.02); border-top: 1px dashed var(--border-color); }
+tr.cap-day-subrow td:first-child { padding-left: 22px; }
+tr.cap-day-subrow td.cap-sub-label { color: var(--text-muted); }
+tr.cap-day-subrow .cap-eff { color: var(--text-main); }
 tr.cap-day-empty td, tr.cap-empty-row td { color: var(--text-muted); text-align: center; padding: 14px; }
 .cap-empty { display: flex; gap: 12px; align-items: flex-start; text-align: left; }
 .cap-empty svg { width: 22px; height: 22px; color: var(--primary); flex-shrink: 0; margin-top: 2px; }

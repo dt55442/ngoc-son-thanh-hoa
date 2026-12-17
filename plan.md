@@ -1,3 +1,16 @@
+# 2026-12-17 — Nguồn đầu vào Cắt/Xẻ/Bào/Chà (Xưởng 2) gom về x2InputPool
+- [x] `js/press.js`: thêm `pressFinishedStockPool(dateISO)` (tồn thành phẩm LIVE theo kỳ Dashboard, ĐVT Tấm, bỏ Bullig).
+- [x] `js/xuong2.js`: `x2InputPool('catxe'|'baocha', dateISO, excludeId)`; Ván thô chỉ từ `vanTho` (ngày ép <= ngày chọn), Thành phẩm từ Dashboard, Loại/Lỗi QC cho Xẻ thanh, `xe_thanh` cho Bào/Chà; bỏ chặn lưu vượt tồn (chỉ cảnh báo).
+- [x] Cập nhật UI: optgroup/đơn vị thanh, nhãn "Thanh vào", stock bar, groupLabel; giữ export cũ `catVanXePool/PressPool/RejectPool`.
+- [x] Cập nhật `tests/xuong2-cat-van.test.mjs` (72 pass) và `tests/xuong2-bao-van.test.mjs` (46 pass).
+
+## Handoff — nguồn đầu vào Xử lý lỗi Xưởng 2
+- Tác vụ: Sửa nguồn đầu vào 4 công đoạn nhỏ (Cắt ván, Xẻ thanh, Bào, Chà thùng) về 1 pool dùng chung.
+- Kết quả: 2 suite đích pass (72 + 46), các suite liên quan (dashboard-pv-merge 62, xuong2-bullig 83, press-form 54, qc 99) pass.
+- File đã thay đổi: `js/press.js`, `js/xuong2.js`, `tests/xuong2-cat-van.test.mjs`, `tests/xuong2-bao-van.test.mjs`.
+- Lỗi còn lại: Không có lỗi test; chưa smoke trình duyệt.
+- Bước tiếp theo: Smoke nhanh UI thẻ Xử lý lỗi trên trình duyệt.
+
 # 2026-12-16 — Trung Tâm Xuất Excel hr-evaluation + fallback giờ bố trí
 - [x] Thêm spec `hr-evaluation` vào nhóm hr, ẩn Văn Phòng ở bộ lọc bộ phận của báo cáo này.
 - [x] `payLockScan`: fallback giờ bố trí khi chưa có giờ máy, thêm `hoursSource`/`missingDays`; báo cáo Tổng Hợp Công hiển thị Nguồn Giờ và "—" khi thiếu giờ.

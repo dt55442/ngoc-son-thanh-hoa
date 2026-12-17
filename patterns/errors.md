@@ -1,3 +1,10 @@
+# Sửa file tiếng Việt bằng PowerShell Get-Content/Set-Content làm hỏng UTF-8
+- **Mô tả lỗi:** Chạy `Get-Content ... -Raw` rồi `Set-Content` (Windows PowerShell 5.1) làm toàn bộ ký tự tiếng Việt trong file test thành `?`/mojibake.
+- **Vị trí:** `tests/xuong2-cat-van.test.mjs` (đã khôi phục bằng `git checkout` và sửa lại bằng edit tool).
+- **Nguyên nhân:** PowerShell 5.1 đọc/ghi mặc định theo ANSI/UTF-8 không khớp, không giữ BOM.
+- **Cách sửa:** Chỉ sửa file UTF-8 bằng công cụ edit; nếu cần script Node thì dùng `fs.readFileSync(..., 'utf8')` / `writeFileSync(..., 'utf8')`.
+- **Retrospective:** Không dùng `Get-Content/Set-Content` để sửa nội dung file có tiếng Việt; kiểm tra lại encoding sau mỗi lần ghi.
+
 # Kho Nan Xưởng 1 — sửa phiếu thay thế và dòng số 0
 - **Mô tả lỗi:** Batch/legacy không có luồng sửa; lưu đè sai có thể cộng trùng tồn, còn dòng 0/âm bị coi là lỗi dù phiếu ma trận có ô trống.
 - **Vị trí:** `js/xuong2.js` `x1KhoSaveExport`, `x1KhoEditExportBatch`, `x1KhoEditExport`, `x1WarehouseStockSummary`; `js/events.js` delegation.

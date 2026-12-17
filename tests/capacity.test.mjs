@@ -1019,6 +1019,39 @@ let byPerson = cap.computeWorkerStageEfficiency('2026-09');
 check('ĐÁNH GIÁ HS: người cùng công đoạn chính có thể khác kết quả theo ngày tham gia',
   byPerson.get('one').efficiency === 83.3 && byPerson.get('two').efficiency === 100 &&
   byPerson.get('one').stageDetails[0].id === 'cut');
+// TÓM TẮT XUẤT EXCEL: Cắt Chọn tách 2 định mức (Cắt + Chọn)
+state.x2CapRates = { '2026-09': { cut: 100, chon: 200 } };
+cutSt.rows = () => [
+  { date: '2026-09-10', hours: 4, qty: 300, qtyKnown: true, cutKg: 200, chonKg: 200 },
+  { date: '2026-09-11', hours: 2, qty: 150, qtyKnown: true, cutKg: 100, chonKg: 100 }
+];
+const cutSummary = cap.capStageSummaryExport('x2-cut-card', '2026-09-01', '2026-09-30');
+check('TÓM TẮT: Cắt Chọn tính hiệu suất theo 2 định mức (cutKg/cut + chonKg/chon)',
+  !!cutSummary && cutSummary.stage.id === 'cut' &&
+  approx(cutSummary.totals.cutNeed, 3) && approx(cutSummary.totals.chonNeed, 1.5) &&
+  approx(cutSummary.totals.need, 4.5) && approx(cutSummary.totals.eff, 75, 1e-4) &&
+  approx(cutSummary.days[0].cutNeed, 2) && approx(cutSummary.days[0].chonNeed, 1));
+// Cắt Chọn: tháng chỉ khai ĐM Chọn (cut null) vẫn ra hiệu suất tháng như dòng ngày/tóm tắt
+state.x2CapRates = { '2026-09': { cut: null, chon: 200 } };
+cutSt.rows = () => [{ date: '2026-09-10', hours: 4, qty: 200, qtyKnown: true, cutKg: 0, chonKg: 400 }];
+const cutMonthOnlyChon = cap.capStagePeriodRow(cutSt, '2026-09', 'month');
+check('TÓM TẮT: Cắt Chọn tháng chỉ khai ĐM Chọn vẫn ra hiệu suất (bỏ phụ thuộc ĐM Cắt)',
+  !!cutMonthOnlyChon && approx(cutMonthOnlyChon.eff, 50, 1e-4));
+// Tóm tắt Than Hóa + Sấy có totals.cap = qty / hours
+const savedSayRows = saySt.rows;
+saySt.rows = () => [{ date: '2026-09-10', turns: 1, qty: 10, need: 2, hours: 5, incident: 0, hc: 5, tc: 0 }];
+const saySummary = cap.capStageSummaryExport('say', '2026-09-01', '2026-09-30');
+saySt.rows = savedSayRows;
+check('TÓM TẮT: Than Hóa + Sấy có totals.cap = qty / hours',
+  !!saySummary && approx(saySummary.totals.cap, 2, 1e-4));
+// Dòng phụ Cắt/Chọn trên Dashboard: ô không áp dụng để trống + nhãn muted + border-top dashed
+const capSrcSub = fs.readFileSync(new URL('../js/capacity.js', import.meta.url), 'utf8');
+const cssSub = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+check('DASHBOARD: dòng phụ Cắt/Chọn để trống ô không áp dụng, nhãn muted, border-top dashed',
+  capSrcSub.includes('<td class="cap-sub-label">↳ ${labelTxt}</td>') &&
+  /tr\.cap-day-subrow td \{[^}]*border-top: 1px dashed/.test(cssSub) &&
+  /tr\.cap-day-subrow td\.cap-sub-label \{ color: var\(--text-muted\)/.test(cssSub));
+state.x2CapRates = { '2026-09': { cut: 100, chon: 100 } };
 state.hrAssignments = [
   asg('tie-cut', 'one', 'eff-cut', '2026-09-10', '07:00', '11:00'),
   asg('tie-bo', 'one', 'eff-boong', '2026-09-10', '13:00', '17:00')

@@ -4,7 +4,7 @@
  *   icon-192.png / icon-512.png            -> nền bo tròn (góc trong suốt), biểu tượng lá tre
  *   icon-maskable-192.png / icon-maskable-512.png -> nền full vuông, biểu tượng nằm trong vùng an toàn
  * Thiết kế: chữ A cách điệu từ hai lá tre trên nền xanh chuyển sắc theo logo BAMBU.
- * Thuần Node.js (zlib) - không cần thư viện ngoài. Chạy: node make-icons.cjs
+ * Thuần Node.js (zlib) - không cần thư viện ngoài. Chạy: node scripts/make-icons.cjs
  */
 const fs = require('fs');
 const path = require('path');
@@ -143,7 +143,7 @@ function render(size, maskable) {
   return encodePNG(size, size, out);
 }
 
-const iconDir = path.join(__dirname, 'icons');
+const iconDir = path.resolve(__dirname, '..', 'icons');
 const targets = [
   ['icon-192.png', 192, false],
   ['icon-512.png', 512, false],

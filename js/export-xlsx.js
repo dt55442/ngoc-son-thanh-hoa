@@ -15,6 +15,7 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageEntryDate, showToast, KHO_ME
 import { buildMaterialPlanVsActualData, friendlyMaterialWeek, materialLocationLabel } from './materials.js';
 import { baoThoDisplay, baoTinhDisplay, boOngDisplay, boluongDisplay, bulligDisplay, bulligLotSizeText, chonNanDisplay, cutDisplay, catVanDisplay, baoVanDisplay, hoTroDisplay, x1CatOngDisplay, x1SaySinhDisplay, x1BocDisplay, x1ChainDisplay, X1_CHAIN_SPECS, X1_LT_CLASSES, x1NanWeeksInYear, x1NanPlanWeekArray, x1NanActualKey, x1NanActualMap, x1NanIsoWeekParts, x1NanContinuousMaxLevel, x1NanPlanClassificationOf, x1NanPlanGroupedRecords, x1NanPlanChildPlanWeeks, x1NanPlanChildActualWeeks, x1NanPlanChildClassifications, x1NanStockQtyOf, x1NanStockQtyForClassifications, x1NanStockBreakdownOf, x1NanAllocateStockForPlans, x1NanResponseRatio, x1NanCapacitySummaryOf, x1WarehouseStockSummary } from './xuong2.js';
 import { x2PhuPhamRows, PP_KIND_SHORT, PP_OUT_TYPE_LABEL, PP_FORM_LABEL } from './x2-phu-pham.js';
+import { capStageSummaryExport } from './capacity.js';
 import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/xlsx-lazy.js
 
   // ─── CUSTOM XLSX EXPORT ───────────────────────────────────────
@@ -57,6 +58,150 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
 
   // 5 công đoạn Xưởng 1 dùng chung spec (X1_CHAIN_SPECS) → mã nguồn xuất ↔ key spec
   const X1_CHAIN_KEYS = { x1locong: 'locOng', x1catmat: 'catMat', x1bo: 'bo', x1phoisay: 'phoiSay', x1locthanh: 'locThanh' };
+
+  // Nguồn X2/X1 → DANH SÁCH stage id trong CAP_STAGES (js/capacity.js) dùng cho dạng TÓM TẮT.
+  // Bullig gồm 2 công đoạn (bullig_gc + bullig_ct) dùng chung cardId → phải khai báo stage id.
+  // Nguồn không có trong bảng này sẽ tự rơi về dạng Chi tiết.
+  // ⚠ Giữ KHỚP danh sách id với X2_SUMMARY_SOURCES trong js/report-specs.js.
+  const SUMMARY_STAGES_BY_SOURCE = {
+    batch: ['say'], boluong: ['boluong'], cut: ['cut'],
+    boong: ['boong'], baotho: ['baotho'], chonnan: ['chonnan'],
+    baotinh: ['baotinh'], bullig: ['bullig_gc', 'bullig_ct'],
+    x1catong: ['x1catong'], x1saysinh: ['x1saysinh'], x1boc: ['x1boc'],
+    x1locong: ['x1locong'], x1catmat: ['x1catmat'], x1bo: ['x1bo'],
+    x1locthanh: ['x1locthanh']
+  };
+  const X2_SUMMARY_SOURCES = Object.keys(SUMMARY_STAGES_BY_SOURCE);
+  function x2SummarySupported(sourceId) {
+    return X2_SUMMARY_SOURCES.includes(String(sourceId || ''));
+  }
+  const x2Round1 = v => (v == null || !Number.isFinite(Number(v))) ? '' : Math.round(Number(v) * 10) / 10;
+  function x2DeltaText(cur, prev) {
+    if (cur == null || prev == null) return '—';
+    const d = cur - prev;
+    if (Math.abs(d) < 0.05) return '▬ 0';
+    return `${d > 0 ? '+' : '−'}${x2FmtSo(Math.abs(d))}`;
+  }
+  // DẠNG TÓM TẮT (giống bảng Dashboard Công suất & Hiệu suất): khối công đoạn + khối ngày
+  // stageIds: 1 stage (bố cục cũ) hoặc nhiều stage (bullig → mỗi stage 1 dòng + cột Công đoạn ở khối ngày)
+  function buildX2SummaryExportData(source, src, from, to, stageIds) {
+    const ids = Array.isArray(stageIds) ? stageIds : (stageIds ? [stageIds] : []);
+    const sums = ids.map(id => capStageSummaryExport(id, from, to))
+      .filter(s => s && s.days && s.days.length);
+    if (!sums.length) {
+      showToast('Không có dữ liệu trong khoảng ngày đã chọn!', 'error');
+      return null;
+    }
+    const multi = sums.length > 1;
+    const isX1 = source.startsWith('x1');
+    const label = String(src.label).replace(/^Xưởng 1\s*—\s*/, '').toUpperCase();
+    const title = `${isX1 ? 'XƯỞNG 1' : 'XƯỞNG 2'} — ${label} (TÓM TẮT)`;
+    const isTime = sums.every(s => s.stage.kind === 'time');
+    const effNum = v => (v == null ? '—' : x2Round1(v));
+    const cutRateTxtOf = tot => `Cắt ${tot.cutRate > 0 ? x2FmtSo(tot.cutRate) : '—'} · Chọn ${tot.chonRate > 0 ? x2FmtSo(tot.chonRate) : '—'} kg/h`;
+    const block1Head = isTime
+      ? ['Công đoạn', 'Lần TH', 'Thể tích (m³)', 'Giờ cần', 'Giờ HC', 'Giờ TC', 'Giờ thực', 'Sự cố', 'Hiệu suất (%)', 'So kỳ trước']
+      : ['Công đoạn', 'Lượt', 'Sản lượng', 'Giờ HC', 'Giờ TC', 'Tổng giờ', 'Công suất thực', 'Định mức tháng', 'Hiệu suất (%)', 'So kỳ trước'];
+    const block1RowOf = sum => {
+      const st = sum.stage, tot = sum.totals;
+      const isCut = st.id === 'cut';
+      if (isTime) {
+        return [st.label, tot.turns, tot.qty == null ? '—' : tot.qty, x2Round1(tot.need), x2Round1(tot.hc), x2Round1(tot.tc),
+          x2Round1(tot.hours), x2Round1(tot.incident), effNum(tot.eff), x2DeltaText(tot.eff, sum.prevEff)];
+      }
+      return [st.label, tot.turns, tot.qty == null ? '—' : tot.qty, x2Round1(tot.hc), x2Round1(tot.tc), x2Round1(tot.hours),
+        isCut ? (tot.need > 0 ? `Quy đổi ${x2FmtSo(tot.need)}h` : '—') : (tot.cap == null ? '—' : x2Round1(tot.cap)),
+        isCut ? cutRateTxtOf(tot) : (tot.rate == null ? '—' : x2Round1(tot.rate)),
+        effNum(tot.eff), x2DeltaText(tot.eff, sum.prevEff)];
+    };
+    const block2HeadBase = isTime
+      ? ['Ngày', 'Lần TH', 'Thể tích (m³)', 'Giờ cần', 'Giờ HC', 'Giờ TC', 'Giờ thực', 'Sự cố', 'Hiệu suất (%)']
+      : ['Ngày', 'Lượt', 'Sản lượng', 'Giờ HC', 'Giờ TC', 'Tổng giờ', 'Công suất / Quy đổi', 'Định mức tháng', 'Hiệu suất (%)'];
+    const block2Head = multi ? ['Công đoạn', ...block2HeadBase] : block2HeadBase.slice();
+    const block2Width = block2Head.length;
+    const maxCols = Math.max(block1Head.length, block2Head.length);
+    while (block2Head.length < maxCols) block2Head.push('');
+    const padRow = row => { while (row.length < maxCols) row.push(''); return row; };
+    const aoa = [
+      [title],
+      [`Ngày xuất: ${nowStampVn()}`],
+      [`Khoảng ngày: ${from ? formatDateDDMMYY(from) : 'Từ đầu'} → ${to ? formatDateDDMMYY(to) : 'Đến nay'}`],
+      [],
+      ['TỔNG HỢP CÔNG ĐOẠN'],
+      block1Head,
+      ...sums.map(s => padRow(block1RowOf(s))),
+      [],
+      ['CHI TIẾT THEO NGÀY'],
+      block2Head
+    ];
+    const block1LabelRow = 4;
+    const block1HeaderRow = 5;
+    const block2LabelRow = 7 + sums.length;
+    const block2HeaderRow = aoa.length - 1;
+    let dayCount = 0;
+    sums.forEach(sum => {
+      const st = sum.stage;
+      const isCut = st.id === 'cut';
+      const prefix = multi ? [st.label] : [];
+      sum.days.forEach(d => {
+        dayCount++;
+        const hoursEff = Math.max(0, (Number(d.hours) || 0) - (Number(d.incident) || 0));
+        const dateTxt = formatDateDDMMYY(d.date) + (d.shiftIdx != null ? ` · Ca ${Number(d.shiftIdx) + 1}` : '');
+        if (isTime) {
+          const dayEff = (hoursEff > 0 && Number(d.need) > 0) ? Number(d.need) / hoursEff * 100 : null;
+          aoa.push(padRow([...prefix, dateTxt, d.turns, Number(d.qty) || 0, x2Round1(d.need), x2Round1(d.hc), x2Round1(d.tc),
+            x2Round1(d.hours), x2Round1(d.incident), effNum(dayEff)]));
+          return;
+        }
+        if (isCut) {
+          const need = (Number(d.cutNeed) || 0) + (Number(d.chonNeed) || 0);
+          const dayEff = (hoursEff > 0 && need > 0) ? need / hoursEff * 100 : null;
+          aoa.push(padRow([...prefix, dateTxt, d.turns, d.qty == null ? '—' : d.qty, x2Round1(d.hc), x2Round1(d.tc), x2Round1(d.hours),
+            need > 0 ? `Quy đổi ${x2FmtSo(need)}h` : '—',
+            `Cắt ${d.cutRate > 0 ? x2FmtSo(d.cutRate) : '—'} · Chọn ${d.chonRate > 0 ? x2FmtSo(d.chonRate) : '—'} kg/h`,
+            effNum(dayEff)]));
+          const sub = (lbl, kg, needH) => {
+            const partEff = (hoursEff > 0 && needH > 0) ? needH / hoursEff * 100 : null;
+            aoa.push(padRow([...prefix, `↳ ${lbl}`, '—', Number(kg) || 0, '—', '—', '—',
+              needH > 0 ? `Quy đổi ${x2FmtSo(needH)}h` : '—', '—', effNum(partEff)]));
+          };
+          sub('Cắt', d.cutKg, Number(d.cutNeed) || 0);
+          sub('Chọn', d.chonKg, Number(d.chonNeed) || 0);
+          return;
+        }
+        const cap = (d.qty != null && d.qty > 0 && hoursEff > 0) ? d.qty / hoursEff : null;
+        const dayEff = (cap != null && d.rate) ? cap / d.rate * 100 : null;
+        aoa.push(padRow([...prefix, dateTxt, d.turns, d.qty == null ? '—' : d.qty, x2Round1(d.hc), x2Round1(d.tc), x2Round1(d.hours),
+          cap == null ? '—' : x2Round1(cap), d.rate == null ? '—' : x2Round1(d.rate), effNum(dayEff)]));
+      });
+    });
+    const merges = [0, 1, 2, block1LabelRow, block2LabelRow].map(r => ({ s: { r, c: 0 }, e: { r, c: maxCols - 1 } }));
+    const zCells = {};
+    const markRow = (r, head) => {
+      (aoa[r] || []).forEach((v, c) => {
+        if (typeof v === 'number' && Number.isFinite(v)) zCells[`${r},${c}`] = reportNumFmtOf(head[c]);
+      });
+    };
+    for (let r = block1HeaderRow + 1; r < block1HeaderRow + 1 + sums.length; r++) markRow(r, block1Head);
+    for (let r = block2HeaderRow + 1; r < aoa.length; r++) markRow(r, block2Head);
+    // AutoFilter đúng độ rộng khối ngày (không phủ cột đệm trống)
+    const autofilter = `A${block2HeaderRow + 1}:${reportColLetter(block2Width - 1)}${aoa.length}`;
+    const styleCells = {};
+    styleCells[`${block1LabelRow},0`] = { bold: true };
+    styleCells[`${block2LabelRow},0`] = { bold: true };
+    const cols = Array.from({ length: maxCols }, (_, i) => ({ wch: i === 0 ? 24 : 14 }));
+    if (sums.some(s => s.stage.id === 'cut')) cols[7] = { wch: 28 }; // "Định mức tháng": "Cắt x · Chọn y kg/h"
+    return {
+      title: `${src.label} (Tóm tắt)`,
+      countLabel: `${dayCount} ngày`,
+      aoa, merges, zCells, autofilter, styleCells,
+      headerRow: block2HeaderRow,
+      cols,
+      rowH: 20,
+      sheetName: `${isX1 ? 'X1' : 'X2'} ${label}`.slice(0, 28),
+      filename: `${isX1 ? 'Xuong1' : 'Xuong2'}_${source}_TomTat_${todayStamp()}.xlsx`
+    };
+  }
 
   const x2FmtKg = v => (Number(v) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
   const x2FmtSo = v => (Number(v) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
@@ -869,40 +1014,45 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
     const src = X2_EXPORT_SOURCES.find(s => s.id === source) || X2_EXPORT_SOURCES[0];
     const from = f.from != null ? f.from : ((document.getElementById('export-x2-from') || {}).value || '');
     const to   = f.to != null ? f.to : ((document.getElementById('export-x2-to') || {}).value || '');
+    const rawVariant = f.variant != null ? f.variant : ((document.getElementById('export-x2-variant') || {}).value || 'detail');
+    const variant = String(rawVariant) === 'summary' ? 'summary' : 'detail';
+    if (variant === 'summary' && x2SummarySupported(source)) {
+      return buildX2SummaryExportData(source, src, from, to, SUMMARY_STAGES_BY_SOURCE[source]);
+    }
     let head = [];
     const body = [];
     let sumNote = '';
 
     if (source === 'batch') {
-      head = ['Stt', 'Ngày Vào CĐ', 'Mã Lô', 'Công Đoạn', 'Vị Trí', 'Dài (mm)', 'Rộng (mm)', 'Dày (mm)', 'Số Lượng (thanh)', 'Loại Nan', 'Dùng Cho', 'Có Nguồn Chọn Nan', 'Ghi Chú'];
+      head = ['Stt', 'Ngày Vào CĐ', 'Mã Lô', 'Công Đoạn', 'Loại Nan', 'Số Lượng (thanh)', 'Dài (mm)', 'Rộng (mm)', 'Dày (mm)', 'Vị Trí', 'Dùng Cho', 'Có Nguồn Chọn Nan', 'Ghi Chú'];
       const list = x2ExportRowsOf('batch').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let qty = 0;
       list.forEach((x, i) => {
         const r = x.rec;
         qty += Number(r.quantity) || 0;
-        body.push([i + 1, formatDateDDMMYY(x.date), r.code || '', x2StageLabel(r.stage), r.location || '',
-          Number(r.length) || 0, Number(r.width) || 0, Number(r.thickness) || 0, Number(r.quantity) || 0,
-          r.bambooType || '', r.useFor || '', (r.sourceChonNanId || (Array.isArray(r.sources) && r.sources.length)) ? 'Có' : '', r.note || '']);
+        body.push([i + 1, formatDateDDMMYY(x.date), r.code || '', x2StageLabel(r.stage), r.bambooType || '',
+          Number(r.quantity) || 0, Number(r.length) || 0, Number(r.width) || 0, Number(r.thickness) || 0,
+          r.location || '', r.useFor || '', (r.sourceChonNanId || (Array.isArray(r.sources) && r.sources.length)) ? 'Có' : '', r.note || '']);
       });
       sumNote = `Tổng ${x2FmtKg(qty)} thanh`;
     } else if (source === 'boluong') {
-      head = ['Stt', 'Ngày Bốc', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã NCC', 'KL Lô Đầu Vào (kg)', 'KL Thực Tế (kg)', 'Còn Lại Của Lô (kg)', 'Số Xe', 'KL/Xe (kg)', 'Ngọn + Hao Hụt Ước Tính (kg)', 'Người Bốc', 'Giờ Bốc HC', 'Giờ Bốc TC'];
+      head = ['Stt', 'Ngày Bốc', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã NCC', 'KL Thực Tế (kg)', 'KL Lô Đầu Vào (kg)', 'Còn Lại Của Lô (kg)', 'Ngọn + Hao Hụt Ước Tính (kg)', 'Số Xe', 'KL/Xe (kg)', 'Người Bốc', 'Giờ Bốc HC', 'Giờ Bốc TC'];
       const list = x2ExportRowsOf('boluong').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let bq = 0, bngon = 0;
       list.forEach((x, i) => {
         const d = x.d; bq += d.qty || 0; bngon += d.ngonKg || 0;
         body.push([i + 1, formatDateDDMMYY(d.date), d.materialType || '', d.supplier || '', d.supplierCode || '',
-          x2FmtKg(d.inputWeight), x2FmtKg(d.qty), d.poolMode ? '—' : x2FmtKg(d.lotRest),
-          d.poolMode ? x2FmtKg(d.carts) : '—', d.poolMode ? x2FmtKg(d.kgPerCart) : '—', d.poolMode ? x2FmtKg(d.ngonKg) : '—',
+          x2FmtKg(d.qty), x2FmtKg(d.inputWeight), d.poolMode ? '—' : x2FmtKg(d.lotRest),
+          d.poolMode ? x2FmtKg(d.ngonKg) : '—', d.poolMode ? x2FmtKg(d.carts) : '—', d.poolMode ? x2FmtKg(d.kgPerCart) : '—',
           x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
       });
       sumNote = `Tổng KL thực tế ${x2FmtKg(bq)} kg` + (bngon ? ` · ngọn + hao hụt ước tính ${x2FmtKg(bngon)} kg` : '');
     } else if (source === 'cut') {
-      head = ['Stt', 'Ngày Cắt', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã NCC', 'Loại Đầu Vào', 'Số Xe',
-        'KL Đầu Vào (kg)', 'KL Ống Đạt (kg)', 'KL Ống Lỗi (kg)', 'KL Mắt Luồng (kg)',
-        'KL Ngọn/Ống Loại (kg)', 'KL Củi Đốt (kg)', 'KL Cây Loại (kg)', 'Tỷ Lệ QĐ (%)',
+      head = ['Stt', 'Ngày Cắt', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã NCC',
+        'KL Đầu Vào (kg)', 'KL Ống Đạt (kg)', 'KL Ống Lỗi (kg)', 'KL Mắt Luồng (kg)', 'Tỷ Lệ QĐ (%)',
+        'Loại Đầu Vào', 'Số Xe', 'KL Ngọn/Ống Loại (kg)', 'KL Củi Đốt (kg)', 'KL Cây Loại (kg)',
         'Hướng Ống Lỗi', 'Người Cắt', 'Giờ Cắt HC', 'Giờ Cắt TC', 'Ghi Chú'];
       const list = x2ExportRowsOf('cut').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -912,29 +1062,31 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         loi += d.klOngLoi || 0; mat += d.klMatLuong || 0;
         const routeTxt = d.rejectRoute === 'tra_ncc' ? 'Trả NCC' : d.rejectRoute === 'bam' ? 'Băm' : '—';
         body.push([i + 1, formatDateDDMMYY(d.date), d.materialType || '', d.supplier || '', d.supplierCode || '',
-          d.inputKindLabel || 'Lô cũ', d.carts > 0 ? x2FmtKg(d.carts) : '—',
           x2FmtKg(d.inputWeight), x2FmtKg(d.klOngLuong), x2FmtKg(d.klOngLoi), x2FmtKg(d.klMatLuong),
-          x2FmtKg(d.klNgonOngLoai), x2FmtKg(d.klCuiDot), x2FmtKg(d.klCayLoai),
-          d.ratio == null ? '—' : x2FmtSo(d.ratio), routeTxt,
+          d.ratio == null ? '—' : x2FmtSo(d.ratio),
+          d.inputKindLabel || 'Lô cũ', d.carts > 0 ? x2FmtKg(d.carts) : '—',
+          x2FmtKg(d.klNgonOngLoai), x2FmtKg(d.klCuiDot), x2FmtKg(d.klCayLoai), routeTxt,
           x2WorkerText(d.cutterRows), x2FmtSo(d.cutHoursHC), x2FmtSo(d.cutHoursTC), x.rec.note || '']);
       });
       sumNote = `Tổng KL đầu vào ${x2FmtKg(w)} kg · ống đạt ${x2FmtKg(ong)} kg` +
         (loi || mat ? ` · ống lỗi ${x2FmtKg(loi)} kg · mắt luồng ${x2FmtKg(mat)} kg` : '');
     } else if (source === 'boong') {
-      head = ['Stt', 'Ngày Bổ', 'Ngày Cắt', 'Nguồn', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'KL Ống Của Lô (kg)', 'KL Ống Đem Bổ (kg)', 'KL Ống Bổ Đạt (kg)', 'KL Ống Loại (kg)', 'Tỷ Lệ Đạt (%)', 'Người Bổ', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày Bổ', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'KL Ống Đem Bổ (kg)', 'KL Ống Bổ Đạt (kg)', 'KL Ống Loại (kg)', 'Tỷ Lệ Đạt (%)', 'Nguồn', 'Ngày Cắt', 'KL Ống Của Lô (kg)', 'Người Bổ', 'Giờ HC', 'Giờ TC'];
       const list = x2ExportRowsOf('boong').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let inp = 0, ok = 0;
       list.forEach((x, i) => {
         const d = x.d; inp += d.inputOng || 0; ok += d.klOngBo || 0;
-        body.push([i + 1, formatDateDDMMYY(d.date), d.poolMode ? '—' : formatDateDDMMYY(d.cutDate),
-          d.poolMode ? 'Chỉ khối lượng' : 'Lô cũ', d.materialType || '', d.supplier || '',
-          d.poolMode ? '—' : x2FmtKg(d.lotOng), x2FmtKg(d.inputOng), x2FmtKg(d.klOngBo), x2FmtKg(d.klOngLoai),
-          d.ratio == null ? '—' : x2FmtSo(d.ratio), x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+        body.push([i + 1, formatDateDDMMYY(d.date), d.materialType || '', d.supplier || '',
+          x2FmtKg(d.inputOng), x2FmtKg(d.klOngBo), x2FmtKg(d.klOngLoai),
+          d.ratio == null ? '—' : x2FmtSo(d.ratio),
+          d.poolMode ? 'Chỉ khối lượng' : 'Lô cũ', d.poolMode ? '—' : formatDateDDMMYY(d.cutDate),
+          d.poolMode ? '—' : x2FmtKg(d.lotOng),
+          x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
       });
       sumNote = `Tổng ống đem bổ ${x2FmtKg(inp)} kg · ống bổ đạt ${x2FmtKg(ok)} kg`;
     } else if (source === 'baotho') {
-      head = ['Stt', 'Ngày Chạy Máy', 'Ngày Bổ', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'KL Ống Bổ (kg)', 'Loại Nan (tổ hợp)', 'Số Tổ Hợp', 'Số Thanh', 'Thể Tích Quy Đổi (m³)', 'Công Suất (thanh/h)', 'Người Chạy Máy', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày Chạy Máy', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Số Thanh', 'Thể Tích Quy Đổi (m³)', 'Giờ HC', 'Giờ TC', 'Công Suất (thanh/h)', 'Loại Nan (tổ hợp)', 'Số Tổ Hợp', 'KL Ống Bổ (kg)', 'Ngày Bổ', 'Người Chạy Máy'];
       const list = x2ExportRowsOf('baotho').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let qty = 0, vol = 0;
@@ -942,27 +1094,29 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         const d = x.d;
         const dims = (d.combos || []).map(c => `${Number(c.d)} × ${Number(c.r)} × ${Number(c.t)}`).join(' · ') || '—';
         qty += d.qty == null ? 0 : Number(d.qty); vol += Number(d.volume) || 0;
-        body.push([i + 1, formatDateDDMMYY(d.date), formatDateDDMMYY(d.boDate), d.materialType || '', d.supplier || '',
-          x2FmtKg(d.klOngBo), dims, (d.combos || []).length,
+        body.push([i + 1, formatDateDDMMYY(d.date), d.materialType || '', d.supplier || '',
           d.qty == null ? 'Chờ Chọn Nan Thô' : x2FmtKg(d.qty), x2FmtKg(d.volume),
-          d.cap == null ? '—' : x2FmtSo(d.cap), x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+          x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC), d.cap == null ? '—' : x2FmtSo(d.cap),
+          dims, (d.combos || []).length, x2FmtKg(d.klOngBo), formatDateDDMMYY(d.boDate),
+          x2WorkerText(d.workerRows)]);
       });
       sumNote = `Tổng ${x2FmtKg(qty)} thanh · ${x2FmtKg(vol)} m³ quy đổi`;
     } else if (source === 'chonnan') {
-      head = ['Stt', 'Ngày Chọn', 'Nguồn', 'Ngày Bào Thô', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Loại Nan', 'Phân Loại', 'Số Lượng (thanh)', 'Thể Tích (m³)', 'Người Chọn Nan', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày Chọn', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Số Lượng (thanh)', 'Thể Tích (m³)', 'Giờ HC', 'Giờ TC', 'Nguồn', 'Ngày Bào Thô', 'Loại Nan', 'Phân Loại', 'Người Chọn Nan'];
       const list = x2ExportRowsOf('chonnan').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let qty = 0, vol = 0;
       list.forEach((x, i) => {
         const d = x.d;
         qty += Number(d.quantity) || 0; vol += Number(d.volume) || 0;
-        body.push([i + 1, formatDateDDMMYY(d.date), d.external ? 'Nan mua ngoài' : 'Lô đã bào thô',
-          formatDateDDMMYY(d.btDate), d.materialType || '', d.supplier || '', d.sizeKey || '', d.cls || '',
-          x2FmtKg(d.quantity), x2FmtKg(d.volume), x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+        body.push([i + 1, formatDateDDMMYY(d.date), d.materialType || '', d.supplier || '',
+          x2FmtKg(d.quantity), x2FmtKg(d.volume), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC),
+          d.external ? 'Nan mua ngoài' : 'Lô đã bào thô', formatDateDDMMYY(d.btDate),
+          d.sizeKey || '', d.cls || '', x2WorkerText(d.workerRows)]);
       });
       sumNote = `Tổng ${x2FmtKg(qty)} thanh · ${x2FmtKg(vol)} m³`;
     } else if (source === 'baotinh') {
-      head = ['Stt', 'Ngày Bào', 'Loại Bào', 'Nguồn Thanh', 'K.Thước Vào', 'SL Vào (thanh)', 'K.Thước Sau Bào', 'Thanh Đạt', 'Thanh Lỗi', 'Thể Tích Đạt (m³)', 'Người Bào', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày Bào', 'Loại Bào', 'Thanh Đạt', 'Thanh Lỗi', 'SL Vào (thanh)', 'Thể Tích Đạt (m³)', 'Giờ HC', 'Giờ TC', 'Nguồn Thanh', 'K.Thước Vào', 'K.Thước Sau Bào', 'Người Bào'];
       const list = x2ExportRowsOf('baotinh').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let ok = 0, err = 0, vol = 0;
@@ -975,13 +1129,13 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         const inTxt = (d.inDims && d.inDims.length === 3 && d.inDims.some(v => v > 0)) ? x2FmtDim(d.inDims)
           : ((d.batchDims && d.batchDims.length === 3) ? x2FmtDim(d.batchDims)
           : ((d.defectDims && d.defectDims.length === 3) ? x2FmtDim(d.defectDims) : '—'));
-        body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '', srcTxt, inTxt,
-          x2FmtKg(d.inQty), d.outSizeKey || x2FmtDim(d.outDims), x2FmtKg(d.qtyOk), x2FmtKg(d.qtyErr),
-          x2FmtKg(d.volumeOk), x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+        body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '', x2FmtKg(d.qtyOk), x2FmtKg(d.qtyErr),
+          x2FmtKg(d.inQty), x2FmtKg(d.volumeOk), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC),
+          srcTxt, inTxt, d.outSizeKey || x2FmtDim(d.outDims), x2WorkerText(d.workerRows)]);
       });
       sumNote = `Tổng đạt ${x2FmtKg(ok)} thanh · lỗi ${x2FmtKg(err)} thanh · thể tích đạt ${x2FmtKg(vol)} m³`;
     } else if (source === 'bullig') {
-      head = ['Stt', 'Ngày', 'Công Đoạn', 'Nguồn (Lô Kho / Cỡ TP)', 'K.Thước Thanh Thô', 'Thô Dùng (thanh)', 'K.Thước Thành Phẩm', 'SL Gia Công Được / Tối Đa', 'SL Đạt', 'SL Lỗi', 'Tổng Chọn', 'Thể Tích (m³)', 'Người Làm', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày', 'Công Đoạn', 'Nguồn (Lô Kho / Cỡ TP)', 'SL Gia Công Được / Tối Đa', 'SL Đạt', 'SL Lỗi', 'Tổng Chọn', 'Thô Dùng (thanh)', 'Thể Tích (m³)', 'Giờ HC', 'Giờ TC', 'K.Thước Thanh Thô', 'K.Thước Thành Phẩm', 'Người Làm'];
       const list = x2ExportRowsOf('bullig').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let outQty = 0, thoQty = 0, ctQty = 0, vol = 0;
@@ -1000,40 +1154,42 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         vol += Number(d.volume) || 0;
         body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '',
           srcTxt,
-          thoDim,
-          d.kind === 'gc' ? x2FmtKg(d.qtyIn) : '',
-          d.kind === 'gc' ? (d.outSizeKey || x2FmtDim(d.outDims)) : (d.inSizeKey || x2FmtDim(d.inDims)),
           d.kind === 'gc' ? `${x2FmtKg(d.quantity)} / ${x2FmtKg(d.maxOut)}` : '',
           d.kind === 'ct' ? x2FmtKg(d.qtyOk) : '',
           d.kind === 'ct' ? x2FmtKg(d.qtyErr) : '',
           d.kind === 'ct' ? x2FmtKg(d.inQty) : '',
-          x2FmtKg(d.volume), x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+          d.kind === 'gc' ? x2FmtKg(d.qtyIn) : '',
+          x2FmtKg(d.volume), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC),
+          thoDim,
+          d.kind === 'gc' ? (d.outSizeKey || x2FmtDim(d.outDims)) : (d.inSizeKey || x2FmtDim(d.inDims)),
+          x2WorkerText(d.workerRows)]);
       });
       sumNote = `Gia công được ${x2FmtKg(outQty)} thanh (dùng ${x2FmtKg(thoQty)} thanh thô) · Chọn thanh ${x2FmtKg(ctQty)} thanh · ${x2FmtKg(vol)} m³`;
     } else if (source === 'xulyloi') {
-      head = ['Stt', 'Ngày', 'Chức Năng', 'Kích Thước / Cỡ', 'Số Lượng', 'Phân Loại', 'Dùng Cho', 'Vị Trí', 'Người Làm', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày', 'Chức Năng', 'Số Lượng', 'Kích Thước / Cỡ', 'Phân Loại', 'Dùng Cho', 'Vị Trí', 'Giờ HC', 'Giờ TC', 'Người Làm'];
       const list = x2ExportRowsOf('xulyloi').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       list.forEach((x, i) => {
         const d = x.d;
         if (x.kind === 'catvan') {
           body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '',
-            d.outSizeKey || d.inSizeKey || '', d.kind === 'xe' ? x2FmtKg(d.quantity) : x2FmtKg(d.qtyIn),
-            '', d.groupLabel || '', '', x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+            d.kind === 'xe' ? x2FmtKg(d.quantity) : x2FmtKg(d.qtyIn),
+            d.outSizeKey || d.inSizeKey || '', '', d.groupLabel || '', '',
+            x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC), x2WorkerText(d.workerRows)]);
         } else if (x.kind === 'baovan') {
           body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '',
-            d.inSizeKey || '', x2FmtKg(d.qtyIn), '', d.groupLabel || '', '',
-            x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+            x2FmtKg(d.qtyIn), d.inSizeKey || '', '', d.groupLabel || '', '',
+            x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC), x2WorkerText(d.workerRows)]);
         } else {
           body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '',
-            d.inSizeKey || '', x2FmtKg(d.qtyIn), d.bambooType || '', d.useFor || '', d.location || '',
-            x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+            x2FmtKg(d.qtyIn), d.inSizeKey || '', d.bambooType || '', d.useFor || '', d.location || '',
+            x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC), x2WorkerText(d.workerRows)]);
         }
       });
       sumNote = `Gộp dữ liệu Cắt ván · Xẻ thanh · Bào · Chà thùng · Bó Thanh Tóp`;
     } else if (source === 'catvan') {
       // CẮT VÁN — 2 công đoạn nhỏ: Cắt ván (tấm) · Xẻ thanh (ván vào tấm → thanh ra)
-      head = ['Stt', 'Ngày', 'Công Đoạn', 'Đầu Vào (Nhóm)', 'K.Thước Ván', 'Số Lượng Ván Vào (tấm)', 'Đầu Ra (K.Thước Thanh)', 'Số Lượng (tấm cắt / thanh ra)', 'Kỳ Tồn', 'Thể Tích (m³)', 'Người Làm', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày', 'Công Đoạn', 'Số Lượng Ván Vào (tấm)', 'Số Lượng (tấm cắt / thanh ra)', 'Thể Tích (m³)', 'Giờ HC', 'Giờ TC', 'Đầu Vào (Nhóm)', 'K.Thước Ván', 'Đầu Ra (K.Thước Thanh)', 'Kỳ Tồn', 'Người Làm'];
       const list = x2ExportRowsOf('catvan').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let cutTam = 0, xeTam = 0, thanhRa = 0;
@@ -1043,16 +1199,17 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         xeTam += d.kind === 'xe' ? (Number(d.qtyIn) || 0) : 0;
         thanhRa += d.kind === 'xe' ? (Number(d.quantity) || 0) : 0;
         body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '',
-          d.groupLabel || '', d.inSizeKey || '', x2FmtKg(d.qtyIn),
-          d.kind === 'xe' ? (d.outSizeKey || '') : '',
+          x2FmtKg(d.qtyIn),
           d.kind === 'cat' ? `${x2FmtKg(d.quantity)} tấm` : `${x2FmtKg(d.quantity)} thanh`,
-          d.periodLabel || '', (Number(d.volume) || 0).toFixed(4),
-          x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+          (Number(d.volume) || 0).toFixed(4),
+          x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC),
+          d.groupLabel || '', d.inSizeKey || '', d.kind === 'xe' ? (d.outSizeKey || '') : '',
+          d.periodLabel || '', x2WorkerText(d.workerRows)]);
       });
       sumNote = `Cắt ${x2FmtKg(cutTam)} tấm · Xẻ ${x2FmtKg(xeTam)} tấm → ${x2FmtKg(thanhRa)} thanh`;
     } else if (source === 'baovan') {
       // BÀO VÁN — 2 công đoạn nhỏ (Bào · Chà thùng), CẢ 2 nhập Chỉ Đầu vào + Số lượng
-      head = ['Stt', 'Ngày', 'Công Đoạn', 'Đầu Vào (Nhóm)', 'K.Thước Ván', 'Số Lượng Ván Vào (tấm)', 'Kỳ Tồn', 'Thể Tích (m³)', 'Người Làm', 'Giờ HC', 'Giờ TC'];
+      head = ['Stt', 'Ngày', 'Công Đoạn', 'Số Lượng Ván Vào (tấm)', 'Thể Tích (m³)', 'Giờ HC', 'Giờ TC', 'Đầu Vào (Nhóm)', 'K.Thước Ván', 'Kỳ Tồn', 'Người Làm'];
       const list = x2ExportRowsOf('baovan').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let baoTam = 0, chaTam = 0;
@@ -1061,43 +1218,43 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         baoTam += d.kind === 'bao' ? (Number(d.qtyIn) || 0) : 0;
         chaTam += d.kind === 'cha' ? (Number(d.qtyIn) || 0) : 0;
         body.push([i + 1, formatDateDDMMYY(d.date), d.kindLabel || '',
-          d.groupLabel || '', d.inSizeKey || '', x2FmtKg(d.qtyIn),
-          d.periodLabel || '', (Number(d.volume) || 0).toFixed(4),
-          x2WorkerText(d.workerRows), x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC)]);
+          x2FmtKg(d.qtyIn), (Number(d.volume) || 0).toFixed(4),
+          x2FmtSo(d.workHoursHC), x2FmtSo(d.workHoursTC),
+          d.groupLabel || '', d.inSizeKey || '', d.periodLabel || '', x2WorkerText(d.workerRows)]);
       });
       sumNote = `Bào ${x2FmtKg(baoTam)} tấm · Chà thùng ${x2FmtKg(chaTam)} tấm`;
     } else if (source === 'hotro') {
       // HỖ TRỢ + CÔNG ĐOẠN LẺ — công việc phát sinh: Ngày · Nội dung · Người ·
       // Mô tả · giờ làm từng công việc (không có công suất/hiệu suất)
-      head = ['Stt', 'Ngày', 'Nội Dung Công Việc', 'Người Thực Hiện', 'Mô Tả', 'Giờ HC (h)', 'Giờ TC (h)'];
+      head = ['Stt', 'Ngày', 'Nội Dung Công Việc', 'Người Thực Hiện', 'Giờ HC (h)', 'Giờ TC (h)', 'Mô Tả'];
       const list = x2ExportRowsOf('hotro').filter(x => x2InRange(x.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let nViec = 0;
       list.forEach((x, i) => {
         const d = x.d; nViec += 1;
         const people = d.workerRows.filter(w => w.name).map(w => w.name).join(', ');
-        body.push([i + 1, formatDateDDMMYY(d.date), d.workName || '', people, d.desc || '',
-          d.workHoursHC != null ? x2FmtSo(d.workHoursHC) : '', d.workHoursTC != null ? x2FmtSo(d.workHoursTC) : '']);
+        body.push([i + 1, formatDateDDMMYY(d.date), d.workName || '', people,
+          d.workHoursHC != null ? x2FmtSo(d.workHoursHC) : '', d.workHoursTC != null ? x2FmtSo(d.workHoursTC) : '', d.desc || '']);
       });
       sumNote = `Tổng ${nViec} công việc hỗ trợ / công đoạn lẻ`;
     } else if (source === 'phupham') {
       // PHỤ PHẨM & BĂM — phần NHẬP ước tính (Bốc/Cắt/Bào) + phần BÁN/TIÊU HỦY
-      head = ['Stt', 'Ngày', 'Loại Dòng', 'Nguồn', 'Hình Thức', 'KL (kg)', 'Đơn Giá (đ/kg)', 'Thành Tiền (đ)', 'Người Mua / NCC', 'Nguồn Dữ Liệu', 'Ghi Chú'];
+      head = ['Stt', 'Ngày', 'Loại Dòng', 'Nguồn', 'KL (kg)', 'Đơn Giá (đ/kg)', 'Thành Tiền (đ)', 'Hình Thức', 'Người Mua / NCC', 'Nguồn Dữ Liệu', 'Ghi Chú'];
       const list = x2PhuPhamRows(from, to).sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let inKg = 0, outKg = 0, revenue = 0;
       list.forEach((d, i) => {
         const dirTxt = d.dir === 'in' ? 'Nhập ước tính' : (PP_OUT_TYPE_LABEL[d.outType] || 'Bán');
         if (d.dir === 'in') inKg += d.kg; else { outKg += d.kg; if (d.outType === 'sale') revenue += d.amount; }
         body.push([i + 1, formatDateDDMMYY(d.date), dirTxt, PP_KIND_SHORT[d.kind] || d.kind || '',
-          d.dir === 'in' ? '' : (PP_FORM_LABEL[d.form] || ''),
           x2FmtKg(d.kg), d.dir === 'in' ? '' : x2FmtKg(d.price), d.dir === 'in' ? '' : x2FmtKg(d.amount),
+          d.dir === 'in' ? '' : (PP_FORM_LABEL[d.form] || ''),
           d.dir === 'in' ? '' : (d.party || ''), d.dir === 'in' ? (d.ref || '') : 'Người dùng ghi',
           d.note || '']);
       });
       sumNote = `Nhập ước tính ${x2FmtKg(inKg)} kg · bán/tiêu hủy ${x2FmtKg(outKg)} kg · doanh thu ${x2FmtKg(revenue)} đ`;
     } else if (source === 'kho') {
       // KHO NAN — Sổ nhập/xuất (phiếu ĐÃ DUYỆT = số chính thức) + phiếu xử lý lỗi
-      head = ['Stt', 'Loại Dòng', 'Ngày', 'Lần / Mục Đích', 'Mã Lô', 'K.Thước (mm)', 'Loại', 'Dùng Cho', 'Vị Trí', 'Số Thanh', 'm³', 'Người Duyệt', 'Ghi Chú / Nguồn'];
+      head = ['Stt', 'Ngày', 'Loại Dòng', 'Số Thanh', 'm³', 'Lần / Mục Đích', 'Mã Lô', 'K.Thước (mm)', 'Loại', 'Dùng Cho', 'Vị Trí', 'Người Duyệt', 'Ghi Chú / Nguồn'];
       const ledger = khoLedgerEvents();
       const rows = [];
       ledger.inRows.forEach(r => rows.push({ date: r.date, kind: 'NHẬP', r }));
@@ -1109,9 +1266,10 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
       rows.forEach((x, i) => {
         if (x.kind === 'NHẬP') {
           const r = x.r; inQty += r.qty;
-          body.push([i + 1, 'NHẬP', formatDateDDMMYY(r.date), `Lần ${r.round}`, r.code || '',
+          body.push([i + 1, formatDateDDMMYY(r.date), 'NHẬP', x2FmtKg(r.qty), (Number(r.m3) || 0).toFixed(4),
+            `Lần ${r.round}`, r.code || '',
             `${Number(r.length) || 0}×${Number(r.width) || 0}×${Number(r.thickness) || 0}`, r.bambooType || '', r.useFor || '', r.location || '',
-            x2FmtKg(r.qty), (Number(r.m3) || 0).toFixed(4), '', '']);
+            '', '']);
         } else if (x.kind === 'XUẤT') {
           const r = x.r; outQty += r.qty;
           const lotsTxt = (Array.isArray(r.lots) && r.lots.length ? r.lots : r.lotIds.map(id => ({ batchId: id, qty: 0, loc: '' })))
@@ -1120,19 +1278,19 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
             const b = (state.batches || []).find(y => y && y.id === l.batchId);
             return String(l.loc || (b && b.location) || '');
           }).filter((v, i, arr) => v && arr.indexOf(v) === i).join(' · ');
-          body.push([i + 1, 'XUẤT', formatDateDDMMYY(r.date), KHO_PURPOSE_LABELS[r.purpose] || r.purpose, lotsTxt, '', '', '', locTxt,
-            x2FmtKg(r.qty), r.m3 ? Number(r.m3).toFixed(3) : '', r.approverName || '', r.note || '']);
+          body.push([i + 1, formatDateDDMMYY(r.date), 'XUẤT', x2FmtKg(r.qty), r.m3 ? Number(r.m3).toFixed(3) : '',
+            KHO_PURPOSE_LABELS[r.purpose] || r.purpose, lotsTxt, '', '', '', locTxt, r.approverName || '', r.note || '']);
         } else {
           const n = x.n; outQty += Number(n.qty) || 0;
-          body.push([i + 1, x.kind, formatDateDDMMYY(n.date), KHO_METHOD_LABELS[n.method] || n.type,
-            '—', n.sizeKey || '—', KHO_SOURCE_LABELS[n.source] || n.source || '', '', '',
-            x2FmtKg(n.qty), '', n.approverName || '', n.note || '']);
+          body.push([i + 1, formatDateDDMMYY(n.date), x.kind, x2FmtKg(n.qty), '',
+            KHO_METHOD_LABELS[n.method] || n.type, '—', n.sizeKey || '—',
+            KHO_SOURCE_LABELS[n.source] || n.source || '', '', '', n.approverName || '', n.note || '']);
         }
       });
       const s = khoStockSummary();
       sumNote = `Tồn hiện tại ${x2FmtKg(s.remainingThanh)} thanh (${s.remainingM3.toFixed(2)} m³) · Nhập ${x2FmtKg(s.inTotal)} · Xuất đã duyệt ${x2FmtKg(s.outTotal)} thanh`;
     } else if (source === 'x1catong') {
-      head = ['Stt', 'Ngày Cắt', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã NCC', 'KL Lô Đầu Vào (kg)', 'KL Đạt (kg)', 'KL Loại (kg)', 'KL Mắt (kg)', 'KL Ngọn (kg)', 'Còn Lại Của Lô (kg)', 'Tỷ Lệ QĐ (%)', 'Người Cắt', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
+      head = ['Stt', 'Ngày Cắt', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã NCC', 'KL Lô Đầu Vào (kg)', 'KL Đạt (kg)', 'KL Loại (kg)', 'KL Mắt (kg)', 'KL Ngọn (kg)', 'Tỷ Lệ QĐ (%)', 'Còn Lại Của Lô (kg)', 'Người Cắt', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
       const list = (state.xuong1CatOngRecords || []).map(r => x1CatOngDisplay(r))
         .filter(d => x2InRange(d.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -1140,41 +1298,42 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
       list.forEach((d, i) => {
         inKg += d.inputWeight || 0; okKg += d.klDat || 0;
         body.push([i + 1, formatDateDDMMYY(d.date), d.materialType || '', d.supplier || '', d.supplierCode || '',
-          d.inputWeight, d.klDat, d.klLoai, d.klMat, d.klNgon, d.lotRemaining,
-          d.ratio == null ? '—' : Math.round(d.ratio * 10) / 10, x2WorkerText(d.workerRows),
+          d.inputWeight, d.klDat, d.klLoai, d.klMat, d.klNgon,
+          d.ratio == null ? '—' : Math.round(d.ratio * 10) / 10, d.lotRemaining, x2WorkerText(d.workerRows),
           d.workHoursHC == null ? '—' : d.workHoursHC, d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
       });
       sumNote = `Tổng KL đầu vào ${x2FmtKg(inKg)} kg · KL đạt ${x2FmtKg(okKg)} kg`;
     } else if (source === 'x1saysinh') {
-      head = ['Stt', 'Mã Lô', 'Ngày Sấy', 'Số Ngày Tồn', 'Số Lần Sấy', 'KL Lưu Huỳnh (kg)', 'Đánh Giá QC', 'Phiếu Đầu Vào / Phân Bổ', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Ngày Nguồn', 'Đường Đi', 'KL Nguyên Liệu (kg)', 'Còn lại tại bãi (kg)', 'Người Sấy', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
+      head = ['Stt', 'Ngày Sấy', 'Mã Lô', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'KL Nguyên Liệu (kg)', 'Còn lại tại bãi (kg)', 'Giờ HC', 'Giờ TC', 'Số Ngày Tồn', 'Số Lần Sấy', 'KL Lưu Huỳnh (kg)', 'Đánh Giá QC', 'Phiếu Đầu Vào / Phân Bổ', 'Ngày Nguồn', 'Đường Đi', 'Người Sấy', 'Ghi Chú'];
       const list = (state.xuong1SaySinhRecords || []).map(r => x1SaySinhDisplay(r))
         .filter(d => x2InRange(d.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let kg = 0;
       list.forEach((d, i) => {
         kg += d.qty || 0;
-        body.push([i + 1, d.code || '', formatDateDDMMYY(d.date), d.days, d.cycleCount, d.sulfurQty,
+        body.push([i + 1, formatDateDDMMYY(d.date), d.code || '', d.srcType || '', d.srcSupplier || '',
+          d.qty, d.remaining,
+          d.workHoursHC == null ? '—' : d.workHoursHC, d.workHoursTC == null ? '—' : d.workHoursTC,
+          d.days, d.cycleCount, d.sulfurQty,
           d.qcStatus === 'pass' ? 'Đạt' : d.qcStatus === 'fail' ? 'Không đạt' : 'Chờ QC',
           d.sourceSummary || '',
-          d.srcType || '', d.srcSupplier || '',
-          d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '', d.qty, d.remaining,
-          x2WorkerText(d.workerRows), d.workHoursHC == null ? '—' : d.workHoursHC,
-          d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
+          d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '',
+          x2WorkerText(d.workerRows), d.note || '']);
       });
       sumNote = `Tổng KL sấy ${x2FmtKg(kg)} kg`;
     } else if (source === 'x1boc') {
-      head = ['Stt', 'Ngày Bốc', 'Mã Lô Nguồn', 'Số Ngày Sấy', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Ngày Sấy Sinh', 'KL Bốc (kg)', 'Còn Lại Nguồn (kg)', 'Người Bốc', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
+      head = ['Stt', 'Ngày Bốc', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã Lô Nguồn', 'KL Bốc (kg)', 'Còn Lại Nguồn (kg)', 'Giờ HC', 'Giờ TC', 'Số Ngày Sấy', 'Ngày Sấy Sinh', 'Người Bốc', 'Ghi Chú'];
       const list = (state.xuong1BocRecords || []).map(r => x1BocDisplay(r))
         .filter(d => x2InRange(d.date, from, to))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       let kg = 0;
       list.forEach((d, i) => {
         kg += d.qty || 0;
-        body.push([i + 1, formatDateDDMMYY(d.date), d.srcCode || '',
-          d.srcDays == null ? '—' : d.srcDays, d.srcType || '', d.srcSupplier || '',
-          d.srcSayDate ? formatDateDDMMYY(d.srcSayDate) : '', d.qty, d.srcRest,
-          x2WorkerText(d.workerRows), d.workHoursHC == null ? '—' : d.workHoursHC,
-          d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
+        body.push([i + 1, formatDateDDMMYY(d.date), d.srcType || '', d.srcSupplier || '', d.srcCode || '',
+          d.qty, d.srcRest,
+          d.workHoursHC == null ? '—' : d.workHoursHC, d.workHoursTC == null ? '—' : d.workHoursTC,
+          d.srcDays == null ? '—' : d.srcDays, d.srcSayDate ? formatDateDDMMYY(d.srcSayDate) : '',
+          x2WorkerText(d.workerRows), d.note || '']);
       });
       sumNote = `Tổng KL bốc ${x2FmtKg(kg)} kg`;
     } else if (source === 'x1nanplan') {
@@ -1302,16 +1461,17 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
           : ltMatrix
             ? ['Hình Thức', 'Bản Rộng (ly)', 'Kích Thước Dài (mm)', ...LT_CLASS_HEADS, 'Tổng', 'Đơn Vị']
             : ['Hình Thức', 'Chi Tiết Theo Chiều Dài'];
-        head = ['Stt', 'Ngày', 'Mã Lô', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Ngày Nguồn', 'Nguồn',
+        head = ['Stt', 'Ngày', 'Loại Nguyên Liệu', 'Nhà Cung Cấp', 'Mã Lô',
           spec.key === 'locThanh' ? 'KL Đem Lọc / Bó (kg)' : 'KL Vào (kg)', ltLegacyMatrix ? 'KL Đạt (kg) / SL cũ' : 'KL Đạt (kg)',
           ltLegacyMatrix ? 'KL Loại (kg) / SL cũ' : (spec.key === 'locOng' ? 'KL Sót Mắt (kg)' : 'KL Loại (kg)'),
+          'Giờ HC', 'Giờ TC',
           ...(spec.key === 'locThanh' ? ['Theo Dõi Lô / Thành Phẩm Cộng Dồn / Tỷ Lệ Sau Chốt'] : ['Tỷ Lệ Đạt (%)']),
           ...(spec.key === 'bo' ? ['Bản Rộng (ly)'] : []),
           ...(spec.key === 'locThanh' ? ltMatrixHeads : []),
           ...(spec.key === 'locThanh'
             ? ['Nguồn theo lô / kg lấy', 'KL Chênh (kg)', 'Phân loại chênh', 'Lý do chênh']
             : []),
-          'Người Làm', 'Giờ HC', 'Giờ TC', 'Ghi Chú'];
+          'Ngày Nguồn', 'Nguồn', 'Người Làm', 'Ghi Chú'];
         let inKg = 0, okKg = 0;
         const lossTypeLabels = { 'hao-hut': 'Hao hụt / bụi vụn', loai: 'Loại / phế chưa vào ma trận', 'dieu-chinh': 'Điều chỉnh khác' };
         const sourceAllocText = d => (d.sourceLots || []).map(lot =>
@@ -1322,9 +1482,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
         ).join(' | ');
         list.forEach((d, i) => {
           inKg += d.qtyIn || 0; okKg += d.qtyOk || 0;
-          const base = [i + 1, formatDateDDMMYY(d.date), d.lotCode || '', d.srcType || '', d.srcSupplier || '',
-            d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '',
+          const base = [i + 1, formatDateDDMMYY(d.date), d.srcType || '', d.srcSupplier || '', d.lotCode || '',
             d.qtyIn, d.qtyOk, d.qtyLoai,
+            d.workHoursHC == null ? '—' : d.workHoursHC, d.workHoursTC == null ? '—' : d.workHoursTC,
             spec.key === 'locThanh'
               ? ((d.sourceLots || []).map(lot => {
                   const p = lot.lotProgress;
@@ -1368,8 +1528,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
                   k === 0 && d.qtyLoss > 0 ? d.qtyLoss : '',
                   k === 0 ? (lossTypeLabels[d.lossType] || '') : '',
                   k === 0 ? (d.lossNote || '') : '',
-                  x2WorkerText(d.workerRows), d.workHoursHC == null ? '—' : d.workHoursHC,
-                  d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
+                  d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '',
+                  x2WorkerText(d.workerRows), d.note || '']);
                 return;
               }
               const t = X1_LT_CLASSES.reduce((s, c) => s + (Number(values && values[c.id]) || 0), 0);
@@ -1385,8 +1545,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
                 k === 0 && d.qtyLoss > 0 ? d.qtyLoss : '',
                 k === 0 ? (lossTypeLabels[d.lossType] || '') : '',
                 k === 0 ? (d.lossNote || '') : '',
-                x2WorkerText(d.workerRows), d.workHoursHC == null ? '—' : d.workHoursHC,
-                d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
+                d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '',
+                x2WorkerText(d.workerRows), d.note || '']);
             });
           } else {
             let locThanhMatrixFallback = [];
@@ -1415,8 +1575,8 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
                 ? [sourceAllocText(d), d.qtyLoss > 0 ? d.qtyLoss : '',
                   lossTypeLabels[d.lossType] || '', d.lossNote || '']
                 : []),
-              x2WorkerText(d.workerRows), d.workHoursHC == null ? '—' : d.workHoursHC,
-              d.workHoursTC == null ? '—' : d.workHoursTC, d.note || '']);
+              d.srcDate ? formatDateDDMMYY(d.srcDate) : '', d.srcRoute || '',
+              x2WorkerText(d.workerRows), d.note || '']);
           }
         });
         sumNote = ltLegacyMatrix
@@ -1477,7 +1637,22 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
     if (toEl && !toEl.value) toEl.value = today;
     const hint = document.getElementById('export-x2-hint');
     if (hint) hint.textContent = 'Để trống khoảng ngày = xuất TẤT CẢ. Chọn nguồn "Ép Ván" sẽ mở form xuất Ép Ván chuyên sâu (lọc theo năm/tuần/thành phẩm/công nhân).';
+    const varEl = document.getElementById('export-x2-variant');
+    if (varEl) varEl.value = 'detail';
+    syncX2VariantAvailability();
     modalShow('modal-export-x2');
+  }
+  // Ẩn/disable chọn dạng xuất khi nguồn không hỗ trợ Tóm tắt (hoặc Ép Ván có form riêng)
+  function syncX2VariantAvailability() {
+    const varEl = document.getElementById('export-x2-variant');
+    if (!varEl) return;
+    const srcSel = document.getElementById('export-x2-source');
+    const source = (srcSel && srcSel.value) || 'batch';
+    const ok = x2SummarySupported(source) && source !== 'epvan';
+    const group = typeof varEl.closest === 'function' ? varEl.closest('.form-group') : null;
+    if (group) group.style.display = ok ? '' : 'none';
+    varEl.disabled = !ok;
+    if (!ok) varEl.value = 'detail';
   }
   function closeX2ExportModal() { modalHide('modal-export-x2'); }
 
@@ -1486,7 +1661,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
     const srcSel = document.getElementById('export-x2-source');
     const sourceId = (srcSel && srcSel.value) || 'batch';
     if (sourceId === 'epvan') { closeX2ExportModal(); openPressExportModal(); return; }
-    openExportPreview('modal-export-x2', () => buildX2ExportData(sourceId));
+    const variantEl = document.getElementById('export-x2-variant');
+    const variant = (variantEl && variantEl.value) === 'summary' ? 'summary' : 'detail';
+    openExportPreview('modal-export-x2', () => buildX2ExportData(sourceId, { variant }));
   }
 
   function handleX2ExportSubmit(e) {
@@ -1498,7 +1675,9 @@ import { ensureXlsx } from './xlsx-lazy.js'; // NẠP TRỄ SheetJS — xem js/x
       openPressExportModal();
       return;
     }
-    const d = buildX2ExportData(sourceId);
+    const variantEl = document.getElementById('export-x2-variant');
+    const variant = (variantEl && variantEl.value) === 'summary' ? 'summary' : 'detail';
+    const d = buildX2ExportData(sourceId, { variant });
     if (!d) return;
     exportDataToXlsx(d);
     closeX2ExportModal();
@@ -3134,5 +3313,8 @@ export {
   saveCustomCharts,
   setExportPreviewColWidth,
   syncHrXlsxCardUI,
-  X2_EXPORT_SOURCES
+  syncX2VariantAvailability,
+  x2SummarySupported,
+  X2_EXPORT_SOURCES,
+  X2_SUMMARY_SOURCES
 };

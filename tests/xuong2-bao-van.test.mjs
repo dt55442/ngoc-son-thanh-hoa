@@ -84,9 +84,16 @@ state.pressRecords = [
   { id: 'p2', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 0, productName: '', fpDim: '',
     vanTho: [{ vtDim: '1220x2440x9', vtQty: 30 }], sticks: [] },
   { id: 'p3', date: '2026-10-13', week: 'Tuần 42', year: 2026, finishedQty: 50,
-    productName: 'Ván 1200x382x12', fpDim: '1200×382×12', vanTho: [], sticks: [] },
+    productId: 'r-tam', productName: 'Ván 1200x382x12', fpDim: '1200×382×12', vanTho: [], sticks: [] },
   { id: 'p4', date: '2026-09-30', week: 'Tuần 40', year: 2026, finishedQty: 0, productName: '', fpDim: '',
     vanTho: [{ vtDim: '1220x2440x9', vtQty: 999 }], sticks: [] }
+];
+state.qcExports = [];
+state.planVsPressSpan = 2;
+state.materialRates = [
+  { id: 'r-tam', product: '1200x382x12', unit: 'Tấm', nanUse: 'Ván' },
+  { id: 'r-thanh', product: '1200x18x15', unit: 'Thanh', nanUse: 'Ván' },
+  { id: 'r-bullig-tam', product: '1200x400x15', unit: 'Tấm', nanUse: 'Bullig' }
 ];
 state.xuong2BaoVanRecords = [];
 state.x2BaoVanRates = { bao: {}, cha: {} };
@@ -136,30 +143,36 @@ check('THẺ: vùng dữ liệu Lịch sử + nguồn Xuất Excel của thẻ B
   x2.x2OpenCardHistoryDomain() === 'xuong2BaoVanRecords' &&
   x2.x2OpenCardExportSource() === 'baovan');
 
-// ─── B. NGUỒN LŨY KẾ — KHÔNG CẶP TUẦN ───────────────────────────────
+// ─── B. NGUỒN VÁN THÔ (vanTho) + THÀNH PHẨM (Dashboard) ─────────────
 document.getElementById('x2-bv-date').value = '2026-10-06';
 x2.renderX2BaoVanCard();
-check('NGUỒN BÀO/CHÀ: pool gộp tồn lũy kế, không lọc cặp tuần',
-  (() => { const it = x2.baoVanInputPool('2026-10-06'); const vt = it.find(v => v.group === 'vantho'); return it.length === 2 && vt && vt.total === 1049; })());
+check('NGUỒN BÀO/CHÀ: Ván thô chỉ từ vanTho (lọc ngày) + Thành phẩm từ Dashboard',
+  (() => {
+    const it = x2.baoVanInputPool('2026-10-06');
+    const vt = it.find(v => v.group === 'vantho');
+    const fp = it.find(v => v.group === 'thanhpham');
+    return it.length === 2 && vt && vt.total === 1019 && fp && fp.total === 50;
+  })());
 check('TỒN BÀO/CHÀ: không còn chip/nhãn cặp tuần',
-  document.getElementById('x2-bv-stock-bar').innerHTML.includes('lũy kế') &&
+  document.getElementById('x2-bv-stock-bar').innerHTML.includes('Ván thô Ép Ván') &&
   !document.getElementById('x2-bv-stock-bar').innerHTML.includes('Tuần'));
 
 // ─── C. SỔ RIÊNG: lượt CẮT VÁN KHÔNG trừ sang Bào Ván ───────────────
-check('SỔ RIÊNG: Cắt Ván không trừ tồn lũy kế của Bào Ván',
-  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1049);
+check('SỔ RIÊNG: Cắt Ván không trừ tồn của Bào Ván (nhưng trừ nhóm Cắt-xẻ)',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1019 &&
+  x2.catVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1012);
 
 // ─── D. KHÔNG ĐỔI CẶP TUẦN ────────────────────────────────────────────
 x2.setX2BaoVanSpan(1);
-check('KHÔNG CẶP TUẦN: pool ván thô lũy kế 1049 + thành phẩm 50',
+check('KHÔNG CẶP TUẦN: pool ván thô 1019 + thành phẩm 50',
   (() => {
     const it = x2.baoVanInputPool('2026-10-06');
     const vt = it.find(x => x.group === 'vantho' && x.sizeKey === '1220×2440×9');
     const fp = it.find(x => x.group === 'thanhpham' && x.sizeKey === '1200×382×12');
-    return !!vt && vt.total === 1049 && !!fp && fp.total === 50;
+    return !!vt && vt.total === 1019 && !!fp && fp.total === 50;
   })());
 check('SỔ RIÊNG: Bào Ván không trừ lượt Cắt Ván',
-  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1049);
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1019);
 check('CÔNG ĐOẠN: 2 lựa chọn Bào / Chà thùng + form CHỈ có Đầu vào + Số lượng (KHÔNG ô Đầu ra)',
   (() => {
     const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -181,17 +194,10 @@ check('LƯU BÀO: ghi 1 lượt kind=bao · qtyIn 12 · quantity 12 (tấm — k
 check('LƯU BÀO: không lưu cặp tuần; giữ localStorage key riêng',
   recBao.periodKey === '' && recBao.span === 1 &&
   JSON.parse(localStorage.getItem(STORAGE_KEY_XUONG2_BAO_VAN) || '[]').length === 1);
-check('LƯU BÀO: TỒN CỘT NGAY — ván thô còn 1037 / 1049 tấm (sổ RIÊNG)',
-  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1037);
+check('LƯU BÀO: TỒN CỘT NGAY — ván thô còn 1007 / 1019 tấm (sổ RIÊNG)',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1007);
 check('LƯU BÀO: chip mini card = "1 lượt · 12 tấm"',
   document.getElementById('x2-mini-count-bao-van').textContent === '1 lượt · 12 tấm');
-{
-  const before = state.xuong2BaoVanRecords.length;
-  document.getElementById('x2-bv-qty').value = '1040';
-  await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
-  check('CHẶN VƯỢT: nhập 1040 tấm (còn 1037) → KHÔNG ghi lượt mới',
-    state.xuong2BaoVanRecords.length === before);
-}
 
 // ─── F. LƯỢT CHÀ THÙNG (cùng form Đầu vào + Số lượng) ────────────────
 document.getElementById('x2-bv-kind').value = 'cha';
@@ -201,28 +207,82 @@ await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
 const recCha = (state.xuong2BaoVanRecords || []).find(r => r.kind === 'cha');
 check('LƯU CHÀ: ghi lượt kind=cha · qtyIn 10 · quantity 10 (tấm)',
   !!recCha && recCha.qtyIn === 10 && recCha.quantity === 10);
-check('LƯU CHÀ: TỒN TRỪ — ván thô còn 1027 / 1049 tấm · thanh thành phẩm không bị đụng (50/50)',
-  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 1027 &&
+check('LƯU CHÀ: TỒN TRỪ — ván thô còn 997 / 1019 tấm · thanh thành phẩm không bị đụng (50/50)',
+  x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 997 &&
   x2.baoVanInputPool('2026-10-06').find(x => x.group === 'thanhpham').remaining === 50);
 
-// ─── G. SỬA LƯỢT — TRẢ LẠI PHẦN CỦA NÓ (excludeId) ──────────────────
+// ─── G. SỬA LƯỢT — TRẢ LẠI PHẦN CỦA NÓ (excludeId) + KHÔNG CHẶN VƯỢT ─
 x2.editXuong2BaoVan(recBao.id);
 check('SỬA: nạp lại lượt Bào (không cặp tuần · số lượng 12)',
   state.x2BaoVanEditId === recBao.id && document.getElementById('x2-bv-qty').value == 12);
 {
-  // Pool LOẠI lượt đang sửa → còn 1049 − 10 = 1039
+  // Pool LOẠI lượt đang sửa → còn 1019 − 10 = 1009
+  const it = x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9');
+  check('SỬA: pool loại trừ lượt đang sửa (còn 1009 tấm)', !!it && it.remaining === 1009);
   document.getElementById('x2-bv-qty').value = '1040';
   await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
-  check('SỬA: nhập 1040 tấm (chỉ còn 1039) → bị chặn',
-    state.x2BaoVanEditId === recBao.id && recBao.qtyIn === 12);
-  document.getElementById('x2-bv-qty').value = '1039';
+  check('KHÔNG CHẶN VƯỢT: nhập 1040 tấm (còn 1009) → VẪN cập nhật',
+    recBao.qtyIn === 1040 && state.x2BaoVanEditId === null &&
+    x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 0);
+  // Sửa lại 1000 tấm để giữ tồn dương cho các kiểm tra sau
+  x2.editXuong2BaoVan(recBao.id);
+  document.getElementById('x2-bv-qty').value = '1000';
   await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
   document.getElementById('x2-bv-date').value = '2026-10-06';
   x2.renderX2BaoVanSource();
-  check('SỬA: 1039 tấm → cập nhật + thoát chế độ sửa',
-    recBao.qtyIn === 1039 && state.x2BaoVanEditId === null &&
-    x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 0);
+  check('SỬA: 1000 tấm → cập nhật + thoát chế độ sửa',
+    recBao.qtyIn === 1000 && state.x2BaoVanEditId === null &&
+    x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9').remaining === 9);
 }
+
+// ─── G2. NGUỒN THANH TỪ XẺ THANH (nhóm Bào-chà) ──────────────────────
+state.xuong2CatVanRecords.push(
+  { id: 'xe1', kind: 'xe', date: '2026-10-06', inGroup: 'vantho', inSizeKey: '1220×2440×9',
+    inDims: [1220, 2440, 9], qtyIn: 1, quantity: 24, outSizeKey: '1200×16×12', outDims: [1200, 16, 12] },
+  { id: 'xe-future', kind: 'xe', date: '2026-10-20', inGroup: 'vantho', inSizeKey: '1220×2440×9',
+    inDims: [1220, 2440, 9], qtyIn: 2, quantity: 100, outSizeKey: '1200×20×12', outDims: [1200, 20, 12] }
+);
+document.getElementById('x2-bv-date').value = '2026-10-06';
+document.getElementById('x2-bv-kind').value = 'bao';
+x2.renderX2BaoVanSource();
+x2.renderX2BaoVanStockBar();
+check('XẺ THANH → BÀO-CHÀ: đầu ra vào nhóm xe_thanh đúng số thanh, lọc ngày',
+  (() => {
+    const d6 = x2.baoVanInputPool('2026-10-06');
+    const it = d6.find(x => x.group === 'xe_thanh' && x.sizeKey === '1200×16×12');
+    const fut = d6.find(x => x.sizeKey === '1200×20×12');
+    const d20 = x2.baoVanInputPool('2026-10-20').find(x => x.sizeKey === '1200×20×12');
+    return !!it && it.total === 24 && it.remaining === 24 && it.unit === 'thanh' &&
+      !fut && !!d20 && d20.total === 100;
+  })());
+check('XẺ THANH: trừ tồn ván nhóm Cắt-xẻ (không trừ tồn nhóm Bào-chà)',
+  (() => {
+    const cx = x2.catVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9');
+    const bc = x2.baoVanInputPool('2026-10-06').find(x => x.key === 'vantho|1220×2440×9');
+    return !!cx && cx.used === 8 && cx.remaining === 1011 && !!bc && bc.used === 1010;
+  })());
+check('XẺ THANH → BÀO-CHÀ: dropdown có optgroup + đơn vị thanh',
+  document.getElementById('x2-bv-source').innerHTML.includes('optgroup label="Thanh từ Xẻ thanh"') &&
+  document.getElementById('x2-bv-source').innerHTML.includes('1200×16×12 — còn 24 / 24 thanh'));
+check('XẺ THANH → BÀO-CHÀ: stock bar có nhóm Thanh từ Xẻ thanh',
+  document.getElementById('x2-bv-stock-bar').innerHTML.includes('Thanh từ Xẻ thanh:') &&
+  document.getElementById('x2-bv-stock-bar').innerHTML.includes('24 thanh'));
+document.getElementById('x2-bv-source').value = 'xe_thanh|1200×16×12';
+x2.renderX2BaoVanCalc();
+check('XẺ THANH → BÀO-CHÀ: ô tự tính đổi nhãn "Thanh vào" + đơn vị thanh',
+  document.getElementById('x2-bv-calc').innerHTML.includes('Thanh vào:') &&
+  document.getElementById('x2-bv-calc').innerHTML.includes('thanh'));
+document.getElementById('x2-bv-qty').value = '5';
+await x2.handleXuong2BaoVanSubmit({ preventDefault(){} });
+const recXeBao = (state.xuong2BaoVanRecords || []).find(r => r.inGroup === 'xe_thanh');
+check('LƯU BÀO THANH: inGroup xe_thanh · inSizeKey/inDims thanh · qtyIn 5 thanh · unitVol thanh',
+  !!recXeBao && recXeBao.inGroup === 'xe_thanh' && recXeBao.inSizeKey === '1200×16×12' &&
+  recXeBao.inDims.join('×') === '1200×16×12' && recXeBao.qtyIn === 5 &&
+  Math.abs(recXeBao.unitVol - 0.0002304) < 1e-9);
+check('LƯU BÀO THANH: trừ tồn thanh (còn 19) + hiển thị nhóm không lỗi',
+  x2.baoVanInputPool('2026-10-06').find(x => x.group === 'xe_thanh' && x.sizeKey === '1200×16×12').remaining === 19 &&
+  x2.baoVanDisplay(recXeBao).groupLabel === 'Thanh từ Xẻ thanh' &&
+  x2.baoVanDisplay(recXeBao).qtyIn === 5);
 
 // ─── H. ĐỊNH MỨC — CẢ 2 = tấm/h ──────────────────────────────────────
 document.getElementById('x2-bv-rate-kind').value = 'bao';
@@ -251,7 +311,7 @@ check('THẺ NGÀY: đầu thẻ CS Bào + CS Chà (đều tấm/h), không chip
   !dayHtml.includes('Tuần 41–42') && dayHtml.includes('data-x2-incident'));
 check('THẺ NGÀY: người Bào / người Chà từ Bảng bố trí + dòng TỔNG 2 vùng',
   dayHtml.includes('Hoàng Văn Bào') && dayHtml.includes('Vũ Thị Chà') &&
-  dayHtml.includes('tấm đã bào') && dayHtml.includes('tấm đã chà thùng'));
+  dayHtml.includes('sản phẩm đã bào') && dayHtml.includes('sản phẩm đã chà thùng'));
 check('THẺ NGÀY: nút Sửa/Xóa uỷ nhiệm data-x2-bv-edit / data-x2-bv-delete',
   dayHtml.includes('data-x2-bv-edit=') && dayHtml.includes('data-x2-bv-delete='));
 

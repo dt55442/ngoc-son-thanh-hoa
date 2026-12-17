@@ -685,30 +685,23 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       effHours = eligibleEffDays.reduce((s, d) =>
         s + Math.max(0, Number(d.hours) - (Number(d.incident) || 0)), 0);
       if (effHours > 0) {
-        const eligibleQty = eligibleEffDays.reduce((s, d) =>
-          s + (d.qtyKnown === false ? 0 : (Number(d.qty) || 0)), 0);
-        const eligibleCap = eligibleQty > 0 ? eligibleQty / effHours : null;
-        const effRate = mode === 'month'
-          ? st.rateOf(String(key).slice(0, 7))
-          : capWeekRateOf(st, eligibleEffDays);
-        if (eligibleCap != null && effRate) {
-          if (st.id === 'boluong' || st.id === 'cut') {
-            if (st.id === 'cut') {
-              let needed = 0;
-              eligibleEffDays.forEach(d => {
-                const rates = cutChonRateOf(d.date);
-                needed += (Number(d.cutKg) > 0 && rates.cut > 0 ? Number(d.cutKg) / rates.cut : 0);
-                needed += (Number(d.chonKg) > 0 && rates.chon > 0 ? Number(d.chonKg) / rates.chon : 0);
-              });
-              eff = needed > 0 ? needed / effHours * 100 : null;
-            } else {
-              eff = (eligibleCap / effRate) * 100;
-            }
-          } else {
-            eff = (eligibleCap / effRate) * 100;
-          }
+        if (st.id === 'cut') {
+          // Cắt Chọn: chỉ cần giờ hợp lệ + giờ quy đổi > 0 (không phụ thuộc ĐM Cắt)
+          let needed = 0;
+          eligibleEffDays.forEach(d => {
+            const rates = cutChonRateOf(d.date);
+            needed += (Number(d.cutKg) > 0 && rates.cut > 0 ? Number(d.cutKg) / rates.cut : 0);
+            needed += (Number(d.chonKg) > 0 && rates.chon > 0 ? Number(d.chonKg) / rates.chon : 0);
+          });
+          eff = needed > 0 ? needed / effHours * 100 : null;
         } else {
-          eff = null;
+          const eligibleQty = eligibleEffDays.reduce((s, d) =>
+            s + (d.qtyKnown === false ? 0 : (Number(d.qty) || 0)), 0);
+          const eligibleCap = eligibleQty > 0 ? eligibleQty / effHours : null;
+          const effRate = mode === 'month'
+            ? st.rateOf(String(key).slice(0, 7))
+            : capWeekRateOf(st, eligibleEffDays);
+          eff = (eligibleCap != null && effRate) ? (eligibleCap / effRate) * 100 : null;
         }
       } else {
         eff = null;
@@ -962,6 +955,155 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
   // Dòng theo NGÀY của 1 công đoạn trong kỳ (tầng 3 + test)
   function capStageDayRows(st, weekKey) {
     return capStageWeekRow(st, weekKey).days;
+  }
+  // ─── TÓM TẮT 1 CÔNG ĐOẠN THEO KHOẢNG NGÀY (Xuất Excel dạng Tóm tắt) ───
+  function capSummaryShiftISO(dateStr, delta) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return String(dateStr || '');
+    const d = new Date(`${dateStr}T12:00:00`);
+    d.setDate(d.getDate() + Number(delta || 0));
+    return capISOOfLocal(d);
+  }
+  function capSummaryDaysOf(st, from, to) {
+    const f = String(from || '').slice(0, 10);
+    const t = String(to || '').slice(0, 10);
+    const monthKeys = [...capStageRowsByPeriod(st, 'month').keys()]
+      .filter(mk => (!f || mk >= f.slice(0, 7)) && (!t || mk <= t.slice(0, 7)))
+      .sort();
+    const out = [];
+    monthKeys.forEach(mk => {
+      const row = capStagePeriodRow(st, mk, 'month');
+      (row.days || []).forEach(d => {
+        const day = String(d.date || '');
+        if (f && day < f) return;
+        if (t && day > t) return;
+        out.push(d);
+      });
+    });
+    out.sort((a, b) => String(a.date).localeCompare(String(b.date))
+      || ((a.shiftIdx == null ? 99 : a.shiftIdx) - (b.shiftIdx == null ? 99 : b.shiftIdx)));
+    return out;
+  }
+  function capSummaryWeightedRateOf(st, days) {
+    const byMonth = new Map();
+    days.forEach(d => {
+      const m = String(d.date || '').slice(0, 7);
+      if (!m) return;
+      if (!byMonth.has(m)) byMonth.set(m, { qty: 0, rate: Number(st.rateOf(m)) || 0 });
+      byMonth.get(m).qty += Number(d.qty) || 0;
+    });
+    let num = 0, den = 0;
+    byMonth.forEach(({ qty, rate }) => {
+      if (rate > 0 && qty > 0) { num += qty * rate; den += qty; }
+    });
+    if (den > 0) return num / den;
+    if (byMonth.size === 1) return [...byMonth.values()][0].rate || null;
+    return null;
+  }
+  // Hiệu suất theo bộ ngày đã lọc — cùng quy tắc với capStagePeriodRowFromRecs
+  function capSummaryEffOf(st, days) {
+    const eligible = days.filter(d => capEfficiencyIsEligible(capStageDayEfficiency(st, d)));
+    const hoursEff = eligible.reduce((s, d) =>
+      s + Math.max(0, (Number(d.hours) || 0) - (Number(d.incident) || 0)), 0);
+    if (!(hoursEff > 0)) return null;
+    if (st.kind === 'time') {
+      const need = eligible.reduce((s, d) => s + (Number(d.need) || 0), 0);
+      return need > 0 ? need / hoursEff * 100 : null;
+    }
+    if (st.id === 'cut') {
+      let needed = 0;
+      eligible.forEach(d => {
+        const rates = cutChonRateOf(d.date);
+        needed += (Number(d.cutKg) > 0 && rates.cut > 0 ? Number(d.cutKg) / rates.cut : 0);
+        needed += (Number(d.chonKg) > 0 && rates.chon > 0 ? Number(d.chonKg) / rates.chon : 0);
+      });
+      return needed > 0 ? needed / hoursEff * 100 : null;
+    }
+    const eligibleQty = eligible.reduce((s, d) =>
+      s + (d.qtyKnown === false ? 0 : (Number(d.qty) || 0)), 0);
+    const cap = eligibleQty > 0 ? eligibleQty / hoursEff : null;
+    const rate = capSummaryWeightedRateOf(st, eligible);
+    return cap != null && rate ? cap / rate * 100 : null;
+  }
+  function capStageSummaryExport(stageIdOrCardId, from, to) {
+    // Ưu tiên khớp stage id chính xác (bullig_gc/bullig_ct dùng chung cardId)
+    const st = CAP_STAGES.find(s => s.id === stageIdOrCardId)
+      || CAP_STAGES.find(s => s.cardId === stageIdOrCardId);
+    if (!st) return null;
+    const f = String(from || '').slice(0, 10);
+    const t = String(to || '').slice(0, 10);
+    let days = capSummaryDaysOf(st, f, t);
+    if (st.id === 'cut') {
+      days = days.map(d => {
+        const rates = cutChonRateOf(d.date);
+        return Object.assign({}, d, {
+          cutNeed: (Number(d.cutKg) > 0 && rates.cut > 0) ? Number(d.cutKg) / rates.cut : 0,
+          chonNeed: (Number(d.chonKg) > 0 && rates.chon > 0) ? Number(d.chonKg) / rates.chon : 0,
+          cutRate: rates.cut > 0 ? rates.cut : null,
+          chonRate: rates.chon > 0 ? rates.chon : null
+        });
+      });
+    }
+    const sum = fn => days.reduce((s, d) => s + (Number(fn(d)) || 0), 0);
+    const turns = sum(d => d.turns);
+    const qtyKnown = days.every(d => d.qtyKnown !== false);
+    const qty = qtyKnown ? sum(d => d.qty) : null;
+    const hc = sum(d => d.hc);
+    const tc = sum(d => d.tc);
+    const hours = sum(d => d.hours);
+    const incident = sum(d => d.incident);
+    const cutKg = sum(d => d.cutKg);
+    const chonKg = sum(d => d.chonKg);
+    const cutNeed = sum(d => d.cutNeed);
+    const chonNeed = sum(d => d.chonNeed);
+    const need = st.kind === 'time' ? sum(d => d.need) : (st.id === 'cut' ? cutNeed + chonNeed : 0);
+    const hoursEff = Math.max(0, hours - incident);
+    let cap = null, rate = null, cutRate = null, chonRate = null;
+    if (st.kind === 'cap') {
+      cap = (qty != null && qty > 0 && hoursEff > 0) ? qty / hoursEff : null;
+      rate = capSummaryWeightedRateOf(st, days);
+      if (st.id === 'cut') {
+        const byMonth = new Map();
+        days.forEach(d => {
+          const m = String(d.date || '').slice(0, 7);
+          if (!m) return;
+          if (!byMonth.has(m)) byMonth.set(m, { qty: 0, rates: cutChonRateOf(`${m}-01`) });
+          byMonth.get(m).qty += Number(d.qty) || 0;
+        });
+        if (byMonth.size === 1) {
+          const only = [...byMonth.values()][0].rates;
+          cutRate = only.cut > 0 ? only.cut : null;
+          chonRate = only.chon > 0 ? only.chon : null;
+        } else {
+          let cNum = 0, cDen = 0, hNum = 0, hDen = 0;
+          byMonth.forEach(({ qty: mq, rates }) => {
+            if (rates.cut > 0 && mq > 0) { cNum += rates.cut * mq; cDen += mq; }
+            if (rates.chon > 0 && mq > 0) { hNum += rates.chon * mq; hDen += mq; }
+          });
+          cutRate = cDen > 0 ? cNum / cDen : null;
+          chonRate = hDen > 0 ? hNum / hDen : null;
+        }
+      }
+    } else if (st.kind === 'time') {
+      cap = (qty != null && qty > 0 && hours > 0) ? qty / hours : null;
+    }
+    const eff = capSummaryEffOf(st, days);
+    let prevEff = null;
+    if (f) {
+      const lastDay = t || (days.length ? String(days[days.length - 1].date) : '');
+      if (lastDay && lastDay >= f) {
+        const spanDays = Math.round((new Date(`${lastDay}T12:00:00`) - new Date(`${f}T12:00:00`)) / 86400000) + 1;
+        const prevTo = capSummaryShiftISO(f, -1);
+        const prevFrom = capSummaryShiftISO(f, -spanDays);
+        const prevDays = capSummaryDaysOf(st, prevFrom, prevTo);
+        if (prevDays.length) prevEff = capSummaryEffOf(st, prevDays);
+      }
+    }
+    return {
+      stage: { id: st.id, label: st.label, unit: st.unit, unitQty: st.unitQty, rateUnit: st.rateUnit || '', kind: st.kind, cardId: st.cardId, ws: st.ws },
+      totals: { turns, qty, hc, tc, hours, incident, cap, rate, eff, need, cutKg, chonKg, cutNeed, chonNeed, cutRate, chonRate },
+      days,
+      prevEff
+    };
   }
   // MẢNH DỮ LIỆU dùng chung cho tầng 1: 1 lượt quét → Map kỳ → Map công đoạn
   function capPeriodAggregates(ws, mode) {
@@ -1246,6 +1388,50 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     if (st.kind === 'cap') {
       // Trừ giờ SỰ CỐ CHO PHÉP (nhập trên đầu thẻ ngày) khỏi giờ làm
       const hoursEff = Math.max(0, (Number(d.hours) || 0) - (Number(d.incident) || 0));
+      if (st.id === 'cut') {
+        // CẮT CHỌN: hiệu suất theo 2 ĐỊNH MỨC (Cắt + Chọn) — khớp thẻ chi tiết & dòng THÁNG
+        const rates = cutChonRateOf(d.date);
+        const cutKg = Number(d.cutKg) || 0;
+        const chonKg = Number(d.chonKg) || 0;
+        const cutNeed = (cutKg > 0 && rates.cut > 0) ? cutKg / rates.cut : 0;
+        const chonNeed = (chonKg > 0 && rates.chon > 0) ? chonKg / rates.chon : 0;
+        const need = cutNeed + chonNeed;
+        const eff = (hoursEff > 0 && need > 0) ? need / hoursEff * 100 : null;
+        const effTip = eff == null
+          ? 'Chưa đủ dữ liệu (thiếu giờ làm / giờ sự cố ≥ giờ làm, hoặc chưa khai Định mức Cắt/Chọn của tháng)'
+          : `Hiệu suất = (KL Cắt ${fmtNum1(cutKg)} kg ÷ ĐM Cắt ${rates.cut > 0 ? fmtNum2(rates.cut) : '—'} kg/h + KL Chọn ${fmtNum1(chonKg)} kg ÷ ĐM Chọn ${rates.chon > 0 ? fmtNum2(rates.chon) : '—'} kg/h) = ${fmtNum2(need)}h ÷ ${fmtNum1(hoursEff)} giờ${d.incident > 0 ? ` [đã trừ ${fmtNum2(d.incident)}h sự cố]` : ''}`;
+        const rateTxt = `Cắt ${rates.cut > 0 ? fmtNum2(rates.cut) : '—'} · Chọn ${rates.chon > 0 ? fmtNum2(rates.chon) : '—'} kg/h`;
+        const rateTip = `Định mức tháng ${String(d.date || '').slice(0, 7)}: Cắt ${rates.cut > 0 ? fmtNum2(rates.cut) : '—'} kg/h · Chọn ${rates.chon > 0 ? fmtNum2(rates.chon) : '—'} kg/h`;
+        const subRow = (labelTxt, kg, needH, tip) => {
+          const partEff = (hoursEff > 0 && needH > 0) ? needH / hoursEff * 100 : null;
+          return `
+        <tr class="cap-day-subrow" title="${escapeHTML(tip)}">
+          <td class="cap-sub-label">↳ ${labelTxt}</td>
+          <td class="text-right"></td>
+          <td class="text-right">${fmtNum1(kg)} ${st.unitQty}</td>
+          <td class="text-right"></td>
+          <td class="text-right"></td>
+          <td class="text-right cap-hours"></td>
+          <td class="text-right">${needH > 0 ? `Quy đổi ${fmtNum2(needH)}h` : ''}</td>
+          <td class="text-right"></td>
+          <td class="text-right">${capEffBadgeHtml(partEff, tip)}</td>
+        </tr>`;
+        };
+        const cutSubTip = `Phần Cắt: ${fmtNum1(cutKg)} kg ÷ ĐM Cắt ${rates.cut > 0 ? fmtNum2(rates.cut) : '—'} kg/h = ${fmtNum2(cutNeed)}h ÷ ${fmtNum1(hoursEff)} giờ`;
+        const chonSubTip = `Phần Chọn: ${fmtNum1(chonKg)} kg ÷ ĐM Chọn ${rates.chon > 0 ? fmtNum2(rates.chon) : '—'} kg/h = ${fmtNum2(chonNeed)}h ÷ ${fmtNum1(hoursEff)} giờ`;
+        return `
+        <tr class="cap-day-row">
+          <td><i data-lucide="calendar-days"></i> ${dateTxt}${d.shiftIdx != null ? ` ${x2ShiftChipHtml(d.shiftIdx, 'Xưởng 2')}` : ''}</td>
+          <td class="text-right">${d.turns}</td>
+          <td class="text-right">${d.qty == null ? '—' : `${fmtNum2(d.qty)} ${st.unitQty}`}</td>
+          ${capHcTd(d.hc)}
+          ${capTcTd(d.tc)}
+          <td class="text-right cap-hours">${d.hours > 0 ? fmtNum1(d.hours) : '—'}</td>
+          <td class="text-right" title="Giờ quy đổi = KL Cắt ÷ ĐM Cắt + KL Chọn ÷ ĐM Chọn">${need > 0 ? `Quy đổi ${fmtNum2(need)}h` : '—'}</td>
+          <td class="text-right" title="${escapeHTML(rateTip)}">${escapeHTML(rateTxt)}</td>
+          <td class="text-right">${capEffBadgeHtml(eff, effTip)}</td>
+        </tr>${subRow('Cắt', cutKg, cutNeed, cutSubTip)}${subRow('Chọn', chonKg, chonNeed, chonSubTip)}`;
+      }
       const cap = (d.qty != null && d.qty > 0 && hoursEff > 0) ? d.qty / hoursEff : null;
       const eff = (() => {
         if (cap == null || !d.rate) return null;
@@ -3310,6 +3496,7 @@ export {
   capStageDayRows,
   capStageWeekRow,
   capStagePeriodRow,
+  capStageSummaryExport,
   leadershipCapacitySnapshot,
   computeWorkerStageEfficiency,
   capWeekRowsFor,

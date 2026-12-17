@@ -3,15 +3,17 @@
 // make-loading-sprite.cjs — GHÉP 3 SHEET AI THÀNH SPRITE LOADING 18 FRAME
 //   icons/loading/character.png (lưới 4×5) + bamboo.png (5×4) + FX sheet.png (6×3)
 //   → icons/loading/tre-sprite.png (lưới 6×3 · 640×360 mỗi frame · 3840×1080)
-// Chạy: node make-loading-sprite.cjs
+// Chạy: node scripts/make-loading-sprite.cjs
 // Các bước: đọc PNG (zlib thuần) → tách NỀN CHECKERBOARD (2 tông xám bị VẼ SƠN
 //   vào ảnh, không phải alpha thật) → cắt ô theo ranh giới PHÂN SỐ (lưới không
 //   chia hết) → ghép nông dân + tre + hiệu ứng theo BẢNG 18 FRAME đã khai.
 // ═══════════════════════════════════════════════════════════════════
 const fs = require('fs');
+const path = require('path');
 const zlib = require('zlib');
 
-const OUT = 'icons/loading/tre-sprite.png';
+const ROOT = path.resolve(__dirname, '..');
+const OUT = path.join(ROOT, 'icons', 'loading', 'tre-sprite.png');
 const FW = 640, FH = 360;          // 1 frame 16:9
 const COLS = 6, ROWS = 3;          // sprite: 6 cột × 3 dòng = 18 frame
 const GROUND_Y = 318;              // mặt đất trong frame
@@ -383,7 +385,7 @@ const SHEETS = [
 const sheets = {};
 for (const [key, file, cols, rows, spreadMax, loPad, hiPad, rampK, margin] of SHEETS) {
   console.log(file + ':');
-  const img = keyAlpha(decodePng(file), spreadMax, loPad, hiPad, rampK);
+  const img = keyAlpha(decodePng(path.join(ROOT, file)), spreadMax, loPad, hiPad, rampK);
   clearCellMargins(img, cols, rows, margin);
   speckStats(img, key);
   const nPk = despckle(img, 400, 86, 25);
@@ -577,7 +579,8 @@ fs.writeFileSync(OUT, encodePng(SW, SH, strip));
 console.log('Đã ghi', OUT, SW + '×' + SH, '(' + (fs.statSync(OUT).size / 1024).toFixed(0) + ' KB)');
 
 // ─── ẢNH PREVIEW 4 FRAME (1 · 10 · 14 · 18) ×50% để soi bằng mắt ───
-fs.mkdirSync('tmp-edits', { recursive: true });
+const TMP_DIR = path.join(ROOT, 'tmp-edits');
+fs.mkdirSync(TMP_DIR, { recursive: true });
 const pvFrames = [0, 5, 9, 14, 17], pvW = FW / 4, pvH = FH / 4;
 const pv = Buffer.alloc(pvFrames.length * pvW * pvH * 4);
 pvFrames.forEach((f, k) => {
@@ -589,7 +592,7 @@ pvFrames.forEach((f, k) => {
       pv[o] = strip[so]; pv[o + 1] = strip[so + 1]; pv[o + 2] = strip[so + 2]; pv[o + 3] = strip[so + 3];
     }
 });
-fs.writeFileSync('tmp-edits/preview4.png', encodePng(pvFrames.length * pvW, pvH, pv));
+fs.writeFileSync(path.join(TMP_DIR, 'preview4.png'), encodePng(pvFrames.length * pvW, pvH, pv));
 console.log('Đã ghi tmp-edits/preview4.png (frame 1 · 10 · 14 · 18)');
 
 // ─── CONTACT SHEET 18 FRAME ×25% — soi neo: rìu có chạm thân · gốc cố định ───
@@ -606,7 +609,7 @@ console.log('Đã ghi tmp-edits/preview4.png (frame 1 · 10 · 14 · 18)');
         cs[o] = strip[so]; cs[o + 1] = strip[so + 1]; cs[o + 2] = strip[so + 2]; cs[o + 3] = strip[so + 3];
       }
   }
-  fs.writeFileSync('tmp-edits/contact.png', encodePng(w * 6, h * 3, cs));
+  fs.writeFileSync(path.join(TMP_DIR, 'contact.png'), encodePng(w * 6, h * 3, cs));
   console.log('Đã ghi tmp-edits/contact.png (18 frame ×25%)');
 }
 

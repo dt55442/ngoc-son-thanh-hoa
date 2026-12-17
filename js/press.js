@@ -2704,6 +2704,45 @@ import { attachChartPanDrag, escapeHTML, formatDateDDMMYY, getISOWeekString, num
       .sort((a, b) => a.productId.localeCompare(b.productId));
   }
 
+  // Tồn THÀNH PHẨM LIVE cho kỳ chứa dateISO — cùng công thức bảng "Kế hoạch vs
+  // Đã ép" (opening + produced − exported − rejected + adjusted), kỳ 1/2 tuần
+  // theo chế độ biểu đồ Dashboard (state.planVsPressSpan; cặp lẻ–chẵn, tuần 53 riêng).
+  // Chỉ nhận sản phẩm ĐVT Tấm, bỏ Bullig. Trả về [{ productId, sizeKey, dims, dimStr, qty }].
+  function pressFinishedStockPool(dateISO) {
+    const norm = pressDateISOOf(dateISO);
+    if (!norm) return [];
+    const period = isoWeekParts(norm);
+    if (!period) return [];
+    const span = state.planVsPressSpan === 2 ? 2 : 1;
+    let week = period.week;
+    if (span === 2) {
+      const start = week % 2 === 1 ? week : week - 1;
+      week = start >= 53 ? start : start + 1;
+    }
+    const rates = new Map();
+    (state.materialRates || []).forEach(rate => {
+      if (rate && rate.id) rates.set(String(rate.id), rate);
+    });
+    const out = [];
+    pressInventoryByWeek(period.year, week, PRESS_INVENTORY_LIVE_START_DATE).forEach(row => {
+      const qty = Number(row && row.closing) || 0;
+      if (qty <= 0) return;
+      const productId = String(row.productId || '');
+      const rate = rates.get(productId);
+      if (!rate) return;
+      if (rateNanUse(rate) === 'Bullig') return;
+      if (rateUnit(rate) !== 'Tấm') return;
+      const dimStr = getProductDimsStr(productId);
+      const dims = String(dimStr || '').split(/[x×*]/i)
+        .map(s => Number(String(s).trim()))
+        .filter(n => Number.isFinite(n) && n > 0)
+        .slice(0, 3);
+      if (dims.length !== 3) return;
+      out.push({ productId, sizeKey: `${dims[0]}×${dims[1]}×${dims[2]}`, dims, dimStr, qty });
+    });
+    return out;
+  }
+
   function pressInventoryQtyLabel(value) {
     return (Number(value) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
   }
@@ -3807,9 +3846,11 @@ export {
   pressVolumeTotalOf,
   pressInventoryLiveByProduct,
   pressInventoryByWeek,
+  pressFinishedStockPool,
   savePressInventoryLive,
   filterPressInventoryProducts,
   pressDateISOOf,
+  isoWeekStartDate,
   pressRecordDateOf,
   pressExportDateOf,
   pressExportPeriodDateOf,

@@ -3748,7 +3748,7 @@ function mergeRemoteReadOnly(remote) {
       const banner = document.createElement('div');
       banner.id = 'release-readonly-banner';
       banner.setAttribute('role', 'alert');
-      banner.style.cssText = 'position:fixed;z-index:9999;top:8px;left:8px;max-width:min(440px, calc(100vw - 16px));display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px;border:1px solid #f59e0b;background:rgba(255,247,237,0.96);color:#9a3412;border-radius:10px;font-size:0.68rem;font-weight:700;line-height:1.3;box-shadow:0 4px 14px rgba(80,70,30,0.18);pointer-events:auto;';
+      banner.style.cssText = 'position:fixed;z-index:13000;top:calc(var(--app-header-h, 72px) + 8px);left:50%;transform:translateX(-50%);max-width:min(440px, calc(100vw - 16px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;padding:4px 8px;border:1px solid #f59e0b;background:rgba(255,247,237,0.96);color:#9a3412;border-radius:10px;font-size:0.68rem;font-weight:700;line-height:1.3;box-shadow:0 4px 14px rgba(80,70,30,0.18);pointer-events:auto;';
       (document.body || document.documentElement).appendChild(banner);
     }
     const banner = document.getElementById('release-readonly-banner');

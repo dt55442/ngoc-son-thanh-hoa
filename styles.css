@@ -20448,6 +20448,25 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
    kể cả khi bundle JS cũ vẫn còn tạo phần tử này. */
 body.is-viewer-preview #release-readonly-banner { display: none !important; }
 
+/* Chip cảnh báo lệch release: luôn nằm TRÊN header/logo (header z-index 12000),
+   đặt dưới header ở giữa màn hình để logo + cụm nút tài khoản không che/chặn click. */
+#release-readonly-banner {
+  position: fixed;
+  z-index: 13000;
+  top: calc(var(--app-header-h, 72px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(440px, calc(100vw - 16px));
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+#release-readonly-banner button {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    POP-UP KÍNH MỜ — PANEL NỔI DÙNG CHUNG (v599)
    - .glass-surface / .glass-modal: nền kính dùng chung (trắng 55% +

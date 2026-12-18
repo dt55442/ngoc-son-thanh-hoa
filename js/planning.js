@@ -1402,7 +1402,18 @@ import { escapeHTML, getBatchStageHistory, getISOWeekString, showToast, khoAppro
     //    Số hệ thống SUY RA từ lượt bào tinh chỉ là cột ĐỐI CHIẾU — KHÔNG trừ tồn.
     const removals = {}; // batchId -> [{date, qty}]
     const poolQty = {};  // batchId -> sức chứa (số lần nhập kho × quantity)
+    const usedById = {}; // batchId -> tổng đã trừ (tránh reduce lại mỗi phiếu)
     pool.forEach(b => { poolQty[b.id] = khoInCountOf(b) * (Number(b.quantity) || 0); });
+    // Precompute 1 lần: ngày nhập kho đầu tiên + thứ tự FIFO (thay vì gọi
+    // khoFirstInDateOf (quét lịch sử lô) lặp lại trong vòng lặp phiếu xuất).
+    const firstInDateById = new Map();
+    pool.forEach(b => firstInDateById.set(b.id, khoFirstInDateOf(b)));
+    const fifo = pool.slice().sort((a, b) =>
+      String(firstInDateById.get(a.id) || '').localeCompare(String(firstInDateById.get(b.id) || '')));
+    const addRemoval = (id, date, qty) => {
+      (removals[id] = removals[id] || []).push({ date, qty });
+      usedById[id] = (usedById[id] || 0) + qty;
+    };
     khoApprovedXuatNotes()
       .filter(n => khoNormPurpose(n.purpose) !== 'say2')
       .slice().sort((x, y) => String(x.date || '').localeCompare(String(y.date || '')))
@@ -1411,18 +1422,17 @@ import { escapeHTML, getBatchStageHistory, getISOWeekString, showToast, khoAppro
         (Array.isArray(n.lots) ? n.lots : []).forEach(l => {
           const id = String((l && l.batchId) || '');
           if (!id || !poolIds.has(id)) return;
-          (removals[id] = removals[id] || []).push({ date: n.date, qty: Number(l.qty) || 0 });
+          addRemoval(id, n.date, Number(l.qty) || 0);
         });
         const tagged = (Array.isArray(n.lots) ? n.lots : []).reduce((s, l) => s + (Number(l && l.qty) || 0), 0);
         // b) phần khai TỔNG → phân bổ FIFO
         let remain = (Number(n.qty) || 0) - tagged;
-        const fifo = pool.slice().sort((a, b) => khoFirstInDateOf(a).localeCompare(khoFirstInDateOf(b)));
         for (const b of fifo) {
           if (remain <= 0) break;
-          const used = (removals[b.id] || []).reduce((s, x) => s + x.qty, 0);
+          const used = usedById[b.id] || 0;
           const free = Math.max(0, (poolQty[b.id] || 0) - used);
           const take = Math.min(free, remain);
-          if (take > 0) { (removals[b.id] = removals[b.id] || []).push({ date: n.date, qty: take }); remain -= take; }
+          if (take > 0) { addRemoval(b.id, n.date, take); remain -= take; }
         }
       });
     pool.forEach(b => {

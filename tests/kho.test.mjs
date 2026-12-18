@@ -12,6 +12,7 @@
 // 5. CẤU TRÚC: id trong index.html · 5 nơi nối dữ liệu · sw.js v185 · npm test.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống than-hoa.test.mjs) ─────────────────
 function makeEl(id) {
@@ -679,7 +680,7 @@ check('DÙNG CHUNG: thẻ Xử lý lỗi thay 2 thẻ cũ + 9 thẻ X1 đủ vù
   const st2 = !document.getElementById('x2-kho-stock-wrap').classList.contains('x2-cut-collapsed');
   check('NÚT THU GỌN TỒN: bấm → wrap #x2-kho-stock-wrap gắn class x2-cut-collapsed → bấm lại mở', st1 && st2);
   check('NÚT THU GỌN: không còn dính class rate-table-collapsed (nguyên nhân cũ)',
-    !fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8')
+    !readXuong2Source()
       .includes("toggle('rate-table-collapsed'"));
 }
 
@@ -729,13 +730,13 @@ const jsEvents = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'u
 const jsPlanning = fs.readFileSync(new URL('../js/planning.js', import.meta.url), 'utf8');
 const jsXlsx = fs.readFileSync(new URL('../js/export-xlsx.js', import.meta.url), 'utf8');
 const jsPress = fs.readFileSync(new URL('../js/press.js', import.meta.url), 'utf8');
-const jsXuong2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsXuong2 = readXuong2Source();
 const jsUtils = fs.readFileSync(new URL('../js/utils.js', import.meta.url), 'utf8');
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const cssCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 check('Kho outbound table: matching cell classes and responsive scrolling styles', (() => {
-  const source = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+  const source = readXuong2Source();
   const row = source.slice(source.indexOf('function khoOutRowHtml'), source.indexOf('function khoDerivedRowHtml'));
   const card = source.slice(source.indexOf('function khoGroupCardHtml'), source.indexOf('function renderX2KhoLedger'));
   const headers = card.slice(card.indexOf('kho-zone-out'), card.indexOf('kho-zone-dv'));
@@ -785,7 +786,7 @@ check('VÙNG: thẻ Bào Tinh được bọc 3 khung (Nhập Liệu · Thống K
   return (slice.match(/class="x2-zone"/g) || []).length === 3;
 })());
 check('VÙNG: head thanh trong khung tab (Than Hóa · Ép Ván) + CSS .x2-zone/.kho-kpi + RÀ SOÁT SỔ KHO', (() => {
-  const jsXuong2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+  const jsXuong2 = readXuong2Source();
   return idxHtml.includes('x2-zone-bar') && cssCss.includes('.x2-zone {') && cssCss.includes('.kho-kpi {') &&
     jsXuong2.includes('khoLedgerEvents().derived') && jsXuong2.includes('Rà soát sổ kho') &&
     jsXuong2.includes('khoReopenNote') && jsXuong2.includes('data-kho-reopen');
@@ -974,7 +975,7 @@ check('CẢNH BÁO: phiếu vượt sức chứa lô → khoOverAllocOf = phần
   utils.khoOverAllocOf(overLot) === 50 && utils.khoStockSummary().overThanh >= 50 && utils.khoStockSummary().overLots >= 1);
 check('CẢNH BÁO: có CSS + markup chip "phiếu vượt" trong thẻ lô/bảng tồn',
   cssCss.includes('.kho-over-badge') &&
-  fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8').includes('kho-over-badge'));
+  readXuong2Source().includes('kho-over-badge'));
 // Rà soát D1: phiếu hệ thống TRÙNG y hệt → giữ bản đầu, xóa bản sau
 state.khoNotes.push({ id: 'dup-a', type: 'xuat', status: 'da_duyet', purpose: 'khac', date: '2026-10-07',
   qty: 100, lots: [{ batchId: 'k-auto', qty: 100 }], createdBy: 'system', createdByName: 'Hệ thống (khởi tạo)' });
@@ -1163,7 +1164,7 @@ state.khoShowUsed = bulkStateBefore.showUsed;
 state.khoStockPickMode = bulkStateBefore.pickMode;
 state.khoStockPicked = bulkStateBefore.picked;
 
-const x2Source = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const x2Source = readXuong2Source();
 const pickerStart = x2Source.indexOf('function khoLotPickerList(allocation)');
 const pickerEnd = x2Source.indexOf('function khoPickLot(', pickerStart);
 const pickerBlock = pickerStart >= 0 && pickerEnd > pickerStart ? x2Source.slice(pickerStart, pickerEnd) : '';

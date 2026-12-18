@@ -4,6 +4,7 @@
 // lưu / sửa / xóa lượt cắt/chọn, pop-up mở-đóng, đếm trên thẻ.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống hr-cards.test.mjs) ──────────────────
 function makeEl(id) {
@@ -157,17 +158,25 @@ check('FORM: banner chế độ ghi mới ĐANG ẨN (tiêu đề form + nút Gh
 // ─── D. CẤU TRÚC HTML THẬT: form gọn + bảng công suất có sẵn ────
 // (stub getElementById tự tạo element cho mọi ID → kiểm tra trên index.html thật)
 const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const jsTxt = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsTxt = readXuong2Source();
 check('FORM GỌN (index.html): đã bỏ dòng tự tính + các ô lặp + nút Ghi Cắt/Chọn + tiêu đề form',
   !idxHtml.includes('x2-cut-remain-display') && !idxHtml.includes('x2-cut-ratio-display') &&
   !idxHtml.includes('x2-cut-inweight') && !idxHtml.includes('"x2-cut-type"') &&
   !idxHtml.includes('"x2-cut-supplier"') && !idxHtml.includes('"x2-cut-code"') &&
   !idxHtml.includes('btn-add-x2-cut') && !idxHtml.includes('x2-cut-form-title'));
-check('CẤU TRÚC (index.html): vùng THẺ NGÀY (x2-day-cards) + bảng lô gọn trong thẻ',
-  idxHtml.includes('x2-day-cards') && idxHtml.includes('x2-cut-table-wrap'));
-check('CẤU TRÚC (index.html): thanh ĐỊNH MỨC CÔNG SUẤT có sẵn + bảng lô render động trong thẻ',
-  idxHtml.includes('x2-rate-month') && idxHtml.includes('btn-x2-rate-save') &&
-  idxHtml.includes('x2-day-cards') && !idxHtml.includes('x2-cut-table-body'));
+check('CẤU TRÚC (index.html): layout 2 cột + lịch tháng (x2-cut-calendar) + nút chuyển tháng + nhãn tháng',
+  idxHtml.includes('x2-stage-layout') && idxHtml.includes('id="x2-cut-calendar"') &&
+  idxHtml.includes('id="btn-x2-cut-month-prev"') && idxHtml.includes('id="btn-x2-cut-month-next"') &&
+  idxHtml.includes('id="x2-cut-month-label"') && idxHtml.includes('id="x2-cut-table-count"'));
+check('CẤU TRÚC (index.html): KHÔNG còn vùng Thống Kê + bảng thẻ ngày cũ + nút thu gọn',
+  !idxHtml.includes('id="x2-cut-stats"') && !idxHtml.includes('id="x2-cut-table-wrap"') &&
+  !idxHtml.includes('id="btn-toggle-x2cut-table"') && !idxHtml.includes('x2-cut-table-body'));
+check('CẤU TRÚC (index.html): có popup chi tiết ngày #modal-x2-cut-day + role/aria + nút đóng',
+  /id="modal-x2-cut-day"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="x2-cut-day-title"/.test(idxHtml) &&
+  idxHtml.includes('id="x2-cut-day-title"') && idxHtml.includes('id="btn-close-x2-cut-day"') &&
+  idxHtml.includes('id="x2-cut-day-body"'));
+check('CẤU TRÚC (index.html): thanh ĐỊNH MỨC CÔNG SUẤT có sẵn',
+  idxHtml.includes('x2-rate-month') && idxHtml.includes('btn-x2-rate-save'));
 check('POPUP: có đúng 2 ô định mức Cắt/Chọn',
   idxHtml.includes('x2-rate-value-cut') && idxHtml.includes('x2-rate-value-chon'));
 // Seed ĐỊNH MỨC tháng 9 = 3000 (số CŨ khai theo kg/h → hệ thống tự quy đổi
@@ -217,29 +226,39 @@ check('LƯU: tuần tự tạo theo ngày (2026-W…)', String(rec.week || '').s
 check('LƯU: form reset về chế độ ghi mới (x2CutEditId = null)', state.x2CutEditId === null);
 check('LƯU: localStorage đã ghi danh sách', JSON.parse(localStorage.getItem(STORAGE_KEY_XUONG2_CUTS) || '[]').length === 1);
 check('LỌC: lô ĐÃ cắt (mat-a "Luồng cây xô") tự ẩn khỏi ô chọn', !sel.innerHTML.includes('Luồng cây xô'));
+const cutCalHtml = document.getElementById('x2-cut-calendar').innerHTML;
+check('LỊCH: tháng mặc định theo bản ghi mới nhất = Tháng 9/2026',
+  document.getElementById('x2-cut-month-label').textContent === 'Tháng 9/2026');
+check('LỊCH: ô ngày 2026-09-10 có data-x2-cut-day + hiệu suất + tóm tắt',
+  cutCalHtml.includes('data-x2-cut-day="2026-09-10"') && cutCalHtml.includes('x2-cut-cal-eff') &&
+  cutCalHtml.includes('x2-cut-cal-sum'));
+check('LỊCH: đếm theo tháng đang xem "1 lượt · 1 ngày"',
+  document.getElementById('x2-cut-table-count').textContent === '1 lượt · 1 ngày');
+check('LỊCH: bấm ngày có dữ liệu → mở popup chi tiết',
+  x2.openX2CutDayModal('2026-09-10') === true &&
+  document.getElementById('modal-x2-cut-day').classList.contains('show'));
+check('POPUP NGÀY: tiêu đề "Chi tiết ngày 10/09/2026"',
+  document.getElementById('x2-cut-day-title').textContent === 'Chi tiết ngày 10/09/2026');
+const day = document.getElementById('x2-cut-day-body').innerHTML;
 check('THẺ NGÀY: đầu thẻ có NCC "Tế" + tỷ lệ QĐ "40%" (thẻ ngày: không cột Mã NCC trong bảng lô)',
-  document.getElementById('x2-day-cards').innerHTML.includes('Tế') &&
-  !document.getElementById('x2-day-cards').innerHTML.includes('NCC01') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('40%'));
+  day.includes('Tế') && !day.includes('NCC01') && day.includes('40%'));
 check('THẺ NGÀY (NGƯỜI CẮT SỐNG): người chính kèm giờ + đếm "+1 người khác" (rê chuột xem tên + giờ)',
-  document.getElementById('x2-day-cards').innerHTML.includes('Nguyễn Văn A') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('07:00–12:00') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('+1 người khác') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('13:00'));
+  day.includes('Nguyễn Văn A') && day.includes('07:00–12:00') &&
+  day.includes('+1 người khác') && day.includes('13:00'));
 check('THẺ NGÀY: đầu thẻ hiển thị Ngày 10/09/26 (định dạng dd/mm/yy)',
-  document.getElementById('x2-day-cards').innerHTML.includes('10/09/26') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('x2-day-head'));
+  day.includes('10/09/26') && day.includes('x2-day-head'));
 check('THẺ NGÀY: giờ cắt tách badge HC/TC = "9h HC" / "0h TC" (giờ ra trống = hết ca)',
-  document.getElementById('x2-day-cards').innerHTML.includes('9h HC') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('0h TC'));
+  day.includes('9h HC') && day.includes('0h TC'));
 check('THẺ NGÀY: SỐ XE ≈ 1,67 (1.000 kg ÷ 600 — lượt lô cũ chưa ghi Số Xe)',
-  document.getElementById('x2-day-cards').innerHTML.includes('≈ 1,67'));
+  day.includes('≈ 1,67'));
 check('THẺ NGÀY: hiển thị giờ quy đổi Cắt/Chọn thay công suất xe/h',
-  document.getElementById('x2-day-cards').innerHTML.includes('Giờ quy đổi') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('Cắt'));
+  day.includes('Giờ quy đổi') && day.includes('Cắt'));
 check('THẺ NGÀY: hiệu suất gộp luồng theo công thức tổng giờ quy đổi / giờ thực tế',
-  document.getElementById('x2-day-cards').innerHTML.includes('3,7%') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('Giờ quy đổi'));
+  day.includes('3,7%') && day.includes('Giờ quy đổi'));
+check('THẺ NGÀY: có ô nhập GIỜ SỰ CỐ (data-x2-incident=cut)',
+  day.includes('data-x2-incident="cut"'));
+check('POPUP NGÀY: có nút Sửa + Xóa (data attribute cũ)',
+  day.includes('data-x2-cut-edit="') && day.includes('data-x2-cut-delete="'));
 check('SWITCH: đổi nhãn thành Luồng cây — Cắt / Luồng ống — Chọn',
   idxHtml.includes('Luồng cây — Cắt') && idxHtml.includes('Luồng ống — Chọn'));
 check('THẺ CÔNG ĐOẠN: giữ title Cắt Chọn và desc chính xác',
@@ -251,28 +270,30 @@ check('LỊCH SỬ: đổi header khối lượng thành Cắt / Chọn',
   !jsTxt.includes('<th class="text-right">KL Cây — Cắt</th>') &&
   !jsTxt.includes('<th class="text-right">KL Ống — Chọn</th>'));
 check('BẢNG LÔ TRONG THẺ: đủ 4 khối lượng + tỷ lệ QĐ 40% + ô Giá ống trống (lô "Luồng cây xô")',
-  document.getElementById('x2-day-cards').innerHTML.includes('Luồng cây xô') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('400') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('350') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('40%') &&
-  document.getElementById('x2-day-cards').innerHTML.includes('Giá ống tương đương — bổ sung sau'));
+  day.includes('Luồng cây xô') && day.includes('400') && day.includes('350') &&
+  day.includes('40%') && day.includes('Giá ống tương đương — bổ sung sau'));
 check('TỒN GỌN: sau cắt còn "1 lô · 800 kg" chờ xử lý',
   document.getElementById('x2-stock-bar').innerHTML.includes('1 lô · 800 kg'));
-check('BẢNG: đếm lịch sử hiển thị "1 lượt đã cắt/chọn"',
-  document.getElementById('x2-cut-table-count').textContent === '1 lượt đã cắt/chọn');
 check('THẺ: sau lưu mini card cập nhật tồn còn lại = "Tồn 800 kg"',
   document.getElementById('x2-mini-count-cut').textContent === 'Tồn 800 kg');
-// Phòng mất dữ liệu Nhân Sự: bố trí bị xóa → bảng dùng snapshot đã lưu cùng lượt cắt
+// Phòng mất dữ liệu Nhân Sự: bố trí bị xóa → popup dùng snapshot đã lưu cùng lượt cắt
 const hrBackup = state.hrAssignments;
 state.hrAssignments = [];
 x2.renderXuong2CutCard();
+x2.openX2CutDayModal('2026-09-10');
 check('THẺ NGÀY (SNAPSHOT): bố trí Nhân Sự bị xóa → thẻ vẫn hiện người cắt đã lưu',
-  document.getElementById('x2-day-cards').innerHTML.includes('Nguyễn Văn A'));
+  document.getElementById('x2-cut-day-body').innerHTML.includes('Nguyễn Văn A'));
 state.hrAssignments = hrBackup;
 x2.renderXuong2CutCard();
+x2.closeX2CutDayModal();
+check('POPUP NGÀY: đóng popup chi tiết', !document.getElementById('modal-x2-cut-day').classList.contains('show'));
 
 // ─── F. SỬA LƯỢT CẮT/CHỌN ───────────────────────────────────────
+x2.openX2CutDayModal('2026-09-10');
 x2.editXuong2Cut(rec.id);
+check('POPUP NGÀY: bấm Sửa → tự đóng popup + vào chế độ sửa',
+  !document.getElementById('modal-x2-cut-day').classList.contains('show') &&
+  state.x2CutEditId === rec.id);
 check('SỬA: vào chế độ sửa (x2CutEditId = id)', state.x2CutEditId === rec.id);
 check('SỬA: banner "Đang sửa lượt cắt/chọn" hiện lên (thay tiêu đề form)',
   document.getElementById('x2-cut-edit-banner').style.display === '');
@@ -301,13 +322,17 @@ check('XÓA: localStorage cũng rỗng', JSON.parse(localStorage.getItem(STORAGE
 check('XÓA: đã ghi tombstone (xuong2CutRecords)', !!(state.deletedIds && state.deletedIds.xuong2CutRecords && state.deletedIds.xuong2CutRecords[rec.id]));
 check('LỌC: xóa lượt cắt → lô "Luồng cây xô" hiện lại trong ô chọn', sel.innerHTML.includes('Luồng cây xô'));
 
-// ─── I. BẢNG LỊCH SỬ: THU GỌN / MỞ RỘNG ─────────────────────────
-x2.toggleX2CutTable();
-check('BẢNG: nút thu gọn hoạt động (wrap có class x2-cut-collapsed)',
-  document.getElementById('x2-cut-table-wrap').classList.contains('x2-cut-collapsed'));
-x2.toggleX2CutTable();
-check('BẢNG: mở rộng lại (bỏ class x2-cut-collapsed)',
-  !document.getElementById('x2-cut-table-wrap').classList.contains('x2-cut-collapsed'));
+// ─── I. LỊCH THÁNG: CHUYỂN THÁNG ───────────────────────────────
+const beforeMonth = document.getElementById('x2-cut-month-label').textContent;
+x2.shiftX2CutMonth(-1);
+check('LỊCH: chuyển tháng trước → nhãn đổi + thông báo rỗng',
+  document.getElementById('x2-cut-month-label').textContent !== beforeMonth &&
+  document.getElementById('x2-cut-calendar').innerHTML.includes('x2-cut-cal-empty'));
+check('LỊCH: số đếm theo tháng đang xem (tháng rỗng → "0 lượt · 0 ngày")',
+  document.getElementById('x2-cut-table-count').textContent === '0 lượt · 0 ngày');
+x2.shiftX2CutMonth(1);
+check('LỊCH: quay lại tháng sau → nhãn trở về tháng ban đầu',
+  document.getElementById('x2-cut-month-label').textContent === beforeMonth);
 
 console.log(`\nKẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail > 0) process.exit(1);

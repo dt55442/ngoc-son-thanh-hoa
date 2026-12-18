@@ -23,7 +23,7 @@ import { showMoreX2ChonNan } from './xuong2.js';
 import { closeMaterialRateModal, closeMatrixTraceModal, closePlanningEditModal, closePlanningItemModal, dimUseKey, getUniqueNanTypes, handleMaterialRateSubmit, handlePlanningEditSubmit, handlePlanningItemSubmit, openMaterialRateModal, openMatrixTraceModal, openPlanningItemModal, planHistOnHideDone, planHistOnMonth, planHistOnQuarter, planHistOnRowClick, planHistOnSearch, renderPlanningMatrix, savePlanningForecast, savePlanningStock, toggleRateTableCollapse } from './planning.js';
 import { addPressLine, addPressStick, closePressModal, closePressNoteModal, closePressWorkersModal, handlePressInventoryAdjustment, filterPressInventoryProducts, handlePressNoteDelete, handlePressNoteSubmit, handlePressRecordSubmit, hidePressNotePopover, handleX2EpVanRateSave, openPressModal, openPressNoteModal, openPressWorkersModal, populatePressWeekFilter, pressToggleSec, recalcPressQuantities, refreshPressProductSelect, refreshPressSecChecks, refreshPressStickHints, refreshPressWorkersPreview, syncPressShiftField, renderPlanCapacityChart, renderPlanVsPressChart, renderPressChart, renderX2EpVanDayCards, renderX2EpVanRateBar, showPressNotePopover, setPlanVsPressSpan, setPlanVsPressTotal, setPlanVsPressUnit, setPvChartMode, shiftPlanCapacityWindow, shiftPlanVsPressWeek, suggestPressMaterialFields, shiftPressWeekFilter, switchX2EpVanFrame, togglePlanVsPressMode, togglePressNotesExpanded, openEpvHelp, closeEpvHelp } from './press.js';
 import { addMaterialPlanWeek, closeMaterialModal, closeMaterialPhotoModal, deleteMaterial, handleMaterialImageSelect, handleMaterialPlanInput, handleMaterialSubmit, materialPhotoNav, mpTotalsViewOf, openMaterialModal, openMaterialPhotoModal, refreshMaterialTypeSuggestions, removeMaterialPlanWeek, renderMaterialImagePreviews, renderMaterialPlanChart, renderMaterialPlanTable, renderMaterialTotals, renderMaterialView, setMpTotalsMode, setMpTotalsPeriod, shiftMaterialPlanChartWeek, shiftMpTotalsPeriod, toggleMpView, updateMaterialWeight } from './materials.js';
-import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutSize, baoTinhInputPool, setBaoThanhInput, setBaoThanhOut, toggleBaoThanhInputPicker, toggleBaoThanhOutPicker, renderBaoThanhInputList, renderX2BaoThanhForm, openX2BaoTinhRateModal, closeX2BaoTinhRateModal, renderX2BaoTinhRateModal, handleX2BaoTinhRateAddMonth, handleX2BaoTinhRateRowSave, handleX2BaoTinhRateRowReset, setX2BaoTinhFilterMode, shiftX2BaoTinhFilter, deleteXuong2BaoTho, deleteXuong2BoOng, deleteXuong2ChonNan, deleteXuong2Bullig, deleteXuong2Cut, deleteXuong2Boluong, deleteXuong2BaoTinh, editXuong2BaoTho, editXuong2BoOng, editXuong2ChonNan, onChonNanInlineEdit, nanSay1UseOf, editXuong2Bullig, editXuong2Cut, editXuong2Boluong, editXuong2BaoTinh, handleX2BaoThoRateSave, handleX2BoOngRateSave, handleX2BulligRateSave, handleX2CapRateSave, handleX2BoluongRateSave, handleX2ChonNanRateSave, handleXuong2BaoThoSubmit, handleXuong2BaoTinhSubmit, handleXuong2BoOngSubmit, handleXuong2BulligSubmit, handleXuong2ChonNanSubmit, handleXuong2CutSubmit, handleXuong2BoluongSubmit, onBaoTinhListClick, onBaoTinhGroupInput, onBaoTinhGroupClick, onBulligListClick, onBulligGroupInput, renderX2BulligGroups, renderX2BaoThoCalc, renderX2BaoTinhCalc, renderX2BaoTinhGroups, renderX2BaoThoRateBar, renderX2BoOngRateBar, renderX2BoluongRateBar, renderX2BulligCalc, renderX2BulligRateBar, renderX2BulligLotList, renderX2ChonNanCalc, renderX2ChonNanRateBar, resetXuong2BaoThoForm, resetXuong2BaoTinhForm, resetXuong2BoOngForm, resetXuong2BulligForm, resetXuong2ChonNanForm, resetXuong2CutForm, resetXuong2BoluongForm, syncX2BulligKindRows, syncX2ChonNanExternalFields, toggleX2BaoThoTable, toggleX2BaoTinhTable, toggleX2BoOngTable, toggleX2BulligTable, toggleX2ChonNanTable, toggleX2CutTable, toggleX2BoluongTable, toggleX2HoTroTable, toggleX2KanbanBoard, handleXuong2HoTroSubmit, editXuong2HoTro, deleteXuong2HoTro, resetXuong2HoTroForm, fillXuong2HoTroWorkers, hoTroPickAll, hoTroPickNone, updateXuong2HoTroCalc, onSayTimesChange, onSayIncidentChange, onSayIncidentInput, onStageIncidentChange, onStageIncidentInput, closeX2SayRateModal, handleX2SayRateAddMonth, handleX2SayRateRowReset, handleX2SayRateRowSave, openX2SayRateModal, renderX2SayRateModal, updateXuong2BaoThoLinked, baoThoLotSelectAll, baoThoLotSelectNone, X2_RATE_POPUPS, openX2RatePopup, closeX2RatePopup, updateXuong2BaoTinhLinked, updateXuong2BoOngLinked, updateXuong2ChonNanLinked, updateXuong2CutLinked, updateXuong2BoluongLinked, x2BaoTinhTogglePicker, x2FloatHideAll, x2FloatMaybeClose, x2FloatRepositionAll, x2CloseOpenCard, x2OpenCard, x2OpenCardExportSource, x2OpenCardHistoryDomain, x2PositionDetailOverlay, switchX2SayFrame, setStageWs, toggleStageWs, handleX1CatOngSubmit, handleX1SaySinhSubmit, handleX1BocSubmit, editX1CatOng, editX1SaySinh, editX1Boc, deleteX1CatOng, deleteX1SaySinh, deleteX1Boc, resetX1CatOngForm, resetX1SaySinhForm, resetX1BocForm, x1CatOngSyncLinked, x1SaySinhSyncLinked, x1BocSyncLinked, x1CatOngCalc, x1SaySinhCalc, x1BocCalc, openX1RatePopup, closeX1RatePopup, renderX1RatePopup, handleX1RateSave, handleX1RateReset,
+import { baoTinhClearPicks, baoTinhPickAll, renderX2BaoTinhList, addBaoThanhOutSize, baoTinhInputPool, setBaoThanhInput, setBaoThanhOut, toggleBaoThanhInputPicker, toggleBaoThanhOutPicker, renderBaoThanhInputList, renderX2BaoThanhForm, openX2BaoTinhRateModal, closeX2BaoTinhRateModal, renderX2BaoTinhRateModal, handleX2BaoTinhRateAddMonth, handleX2BaoTinhRateRowSave, handleX2BaoTinhRateRowReset, setX2BaoTinhFilterMode, shiftX2BaoTinhFilter, deleteXuong2BaoTho, deleteXuong2BoOng, deleteXuong2ChonNan, deleteXuong2Bullig, deleteXuong2Cut, deleteXuong2Boluong, deleteXuong2BaoTinh, editXuong2BaoTho, editXuong2BoOng, editXuong2ChonNan, onChonNanInlineEdit, nanSay1UseOf, editXuong2Bullig, editXuong2Cut, editXuong2Boluong, editXuong2BaoTinh, handleX2BaoThoRateSave, handleX2BoOngRateSave, handleX2BulligRateSave, handleX2CapRateSave, handleX2BoluongRateSave, handleX2ChonNanRateSave, handleXuong2BaoThoSubmit, handleXuong2BaoTinhSubmit, handleXuong2BoOngSubmit, handleXuong2BulligSubmit, handleXuong2ChonNanSubmit, handleXuong2CutSubmit, handleXuong2BoluongSubmit, onBaoTinhListClick, onBaoTinhGroupInput, onBaoTinhGroupClick, onBulligListClick, onBulligGroupInput, renderX2BulligGroups, renderX2BaoThoCalc, renderX2BaoTinhCalc, renderX2BaoTinhGroups, renderX2BaoThoRateBar, renderX2BoOngRateBar, renderX2BoluongRateBar, renderX2BulligCalc, renderX2BulligRateBar, renderX2BulligLotList, renderX2ChonNanCalc, renderX2ChonNanRateBar, resetXuong2BaoThoForm, resetXuong2BaoTinhForm, resetXuong2BoOngForm, resetXuong2BulligForm, resetXuong2ChonNanForm, resetXuong2CutForm, resetXuong2BoluongForm, syncX2BulligKindRows, syncX2ChonNanExternalFields, toggleX2BaoThoTable, toggleX2BaoTinhTable, toggleX2BulligTable, toggleX2ChonNanTable, toggleX2CutTable, shiftX2CutMonth, openX2CutDayModal, closeX2CutDayModal, shiftX2BoOngMonth, openX2BoOngDayModal, closeX2BoOngDayModal, stageDayModalTrapTab, shiftX2BoluongMonth, openX2BoluongDayModal, closeX2BoluongDayModal, toggleX2HoTroTable, toggleX2KanbanBoard, handleXuong2HoTroSubmit, editXuong2HoTro, deleteXuong2HoTro, resetXuong2HoTroForm, fillXuong2HoTroWorkers, hoTroPickAll, hoTroPickNone, updateXuong2HoTroCalc, onSayTimesChange, onSayIncidentChange, onSayIncidentInput, onStageIncidentChange, onStageIncidentInput, closeX2SayRateModal, handleX2SayRateAddMonth, handleX2SayRateRowReset, handleX2SayRateRowSave, openX2SayRateModal, renderX2SayRateModal, updateXuong2BaoThoLinked, baoThoLotSelectAll, baoThoLotSelectNone, X2_RATE_POPUPS, openX2RatePopup, closeX2RatePopup, updateXuong2BaoTinhLinked, updateXuong2BoOngLinked, updateXuong2ChonNanLinked, updateXuong2CutLinked, updateXuong2BoluongLinked, x2BaoTinhTogglePicker, x2FloatHideAll, x2FloatMaybeClose, x2FloatRepositionAll, x2CloseOpenCard, x2OpenCard, x2OpenCardExportSource, x2OpenCardHistoryDomain, x2PositionDetailOverlay, switchX2SayFrame, setStageWs, toggleStageWs, handleX1CatOngSubmit, handleX1SaySinhSubmit, handleX1BocSubmit, editX1CatOng, editX1SaySinh, editX1Boc, deleteX1CatOng, deleteX1SaySinh, deleteX1Boc, resetX1CatOngForm, resetX1SaySinhForm, resetX1BocForm, x1CatOngSyncLinked, x1SaySinhSyncLinked, x1BocSyncLinked, x1CatOngCalc, x1SaySinhCalc, x1BocCalc, openX1RatePopup, closeX1RatePopup, renderX1RatePopup, handleX1RateSave, handleX1RateReset,
   x1SsOpenOldPanel, x1SsCloseReadyPanel, x1SsOldStep, x1SsOpenBocFor,
   X1_CHAIN_SPECS, x1ChainSpec, handleX1ChainSubmit, editX1Chain, deleteX1Chain, resetX1ChainForm, x1ChainSyncLinked, x1ChainCalc,
   x1KhoToggleDetail, x1KhoOpenExportForm, x1KhoCloseExportForm, x1KhoSaveExport, x1KhoEditExportBatch, x1KhoEditExport, x1KhoDeleteExport, x1KhoDeleteExportBatch, x1KhoUndoExportBatch, x1KhoRestoreLastExportBackup, x1KhoSyncFormFields, x1KhoUpdateExportTotals, x1KhoSetMatrixMaterial, x1KhoAddExportLine, x1KhoRemoveExportLine, x1KhoToggleMatrixLength, x1KhoToggleMatrixWidth, x1KhoOpenDetail, x1KhoCloseDetail,
@@ -783,9 +783,21 @@ function rafDebounced(callback) {
     // Esc / bấm nền mờ → đóng Trung Tâm Xuất (modal cấp trang)
     const rcOverlay = document.getElementById('modal-report-center');
     if (rcOverlay) {
-      rcOverlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeReportCenter(); });
       rcOverlay.addEventListener('click', (e) => { if (e.target === rcOverlay) closeReportCenter(); });
     }
+    // Esc toàn cục: modal Xem Trước đang mở thì đóng nó. Lưu ý openExportPreview
+    // đã ẩn modal nguồn (modalHide) khi mở Xem Trước — không có 2 lớp chồng nhau
+    // để đóng lần lượt; đóng Xem Trước chỉ quay về trang, không mở lại modal nguồn.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const preview = document.getElementById('modal-export-preview');
+      if (preview && preview.classList.contains('show')) {
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+        closeExportPreviewModal();
+        return;
+      }
+      if (rcOverlay && rcOverlay.classList.contains('show')) closeReportCenter();
+    });
 
     // ── BẢNG ĐỊNH MỨC TỔNG HỢP (nút cạnh "Lịch Sử" — tất cả công đoạn 1 xưởng) ──
     // Mở cho MỌI người (người xem chỉ đọc số + "Duyệt bởi ..."); nút Lưu chỉ hiện
@@ -1501,6 +1513,7 @@ function rafDebounced(callback) {
     safeOn('btn-do-employee-import', 'click', doEmployeeImport);
     // Xin nghỉ phép
     safeOn('btn-add-leave', 'click', openLeaveModal);
+    safeOn('btn-detail-add-leave', 'click', openLeaveModal);
     safeOn('btn-close-leave', 'click', closeLeaveModal);
     safeOn('btn-cancel-leave', 'click', closeLeaveModal);
     safeOn('leave-form', 'submit', handleLeaveSubmit);
@@ -1510,6 +1523,7 @@ function rafDebounced(callback) {
     safeOn('leave-from', 'change', syncLeaveDurationUI);
     // ── Đăng ký tăng ca (mini card tương đồng "Xin Nghỉ Phép") ──
     safeOn('btn-add-overtime', 'click', openOvertimeModal);
+    safeOn('btn-detail-add-overtime', 'click', openOvertimeModal);
     safeOn('btn-close-overtime', 'click', closeOvertimeModal);
     safeOn('btn-cancel-overtime', 'click', closeOvertimeModal);
     safeOn('ot-form', 'submit', handleOvertimeSubmit);
@@ -2259,6 +2273,15 @@ function rafDebounced(callback) {
     // Thứ tự Esc (giống quy tắc của thẻ QC): ① popup ĐỊNH MỨC đang mở → đóng nó
     // ② dropdown nổi (Bào Tinh/Bullig) đang mở → đóng nó ③ mới đóng pop-up thẻ.
     const escX2Priority = () => {
+      // ⓪ Ưu tiên POPUP CHI TIẾT NGÀY BỐC LUỒNG đang mở
+      const blgDayPop = document.getElementById('modal-x2-blg-day');
+      if (blgDayPop && blgDayPop.classList.contains('show')) { closeX2BoluongDayModal(); return true; }
+      // ⓪ Ưu tiên POPUP CHI TIẾT NGÀY CẮT/CHỌN đang mở
+      const cutDayPop = document.getElementById('modal-x2-cut-day');
+      if (cutDayPop && cutDayPop.classList.contains('show')) { closeX2CutDayModal(); return true; }
+      // ⓪ Ưu tiên POPUP CHI TIẾT NGÀY BỔ ỐNG đang mở
+      const boOngDayPop = document.getElementById('modal-x2-bo-ong-day');
+      if (boOngDayPop && boOngDayPop.classList.contains('show')) { closeX2BoOngDayModal(); return true; }
       // ⓪ Ưu tiên POPUP NHẬP LIỆU SẤY SINH (2 nút to) đang mở
       const x1SsPop = document.getElementById('modal-x1-ss-input');
       if (x1SsPop && x1SsPop.classList.contains('show')) { x1SsCloseInputModal(); return true; }
@@ -2313,6 +2336,29 @@ function rafDebounced(callback) {
     // Nút mở/đóng SHEET chọn phiếu cân (dropdown desktop / bottom-sheet điện thoại)
     safeOn('x2-cut-tickets-btn', 'click', () => toggleX2TicketSheet('cut'));
     safeOn('x2-cut-tickets-close', 'click', () => closeX2TicketSheet('cut'));
+    // Lịch sử cắt/chọn: chuyển tháng + popup chi tiết ngày
+    safeOn('btn-x2-cut-month-prev', 'click', () => shiftX2CutMonth(-1));
+    safeOn('btn-x2-cut-month-next', 'click', () => shiftX2CutMonth(1));
+    safeOn('btn-close-x2-cut-day', 'click', () => closeX2CutDayModal());
+    const cutDayModal = document.getElementById('modal-x2-cut-day');
+    if (cutDayModal) {
+      cutDayModal.addEventListener('click', (e) => { if (e.target === cutDayModal) closeX2CutDayModal(); });
+      cutDayModal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          // Chỉ đóng popup ngày — chặn sự kiện nổi lên document để không đóng luôn thẻ Xưởng 2
+          e.stopPropagation();
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          closeX2CutDayModal();
+          return;
+        }
+        stageDayModalTrapTab(cutDayModal, e);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const m = document.getElementById('modal-x2-cut-day');
+      if (m && m.classList.contains('show')) closeX2CutDayModal();
+    });
     // ── Vị trí BỐC LUỒNG (thẻ launcher Xưởng 2 — tab Công Đoạn) ──
     // SỔ NHÓM: chọn NHIỀU phiếu cân + Số xe + KL/xe (ô số tối đa 6 chữ số).
     safeOn('x2-blg-carts', 'input', () => renderX2BoluongCalc());
@@ -2324,8 +2370,43 @@ function rafDebounced(callback) {
     safeOn('x2-blg-date', 'change', () => syncX2ShiftField('x2-blg-shift', 'Xưởng 2', (document.getElementById('x2-blg-date') || {}).value || '', isBocLuongPos));
     safeOn('x2-blg-material', 'change', updateXuong2BoluongLinked);
     safeOn('x2-blg-form', 'submit', handleXuong2BoluongSubmit);
-    // Bảng lịch sử (thẻ ngày): thu gọn / mở rộng + lưu Định mức công suất (kg/h)
-    safeOn('btn-toggle-x2blg-table', 'click', toggleX2BoluongTable);
+    // Lịch sử bốc luồng: chuyển tháng + popup chi tiết ngày + lưu Định mức công suất
+    safeOn('btn-x2-blg-month-prev', 'click', () => shiftX2BoluongMonth(-1));
+    safeOn('btn-x2-blg-month-next', 'click', () => shiftX2BoluongMonth(1));
+    safeOn('btn-close-x2-blg-day', 'click', () => closeX2BoluongDayModal());
+    const blgDayModal = document.getElementById('modal-x2-blg-day');
+    if (blgDayModal) {
+      blgDayModal.addEventListener('click', (e) => { if (e.target === blgDayModal) closeX2BoluongDayModal(); });
+      blgDayModal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          // Chỉ đóng popup ngày — chặn sự kiện nổi lên document để không đóng luôn thẻ Xưởng 2
+          e.stopPropagation();
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          closeX2BoluongDayModal();
+          return;
+        }
+        // Giữ Tab trong phạm vi hộp thoại (focus trap đơn giản)
+        if (e.key === 'Tab' && typeof blgDayModal.querySelectorAll === 'function') {
+          const focusables = Array.from(blgDayModal.querySelectorAll(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+          )).filter(el => el && el.offsetParent !== null);
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+          if (e.shiftKey && (active === first || !blgDayModal.contains(active))) {
+            e.preventDefault(); last.focus();
+          } else if (!e.shiftKey && (active === last || !blgDayModal.contains(active))) {
+            e.preventDefault(); first.focus();
+          }
+        }
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const m = document.getElementById('modal-x2-blg-day');
+      if (m && m.classList.contains('show')) closeX2BoluongDayModal();
+    });
     safeOn('btn-x2-blg-rate-save', 'click', handleX2BoluongRateSave);
     safeOn('x2-blg-rate-month', 'change', renderX2BoluongRateBar); // đổi tháng → nạp định mức đã đặt
     // ── THẺ HỖ TRỢ + CÔNG ĐOẠN LẺ (Xưởng 2 — công việc phát sinh) ──
@@ -2960,8 +3041,29 @@ function rafDebounced(callback) {
     });
     safeOn('x2-bo-ong-form', 'submit', handleXuong2BoOngSubmit);
     safeOn('btn-cancel-x2-bo-ong', 'click', () => resetXuong2BoOngForm());
-    // Bảng lịch sử bổ ống: thu gọn / mở rộng + lưu Định mức công suất bổ ống
-    safeOn('btn-toggle-x2ong-table', 'click', toggleX2BoOngTable);
+    // Lịch sử bổ ống: chuyển tháng + popup chi tiết ngày + lưu Định mức công suất bổ ống
+    safeOn('btn-x2-bo-ong-month-prev', 'click', () => shiftX2BoOngMonth(-1));
+    safeOn('btn-x2-bo-ong-month-next', 'click', () => shiftX2BoOngMonth(1));
+    safeOn('btn-close-x2-bo-ong-day', 'click', () => closeX2BoOngDayModal());
+    const boOngDayModal = document.getElementById('modal-x2-bo-ong-day');
+    if (boOngDayModal) {
+      boOngDayModal.addEventListener('click', (e) => { if (e.target === boOngDayModal) closeX2BoOngDayModal(); });
+      boOngDayModal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          // Chỉ đóng popup ngày — chặn sự kiện nổi lên document để không đóng luôn thẻ Xưởng 2
+          e.stopPropagation();
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          closeX2BoOngDayModal();
+          return;
+        }
+        stageDayModalTrapTab(boOngDayModal, e);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const m = document.getElementById('modal-x2-bo-ong-day');
+      if (m && m.classList.contains('show')) closeX2BoOngDayModal();
+    });
     safeOn('btn-x2-ong-rate-save', 'click', handleX2BoOngRateSave);
     safeOn('x2-ong-rate-month', 'change', renderX2BoOngRateBar); // đổi tháng → nạp định mức đã đặt
     // ── THẺ PHỤ PHẨM & BĂM + CÂN ĐỐI + KIỂM KÊ (Giai đoạn 2/3) ──
@@ -3456,11 +3558,15 @@ function rafDebounced(callback) {
     safeOn('kiln-hum-matrix', 'click', onKilnMatrixClick);
     // Click ủy quyền trong bảng lịch sử cắt/chọn + bổ ống: sửa / xóa lượt
     document.addEventListener('click', (e) => {
+      const cutDay = e.target.closest && e.target.closest('[data-x2-cut-day]');
+      if (cutDay) { openX2CutDayModal(cutDay.getAttribute('data-x2-cut-day')); return; }
       const cutEdit = e.target.closest && e.target.closest('[data-x2-cut-edit]');
       if (cutEdit) { editXuong2Cut(cutEdit.getAttribute('data-x2-cut-edit')); return; }
       const cutDel = e.target.closest && e.target.closest('[data-x2-cut-delete]');
       if (cutDel) { deleteXuong2Cut(cutDel.getAttribute('data-x2-cut-delete')); return; }
-      // Click ủy quyền bảng lịch sử BỐC LUỒNG: sửa / xóa lượt
+      // Click ủy quyền lịch sử BỐC LUỒNG: mở popup chi tiết ngày / sửa / xóa lượt
+      const blgDay = e.target.closest && e.target.closest('[data-x2-blg-day]');
+      if (blgDay) { openX2BoluongDayModal(blgDay.getAttribute('data-x2-blg-day')); return; }
       const blgEdit = e.target.closest && e.target.closest('[data-x2-blg-edit]');
       if (blgEdit) { editXuong2Boluong(blgEdit.getAttribute('data-x2-blg-edit')); return; }
       const blgDel = e.target.closest && e.target.closest('[data-x2-blg-delete]');
@@ -3506,6 +3612,8 @@ function rafDebounced(callback) {
         if (selEl && m) { selEl.value = m; renderX2BoOngRateBar(); }
         return;
       }
+      const ongDay = e.target.closest && e.target.closest('[data-x2-bo-ong-day]');
+      if (ongDay) { openX2BoOngDayModal(ongDay.getAttribute('data-x2-bo-ong-day')); return; }
       const ongEdit = e.target.closest && e.target.closest('[data-x2-ong-edit]');
       if (ongEdit) { editXuong2BoOng(ongEdit.getAttribute('data-x2-ong-edit')); return; }
       const ongDel = e.target.closest && e.target.closest('[data-x2-ong-delete]');

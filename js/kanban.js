@@ -118,13 +118,24 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageHistory, getHistoryEntryDays
     });
 
     // Vẽ nội dung từng cột: THẺ LÔ gọn 2 dòng (mặc định) hoặc BẢNG dày đặc
+    // Dùng chung 1 cache cho chip "Lần than hóa" trong cả lượt vẽ bảng (nhiều lô
+    // cùng ngày + công đoạn → sayBuildCharges chỉ tính 1 lần thay vì mỗi thẻ).
+    const chargeCache = new Map();
+    const cardCtx = { khoVis, chargeCache };
     Object.keys(containers).forEach(st => {
       const el = containers[st];
       if (!el || !metrics[st] || metrics[st].count === 0) return;
       if (tableMode) {
-        el.appendChild(kbTableElement(st, rowsByStage[st], khoVis));
+        el.appendChild(kbTableElement(st, rowsByStage[st], khoVis, cardCtx));
       } else {
-        rowsByStage[st].forEach(b => el.appendChild(createBambooCardElement(b)));
+        // Gom vào DocumentFragment rồi gắn 1 lần (thay vì appendChild từng thẻ
+        // vào DOM đang hiển thị → giảm layout/paint lặp khi dựng bảng Kanban).
+        const canFrag = typeof document.createDocumentFragment === 'function';
+        const frag = canFrag ? document.createDocumentFragment() : null;
+        // Truyền khoVis (đã tính 1 lần FIFO ở trên) để thẻ Kho khỏi gọi lại
+        // khoLotRemainingOf → khoFifoAllocation cho TỪNG lô (O(n²)).
+        rowsByStage[st].forEach(b => (frag || el).appendChild(createBambooCardElement(b, cardCtx)));
+        if (frag) el.appendChild(frag);
       }
     });
     if (tableMode) syncKanbanDensityBtn();
@@ -355,7 +366,7 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageHistory, getHistoryEntryDays
     showToast('Đã xóa bộ lọc cột!', 'info');
   }
 
-  function createBambooCardElement(batch) {
+  function createBambooCardElement(batch, ctx) {
     const card = document.createElement('div');
     // Viền TRÁI màu công đoạn (cam Sấy 1 / vàng Sấy 2 / xanh Kho) — thay khung
     // tre 26px từng thẻ lô (chỉ thẻ CHA "Than Hóa + Sấy" giữ khung tre).
@@ -376,7 +387,7 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageHistory, getHistoryEntryDays
     // Chip "LẦN THAN HÓA" (CHỈ ĐỌC) — lần vào công đoạn SẤY gần nhất của lô, lấy
     // qua window.app.x2SayChargeLabel (logic ở js/xuong2.js); lô cũ không có mã
     // mẻ hoặc chưa qua sấy → không hiện chip.
-    const thLabel = (typeof window !== 'undefined' && window.app && typeof window.app.x2SayChargeLabel === 'function') ? window.app.x2SayChargeLabel(batch) : '';
+    const thLabel = (typeof window !== 'undefined' && window.app && typeof window.app.x2SayChargeLabel === 'function') ? window.app.x2SayChargeLabel(batch, ctx && ctx.chargeCache) : '';
     const thChip = thLabel ? `<span class="tag-badge tag-say-charge" title="Lần than hóa mà lô này đã qua — S1 = Sấy 1, S2 = Sấy 2 · mã mẻ gắn lúc bấm Lưu của form Thêm Lô Sấy Mới"><i data-lucide="flame" style="width:10px;height:10px;"></i> ${escapeHTML(thLabel)}</span>` : '';
         // Chip "ĐÃ BÀO X/Y THANH" (CHỈ ĐỌC) — số thanh lô đã ghi ở các lượt Bào Tinh;
         // lô ĐÃ BÀO HẾT sẽ KHÔNG hiện ở ô "Chọn Thanh" của thẻ Bào Tinh → chip giúp đối chiếu.
@@ -418,7 +429,16 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageHistory, getHistoryEntryDays
 
     // Dòng TỒN KHO (chỉ lô ở cột Kho) — tồn THỰC = (số lần nhập kho × số lượng)
     // − phiếu xuất ĐÃ DUYỆT (js/utils.js); kèm số lần ra/vào kho.
-    const khoRemainHtml = batch.stage === 'kho' ? `<span class="kho-card-remain" title="Tồn kho THỰC = (số lần nhập kho × số lượng) − phiếu xuất ĐÃ DUYỆT (js/utils.js)">Tồn <strong>${khoLotRemainingOf(batch).toLocaleString('vi-VN')}</strong>/${(batch.quantity || 0).toLocaleString('vi-VN')}${khoOutRoundCountOf(batch) ? ` · <span class="kho-round-badge" title="Số lần lô RA khỏi kho (Sấy 2) rồi NHẬP lại — không phải nhiều lô">ra/vào ${khoOutRoundCountOf(batch)} lần</span>` : ''}</span>` : '';
+    // Dùng remain đã tính sẵn trong khoVisibilityMap (ctx.khoVis) khi có — tránh
+    // gọi khoLotRemainingOf (→ khoFifoAllocation toàn bộ lô) lặp lại mỗi thẻ.
+    let khoRemainHtml = '';
+    if (batch.stage === 'kho') {
+      const remKho = (ctx && ctx.khoVis && ctx.khoVis.remain && ctx.khoVis.remain.has(batch.id))
+        ? (ctx.khoVis.remain.get(batch.id) || 0)
+        : khoLotRemainingOf(batch);
+      const outRound = khoOutRoundCountOf(batch);
+      khoRemainHtml = `<span class="kho-card-remain" title="Tồn kho THỰC = (số lần nhập kho × số lượng) − phiếu xuất ĐÃ DUYỆT (js/utils.js)">Tồn <strong>${remKho.toLocaleString('vi-VN')}</strong>/${(batch.quantity || 0).toLocaleString('vi-VN')}${outRound ? ` · <span class="kho-round-badge" title="Số lần lô RA khỏi kho (Sấy 2) rồi NHẬP lại — không phải nhiều lô">ra/vào ${outRound} lần</span>` : ''}</span>`;
+    }
 
     // THẺ GỌN 2 DÒNG:
     //   Dòng 1 = Mã lô · chip Loại · chip Dùng cho · chip TH/Đã bào/Tóp · badge ngày · tuần (ngày)
@@ -453,7 +473,7 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageHistory, getHistoryEntryDays
   // Mỗi cột Kanban 1 bảng: Mã · KT · SL · m³ · Vị trí · Ngày · chips; bấm hàng
   // = sửa thẻ (như nút bút chì của thẻ lô). Vẫn đi qua đủ bộ lọc cột + ẩn lô
   // Kho đã xuất hết (khoVisibilityMap) nên số liệu LUÔN khớp chế độ thẻ.
-  function kbTableElement(stage, rows, khoVis) {
+  function kbTableElement(stage, rows, khoVis, ctx) {
     const wrap = document.createElement('div');
     wrap.className = 'kb-table-wrap';
     const canEdit = canEditTab('x2');
@@ -473,7 +493,7 @@ import { escapeHTML, formatDateDDMMYY, getBatchStageHistory, getHistoryEntryDays
         ${canEdit ? '<th class="ta-c">TT</th>' : ''}
       </tr></thead>`;
     const body = rows.map(b => {
-      const thLabel = (typeof window !== 'undefined' && window.app && typeof window.app.x2SayChargeLabel === 'function') ? window.app.x2SayChargeLabel(b) : '';
+      const thLabel = (typeof window !== 'undefined' && window.app && typeof window.app.x2SayChargeLabel === 'function') ? window.app.x2SayChargeLabel(b, ctx && ctx.chargeCache) : '';
       const chips = [
         thLabel ? `🔥 ${thLabel}` : '',
         b.topRework ? '♻️ Tóp xử lý lại' : ''

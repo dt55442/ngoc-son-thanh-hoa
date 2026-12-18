@@ -606,7 +606,8 @@ check('CẤU TRÚC (dropdown nổi): portal ra overlay + neo tọa độ (mở x
            qcfJs.includes("box.style.position = 'absolute'") && qcfJs.includes("box.style.zIndex = '240'") &&
            qcfJs.includes("e.target.closest('#qcf-picker')") &&
            evSrc.includes('positionQcFinalPicker') &&
-           evSrc.includes("window.addEventListener('scroll', positionQcFinalPicker, true)") &&
+           evSrc.includes("window.addEventListener('scroll', rafDebounced(positionQcFinalPicker), true)") &&
+           evSrc.includes("window.addEventListener('resize', positionQcFinalPicker)") &&
            evSrc.includes('setQcFinalPickerOpen(false); return;');
   })());
 check('CẤU TRÚC (cloud.js): đăng ký SW với updateViaCache:"none" — sw.js luôn tải mới, hết dính bundle cũ',

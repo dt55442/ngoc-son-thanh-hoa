@@ -18,7 +18,7 @@ export function initHrOvertime(ctx) {
     hrSplitAssignmentHoursDate, hrSplitHoursHCDate, hrIsRestDay, hrHalfHourOptions,
     hrShiftCfg, hrShiftRange, hrScheduleIcons, ensureAttRecord,
     payRowOf, payMarkAddOt, paySyncOtApproved, paySyncOtRejected,
-    renderHrAfterBoardChange, ensureOvertimeBackfill
+    renderHrAfterBoardChange, ensureOvertimeBackfill, convertSolar2Lunar
   } = ctx || {};
   // ═══ 2b) ĐĂNG KÝ TĂNG CA (mini card tương đồng "Xin Nghỉ Phép") ═══
   // Người đăng ký nhập GIỜ DỰ KIẾN (từ → đến). Giờ tăng ca THỰC TẾ KHÔNG
@@ -709,6 +709,7 @@ export function initHrOvertime(ctx) {
     a.endSource = 'overtime';
     a.overtimeId = ot.id;
     a.updatedAt = now;
+    try { hrBumpIndex(); } catch (e) {}
     hrDedupeOvertimeAssignments(a.id);
     if (!(state.hrAssignments || []).some(x => x && x.id === a.id)) {
       return { ok: false, reason: 'assignment_not_found' };
@@ -1027,8 +1028,10 @@ export function initHrOvertime(ctx) {
     hrScheduleIcons();
   }
 
-  // ─── LỊCH THÁNG TĂNG CA (17/12/2026) — toggle Danh sách / Lịch tháng ───
-  let hrOvertimeView = 'list';
+  // ─── LỊCH THÁNG TĂNG CA (18/12/2026) — lịch tháng là chế độ duy nhất ───
+  // Đồng bộ bố cục với lịch nghỉ phép (hr-lcal-*): lịch bên trái ~60%,
+  // KPI + thanh tỷ lệ duyệt + thẻ tháng bên phải ~40%, nền kính mờ dùng chung.
+  let hrOvertimeView = 'calendar';
   let hrOvertimeCalMonth = '';
   let hrOvertimeCalOpenDate = '';
   function overtimeCalPad2(n) { return String(n).padStart(2, '0'); }
@@ -1048,8 +1051,9 @@ export function initHrOvertime(ctx) {
   function hrOvertimeCalState() {
     return { view: hrOvertimeView, month: hrOvertimeCalMonth, openDate: hrOvertimeCalOpenDate };
   }
-  function hrOvertimeSetView(view) {
-    hrOvertimeView = view === 'calendar' ? 'calendar' : 'list';
+  function hrOvertimeSetView() {
+    // Giữ hàm để tương thích; UI mới chỉ còn lịch tháng.
+    hrOvertimeView = 'calendar';
     renderHrOvertimesTable();
     return hrOvertimeView;
   }
@@ -1092,14 +1096,15 @@ export function initHrOvertime(ctx) {
     }
     return cells;
   }
-  function overtimeCalDayHtml(dateISO, dayNum, inMonth, y, m, filtered) {
-    const rows = (filtered || []).filter(o => String(o && o.date || '') === dateISO);
+  function overtimeCalDayHtml(dateISO, dayNum, inMonth, y, m, list) {
+    const rows = (list || []).filter(o => String(o && o.date || '') === dateISO);
     const dow = new Date(y, m, dayNum).getDay();
+    const isToday = dateISO === overtimeCalTodayISO();
     const cls = ['hr-lcal-day'];
     if (!inMonth) cls.push('is-out');
     if (dow === 0) cls.push('is-sun');
     else if (dow === 6) cls.push('is-sat');
-    if (dateISO === overtimeCalTodayISO()) cls.push('is-today');
+    if (isToday) cls.push('is-today');
     if (rows.length) cls.push('has-leave');
     const planned = rows.reduce((s, o) => s + overtimeEffectivePlannedMin(o), 0);
     const actual = rows.reduce((s, o) => s + (overtimeActualMin(o) || 0), 0);
@@ -1116,20 +1121,55 @@ export function initHrOvertime(ctx) {
       counts.rejected ? `<span class="hr-lcal-dot is-rejected" title="Không đồng ý / đã hủy: ${counts.rejected}"></span>` : ''
     ].join('');
     const summary = rows.length
-      ? `<span class="hr-lcal-sum">${rows.length} đơn - ${escapeHTML(fmtHm(planned))}</span>
+      ? `<span class="hr-lcal-sum">${rows.length} đơn - ${escapeHTML(fmtHm(planned))} TC</span>
          ${actual > 0 ? `<span class="hr-lcal-sum hr-lcal-sum-actual">TT ${escapeHTML(fmtHm(actual))}</span>` : ''}`
       : '';
-    const title = `${fmtDateDMY(dateISO)}${rows.length ? ` — ${rows.length} đơn tăng ca` : ''}`;
+    const pendingBadge = counts.pending > 0
+      ? `<span class="hr-lcal-pbadge" title="Chờ duyệt: ${counts.pending}" aria-label="Chờ duyệt: ${counts.pending}">${counts.pending}</span>`
+      : '';
+    let lun = null;
+    try { lun = convertSolar2Lunar ? convertSolar2Lunar(dayNum, m + 1, y) : null; } catch (e) { lun = null; }
+    const lunHtml = lun
+      ? `<span class="hr-lcal-lunar" title="Âm lịch ${lun.day}/${lun.month}${lun.leap ? ' nhuận' : ''}">${lun.day}${lun.day === 1 ? '/' + lun.month : ''}</span>`
+      : '';
+    const todayTag = isToday ? '<span class="hr-lcal-today-tag">Hôm nay</span>' : '';
+    const title = `${fmtDateDMY(dateISO)}${lun ? ` · ÂL ${lun.day}/${lun.month}${lun.leap ? ' nhuận' : ''}` : ''}${rows.length ? ` — ${rows.length} đơn tăng ca` : ''}${isToday ? ' · Hôm nay' : ''}`;
     return `<button type="button" class="${cls.join(' ')}" data-hr-ot-cal-day="${dateISO}" title="${escapeHTML(title)}" aria-label="${escapeHTML(title)}">
-      <span class="hr-lcal-d">${dayNum}</span>
+      <span class="hr-lcal-drow"><span class="hr-lcal-d">${dayNum}</span>${pendingBadge}</span>
+      ${lunHtml}
+      ${todayTag}
       ${summary}
       ${dots ? `<span class="hr-lcal-dots">${dots}</span>` : ''}
     </button>`;
   }
-  function renderHrOvertimeCalendar(filtered, approver) {
+  function overtimeCalMonthCardsHtml(list, currentYm) {
+    const stats = new Map(); // ym -> { count, planned }
+    (list || []).forEach(o => {
+      const ym = String(o && o.date || '').slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) return;
+      const cur = stats.get(ym) || { count: 0, planned: 0 };
+      cur.count++;
+      cur.planned += overtimeEffectivePlannedMin(o);
+      stats.set(ym, cur);
+    });
+    if (!stats.has(currentYm)) stats.set(currentYm, { count: 0, planned: 0 });
+    const keys = [...stats.keys()].sort((a, b) => b.localeCompare(a)).slice(0, 12);
+    if (!keys.includes(currentYm)) keys.unshift(currentYm);
+    return keys.map(ym => {
+      const parts = ym.split('-').map(Number);
+      const on = ym === currentYm;
+      const st = stats.get(ym) || { count: 0, planned: 0 };
+      return `<button type="button" class="hr-lcal-mchip${on ? ' is-active' : ''}" data-hr-ot-cal-month="${ym}" aria-pressed="${on ? 'true' : 'false'}">
+        <span class="hr-lcal-mchip-t">Tháng ${parts[1]}/${parts[0]}</span>
+        <span class="hr-lcal-mchip-v">${escapeHTML(fmtHm(st.planned))} TC</span>
+        <span class="hr-lcal-mchip-c">${st.count} đơn</span>
+      </button>`;
+    }).join('');
+  }
+  function renderHrOvertimeCalendar(list, approver) {
     const host = document.getElementById('hr-ot-group-view');
     if (!host) return;
-    const ym = overtimeCalEnsureMonth(filtered);
+    const ym = overtimeCalEnsureMonth(list);
     const parts = ym.split('-').map(Number);
     const y = parts[0];
     const mIdx = parts[1] - 1;
@@ -1143,37 +1183,66 @@ export function initHrOvertime(ctx) {
         <div class="hr-lcal-wk" title="Tuần ISO ${wk}">${wk}</div>
         ${week.map(c => {
           const iso = `${c.y}-${overtimeCalPad2(c.m + 1)}-${overtimeCalPad2(c.d)}`;
-          return overtimeCalDayHtml(iso, c.d, c.inMonth, c.y, c.m, filtered);
+          return overtimeCalDayHtml(iso, c.d, c.inMonth, c.y, c.m, list);
         }).join('')}
       </div>`;
     }
-    const monthRows = (filtered || []).filter(o => String(o && o.date || '').slice(0, 7) === ym);
+    const monthRows = (list || []).filter(o => String(o && o.date || '').slice(0, 7) === ym);
     const monthPlanned = monthRows.reduce((s, o) => s + overtimeEffectivePlannedMin(o), 0);
     const monthActual = monthRows.reduce((s, o) => s + (overtimeActualMin(o) || 0), 0);
+    const total = monthRows.length;
+    const pending = monthRows.filter(o => overtimeNormalizedStatus(o) === 'pending').length;
+    const approved = monthRows.filter(o => overtimeNormalizedStatus(o) === 'approved').length;
+    const rejected = monthRows.filter(o => {
+      const st = overtimeNormalizedStatus(o);
+      return st === 'rejected' || st === 'cancelled';
+    }).length;
+    const approvePct = total ? Math.round((approved / total) * 100) : 0;
     host.innerHTML = `<div class="hr-lcal hr-ot-cal" data-month="${ym}">
-      <div class="hr-lcal-kpis">
-        <div class="hr-lcal-kpi"><span>Đơn trong tháng</span><strong>${monthRows.length}</strong></div>
-        <div class="hr-lcal-kpi is-warn"><span>Chờ duyệt</span><strong>${monthRows.filter(o => overtimeNormalizedStatus(o) === 'pending').length}</strong></div>
-        <div class="hr-lcal-kpi is-total"><span>TC dự kiến tháng</span><strong>${escapeHTML(fmtHm(monthPlanned))}</strong></div>
-        <div class="hr-lcal-kpi is-ok"><span>TC thực tế tháng</span><strong>${monthActual > 0 ? escapeHTML(fmtHm(monthActual)) : '—'}</strong></div>
+      <div class="hr-lcal-main">
+        <div class="hr-lcal-toolbar">
+          <button type="button" class="btn btn-outline btn-sm hr-lcal-nav" data-hr-ot-cal-shift="-1" title="Tháng trước" aria-label="Tháng trước"><i data-lucide="chevron-left"></i></button>
+          <strong class="hr-lcal-title">Tháng ${parts[1]}/${y}</strong>
+          <button type="button" class="btn btn-outline btn-sm hr-lcal-nav" data-hr-ot-cal-shift="1" title="Tháng sau" aria-label="Tháng sau"><i data-lucide="chevron-right"></i></button>
+          <button type="button" class="btn btn-outline btn-sm hr-lcal-today" data-hr-ot-cal-today="1">Hôm nay</button>
+          <input type="month" class="hr-lcal-month-input" id="hr-ot-cal-month-input" value="${ym}" aria-label="Chọn tháng">
+        </div>
+        <div class="hr-lcal-grid" role="grid" aria-label="Lịch tăng ca tháng ${parts[1]}/${y}">
+          <div class="hr-lcal-head hr-lcal-wk">Tuần</div>
+          ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, idx) => `<div class="hr-lcal-head${idx === 6 ? ' is-sun' : ''}">${d}</div>`).join('')}
+          ${weeksHtml}
+        </div>
+        <div class="hr-lcal-legend">
+          <span><i class="hr-lcal-dot is-approved"></i> Đã duyệt</span>
+          <span><i class="hr-lcal-dot is-pending"></i> Chờ duyệt</span>
+          <span><i class="hr-lcal-dot is-rejected"></i> Không đồng ý / đã hủy</span>
+          <span class="hr-lcal-legend-hint">Bấm vào ngày để xem chi tiết đơn</span>
+        </div>
       </div>
-      <div class="hr-lcal-toolbar">
-        <button type="button" class="btn btn-outline btn-sm hr-lcal-nav" data-hr-ot-cal-shift="-1" title="Tháng trước" aria-label="Tháng trước"><i data-lucide="chevron-left"></i></button>
-        <strong class="hr-lcal-title">Tháng ${parts[1]}/${y}</strong>
-        <button type="button" class="btn btn-outline btn-sm hr-lcal-nav" data-hr-ot-cal-shift="1" title="Tháng sau" aria-label="Tháng sau"><i data-lucide="chevron-right"></i></button>
-        <button type="button" class="btn btn-outline btn-sm hr-lcal-today" data-hr-ot-cal-today="1">Hôm nay</button>
-      </div>
-      <div class="hr-lcal-grid" role="grid" aria-label="Lịch tăng ca tháng ${parts[1]}/${y}">
-        <div class="hr-lcal-head hr-lcal-wk">Tuần</div>
-        ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, idx) => `<div class="hr-lcal-head${idx === 6 ? ' is-sun' : ''}">${d}</div>`).join('')}
-        ${weeksHtml}
-      </div>
-      <div class="hr-lcal-legend">
-        <span><i class="hr-lcal-dot is-approved"></i> Đã duyệt</span>
-        <span><i class="hr-lcal-dot is-pending"></i> Chờ duyệt</span>
-        <span><i class="hr-lcal-dot is-rejected"></i> Không đồng ý / đã hủy</span>
-        <span class="hr-lcal-legend-hint">Bấm vào ngày để xem chi tiết đơn</span>
-      </div>
+      <aside class="hr-lcal-side">
+        <div class="hr-lcal-kpis">
+          <div class="hr-lcal-kpi"><span>Tổng đơn</span><strong>${total}</strong></div>
+          <div class="hr-lcal-kpi is-warn"><span>Chờ duyệt</span><strong>${pending}</strong></div>
+          <div class="hr-lcal-kpi is-ok"><span>Đã duyệt</span><strong>${approved}</strong></div>
+          <div class="hr-lcal-kpi is-total"><span>TC dự kiến tháng</span><strong>${escapeHTML(fmtHm(monthPlanned))}</strong></div>
+          <div class="hr-lcal-kpi is-total"><span>TC thực tế tháng</span><strong>${monthActual > 0 ? escapeHTML(fmtHm(monthActual)) : '—'}</strong></div>
+        </div>
+        <div class="hr-lcal-progress">
+          <div class="hr-lcal-progress-head">
+            <span>Tỷ lệ duyệt</span>
+            <strong>${approvePct}%</strong>
+          </div>
+          <div class="hr-lcal-progress-track" role="progressbar" aria-valuenow="${approvePct}" aria-valuemin="0" aria-valuemax="100" aria-label="Tỷ lệ duyệt đơn tăng ca">
+            <span class="hr-lcal-progress-fill" style="width:${approvePct}%"></span>
+          </div>
+          <div class="hr-lcal-progress-meta">
+            <span class="is-ok">${approved} đã duyệt</span>
+            <span class="is-warn">${pending} chờ duyệt</span>
+            <span class="is-off">${rejected} không đồng ý / đã hủy</span>
+          </div>
+        </div>
+        <div class="hr-lcal-mchips" role="tablist" aria-label="Tháng có đơn tăng ca">${overtimeCalMonthCardsHtml(list, ym)}</div>
+      </aside>
     </div>`;
     hrScheduleIcons();
   }
@@ -1252,10 +1321,17 @@ export function initHrOvertime(ctx) {
       if (t.closest('[data-hr-ot-day-close]')) { hrOvertimeCalCloseDay(); return; }
       const dayBtn = t.closest('[data-hr-ot-cal-day]');
       if (dayBtn) { hrOvertimeCalOpenDay(dayBtn.getAttribute('data-hr-ot-cal-day')); return; }
+      const monthBtn = t.closest('[data-hr-ot-cal-month]');
+      if (monthBtn) { hrOvertimeCalSetMonth(monthBtn.getAttribute('data-hr-ot-cal-month')); return; }
       const shiftBtn = t.closest('[data-hr-ot-cal-shift]');
       if (shiftBtn) { hrOvertimeCalShiftMonth(Number(shiftBtn.getAttribute('data-hr-ot-cal-shift')) || 0); return; }
       if (t.closest('[data-hr-ot-cal-today]')) { hrOvertimeCalGoToday(); return; }
       if (t.id === 'hr-ot-day-modal') { hrOvertimeCalCloseDay(); }
+    });
+    document.addEventListener('change', (e) => {
+      const t = e && e.target;
+      if (!t || t.id !== 'hr-ot-cal-month-input') return;
+      if (t.value) hrOvertimeCalSetMonth(t.value);
     });
     document.addEventListener('keydown', (e) => {
       if (e && e.key === 'Escape' && hrOvertimeCalOpenDate) hrOvertimeCalCloseDay();
@@ -1284,50 +1360,19 @@ export function initHrOvertime(ctx) {
     if (countEl) {
       countEl.textContent = `${list.length} đơn (${counts.pending} chờ duyệt)`;
     }
-    const activeTabEl = document.querySelector('[data-hr-ot-status].active');
-    const activeStatus = activeTabEl?.getAttribute ? (activeTabEl.getAttribute('data-hr-ot-status') || 'all') : 'all';
-    const dateFrom = document.getElementById('hr-ot-date-from')?.value || '';
-    const dateTo = document.getElementById('hr-ot-date-to')?.value || '';
-    const search = hrStripDiacritics(document.getElementById('hr-ot-search')?.value || '').trim();
-    const sortMode = document.getElementById('hr-ot-sort')?.value || 'date-desc';
-    let filtered = list.filter(o => {
-      const st = overtimeNormalizedStatus(o);
-      if (activeStatus === 'pending' && st !== 'pending') return false;
-      if (activeStatus === 'approved' && st !== 'approved') return false;
-      if (activeStatus === 'rejected' && st !== 'rejected') return false;
-      if (activeStatus === 'cancelled' && st !== 'cancelled') return false;
-      if (activeStatus === 'amendment' && !(Array.isArray(o.amendments) && o.amendments.some(a => a && a.status === 'pending'))) return false;
-      if (dateFrom && String(o.date || '') < dateFrom) return false;
-      if (dateTo && String(o.date || '') > dateTo) return false;
-      if (search) {
-        const haystack = hrStripDiacritics(`${hrEmpName(o.employeeId)} ${hrEmpDept(o.employeeId)} ${o.reason || ''} ${o.overtimePositionName || ''} ${o.overtimePositionId ? hrPosName(o.overtimePositionId) : ''}`);
-        if (!haystack.includes(search)) return false;
-      }
-      return true;
-    });
     const approver = canArea('ap.ot', 'approve');
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortMode === 'date-asc') return String(a.date || '').localeCompare(String(b.date || '')) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-      if (sortMode === 'employee') return hrEmpName(a.employeeId).localeCompare(hrEmpName(b.employeeId), 'vi');
-      if (sortMode === 'status') return overtimeNormalizedStatus(a).localeCompare(overtimeNormalizedStatus(b));
-      return String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
-    });
+    const sorted = [...list].sort((a, b) =>
+      String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const otCard = document.getElementById('hr-ot-card');
-    if (otCard && otCard.classList) otCard.classList.toggle('hr-ot-calendar', hrOvertimeView === 'calendar');
-    if (typeof document.querySelectorAll === 'function') {
-      document.querySelectorAll('[data-hr-ot-view]').forEach(b => {
-        const on = !!(b && b.getAttribute && b.getAttribute('data-hr-ot-view') === hrOvertimeView);
-        if (b && b.classList) b.classList.toggle('active', on);
-        if (b) { try { b.setAttribute('aria-pressed', on ? 'true' : 'false'); } catch (e) {} }
-      });
-    }
-    if (hrOvertimeView === 'calendar') renderHrOvertimeCalendar(filtered, approver);
-    else renderHrOvertimeGroupCards(sorted, filtered, approver);
+    if (otCard && otCard.classList) otCard.classList.add('hr-ot-calendar');
+    // Luôn vẽ lịch từ TOÀN BỘ đơn (không lọc theo tab/ngày/tìm kiếm) để đơn vừa
+    // duyệt/từ chối/hủy vẫn hiện đúng chấm trạng thái + KPI ngay trên ô ngày.
+    renderHrOvertimeCalendar(list, approver);
     overtimeCalRefreshModal();
-    if (!filtered.length) {
+    if (!list.length) {
       tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:26px;color:var(--text-muted);">
         <i data-lucide="clock-plus" style="width:26px;height:26px;margin-bottom:6px;"></i>
-        <p>Không có đăng ký tăng ca phù hợp bộ lọc.</p></td></tr>`;
+        <p>Chưa có đăng ký tăng ca nào. Bấm "+ Tạo đơn tăng ca" để gửi đơn.</p></td></tr>`;
       hrScheduleIcons();
       return;
     }

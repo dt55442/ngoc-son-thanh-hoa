@@ -13,6 +13,7 @@
 //     và gắn ★ cho ca hiệu suất cao hơn (cờ perShiftQty).
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-ho-tro.test.mjs) ────────────────────
 function makeEl(id) {
@@ -295,7 +296,7 @@ check('H2: người + giờ từng ca của QC (10h30 HC · ca đêm 5h30 TC)',
 const cssSrc = fs.readFileSync('styles.css', 'utf8');
 const swSrc = fs.readFileSync('sw.js', 'utf8');
 const uSrc = fs.readFileSync('js/utils.js', 'utf8');
-const x2Src = fs.readFileSync('js/xuong2.js', 'utf8');
+const x2Src = readXuong2Source();
 const pSrc = fs.readFileSync('js/press.js', 'utf8');
 const qSrc = fs.readFileSync('js/qc-final.js', 'utf8');
 check('I1: styles.css có khối .x2-shift-rows / -chip / -note / -best',

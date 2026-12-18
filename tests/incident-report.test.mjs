@@ -10,6 +10,7 @@
 //   A10    cấu trúc mã nguồn chặn tái phát (không còn delete khoá; có wiring input)
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống tests/sync-conflict.test.mjs) ────────
 function makeEl(id) {
@@ -168,7 +169,7 @@ await sleep(520);
 check('A9b: lưu im lặng 2 giờ cho ngày 21/10', readSay()['2026-10-21'] === 2);
 
 // A10 — cấu trúc mã nguồn chặn tái phát
-const jsX2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsX2 = readXuong2Source();
 const jsEv = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 check('A10: xuong2.js KHÔNG còn xoá khoá dict giờ sự cố (delete state.x2StageIncidents/SayIncidents)',
   !/delete\s+state\.x2StageIncidents\[/.test(jsX2) &&

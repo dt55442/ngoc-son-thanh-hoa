@@ -200,8 +200,14 @@ check('LƯU: đã ghi localStorage danh sách bổ ống',
   JSON.parse(localStorage.getItem(STORAGE_KEY_XUONG2_BO_ONG) || '[]').length === 1);
 
 
-// ─── F. BẢNG GHI DỮ LIỆU: THẺ NGÀY (đầu thẻ chung + nhánh trong thẻ) ──
-const dayHtml = document.getElementById('x2-ong-day-cards').innerHTML;
+// ─── F. LỊCH THÁNG + POPUP CHI TIẾT NGÀY (đầu thẻ chung + nhánh trong thẻ) ──
+const calHtml = document.getElementById('x2-bo-ong-calendar').innerHTML;
+check('LỊCH THÁNG: ô ngày 10/09/2026 có dữ liệu (data-x2-bo-ong-day)',
+  calHtml.includes('data-x2-bo-ong-day="2026-09-10"') && calHtml.includes('400 kg'));
+x2.openX2BoOngDayModal('2026-09-10');
+const dayHtml = document.getElementById('x2-bo-ong-day-body').innerHTML;
+check('POPUP NGÀY: mở modal chi tiết ngày (class show)',
+  document.getElementById('modal-x2-bo-ong-day').classList.contains('show'));
 check('THẺ NGÀY: đầu thẻ hiển thị Ngày 10/09/26 (dd/mm/yy)',
   dayHtml.includes('x2-day-head') && dayHtml.includes('10/09/26'));
 check('THẺ NGÀY: NGƯỜI BỔ (người chính + giờ) và "+1 người khác" (rê chuột xem đủ)',
@@ -218,12 +224,8 @@ check('TRONG THẺ: cột riêng từng nhánh KL ống bổ (350) + KL ống lo
   dayHtml.includes('350') && dayHtml.includes('50') && dayHtml.includes('87,5%'));
 check('TRONG THẺ: dòng nhánh nêu nguồn lô ống (NCC + ngày cắt từ Cắt Chọn)',
   dayHtml.includes('NCC Nhà Tế') && dayHtml.includes('cắt 10/09/26'));
-check('BẢNG: đếm lịch sử hiển thị "1 lượt đã bổ ống"',
-  document.getElementById('x2-ong-table-count').textContent === '1 lượt đã bổ ống');
-check('THỐNG KÊ: tổng KL ống đem bổ 400 · ống bổ 350 · ống loại 50',
-  document.getElementById('x2-ong-stats').innerHTML.includes('400') &&
-  document.getElementById('x2-ong-stats').innerHTML.includes('350') &&
-  document.getElementById('x2-ong-stats').innerHTML.includes('50'));
+check('LỊCH: đếm lịch sử hiển thị "1 lượt · 1 ngày"',
+  document.getElementById('x2-ong-table-count').textContent === '1 lượt · 1 ngày');
 check('LỌC: lô ống đã bổ (cut-1) tự ẩn khỏi ô chọn', !selOng.innerHTML.includes('Luồng cây xô'));
 check('TỒN: sau bổ còn "1 lô · 300 kg" chờ bổ + mini card "Tồn 300 kg"',
   document.getElementById('x2-ong-stock-bar').innerHTML.includes('1 lô · 300 kg') &&
@@ -234,7 +236,7 @@ const rateBackup = state.x2BoOngRates;
 state.x2BoOngRates = {};
 x2.renderX2BoOngTable();
 check('HIỆU SUẤT: chưa đặt định mức tháng → hiện "—" (không chia cho 0)',
-  document.getElementById('x2-ong-day-cards').innerHTML.includes('Chưa đủ dữ liệu'));
+  document.getElementById('x2-bo-ong-day-body').innerHTML.includes('Chưa đủ dữ liệu'));
 state.x2BoOngRates = rateBackup;
 x2.renderX2BoOngTable();
 
@@ -243,8 +245,8 @@ const hrBackup = state.hrAssignments;
 state.hrAssignments = [];
 x2.renderX2BoOngCard();
 check('SNAPSHOT: bố trí Nhân Sự bị xóa → thẻ ngày vẫn hiện người bổ + giờ bổ đã lưu',
-  document.getElementById('x2-ong-day-cards').innerHTML.includes('Nguyễn Văn B') &&
-  document.getElementById('x2-ong-day-cards').innerHTML.includes('9h HC'));
+  document.getElementById('x2-bo-ong-day-body').innerHTML.includes('Nguyễn Văn B') &&
+  document.getElementById('x2-bo-ong-day-body').innerHTML.includes('9h HC'));
 state.hrAssignments = hrBackup;
 x2.renderX2BoOngCard();
 
@@ -272,13 +274,13 @@ check('RESET: form về chế độ ghi mới + xóa ô KL ống loại + banner
   state.x2BoOngEditId === null && document.getElementById('x2-bo-ong-loai').value === '' &&
   document.getElementById('x2-bo-ong-edit-banner').style.display === 'none');
 
-// ─── K. THU GỌN / MỞ RỘNG BẢNG LỊCH SỬ ─────────────────────────
-x2.toggleX2BoOngTable();
-check('BẢNG: nút thu gọn hoạt động (wrap có class x2-cut-collapsed)',
-  document.getElementById('x2-ong-table-wrap').classList.contains('x2-cut-collapsed'));
-x2.toggleX2BoOngTable();
-check('BẢNG: mở rộng lại (bỏ class x2-cut-collapsed)',
-  !document.getElementById('x2-ong-table-wrap').classList.contains('x2-cut-collapsed'));
+// ─── K. CHUYỂN THÁNG LỊCH SỬ ───────────────────────────────────
+check('LỊCH: chuyển tháng trước → 2026-08',
+  x2.shiftX2BoOngMonth(-1) === '2026-08' &&
+  document.getElementById('x2-bo-ong-month-label').textContent === 'Tháng 8/2026');
+check('LỊCH: chuyển tháng sau → 2026-09',
+  x2.shiftX2BoOngMonth(1) === '2026-09' &&
+  document.getElementById('x2-bo-ong-month-label').textContent === 'Tháng 9/2026');
 
 // ─── L. XÓA LƯỢT BỔ ỐNG (+ tombstone) ───────────────────────────
 x2.deleteXuong2BoOng(rec.id);
@@ -310,11 +312,12 @@ check('PHẦN LÔ: lô CHƯA bổ hết VẪN hiện trong ô chọn kèm "còn 
   selOng.innerHTML.includes('Luồng ống') && selOng.innerHTML.includes('còn 200 / 300 kg'));
 check('PHẦN LÔ: mini card = tồn còn lại (400 của cut-1 + 200 của cut-2) = "Tồn 600 kg"',
   document.getElementById('x2-mini-count-bo-ong').textContent === 'Tồn 600 kg');
+x2.openX2BoOngDayModal('2026-09-13');
 check('PHẦN LÔ: dòng nhánh trong thẻ ngày ghi KL ống của lô + chip "còn 200 kg"',
-  document.getElementById('x2-ong-day-cards').innerHTML.includes('lô 300 kg') &&
-  document.getElementById('x2-ong-day-cards').innerHTML.includes('còn 200 kg'));
+  document.getElementById('x2-bo-ong-day-body').innerHTML.includes('lô 300 kg') &&
+  document.getElementById('x2-bo-ong-day-body').innerHTML.includes('còn 200 kg'));
 check('PHẦN LÔ: tỷ lệ đạt lượt này = 90/100 = 90%',
-  document.getElementById('x2-ong-day-cards').innerHTML.includes('90%'));
+  document.getElementById('x2-bo-ong-day-body').innerHTML.includes('90%'));
 // Bổ NỐT phần còn lại của lô (ô KL ống bổ tự điền sẵn 200)
 selOng.value = 'cut-2';
 x2.updateXuong2BoOngLinked(true);
@@ -363,9 +366,9 @@ check('CẤU TRÚC (index.html): form Bổ Ống có ô chọn lô ống + ngày
 check('CẤU TRÚC (index.html): bảng phụ định mức công suất bổ ống theo tháng (kg/h)',
   idxHtml.includes('x2-ong-rate-month') && idxHtml.includes('btn-x2-ong-rate-save') &&
   idxHtml.includes('x2-ong-rate-chips') && idxHtml.includes('id="x2-ong-rate-bar"'));
-check('CẤU TRÚC (index.html): bảng ghi dữ liệu (thẻ ngày) + thanh tồn ống chờ bổ',
-  idxHtml.includes('x2-ong-day-cards') && idxHtml.includes('id="x2-ong-stock-bar"') &&
-  idxHtml.includes('btn-toggle-x2ong-table'));
+check('CẤU TRÚC (index.html): lịch tháng lịch sử + popup ngày + thanh tồn ống chờ bổ',
+  idxHtml.includes('x2-bo-ong-calendar') && idxHtml.includes('id="modal-x2-bo-ong-day"') &&
+  idxHtml.includes('id="x2-ong-stock-bar"') && idxHtml.includes('btn-x2-bo-ong-month-prev'));
 check('CẤU TRÚC (index.html): thẻ Bổ Ống KHÔNG còn ghi chú "Chức năng đang được bổ sung"',
   !idxHtml.includes('Bảng ghi nhận lượt bổ ống'));
 

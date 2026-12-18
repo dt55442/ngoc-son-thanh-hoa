@@ -4,12 +4,34 @@
  * Chiến lược: Cache First - cập nhật nền (stale-while-revalidate)
  */
 
-const CACHE_NAME = 'nha-may-ngoc-son-b019a41bc2b';
+const CACHE_NAME = 'nha-may-ngoc-son-b53699b347c';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles-966aefb9d8.css',
-  './assets/main-YUVFC4N6.js',
+  './styles-46d87139b5.css',
+  './assets/main-56LO4URV.js',
+  './assets/chunk-2IMNWGES.js',
+  './assets/chunk-2WCQX25U.js',
+  './assets/chunk-33YHANOQ.js',
+  './assets/chunk-4CPJIRQH.js',
+  './assets/chunk-5SFFUVPG.js',
+  './assets/chunk-5U3ELALP.js',
+  './assets/chunk-5ZZ2BHZF.js',
+  './assets/chunk-BC6DMQ2N.js',
+  './assets/chunk-D3I7NUAA.js',
+  './assets/chunk-DBDAX2IC.js',
+  './assets/chunk-DKJKI6OL.js',
+  './assets/chunk-FGMUVFG3.js',
+  './assets/chunk-HY5JBCDI.js',
+  './assets/chunk-HYH64NKU.js',
+  './assets/chunk-IYEUJZOP.js',
+  './assets/chunk-JKCUWZF4.js',
+  './assets/chunk-K3USAMSK.js',
+  './assets/chunk-KHKWNZ7A.js',
+  './assets/chunk-KNQ76PY4.js',
+  './assets/chunk-LLXD6NIR.js',
+  './assets/chunk-TN2IN2SO.js',
+  './assets/chunk-XRWCSTWL.js',
   './manifest.json',
   './firebase-config.js',
   './vendor/chart.umd.js',

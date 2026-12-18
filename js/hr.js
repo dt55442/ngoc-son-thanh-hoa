@@ -509,6 +509,9 @@ import { convertSolar2Lunar, isoWeekOf } from './lunar.js';
   let hrIdxGen = 0;
   const hrIdx = { emp: null, pos: null, att: null, ci: null, leave: null, asgDate: null };
   function hrBumpIndex() { hrIdxGen++; }
+  // Phiên bản dữ liệu Nhân sự — module khác (vd js/xuong2/core.js) dùng để
+  // tự xóa cache tra cứu khi dữ liệu Nhân sự thay đổi.
+  function hrDataVersion() { return hrIdxGen; }
   function hrIdxValid(cache, list) {
     return !!cache && cache.src === list && cache.len === list.length && cache.gen === hrIdxGen;
   }
@@ -1275,6 +1278,11 @@ import { convertSolar2Lunar, isoWeekOf } from './lunar.js';
     const titleText = (h4 && typeof h4.textContent === 'string') ? h4.textContent.trim() : '';
     const titleEl = document.getElementById("hr-detail-title");
     if (titleEl) titleEl.textContent = titleText || 'Chi Tiết Nhân Sự';
+    // Nút tạo đơn trên thanh tiêu đề modal: chỉ hiện đúng thẻ đang mở
+    const detailLeaveBtn = document.getElementById('btn-detail-add-leave');
+    const detailOtBtn = document.getElementById('btn-detail-add-overtime');
+    if (detailLeaveBtn) detailLeaveBtn.style.display = cardId === 'hr-leave-card' ? '' : 'none';
+    if (detailOtBtn) detailOtBtn.style.display = cardId === 'hr-ot-card' ? '' : 'none';
     const overlay = document.getElementById("hr-detail-overlay");
         if (overlay) {
       overlay.classList.add('show');
@@ -1297,6 +1305,10 @@ import { convertSolar2Lunar, isoWeekOf } from './lunar.js';
     if (stack) stack.appendChild(card); else document.getElementById('hr-view')?.appendChild(card);
     card.classList.add('hr-card-hidden');
     openDetailCard = null;
+    const detailLeaveBtn = document.getElementById('btn-detail-add-leave');
+    const detailOtBtn = document.getElementById('btn-detail-add-overtime');
+    if (detailLeaveBtn) detailLeaveBtn.style.display = 'none';
+    if (detailOtBtn) detailOtBtn.style.display = 'none';
     if (overlay) { overlay.classList.remove('show'); overlay.setAttribute('aria-hidden', 'true'); }
     syncHrMiniActive();
     hrScheduleIcons();
@@ -1759,7 +1771,7 @@ import { convertSolar2Lunar, isoWeekOf } from './lunar.js';
   function syncHrMiniActive(...args) { return __HrShell.syncHrMiniActive(...args); }
 
   // MODULE TACH: hr-overtime.js
-  const __HrOvertime = initHrOvertime({ state, saveHrData, renderHrView, showToast, escapeHTML, fmtHm, fmtDateDMY, fmtHour, canArea, canEditAnything, canPayLock, requireEditPermission, trackDeleted, HR_DEPARTMENTS, hrDeptAliasOf, hrStripDiacritics, hrStripForMatch, hrEmpById, hrEmpName, hrEmpDept, hrPosById, hrPosName, hrAssignmentsOf, hrAssignmentScheduleOf, hrAssignmentStartMin, hrAssignmentInterval, hrReconcileAssignmentEnds, hrSyncAttPositionsFromAssignments, hrBumpIndex, hrSplitAssignmentHoursDate, hrSplitHoursHCDate, hrIsRestDay, hrHalfHourOptions, hrShiftCfg, hrShiftRange, hrScheduleIcons, ensureAttRecord, payRowOf, payMarkAddOt, paySyncOtApproved, paySyncOtRejected, renderHrAfterBoardChange, ensureOvertimeBackfill });
+  const __HrOvertime = initHrOvertime({ state, saveHrData, renderHrView, showToast, escapeHTML, fmtHm, fmtDateDMY, fmtHour, canArea, canEditAnything, canPayLock, requireEditPermission, trackDeleted, HR_DEPARTMENTS, hrDeptAliasOf, hrStripDiacritics, hrStripForMatch, hrEmpById, hrEmpName, hrEmpDept, hrPosById, hrPosName, hrAssignmentsOf, hrAssignmentScheduleOf, hrAssignmentStartMin, hrAssignmentInterval, hrReconcileAssignmentEnds, hrSyncAttPositionsFromAssignments, hrBumpIndex, hrSplitAssignmentHoursDate, hrSplitHoursHCDate, hrIsRestDay, hrHalfHourOptions, hrShiftCfg, hrShiftRange, hrScheduleIcons, ensureAttRecord, payRowOf, payMarkAddOt, paySyncOtApproved, paySyncOtRejected, renderHrAfterBoardChange, ensureOvertimeBackfill, convertSolar2Lunar });
   function toMinT(...args) { return __HrOvertime.toMinT(...args); }
   function overtimeActualMin(...args) { return __HrOvertime.overtimeActualMin(...args); }
   function overtimeEffectivePlannedMin(...args) { return __HrOvertime.overtimeEffectivePlannedMin(...args); }
@@ -2043,6 +2055,7 @@ export {
   hrDockBadges,
   hrEmpById,
   hrAssignmentsOf,
+  hrDataVersion,
   hrAssignmentScheduleOf,
   hrPosById,
   hrPosName,

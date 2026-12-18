@@ -538,6 +538,12 @@ export const RELEASE_SCHEMA_VERSION = 1;
     catch (e) { return {}; }
     return fbLocalHashes;
   }
+  // Vô hiệu cache băm cục bộ — gọi ở MỌI đường ghi dữ liệu (renderAll, firePushSync,
+  // applyFireSnapshot, mergeRemoteIntoLocal...). Đường snapshot/pull dùng bản cache
+  // để không phải JSON.stringify toàn bộ dữ liệu mỗi nhịp đồng bộ.
+  function markLocalHashesDirty() {
+    fbLocalHashes = null;
+  }
 
   // ─── GIAI ĐOẠN 2: TÁCH DOC THEO TỪNG MIỀN + MỤC LỤC (delta) ──────────
   // Mây lưu: doc MỤC LỤC `apps/main` = { __fmt:'delta-v1', __dh, deletedIds, ... }
@@ -803,6 +809,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
 
   // Ghi MỤC LỤC + doc của các miền ĐỔI. Ném lỗi e.domainTooBig nếu 1 miền vượt giới hạn doc.
   async function writeDeltaSnapshot(snap, dh) {
+    const verAtPush = fbChangeVersion;
     let mergedTomb = null;
     let dhOut = dh;
     const remoteH = fbRemoteDomainHashes;
@@ -839,7 +846,8 @@ export const RELEASE_SCHEMA_VERSION = 1;
       fbRemoteDocExists = true;
       fbRemoteHasData = true;
     }
-    fbPushedDomainHashes = dhOut; fbLocalHashes = dhOut; fbRemoteDomainHashes = dhOut; fbRemoteIsDelta = true;
+    fbPushedDomainHashes = dhOut; fbRemoteDomainHashes = dhOut; fbRemoteIsDelta = true;
+    fbLocalHashes = (fbChangeVersion === verAtPush) ? dhOut : null;
     cleanupStaleShards(0); // dọn mảnh shard cũ của định dạng 1-doc (nếu còn)
     return { mode: 'delta-v1', changed: changed.length, size };
   }
@@ -990,10 +998,15 @@ export const RELEASE_SCHEMA_VERSION = 1;
     return res;
   }
   async function writeLegacySnapshot(snap, dh) {
+    const verAtPush = fbChangeVersion;
     const docRef = cloudDocRef();
     const raw = JSON.stringify(snap);
     const size = utf8Bytes(raw);
-    const markPushed = () => { fbPushedDomainHashes = dh; fbLocalHashes = dh; fbRemoteDomainHashes = dh; fbRemoteIsDelta = false; };
+    const markPushed = () => {
+      fbPushedDomainHashes = dh; fbLocalHashes = dh;
+      if (fbChangeVersion !== verAtPush) fbLocalHashes = null;
+      fbRemoteDomainHashes = dh; fbRemoteIsDelta = false;
+    };
     if (size <= CLOUD_PLAIN_LIMIT) {
       await docRef.set(Object.assign({}, snap, { __dh: dh })); // nhỏ → JSON trơn + chữ ký miền
       markPushed();
@@ -2087,7 +2100,7 @@ export const RELEASE_SCHEMA_VERSION = 1;
     const st = loadSyncState();
     const list = (st.conflicts || []).filter(c => c && !c.resolved);
     if (!list.length) return 0;
-    const localH = localHashesNow(true);
+    const localH = localHashesNow(false);
     const remoteH = fbRemoteDomainHashes || null;
     if (!remoteH) return 0;
     let dropped = 0;
@@ -2984,7 +2997,7 @@ function mergeRemoteReadOnly(remote) {
     // Nhanh trước cả nhánh release/read-only: snapshot echo có cùng __dh
     // với máy thì không cần nạp/lắp/gộp payload dù release chưa đồng bộ.
     if (snap.exists && !firstLoad && meta && meta.__dh &&
-      sameHashes(meta.__dh, localHashesNow(true))) {
+      sameHashes(meta.__dh, localHashesNow(false))) {
       markSynced(meta);
       return Promise.resolve(true);
     }
@@ -2998,9 +3011,9 @@ function mergeRemoteReadOnly(remote) {
       fbRemoteIsDelta = true;
       fbRemoteDomainHashes = meta.__dh;
       fbRemoteHasData = Object.keys(meta.__dh).some(k => k !== 'deletedIds');
-      // Băm phải tính LẠI (force): cache có thể cũ nếu có đường ghi quên vô hiệu hóa
-      // → trước đây máy tưởng "đã giống mây" nên KHÔNG tải, mãi hiển thị dữ liệu cũ.
-      if (!firstLoad && sameHashes(meta.__dh, localHashesNow(true))) {
+      // Dùng cache băm cục bộ (markLocalHashesDirty được gọi ở mọi đường ghi dữ liệu)
+      // để không JSON.stringify toàn bộ dữ liệu mỗi nhịp đồng bộ.
+      if (!firstLoad && sameHashes(meta.__dh, localHashesNow(false))) {
         markSynced(meta);
         return Promise.resolve(true);
       }
@@ -3014,7 +3027,7 @@ function mergeRemoteReadOnly(remote) {
     // dữ liệu Y HỆT → khỏi giải nén/so 835KB/gộp. Đây chính là cú "cắt lag"
     // cho echo bản mình vừa đẩy (nguyên nhân chính web chậm khi online).
     // Không áp dụng cho lần nạp ĐẦU (để thiết lập fbLastRemote/fbRemoteHasData).
-    if (snap.exists && !firstLoad && meta && meta.__dh && sameHashes(meta.__dh, localHashesNow(true))) {
+    if (snap.exists && !firstLoad && meta && meta.__dh && sameHashes(meta.__dh, localHashesNow(false))) {
       markSynced(meta);
       return Promise.resolve(true);
     }
@@ -3236,7 +3249,7 @@ function mergeRemoteReadOnly(remote) {
     const task = (async () => {
       if (meta && meta.__fmt === 'delta-v1' && meta.__dh) {
         const remoteH = meta.__dh || {};
-        const localH = localHashesNow(true);
+        const localH = localHashesNow(false);
         const changed = Object.keys(remoteH).filter(k => k !== 'deletedIds' && localH[k] !== remoteH[k]);
         const partial = {};
         if (meta.deletedIds !== undefined) partial.deletedIds = meta.deletedIds;
@@ -3310,7 +3323,7 @@ function mergeRemoteReadOnly(remote) {
     const seq = ++fbRemoteSeq;
     const tryNo = Number(attempt) || 0;
     const pullTask = (async () => {
-      const localH = localHashesNow(true);   // LUÔN tính lại — cache cũ từng làm sót cập nhật
+      const localH = localHashesNow(false);  // dùng cache — markLocalHashesDirty gọi ở mọi đường ghi
       const changed = Object.keys(remoteH).filter(k => k !== 'deletedIds' && localH[k] !== remoteH[k]);
       const partial = {};
       if (meta && meta.deletedIds !== undefined) partial.deletedIds = meta.deletedIds;
@@ -4260,6 +4273,7 @@ export {
   loadSyncState,
   localHasAnyData,
   localHashesNow,
+  markLocalHashesDirty,
   markSynced,
   mergeDirtyIntoRemote,
   openSyncConflicts,

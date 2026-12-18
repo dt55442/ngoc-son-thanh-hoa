@@ -476,3 +476,33 @@
 - **Nguyên nhân:** `safeOn('sa-actions'/'btn-sa-persistent')` gắn lúc setup nhưng 2 phần tử này do `renderStorageAudit()` tạo động sau khi mở modal → listener chưa từng gắn. Banner z-index cao hơn modal.
 - **Cách sửa:** Bỏ 2 safeOn động; event delegation `click` trên overlay tĩnh `#modal-storage-audit` xử lý `[data-sa-act]` (gọi runStorageAuditAction + renderStorageAudit) và `#btn-sa-persistent`. Hạ z-index banner xuống 9000.
 - **Retrospective:** Phần tử do JS render động phải dùng delegation trên container tĩnh; overlay/banner phụ phải có z-index thấp hơn modal (10000). Test tĩnh cần kiểm delegation thay vì chỉ kiểm chuỗi safeOn.
+
+
+# 2026-12-18 ? T?ch js/xuong2.js th?nh module con (Pha 2) ? l?i barrel/test
+- **M? t? l?i:** (1) Barrel sinh export sai module khi d?ng modmap c? (syncX1LocThanhMode) ? SyntaxError import. (2) D?ng export nhi?u t?n (renderX2BoluongCalc, renderX2CutCalc?) b? g?n c? d?ng v?o 1 module. (3) Test ??c source c?n import path g?c ('./cloud.js', './permissions.js') v? export block cu?i file.
+- **V? tr?:** js/xuong2.js, tests/helpers/xuong2-source.mjs, tests/rate-perm.test.mjs.
+- **Nguy?n nh?n:** Mapping module kh?ng ??ng b? override; parse export block theo d?ng thay v? t?ch t?ng t?n; helper n?i barrel tr??c module n?n lastIndexOf('export {') tr? sai.
+- **C?ch s?a:** Barrel gi? nguy?n import block g?c + 1 export block g?c ? cu?i, import t?n t? module con; helper n?i c?c module con r?i barrel cu?i; rate-perm d?ng readXuong2Source cho xuong2.
+- **Retrospective:** Khi t?ch module, gi? barrel ch?a import/export g?c ?? test c?u tr?c chu?i c? v?n th?a; ki?m tra lastIndexOf/slice trong test tr??c khi ch?n th? t? n?i source.
+
+
+# 2026-12-18 ? Pha 3 d?n HTML/CSS tab C?ng ?o?n SX
+- **M? t? l?i:** Script x?a rule CSS theo offset l?m h?ng c? ph?p (m?t ngo?c/?? l?i m?nh selector) do parser t?nh selStart sai khi selector c? comment ph?a tr??c (c?ng k l?n 2) v? kh?ng x?t media context khi dedupe.
+- **V? tr?:** styles.css (cleanup t?m), kh?ng ?nh h??ng code cu?i.
+- **C?ch s?a:** Parse selector t?ch comment, offset ??ng (lastComment+2:0), dedupe theo mediaKey, ki?m tra brace depth=0 tr??c khi ghi; chuy?n 136 inline style l?p th?nh class .stage-u-* c? !important, gi? inline c?c style test-kh?a (x2-phu-pham J5, xuong2-boc-luong 140px) v? display:none do JS toggle.
+- **Retrospective:** Khi s?a CSS b?ng offset ph?i ki?m tra brace balance v? diff; class thay inline ph?i d?ng !important ?? gi? nguy?n computed style.
+
+
+# 2026-12-18 — Pha 6B: minify index.html trong build
+- **Mô tả lỗi:** Minify HTML xóa comment làm test `tests/than-hoa.test.mjs` (P1–P5, P19) fail vì test cắt slice bằng `idxHtml.indexOf('MODAL 3: LOGIN')` nằm trong HTML comment; ngoài ra textarea nhiều dòng bị mất indent do xử lý theo dòng.
+- **Vị trí:** `scripts/build.cjs` (`minifyHtml`), `tests/than-hoa.test.mjs` dòng ~1422.
+- **Nguyên nhân:** Test dùng comment làm mốc cấu trúc; minify theo dòng không nhận ra raw block mở ở dòng trước.
+- **Cách sửa:** Thay raw block bằng token trước khi trim/strip rồi khôi phục nguyên văn; đổi mốc slice trong test sang `id="modal-login"`.
+- **Retrospective:** Khi minify HTML phải token hóa raw block (<script>/<style>/<textarea>/<pre>) trước; kiểm tra test có dùng HTML comment làm mốc không.
+
+
+# 2026-12-18 — v606: lịch tăng ca đồng bộ lịch nghỉ + nút tạo đơn trên header modal
+- **Mô tả lỗi:** (1) Sau khi duyệt đơn tăng ca, ô ngày không hiện trạng thái đã duyệt vì lịch render từ danh sách `filtered` (mặc định tab "Chờ duyệt") nên đơn vừa duyệt bị loại khỏi ô ngày/KPI. (2) Sửa `index.html` trực tiếp bị build ghi đè từ `index.src.html`.
+- **Vị trí:** `js/hr-overtime.js` (`renderHrOvertimesTable`, `renderHrOvertimeCalendar`), `index.src.html` (toolbar tăng ca, header modal `#hr-detail-card`), `js/hr.js` (`hrOpenCard`/`hrCloseOpenCard`), `js/events.js`.
+- **Cách sửa:** Lịch tháng là chế độ duy nhất, luôn render từ toàn bộ `state.hrOvertimes` (bỏ chip lọc/toggle/tìm kiếm); bố cục `hr-lcal-main`/`hr-lcal-side` 60/40, KPI + thanh tỷ lệ duyệt + thẻ tháng; thêm nút "+ Tạo đơn" ở header modal, toggle theo thẻ đang mở; luôn sửa `index.src.html` rồi chạy `node scripts/build.cjs`.
+- **Retrospective:** Không sửa trực tiếp `index.html` (file build sinh ra); lịch/KPI phải tính từ toàn bộ dữ liệu, không dùng danh sách đã lọc theo tab trạng thái.

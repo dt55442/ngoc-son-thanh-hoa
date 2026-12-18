@@ -8,6 +8,7 @@
 //   • Bảng "Bào Tinh ↔ Đã Ép" đã GỠ HẲN (30/09/2026 — không dùng đến).
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-bao-tinh.test.mjs) ───────────
 function makeEl(id) {
@@ -275,7 +276,7 @@ check('ĐỊNH MỨC: chặn lưu khi để trống/0',
 const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const pressSrc = fs.readFileSync(new URL('../js/press.js', import.meta.url), 'utf8');
 const eventsSrc = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
-const xuong2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const xuong2Src = readXuong2Source();
 check('GỠ BẢNG: index.html không còn #baotinh-eff-card · #baotinh-eff-table · #bt-year-filter',
   !idxHtml.includes('id="baotinh-eff-card"') && !idxHtml.includes('id="baotinh-eff-table"') &&
   !idxHtml.includes('id="bt-year-filter"') && !idxHtml.includes('Bào Tinh ↔ Đã Ép'));

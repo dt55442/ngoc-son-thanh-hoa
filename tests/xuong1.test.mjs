@@ -8,6 +8,7 @@
 'use strict';
 import fs from 'node:fs';
 import { mergeX1RecordsByTimestamp } from '../js/record-merge.js';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-boc-luong.test.mjs) ────────────
 function makeEl(id) {
@@ -230,7 +231,7 @@ check('B13: 3 thẻ Xưởng 1 trong index.html dùng data-perm="x1" (nút Lưu 
   /id="x1-cat-ong-card"[\s\S]*?data-perm="x1"/.test(idxHtml) &&
   idxHtml.includes('data-x1-boc-edit') === false /* nút sửa/xóa render động trong JS */);
 check('B14: nút sửa/xóa X1 render động gắn data-perm="x1"',
-  fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8').includes('data-x1-cat-ong-edit="${escapeHTML(r.id)}" data-perm="x1"'));
+  readXuong2Source().includes('data-x1-cat-ong-edit="${escapeHTML(r.id)}" data-perm="x1"'));
 check('B15: checkbox phân quyền 2 modal đã tách Xưởng 1 / Xưởng 2',
   idxHtml.includes('<input type="checkbox" value="x1" checked> Công Đoạn SX — Xưởng 1') &&
   idxHtml.includes('<input type="checkbox" value="x2"> Công Đoạn SX — Xưởng 2') &&
@@ -435,7 +436,7 @@ check('E8: reader chuẩn hoá dữ liệu cũ thiếu khối vẫn đủ 3 kh�
 
 // ─── F. NỐI ĐỦ 6 CHỖ (state · storage · cloud · history · main · capacity) ──
 console.log('--- F. NỐI 6 CHỖ + SW ---');
-const x2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const x2Src = readXuong2Source();
 const exportSrc = fs.readFileSync(new URL('../js/export-xlsx.js', import.meta.url), 'utf8');
 const capSrc = fs.readFileSync(new URL('../js/capacity.js', import.meta.url), 'utf8');
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -1215,7 +1216,7 @@ check('K24A: ma trận giữ fallback legacy và không còn dòng/thêm thủ c
   })());
 check('K24-MATRIX-BIND: source bind chip, bỏ document delegation và render gọi binding',
  (() => {
-   const source = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+   const source = readXuong2Source();
    const events = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
    return source.includes('function x1KhoBindMatrixChipEvents()') &&
      source.includes('button[data-x1-kho-matrix-length]') &&

@@ -4,7 +4,7 @@
  * Chiến lược: Cache First - cập nhật nền (stale-while-revalidate)
  */
 
-const CACHE_NAME = 'nha-may-ngoc-son-v605';
+const CACHE_NAME = 'nha-may-ngoc-son-v606';
 const APP_SHELL = [
   './',
   './index.html',

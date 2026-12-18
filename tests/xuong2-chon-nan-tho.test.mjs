@@ -9,6 +9,7 @@
 //   2 Ô NGAY TẠI BẢNG (Phân loại · Số lượng) — chỉ người có quyền tab Công Đoạn.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-bao-tho.test.mjs) ────────────
 function makeEl(id) {
@@ -522,7 +523,7 @@ check('QUYỀN (admin): bảng trở lại 2 ô sửa nhanh mỗi dòng',
   (thHtml().match(/data-x2-cn-qty=/g) || []).length === 2 &&
   (thHtml().match(/data-x2-cn-cls=/g) || []).length === 2);
 
-const jsX2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsX2Src = readXuong2Source();
 const jsEvSrc = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 const cssX2Src = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 check('CẤU TRÚC (js/xuong2.js): helper + 2 ô inline + handler + import canEditTab + export',

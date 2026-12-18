@@ -6,6 +6,7 @@
 //   E. Nhận mây: applyFireSnapshot đủ khóa + chọn bên mới hơn + cờ chờ đẩy
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống cloud-delta.test.mjs) ────────────────
 function makeEl(id) {
@@ -202,7 +203,7 @@ check('C3: các nút LƯU trong popup định mức cũng gắn data-admin-only'
     'btn-x2-bv-rate-save',
     'btn-qcf-rate-add-month', 'btn-x2-btinh-rate-add-month', 'btn-x2sr-add-month'
   ].every(id => new RegExp(`id="${id}"[^>]*data-admin-only`).test(idxHtml)));
-const x2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const x2Src = readXuong2Source();
 const qcfSrc = fs.readFileSync(new URL('../js/qc-final.js', import.meta.url), 'utf8');
 const plSrc = fs.readFileSync(new URL('../js/planning.js', import.meta.url), 'utf8');
 check('C4: nút render động trong JS cũng gắn data-admin-only',
@@ -227,11 +228,11 @@ check('D3: có cổng requireRatePermission + permissions.canEditRate',
   /export function canEditRate\(\)/.test(fs.readFileSync(new URL('../js/permissions.js', import.meta.url), 'utf8')));
 check('D4: 4 module lưu định mức đều import requireRatePermission',
   ['xuong2', 'press', 'qc-final', 'planning'].every(f => {
-    const s = fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8');
+    const s = f === 'xuong2' ? readXuong2Source() : fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8');
     return /import \{[^}]*requireRatePermission[^}]*\} from '\.\/cloud\.js'/.test(s);
   }));
 const gateCount = ['xuong2', 'press', 'qc-final', 'planning'].reduce((n, f) =>
-  n + (fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').match(/requireRatePermission\(\)/g) || []).length, 0);
+  n + ((f === 'xuong2' ? readXuong2Source() : fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).match(/requireRatePermission\(\)/g) || []).length, 0);
 check('D5: đủ điểm chặn requireRatePermission trong 4 module (≥ 17)', gateCount >= 17);
 
 // ─── E. NHẬN MÂY: ĐỦ KHÓA + CHỌN BÊN MỚI HƠN ───────────────────

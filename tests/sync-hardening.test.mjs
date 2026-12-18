@@ -8,6 +8,7 @@
 //   F. Cấu trúc: phiên bản hiển thị · SW no-store · quyền BQL thấy xung đột · rules.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 function makeEl(id) {
   const el = {
@@ -151,7 +152,7 @@ const evSrc = read('js/events.js');
 const swSrc = read('sw.js');
 const rulesSrc = read('firestore.rules');
 const stSrc = read('js/state.js');
-const x2Src = read('js/xuong2.js');
+const x2Src = readXuong2Source();
 const ver = (stSrc.match(/APP_VERSION\s*=\s*'(v\d+)'/) || [])[1];
 const cache = (swSrc.match(/CACHE_NAME\s*=\s*'nha-may-ngoc-son-(v\d+)'/) || [])[1];
 check('F1: số phiên bản hiển thị KHỚP CACHE_NAME sw.js (' + ver + ')', !!ver && ver === cache);
@@ -187,7 +188,7 @@ check('F10: đẩy thủ công chụp lại base + mốc đã đồng bộ sau k
 check('F11: chỉ làm mất hiệu lực cache việc chờ khi bắt đầu chuỗi thay đổi mới',
   /function markPendingLocal\(\)\s*\{\s*const wasPending = pendingLocalChanges\(\);\s*fbPendingLocal = true;\s*if \(!wasPending\) fbPendingCache = null;/.test(cloudSrc));
 check('F12: sau tải lại, flush phục hồi cờ bẩn từ trạng thái pending đã lưu trên máy',
-  /function flushPendingCloudPush\(\)\s*\{\s*if \(!fbDirty && pendingLocalChanges\(\)\) fbDirty = true;/.test(cloudSrc) &&
+  /function flushPendingCloudPush\(\)\s*\{\s*(?:if \(viewerPreviewModeOf\(\)\) return Promise\.resolve\(true\);\s*)?if \(!fbDirty && pendingLocalChanges\(\)\) fbDirty = true;/.test(cloudSrc) &&
   /return doFirePush\(\);/.test(cloudSrc));
 check('F13: lỗi mạng tạm thời được retry có giới hạn; lỗi quyền không bị retry tự động',
   /FB_PUSH_RETRY_WAITS = \[5000, 15000, 60000\]/.test(cloudSrc) &&

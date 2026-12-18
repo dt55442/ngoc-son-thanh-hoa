@@ -1,3 +1,20 @@
+# 2026-12-18 — Giảm thời gian loading overlay
+- [x] `js/loading.js`: `TRE_TIMING` load 1200→500, progressFinish 360→200, fall 700→500; `treDur` mặc định 500.
+- [x] `styles.css`: `treFall` 700ms→500ms, fade `.is-gone` .45s→.3s (reduced-motion giữ 350ms).
+- [x] `js/events.js`: sửa comment Esc preview (openExportPreview ẩn modal nguồn).
+- [x] `tests/loading.test.mjs`: A6 cập nhật 500ms; build + loading (58 pass) + smoke OK.
+
+# 2026-12-18 ? T?ch layout + l?ch th?ng d?ng chung, ?p cho C?t Ch?n
+- [x] T?o `js/xuong2/stage-calendar.js`: t?nh l?ch th?ng, render l??i l?ch, modal chi ti?t ng?y d?ng chung.
+- [x] Refactor B?c Lu?ng d?ng helper/CSS chung; gi? nguy?n id/class/h?nh vi (test 92 pass).
+- [x] C?t Ch?n: layout 2 c?t, l?ch th?ng thay b?ng th? ng?y, modal `modal-x2-cut-day`, b? v?ng Th?ng K?; gi? nguy?n logic l?u/s?a/x?a/??nh m?c/s? c?/ca.
+- [x] C?p nh?t events/barrel/test; build l?i index.html + assets.
+
+# 2026-12-18 — Layout thẻ Bốc Luồng: 3 thẻ tự tính xuống hàng cuối form
+- [x] `styles.css`: `#x2-blg-pool-group` → 1 cột (`grid-template-columns: 1fr`); `.x2-blg-quantity-row` (Số Xe + KL/Xe) nằm trên; `#x2-blg-pool-group .x2-pool-calc` → `repeat(3, minmax(0,1fr))` (desktop); ≤640px `1fr` (1 cột, không tràn ngang).
+- [x] Build lại `styles-6eb7b3c5fc.css` + `index.html` + `sw.build.js`; test boc-luong (92), ui-mobile (24), modal-scroll (43), x2-pool (96) đều pass.
+- [x] Playwright đo: 1440 → 3 thẻ cùng `top=105`, rộng 231px, dưới hàng Số Xe; 432 → 1 cột, `scrollWidth == innerWidth`.
+
 # 2026-12-17 — Dock Home neo đáy + Lịch tháng nghỉ phép + Lịch tháng tăng ca (v595)
 - [x] `.hr-dock` đổi `top:50%; translateY(-50%)` → `bottom:18px` (mobile `calc(72px + safe-area)`), Home nằm đáy cột dock.
 - [x] `js/hr.js`: thay danh sách gom ngày bằng lịch tháng (tuần ISO, âm lịch ≥900px, KPI tháng, popup ngày duyệt/từ chối/xóa).
@@ -551,18 +568,18 @@ Kiểm tra responsive hàng tab/control và chuyển ca trong giờ thực tế/
 - Dữ liệu: `bamboo_data.json` remains preexisting modified and untouched.
 - Lỗi còn lại: Chưa chạy browser smoke.
 
-# 2026-12-09 � Adversarial handoff: Xu?ng 1 B? date suggestion
+# 2026-12-09 � Adversarial handoff: Xu?ng 1 B? date suggestion
 ## Handoff
-- T�c v?: R� x1BoSourceGroups/x1ChainSyncLinked v� tests/xuong1.test.mjs H9b.
-- K?t qu?: H9b PASS; suite 195 PASS / 2 FAIL. Hai failure c�n l?i l� assertion PWA/cache stale v561 trong khi source v562, kh�ng thu?c patch H9b.
-- File d� thay d?i: Kh�ng s?a production/test code; ch? ghi pattern/plan theo quy tr�nh handoff.
-- L?i c�n l?i: Ng�y Cat M?t malformed c� th? �p d?ng thay loc fallback; d?i sang ngu?n thi?u ng�y kh�ng x�a ng�y cu trong add mode.
-- Bu?c ti?p theo d? xu?t: Validate/sort ISO date, x? l� clear date cho add mode; ch?y l?i H9b v� suite sau khi batch PWA du?c quy?t d?nh ri�ng.
+- T�c v?: R� x1BoSourceGroups/x1ChainSyncLinked v� tests/xuong1.test.mjs H9b.
+- K?t qu?: H9b PASS; suite 195 PASS / 2 FAIL. Hai failure c�n l?i l� assertion PWA/cache stale v561 trong khi source v562, kh�ng thu?c patch H9b.
+- File d� thay d?i: Kh�ng s?a production/test code; ch? ghi pattern/plan theo quy tr�nh handoff.
+- L?i c�n l?i: Ng�y Cat M?t malformed c� th? �p d?ng thay loc fallback; d?i sang ngu?n thi?u ng�y kh�ng x�a ng�y cu trong add mode.
+- Bu?c ti?p theo d? xu?t: Validate/sort ISO date, x? l� clear date cho add mode; ch?y l?i H9b v� suite sau khi batch PWA du?c quy?t d?nh ri�ng.
 # 2026-12-09 — Excel Sấy Sinh dùng tồn lô chờ Bốc
 - [x] Đổi cột Sấy Sinh `'Còn Lại Nguồn (kg)'` thành `'Còn lại tại bãi (kg)'` và lấy giá trị `d.remaining`.
 - [x] Thêm assertion focused runtime/static trong `tests/xuong1.test.mjs`; giữ `srcRest` cho các công đoạn khác.
 
-# 2026-12-09 � Ep Van per-shift targeted validation
+# 2026-12-09 � Ep Van per-shift targeted validation
 - [x]
 ode --check js/press.js: pass, no syntax output.
 - [x]
@@ -571,11 +588,11 @@ ode --test tests/press-form.test.mjs: 54 pass, 0 fail.
 ode --test tests/x2-ep-van.test.mjs: 143 pass, 2 fail, both stale PWA v561 assertions against v563.
 - [x] Verified legacy shiftIdx, per-shift qty/capacity/efficiency assertions, compact CSS/markup guards, and worker-name secondary rendering by diff/source/test review.
 
-## Handoff � Ep Van targeted validation
-- T�c v?: Adversarial targeted validation after Ep Van per-shift and compact-history changes.
+## Handoff � Ep Van targeted validation
+- T�c v?: Adversarial targeted validation after Ep Van per-shift and compact-history changes.
 - K?t qu?: Press syntax and form suite pass; Ep Van logic assertions pass, but 2 stale PWA cache literals make x2 suite fail.
-- File d� thay d?i: patterns/errors.md, plan.md; no production or test code changed.
-- L?i c�n l?i: 	ests/x2-ep-van.test.mjs v561 expectations must be bumped to v563.
+- File d� thay d?i: patterns/errors.md, plan.md; no production or test code changed.
+- L?i c�n l?i: 	ests/x2-ep-van.test.mjs v561 expectations must be bumped to v563.
 - Bu?c ti?p theo d? xu?t: Update only the two test literals, rerun the targeted suite, and leave production code unchanged.
 
 # 2026-12-09 — UI smoke/record PASS sai trạng thái PWA v569
@@ -592,3 +609,11 @@ ode --test tests/x2-ep-van.test.mjs: 143 pass, 2 fail, both stale PWA v561 asser
 - Files: index.html, styles.css, js/hr.js, tests/hr-dock.test.mjs, js/state.js, sw.js (+ build outputs).
 - Validation: 6 suite HR pass, ui-mobile 24 PASS, build OK.
 - Remaining: chưa smoke trình duyệt thật; panel mobile icon-only ở ≤640px.
+
+# 2026-12-18 ? Pha 4 code s?ch/t?i ?u tab C?ng ?o?n SX
+- [x] Build l?i artifacts; x?c nh?n index.html tr? t?i styles-f4848bbef8.css c? .stage-u-header-bar (flex/space-between/padding 14px 18px).
+- [x] X?a h?m ch?t groupKindQty; b? 423 export kh?ng ai import/kh?ng trong barrel (gi? export d?ng b?i tests/barrel).
+- [x] Helper d?ng chung trong js/xuong2/core.js: x2LiveWorkerInfo, x2GroupByDate, x2SortByDateDesc, x2DayWorkerBlock, x2HoursHcTcHtml, x2DayWorkersMainMore, x2BuildKhoBatch; ?p d?ng cho 6 module b?o c?o, batch kho/batch-modals, th? ng?y b?o v?n/c?t v?n/b?o th?/b? ?ng.
+- [x] B? qua: gom localStorage get/set (m?u kh?c nhau), logic form xuong1-loc-thanh-form/xuong1 (kh?c nghi?p v?), day-card bao-van/cat-van (kh?c markup/c?t).
+- Validation: node --check 21 file OK; 38 suite ??t (3 fail s?n: than-hoa DROPDOWN/R11, x2-zone3 C4, sync-hardening F12); smoke.mjs OK; build exit 0.
+- Handoff: Pha 4 ho?n t?t; kh?ng c? l?i m?i; r?i ro c?n l?i: export b? b? c? th? d?ng b?i code ngo?i repo (kh?ng c? trong repo).

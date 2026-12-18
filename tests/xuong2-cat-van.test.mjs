@@ -6,6 +6,7 @@
 // Định mức RIÊNG: Cắt ván = tấm/h · Xẻ thanh = thanh/h → 2 dòng Bảng Tổng Hợp.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-bullig.test.mjs) ────────
 function makeEl(id) {
@@ -474,7 +475,7 @@ const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'ut
 const swJs = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const jsStorage = rd('storage.js'), jsCloud = rd('cloud.js'), jsHistory = rd('history.js');
 const jsMain = rd('main.js'), jsEvents = rd('events.js'), jsExport = rd('export-xlsx.js');
-const jsXuong2 = rd('xuong2.js');
+const jsXuong2 = readXuong2Source();
 
 check('CẤU TRÚC (index.html): thẻ đủ vùng chung — Công đoạn trong Nhập liệu · thống kê · lịch sử',
   ['id="x2-cv-stock-bar"', 'id="x2-cv-form"', 'id="x2-cv-kind"', 'id="x2-cv-source"',

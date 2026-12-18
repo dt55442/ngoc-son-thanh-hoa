@@ -268,7 +268,7 @@ check('C7: boot restores core storage BEFORE loadModulesForView/runLoadGroups',
   && mainSrc.indexOf('await restoreCoreStorage()') < mainSrc.indexOf('await loadModulesForView(')
   && mainSrc.indexOf('await restoreCoreStorage()') < mainSrc.indexOf('await runLoadGroups()'));
 check('C8: pagehide and visibilitychange flush queued core writes',
-  /visibilitychange[\s\S]{0,400}flushCoreStorage/.test(mainSrc)
+  /visibilitychange[\s\S]{0,800}flushCoreStorage/.test(mainSrc)
   && /pagehide[\s\S]{0,400}flushCoreStorage/.test(mainSrc)
   && mainSrc.includes('flushCoreStorage'));
 check('C9: adapter has restore guard + user-facing toast on dual storage failure',

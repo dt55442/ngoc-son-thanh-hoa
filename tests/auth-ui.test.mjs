@@ -291,8 +291,9 @@ check('E33: applyReleaseReadOnlyUI viewerPreview xóa banner và return sớm (k
 check('E35: CSS ẩn hẳn #release-readonly-banner khi body.is-viewer-preview (kể cả bundle cũ tạo banner)',
   /body\.is-viewer-preview\s+#release-readonly-banner\s*\{\s*display:\s*none\s*!important;\s*\}/.test(css) &&
   /body\.is-viewer-preview\s+#release-readonly-banner\s*\{\s*display:\s*none\s*!important;\s*\}/.test(rd('index.html')));
-check('E36: banner release dùng pointer-events:none, nút retry dùng pointer-events:auto',
-  clJs.includes('text-align:center;pointer-events:none;') &&
+check('E36: banner release chip gọn cho phép bấm nút (pointer-events:auto), nút retry dùng pointer-events:auto',
+  /banner\.style\.cssText = '[^']*pointer-events:auto;/.test(clJs) &&
+  clJs.includes("toggleBtn.id = 'release-banner-toggle'") &&
   /retryBtn\.style\.cssText = '[^']*pointer-events:auto;/.test(clJs));
 check('E37: chip viewer-preview-banner không che thanh điều hướng đáy (không bottom:12px, dùng top + pointer-events:none)',
   /banner\.style\.cssText = 'position:fixed;z-index:9000;left:12px;top:64px;bottom:auto;[^']*pointer-events:none'/.test(authJs) &&

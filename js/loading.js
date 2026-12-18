@@ -8,7 +8,7 @@
 // 6 vòng trong cửa sổ tải ~5s; CHỈ chế độ auto chạy lặp; game IDLE đứng yên
 // frame 1) — mỗi nhát bấm game
 // chạy đúng 1 vòng treHitOnce 600ms qua class .is-hitting → .is-fall
-// treFall 700ms (frame 14–18 — cây GÃY) → .is-gone mờ dần.
+// treFall 500ms (frame 14–18 — cây GÃY) → .is-gone mờ dần.
 // 2 CHẾ ĐỘ TIẾN ĐỘ (thanh #tre-progress 0→100% — 1 nguồn sự thật do đây ghi):
 //   · auto (mặc định): ticker theo TRE_TIMING.load — task xong + tròn
 //     load mới gãy; task chậm hơn thì gãy ngay khi xong.
@@ -29,13 +29,13 @@ const TRE_SKIP_ID = 'tre-skip-btn';   // nút "Bỏ qua" — vào thẳng khi đ
 const TRE_CARD_ID = 'tre-loading-card';
 // Thời gian (ms) — export object mutable để test headless thu nhỏ cho nhanh:
 //   load     = cửa sổ auto mặc định
-//   fall     = thời gian tre ngã trước khi overlay mờ (đồng bộ CSS 700ms)
+//   fall     = thời gian tre ngã trước khi overlay mờ (đồng bộ CSS 500ms)
 //   hitStep  = số phần trăm quy đổi mỗi nhát (100 / 5 = 20 nhát)
 //   progressFinish = thời gian hoàn tất thanh tải sau khi boot xong
-const TRE_TIMING = { load: 5000, fall: 700, hitStep: 5, phrase: 1800, progressFinish: 360 };
+const TRE_TIMING = { load: 500, fall: 500, hitStep: 5, phrase: 1800, progressFinish: 200 };
 let treDepth = 0;       // số tác vụ ĐANG chờ (refcount)
 let treShownAt = 0;     // thời điểm hiện loading gần nhất
-let treDur = 5000;      // cửa sổ auto của lần hiện này (ms)
+let treDur = 500;       // cửa sổ auto của lần hiện này (ms)
 let treMode = 'auto';   // 'auto' | 'game' — ghi nhận lúc show
 let treGame = false;    // game có thể chơi trong lúc tải
 let treGameHits = 0;

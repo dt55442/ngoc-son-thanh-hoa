@@ -16,6 +16,7 @@
 //    kanban_density_v1) cho cột đông lô.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống transfer-fields.test.mjs) ───────────
 function makeEl(id) {
@@ -1032,7 +1033,7 @@ check('CẤU TRÚC (index.html): ghi chú "Tự gộp theo …" đã gỡ khỏi
   !idxHtml.includes('hệ thống <b>tự gộp') && !idxHtml.includes('m³/lần (lô cũ)'));
 check('CẤU TRÚC (js): lô gắn MÃ MẺ sayCharges khi bấm Lưu + mốc SAY_NO_AUTO_FROM (28/09/2026)',
   fs.readFileSync(new URL('../js/batch-modals.js', import.meta.url), 'utf8').includes('sayCharges') &&
-  fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8').includes('SAY_NO_AUTO_FROM'));
+  readXuong2Source().includes('SAY_NO_AUTO_FROM'));
 
 // CẤU TRÚC: markup + style + nối dữ liệu 4 nơi
 check('CẤU TRÚC (index.html): bảng theo TỪNG LẦN than hóa + NÚT Định mức + POPUP 4 cột phút/lần + nút thu gọn bảng KANBAN',
@@ -1062,12 +1063,12 @@ check('CẤU TRÚC (styles.css): dòng đầu ngày có ô Sự cố cho phép (
   cssHtml.includes('.x2-say-eff-badge') && cssHtml.includes('.x2-say-eff-good') &&
   cssHtml.includes('.x2-say-eff-low'));
 check('CẤU TRÚC (js): bảng gộp nhóm theo NGÀY (sayBuildCharges) + BỎ cơ chế số lần theo TỪNG LÔ (thanHoaTimes)',
-  fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8').includes('sayBuildCharges') &&
+  readXuong2Source().includes('sayBuildCharges') &&
   !fs.readFileSync(new URL('../js/batch-modals.js', import.meta.url), 'utf8').includes('thanHoaTimes') &&
   !fs.readFileSync(new URL('../js/kanban.js', import.meta.url), 'utf8').includes('thanHoaTimes'));
 check('CẤU TRÚC: cột "Hiệu Suất" từng lần đã bỏ (thead còn 8 cột, hiệu suất nằm ở dòng đầu ngày)',
   !idxHtml.includes('<th>Hiệu Suất</th>') &&
-  fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8').includes('HIỆU SUẤT của NGÀY = Giờ cần ÷ (Giờ thực tế − Giờ sự cố cho phép)'));
+  readXuong2Source().includes('HIỆU SUẤT của NGÀY = Giờ cần ÷ (Giờ thực tế − Giờ sự cố cho phép)'));
 check('CẤU TRÚC (js): GIỜ SỰ CỐ CHO PHÉP theo ngày có key riêng + nối đủ state/storage/cloud/history/main/events',
   jsState.includes('bamboo_tracker_x2_say_incident_v1') &&
   jsStorage.includes('x2SayIncidents') && jsStorage.includes('restoreX2SayIncidents') &&
@@ -1407,7 +1408,7 @@ check('DROPDOWN NỔI (js): đo cao 5 dòng thẻ + neo theo nút chọn (hết 
   jsBatchModals.includes('alPositionSourcePanel();'));
 check('DROPDOWN NỔI (events.js): wire ô tìm số lượng + neo lại khi cuộn / đổi cỡ màn hình',
   jsEvents.includes("safeOn('al-source-qty-search', 'input'") &&
-  jsEvents.includes("window.addEventListener('scroll', () => alPositionSourcePanel(), true)") &&
+  jsEvents.includes("window.addEventListener('scroll', rafDebounced(() => alPositionSourcePanel()), true)") &&
   jsEvents.includes("window.addEventListener('resize', () => alPositionSourcePanel())"));
 check('DROPDOWN NỔI (styles.css): panel position fixed trải 2 mép màn hình + z-index trên khối modal',
   alFloatCss.includes('position: fixed;') &&
@@ -1418,7 +1419,7 @@ check('DROPDOWN NỔI (styles.css): panel position fixed trải 2 mép màn hìn
 const jsKanban = fs.readFileSync(new URL('../js/kanban.js', import.meta.url), 'utf8');
 const ckModalSlice = (function () {
   const i = idxHtml.indexOf('id="modal-transfer-kho"');
-  const j = idxHtml.indexOf('MODAL 3: LOGIN');
+  const j = idxHtml.indexOf('id="modal-login"');
   return (i !== -1 && j > i) ? idxHtml.slice(i, j) : '';
 })();
 check('P1 (index): 4 KHỐI TRỰC QUAN (data-ck-sec 1-4) — KHÔNG còn thanh stepper/mũi tên ①→②→③',
@@ -1740,13 +1741,14 @@ check('R10: nút #btn-kanban-density trên thanh công cụ Kanban + events wire
   jsEvents.includes("safeOn('btn-kanban-density', 'click', toggleKanbanDensity)") &&
   jsMain.includes("state.kanbanDensity === 'table' ? 'table' : 'cards'") &&
   jsMain.includes('loadKanbanDensity'));
-check('R11: CSS — rule khung tre 26px KHÔNG còn liệt kê .bamboo-card + có khối thẻ lô gọn',
+check('R11: CSS — rule khung tre thẻ lớn KHÔNG còn liệt kê .bamboo-card + có khối thẻ lô gọn',
   (() => {
-    const i = cssHtml.indexOf('border: 26px solid transparent');
-    const seg = cssHtml.slice(Math.max(0, i - 400), i);
-    return !seg.includes('.bamboo-card') &&
-      cssHtml.includes('.bamboo-card.kb-compact') &&
-      cssHtml.includes('border-image: none') &&
+    const i = cssHtml.indexOf('body[data-theme="night"] .dashboard-card,\nbody[data-theme="night"] .planning-card,\nbody[data-theme="night"] .custom-chart-card {');
+    const seg = i >= 0 ? cssHtml.slice(i, cssHtml.indexOf('}', i) + 1) : '';
+    const j = cssHtml.indexOf('body[data-theme="night"] .bamboo-card.kb-compact {');
+    const compact = j >= 0 ? cssHtml.slice(j, cssHtml.indexOf('}', j) + 1) : '';
+    return i >= 0 && !seg.includes('.bamboo-card') &&
+      compact.includes('border-image: none') &&
       cssHtml.includes('.kb-table-say1 thead th');
   })());
 check('R12: CSS — thẻ lô KHÔNG bị co nhỏ trong cột (flex: 0 0 auto) + dòng 2 có nền tách + chữ mã lô nổi bật',

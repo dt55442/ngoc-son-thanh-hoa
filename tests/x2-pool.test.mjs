@@ -5,6 +5,7 @@
 // tương thích dữ liệu LÔ CŨ + cấu trúc index/events/styles/sw.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường ───────────────────────────────────────────
 // Khác các test cũ: 3 phần tử giao diện MỚI có getAttribute('data-x2-pool')
@@ -95,7 +96,7 @@ state.x2CapRates = {}; state.x2BoluongRates = {}; state.x2BoOngRates = {};
 const pool = await import('../js/x2-pool.js');
 const x2 = await import('../js/xuong2.js');
 const x2pp = await import('../js/x2-phu-pham.js');
-const jsX2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsX2 = readXuong2Source();
 const jsPP = fs.readFileSync(new URL('../js/x2-phu-pham.js', import.meta.url), 'utf8');
 
 // ─── A. SỔ NHÓM: PHÂN LOẠI + TỒN PHIẾU ──────────────────────────

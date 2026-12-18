@@ -9,6 +9,7 @@ import { saveData } from './storage.js';
 import { trackDeleted } from './tombstone.js';
 import { calculateVolume, escapeHTML, formatDateDDMMYY, generateBatchCodeYYMMDD, getBatchStageHistory, getHistoryEntryDays, getISOWeekString, khoApprovedXuatNotes, khoFifoAllocation, khoLotRemainingOf, showToast, validateBatchInput } from './utils.js';
 import { addKhoReworkAutoNote, addKhoSay2AutoNote, alShiftIdxValue, khoDryChipHtml, khoLotDryStatusOf, khoNoteFormUsesBatches, renderX2KhoStockTable, saveKhoNotes, saveXuong2ChonNan, sayBuildCharges, sayShiftMapOf, syncAlShiftField, toggleX2KhoStockTable } from './xuong2.js'; // Ô chọn LẦN THAN HÓA + Ô CA + PHIẾU XUẤT TỰ ĐỘNG + Trạng thái sấy
+import { x2BuildKhoBatch } from './xuong2/core.js';
 
   // ─── BATCH FORM MODAL ─────────────────────────────────────────
   function openBatchFormModal(batchId = null) {
@@ -2411,23 +2412,7 @@ import { addKhoReworkAutoNote, addKhoSay2AutoNote, alShiftIdxValue, khoDryChipHt
     if (!state.batches) state.batches = [];
     parsed.items.forEach(item => {
       const id = `batch-${Date.now()}-bulk-${Math.random().toString(36).slice(2, 8)}`;
-      const batch = {
-        id,
-        code: generateBatchCodeYYMMDD(dateVal),
-        stage: 'kho',
-        date: dateVal,
-        week: getISOWeekString(dateVal),
-        length: item.length, width: item.width, thickness: item.thickness,
-        quantity: item.quantity,
-        volume: calculateVolume(item.length, item.width, item.thickness, item.quantity),
-        bambooType: item.bambooType,
-        useFor,
-        location: '',
-        khoDate: dateVal,
-        stageHistory: [{ stage: 'kho', date: dateVal }],
-        createdAt: nowISO,
-        updatedAt: nowISO
-      };
+      const batch = x2BuildKhoBatch({ id, dateVal, item, useFor, now: nowISO });
       addKhoSay2AutoNote(batch, item.quantity, dateVal, 'bulk-entry');
       batch.stage = 'say2';
       batch.say2Date = dateVal;

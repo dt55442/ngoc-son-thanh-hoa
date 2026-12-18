@@ -1,5 +1,6 @@
 // tests/xuong1-say-sinh-lot.test.mjs — MÃ LÔ · CHU KỲ · QC · NHẮC LÔ CŨ
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 function makeEl(id) {
   const el = {
@@ -318,7 +319,7 @@ const evSrc = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8
 const cssSrc = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const expSrc = fs.readFileSync(new URL('../js/export-xlsx.js', import.meta.url), 'utf8');
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-const xuong2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const xuong2Src = readXuong2Source();
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 check('F1: form có chọn nhiều phiếu, phân bổ, lưu huỳnh, QC và lô sấy tiếp',
   idxHtml.includes('id="x1-say-sinh-source" multiple') &&

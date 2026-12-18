@@ -6,6 +6,7 @@
 // giờ HC/TC tự động từ phân vị "Gia công Bullig" / "Chọn thanh Bullig".
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-chon-nan-tho.test.mjs) ────────
 function makeEl(id) {
@@ -532,7 +533,7 @@ const jsMain = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'
 const jsExport = fs.readFileSync(new URL('../js/export-xlsx.js', import.meta.url), 'utf8');
 const htmlSrc = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const cssSrc = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-const jsXuong2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsXuong2 = readXuong2Source();
 const jsEvents = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 check('CẤU TRÚC (js): nối storage/cloud/history/main + xuất Excel',
   jsStorage.includes('xuong2BulligRecords') && jsStorage.includes('x2BulligRates') &&

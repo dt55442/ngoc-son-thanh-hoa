@@ -6,7 +6,7 @@ import { deleteBatch, exitKanbanPickMode, exitKhoStockPickMode, loadX2LotLocatio
 import { initTheme } from './theme.js';
 import { hideTreLoading, setTreLoadingStatus, showTreLoading } from './loading.js'; // ICON LOADING "nông dân chặt tre" — che lúc boot
 import { kickXlsxBackgroundLoad } from './xlsx-lazy.js'; // SheetJS nạp NGẦM sau boot (boot nhanh — 11/2026)
-import { flushPendingCloudPush, flushPersistAllLocal, initFirebase, initLucide, readCloudHrOnlySnapshot, mergeCloudHrOnlySnapshot, registerServiceWorker, updateSyncFreshBanner, uploadLocalDataToCloud } from './cloud.js';
+import { flushPendingCloudPush, flushPersistAllLocal, initFirebase, initLucide, markLocalHashesDirty, readCloudHrOnlySnapshot, mergeCloudHrOnlySnapshot, registerServiceWorker, updateSyncFreshBanner, uploadLocalDataToCloud } from './cloud.js';
 import { loadPhotoQueue, photoSyncKick, updatePhotoSyncUI } from './photo-sync.js'; // KÊNH ẢNH THUMB (đẩy dần)
 import { deleteAutoBackup, loadAutoBackups, restoreAutoBackup, restoreCloudBackup } from './autobackup.js';
 import { loadDeletedIds } from './tombstone.js';
@@ -414,8 +414,14 @@ function yieldBootFrame() {
       // Lưới an toàn đồng bộ
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
-          flushPendingCloudPush(); flushPersistAllLocal(); photoSyncKick();
-          try { void flushCoreStorage(); } catch (e) { /* bỏ qua */ }
+          // Hoãn sang macrotask để không khựng ngay lúc rời tab: từng đường ghi đã
+          // lưu localStorage riêng nên không mất dữ liệu; pagehide vẫn flush đồng bộ.
+          setTimeout(() => {
+            try { flushPendingCloudPush(); } catch (e) { /* bỏ qua */ }
+            try { flushPersistAllLocal(); } catch (e) { /* bỏ qua */ }
+            try { photoSyncKick(); } catch (e) { /* bỏ qua */ }
+            try { void flushCoreStorage(); } catch (e) { /* bỏ qua */ }
+          }, 0);
         }
       });
       window.addEventListener('pagehide', () => {
@@ -503,7 +509,7 @@ function yieldBootFrame() {
     if (targetViewId === 'dashboard-view' && needed) decorDashboard = true;
     if (decorRafId) return; // đã có khung chờ — khung đó tự xem tab đang đứng
     const raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame : cb => setTimeout(cb, 0);
-    decorRafId = raf(() => {
+    const runDecor = () => {
       decorRafId = 0;
       const v = state.activeView; // tab ĐANG đứng lúc khung chạy
       if (v === 'kanban-view' && decorKanban) {
@@ -516,7 +522,15 @@ function yieldBootFrame() {
         try { renderDashboardCharts(); } catch (e) { /* không phá tab */ }
         try { renderCapacityCard(); } catch (e) { /* không phá tab */ }
       }
-    });
+    };
+    // Ưu tiên lúc máy RẢNH (sau khi trình duyệt đã vẽ tab + thẻ launcher) để
+    // sparkline/biểu đồ không chiếm khung hình đầu; timeout để vẫn vẽ sớm nếu
+    // trang bận liên tục. Node test không có requestIdleCallback → rAF như cũ.
+    if (typeof requestIdleCallback === 'function') {
+      decorRafId = requestIdleCallback(runDecor, { timeout: 800 });
+    } else {
+      decorRafId = raf(runDecor);
+    }
   }
 
   function switchView(targetViewId) {
@@ -736,6 +750,9 @@ function yieldBootFrame() {
   }
 
   function renderAll() {
+    // Mọi đường ghi dữ liệu đều đi qua đây → vô hiệu cache băm miền cục bộ
+    // (tránh băm lại toàn bộ dữ liệu mỗi nhịp snapshot/pull mây).
+    try { markLocalHashesDirty(); } catch (e) { /* không chặn render */ }
     // Mọi đường ghi dữ liệu đều đi qua đây → báo bảng Kanban CẦN VẼ LẠI khi
     // người dùng mở tab Công Đoạn (xem kanbanNeedsPaint — khỏi phá/dựng lại
     // hàng trăm thẻ lô mỗi lần qua lại giữa các tab) + báo trang trí tab Tổng

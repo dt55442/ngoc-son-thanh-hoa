@@ -3,7 +3,7 @@
 // ĐỘ #tre-progress + nút CHẶT #tre-hit-btn + NÚT BỎ QUA #tre-skip-btn,
 // <div> cân bằng, không còn SVG),
 // CSS (treChop 0.83s ≈ 6 vòng/5s · game đứng yên + treHitOnce 600ms/.is-hitting · treFall
-// 700ms · nền blur · treHitPunch · Giảm Hiệu ỨNG), wiring 5 nhóm chỗ chờ
+// 500ms · nền blur · treHitPunch · Giảm Hiệu ỨNG), wiring 5 nhóm chỗ chờ
 // (boot · AI · Excel · mây · backup), sw.js +
 // loading.js + sprite vào APP_SHELL, HÀNH VI refcount 2 pha (stub DOM) và
 // mini-game chạy trong khi tải, tiến độ riêng và tự đóng khi boot sẵn sàng.
@@ -59,8 +59,8 @@ check('A5c: thanh tải dùng transform thân thiện với compositor, không t
   css.includes('transform: scaleX(0)') && css.includes('transform-origin: left center') &&
   !/\.tre-progress-fill\s*\{[^}]*transition:\s*width/.test(css));
 const fallBlock = (css.match(/@keyframes treFall \{[\s\S]*?\n\}/) || [''])[0];
-check('A6: GÃY = frame 14–18 (hàng cuối Y=100%) · 700ms steps(1) forwards giữ frame 18 (tre nằm bên PHẢI)',
-  css.includes('animation: treFall 700ms steps(1) forwards') &&
+check('A6: GÃY = frame 14–18 (hàng cuối Y=100%) · 500ms steps(1) forwards giữ frame 18 (tre nằm bên PHẢI)',
+  css.includes('animation: treFall 500ms steps(1) forwards') &&
   ['20% 100%', '40% 100%', '60% 100%', '80% 100%', '100% 100%'].every(p => fallBlock.includes(p)));
 check('A7: khi is-fall — .tre-scene chuyển sang treFall (thắng pha chặt) + overlay z-index trên header/rail (20000 > 12000)',
   css.includes('.tre-loading.is-fall .tre-scene') && /z-index:\s*20000/.test(css));

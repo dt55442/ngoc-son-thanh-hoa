@@ -12,6 +12,7 @@
 //  · Lô đã hết tồn → mới rơi về option đầu (đúng nghiệp vụ).
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống tests/xuong2-bo-ong.test.mjs) ──────
 function makeEl(id) {
@@ -361,7 +362,7 @@ x2.X1_CHAIN_SPECS.forEach(sp => {
 })();
 
 console.log('--- F. CẤU TRÚC mã nguồn ---');
-const xuong2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const xuong2Src = readXuong2Source();
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 check('F1: có helper giữ lựa chọn + cache danh sách option',
   xuong2Src.includes('function setX2SelectOptions(sel, html)') && xuong2Src.includes('const x2SelHtmlCache = new Map();'));

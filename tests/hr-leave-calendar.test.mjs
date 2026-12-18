@@ -125,34 +125,63 @@ check('A14. mở popup ngày hợp lệ', hr.hrLeaveCalOpenDay('2026-12-10') ===
 check('A15. đóng popup', hr.hrLeaveCalCloseDay() === true && hr.hrLeaveCalState().openDate === '');
 check('A16. mở popup ngày sai → false', hr.hrLeaveCalOpenDay('10/12/2026') === false);
 
-// ─── B. LỊCH TĂNG CA (TOGGLE) ───────────────────────────────────
+// ─── B. LỊCH TĂNG CA (LỊCH THÁNG LÀ CHẾ ĐỘ DUY NHẤT) ────────────
 hr.renderHrOvertimesTable();
 const listHtml = document.getElementById('hr-ot-group-view').innerHTML;
-check('B1. mặc định vẫn là DANH SÁCH (không phá logic cũ)', hr.hrOvertimeCalState().view === 'list'
-  && listHtml.includes('hr-overtime-date-card'));
-check('B2. chuyển sang Lịch tháng', hr.hrOvertimeSetView('calendar') === 'calendar'
+check('B1. mặc định là LỊCH THÁNG, cùng bố cục lịch nghỉ phép', hr.hrOvertimeCalState().view === 'calendar'
+  && listHtml.includes('hr-lcal hr-ot-cal')
+  && listHtml.includes('hr-lcal-main') && listHtml.includes('hr-lcal-side'));
+check('B2. giữ hàm chuyển chế độ nhưng luôn là Lịch tháng', hr.hrOvertimeSetView('calendar') === 'calendar'
   && hr.hrOvertimeCalState().view === 'calendar');
 hr.hrOvertimeCalSetMonth('2026-12');
 const calHtml = document.getElementById('hr-ot-group-view').innerHTML;
 check('B3. lịch tăng ca có ô ngày + tổng giờ', calHtml.includes('hr-ot-cal')
   && calHtml.includes('data-hr-ot-cal-day="2026-12-10"')
-  && calHtml.includes('1 đơn - 2h'));
-check('B4. lịch tăng ca có KPI + chuyển tháng', calHtml.includes('Đơn trong tháng')
-  && calHtml.includes('TC dự kiến tháng') && calHtml.includes('data-hr-ot-cal-shift="-1"'));
+  && calHtml.includes('1 đơn - 2h TC'));
+check('B4. lịch tăng ca có KPI + thanh tỷ lệ duyệt + thẻ tháng + chuyển tháng',
+  calHtml.includes('Tổng đơn') && calHtml.includes('Chờ duyệt') && calHtml.includes('Đã duyệt')
+  && calHtml.includes('TC dự kiến tháng') && calHtml.includes('TC thực tế tháng')
+  && calHtml.includes('hr-lcal-progress-fill') && calHtml.includes('data-hr-ot-cal-month="2026-12"')
+  && calHtml.includes('data-hr-ot-cal-shift="-1"'));
 check('B5. mở/đóng popup ngày tăng ca', hr.hrOvertimeCalOpenDay('2026-12-10') === true
   && hr.hrOvertimeCalState().openDate === '2026-12-10'
   && hr.hrOvertimeCalCloseDay() === true && hr.hrOvertimeCalState().openDate === '');
-check('B6. quay lại danh sách', hr.hrOvertimeSetView('list') === 'list'
-  && document.getElementById('hr-ot-group-view').innerHTML.includes('hr-overtime-date-card'));
+check('B6. không còn chế độ danh sách', hr.hrOvertimeSetView('list') === 'calendar'
+  && document.getElementById('hr-ot-group-view').innerHTML.includes('hr-ot-cal'));
+
+// ─── D. SAU KHI DUYỆT: LỊCH + KPI CẬP NHẬT NGAY ────────────────
+state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: ['hr'], allowAdvanced: true };
+hr.hrLeaveCalSetMonth('2026-12');
+hr.approveLeave('lv2');
+const leaveHtmlAfter = document.getElementById('hr-leave-group-view').innerHTML;
+const leaveDayCell = (leaveHtmlAfter.match(/<button[^>]*data-hr-leave-day="2026-12-10"[\s\S]*?<\/button>/) || [''])[0];
+check('D1. duyệt đơn nghỉ → ô ngày hiện chấm xanh đã duyệt, không còn chấm đỏ chờ duyệt',
+  leaveDayCell.includes('is-approved') && leaveDayCell.includes('Đã duyệt: 2')
+  && !leaveDayCell.includes('is-pending'));
+check('D2. duyệt đơn nghỉ → KPI Chờ duyệt giảm, Đã duyệt tăng',
+  /Chờ duyệt<\/span><strong>0<\/strong>/.test(leaveHtmlAfter)
+  && /Đã duyệt<\/span><strong>2<\/strong>/.test(leaveHtmlAfter));
+hr.hrOvertimeCalSetMonth('2026-12');
+hr.approveOvertime('ot1');
+const otHtmlAfter = document.getElementById('hr-ot-group-view').innerHTML;
+const otDayCell = (otHtmlAfter.match(/<button[^>]*data-hr-ot-cal-day="2026-12-10"[\s\S]*?<\/button>/) || [''])[0];
+check('D3. duyệt đơn tăng ca → ô ngày hiện chấm xanh đã duyệt, không còn chấm đỏ chờ duyệt',
+  otDayCell.includes('is-approved') && otDayCell.includes('Đã duyệt: 1')
+  && !otDayCell.includes('is-pending'));
+check('D4. duyệt đơn tăng ca → KPI Chờ duyệt giảm, Đã duyệt tăng',
+  /Chờ duyệt<\/span><strong>0<\/strong>/.test(otHtmlAfter)
+  && /Đã duyệt<\/span><strong>1<\/strong>/.test(otHtmlAfter));
 
 // ─── C. MARKUP + CSS + WIRING ───────────────────────────────────
 const idx = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const hrSrc = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8')
   + '\n' + fs.readFileSync(new URL('../js/hr-leaves.js', import.meta.url), 'utf8');
-check('C1. index có toggle Danh sách / Lịch tháng trong card tăng ca',
-  idx.includes('data-hr-ot-view="list"') && idx.includes('data-hr-ot-view="calendar"')
-  && idx.includes('Lịch tháng'));
+const eventsSrc = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
+check('C1. index bỏ toggle Danh sách / Lịch tháng, giữ host lịch tăng ca',
+  !idx.includes('data-hr-ot-view="list"') && !idx.includes('data-hr-ot-view="calendar"')
+  && !idx.includes('data-hr-ot-status="all"')
+  && idx.includes('id="hr-ot-group-view"'));
 check('C2. CSS lịch tháng: ẩn âm lịch dưới 900px, mobile bottom sheet, ẩn bảng khi xem lịch TC',
   /@media \(max-width: 899\.98px\)\s*\{\s*\.hr-lcal-lunar\s*\{\s*display:\s*none;\s*\}/.test(css)
   && css.includes('#hr-ot-card.hr-ot-calendar > .table-responsive')
@@ -171,6 +200,12 @@ check('C6. bố cục 2 cột 60/40 + nền khung vừa nội dung',
   /\.hr-lcal\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*3fr\)\s*minmax\(0,\s*2fr\)/.test(css)
   && css.includes('.hr-lcal-main') && css.includes('.hr-lcal-side')
   && css.includes('hr-lcal-progress-fill') && css.includes('hr-lcal-pbadge'));
+check('C7. nút tạo đơn nằm trên header modal chi tiết + gọi đúng hàm mở modal',
+  idx.includes('id="hr-detail-actions"')
+  && idx.includes('id="btn-detail-add-leave"') && idx.includes('id="btn-detail-add-overtime"')
+  && eventsSrc.includes("safeOn('btn-detail-add-leave', 'click', openLeaveModal)")
+  && eventsSrc.includes("safeOn('btn-detail-add-overtime', 'click', openOvertimeModal)")
+  && hrSrc.includes("cardId === 'hr-leave-card'") && hrSrc.includes("cardId === 'hr-ot-card'"));
 
 console.log(`\nHR-LEAVE-CALENDAR: ${pass} PASS, ${fail} FAIL`);
 if (fail > 0) process.exit(1);

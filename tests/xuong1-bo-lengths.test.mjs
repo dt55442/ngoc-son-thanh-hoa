@@ -1,6 +1,7 @@
 // tests/xuong1-bo-lengths.test.mjs — luồng Bổ → tồn sau sấy → Lọc Thanh nhiều lô.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 function makeEl(id) {
   const attrs = {};
@@ -81,7 +82,7 @@ const eventsSrc = read('../js/events.js');
 const capacitySrc = read('../js/capacity.js');
 const stateSrc = read('../js/state.js');
 const exportSrc = read('../js/export-xlsx.js');
-const xuong2SrcParser = read('../js/xuong2.js');
+const xuong2SrcParser = readXuong2Source();
 const { state, STORAGE_KEY_X1_BO_LENGTHS, STORAGE_KEY_X1_BO_WIDTHS } = await import('../js/state.js');
 state.currentUser = { username: 'admin', role: 'admin', editTabs: [], allowAdvanced: true };
 state.activeView = 'kanban-view';
@@ -631,7 +632,7 @@ check('Thẻ thống kê đóng lô gom hỗn hợp không hiện số %, mà gh
   mixedClosedStatsHtml.includes('Tỷ lệ lô đã chốt · Chưa phân bổ') &&
   mixedClosedStatsHtml.includes('<span class="material-stat-value">—</span>') &&
   !mixedClosedStatsHtml.includes('75%'));
-const mixedRatioSource = read("../js/xuong2.js");
+const mixedRatioSource = readXuong2Source();
 check("Summary nhiều lô không gắn tỷ lệ tổng của lô đầu vào một tỷ lệ gom chung",
   !mixedRatioSource.includes("const closedRatio") &&
   mixedRatioSource.includes("function sourceRemainingForLocThanh") &&
@@ -666,7 +667,7 @@ setAllocationRows([]);
 setMatrixCells([]);
 x1.resetX1ChainForm(spLT);
 
-const xuong2Src = read('../js/xuong2.js');
+const xuong2Src = readXuong2Source();
 state.x1LocThanhEditId = 'lt-accept-650';
 const editProgress = x1.x1LocThanhLotProgressOf(boAccept, 'lt-accept-650');
 check('Sửa lượt lọc: loại lượt cũ khỏi cộng dồn, dự phóng không cộng đúp lượt đang sửa',

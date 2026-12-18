@@ -286,8 +286,14 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       id: 'chonnan', ws: 'x2', label: 'Chọn Nan Thô', unit: 'thanh/h', unitQty: 'thanh', cardId: 'x2-chon-nan-tho-card', kind: 'cap',
       rows: () => {
         const liveIds = new Set(x2ChonNanLiveRecordsOf().map(r => r.id));
+        // Cache lô Bào Thô + kết quả baoThoDisplay theo lô trong 1 lượt dựng rows:
+        // nhiều lượt chọn nan cùng trỏ 1 lô Bào Thô → trước đây gọi lại baoThoDisplay
+        // (→ quét toàn bộ Chọn Nan) cho TỪNG lượt chọn nan (O(n²)).
+        const lotById = new Map();
+        (state.xuong2BaoThoRecords || []).forEach(b => { if (b && !lotById.has(b.id)) lotById.set(b.id, b); });
+        const cache = { lotById, dispById: new Map() };
         return (state.xuong2ChonNanThoRecords || []).map(r => {
-          const d = chonNanDisplay(r);
+          const d = chonNanDisplay(r, cache);
           // Sản lượng CHỈ tính phần CỘNG sang Bào Thô; bỏ nan ngoài công đoạn
           // và bỏ lượt orphan/mismatch ca để khớp tổng thẻ live.
           const live = !d.external && liveIds.has(r.id);
@@ -532,11 +538,20 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     try { return fn(); }
     finally { capPass = prev; }
   }
+  // st.rows() của 1 công đoạn — memo trong 1 pass render (tránh quét lại
+  // nhiều lần: gom kỳ + cảnh báo quá hạn + sparkline + ngày cập nhật cuối).
+  function capStageRowsOf(st) {
+    const ck = capPass ? 'rows:' + st.id : '';
+    if (capPass && capPass.has(ck)) return capPass.get(ck);
+    const rows = st.rows() || [];
+    if (capPass) capPass.set(ck, rows);
+    return rows;
+  }
   function capStageRowsByPeriod(st, mode) {
     const ck = capPass ? 'r:' + st.id + '|' + mode : '';
     if (capPass && capPass.has(ck)) return capPass.get(ck);
     const map = new Map();
-    (st.rows() || []).forEach(r => {
+    (capStageRowsOf(st) || []).forEach(r => {
       if (!r || !r.date) return;
       const pk = capPeriodKeyOfDate(r.date, mode);
       if (!pk) return;
@@ -2618,7 +2633,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
     if (capPass && capPass.has(ck)) return capPass.get(ck);
     let lastDate = '', turns = 0, turnsInPeriod = 0;
     let rows = [];
-    try { rows = st.rows() || []; } catch (e) { rows = []; }
+    try { rows = capStageRowsOf(st) || []; } catch (e) { rows = []; }
     rows.forEach(r => {
       const d = String((r && r.date) || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
@@ -3087,18 +3102,27 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
       .map(id => CAP_STAGES.find(s => s.id === id))
       .filter(Boolean)
       .map(st => ({ st, byPeriod: capStageRowsByWeek(st) }));
-    // Dòng của từng (công đoạn, kỳ) — tính 1 lần cho mọi kỳ có dữ liệu của nhóm
+    // Mốc neo = tuần MỚI NHẤT mà nhóm có dữ liệu — chỉ cần duyệt KHÓA tuần,
+    // KHÔNG dựng dòng cho toàn bộ lịch sử (trước đây dựng mọi tuần của mọi
+    // công đoạn → ~1,1s khi dữ liệu nhiều năm, dù chỉ vẽ 8 tuần gần nhất).
+    let newest = '';
+    byPeriods.forEach(({ byPeriod }) => {
+      byPeriod.forEach((recs, wk) => { if (wk > newest) newest = wk; });
+    });
+    const anchor = newest || capCurrentWeekKey();
+    // Tập 8 tuần cần vẽ (anchor → lùi 7 tuần)
+    const windowKeys = [];
+    { let cur = anchor; for (let i = 0; i < weeks; i++) { windowKeys.push(cur); cur = capWeekShift(cur, -1); } }
+    const windowSet = new Set(windowKeys);
+    // Dòng của từng (công đoạn, kỳ) — chỉ tính cho 8 tuần trong cửa sổ
     const rowsByKey = new Map(); // weekKey → Map(stageId → row)
     byPeriods.forEach(({ st, byPeriod }) => {
       byPeriod.forEach((recs, wk) => {
+        if (!windowSet.has(wk)) return;
         if (!rowsByKey.has(wk)) rowsByKey.set(wk, new Map());
         rowsByKey.get(wk).set(st.id, capStagePeriodRowFromRecs(st, recs, wk, 'week'));
       });
     });
-    // Mốc neo = tuần MỚI NHẤT mà nhóm có dữ liệu — chuỗi 'YYYY-Wnn' sắp xếp
-    // tăng dần đúng thứ tự thời gian, không cần quét cả Xưởng 2 nữa
-    const newest = [...rowsByKey.keys()].sort().pop();
-    const anchor = newest || capCurrentWeekKey();
     const effOf = (wk) => {
       const m = rowsByKey.get(wk);
       if (!m) return null;
@@ -3185,7 +3209,7 @@ import { escapeHTML, formatDateDDMMYY, stageIncidentOf } from './utils.js';
         g.stageIds.forEach(id => {
           const st = CAP_STAGES.find(s => s.id === id);
           if (!st) return;
-          (st.rows() || []).forEach(r => {
+          (capStageRowsOf(st) || []).forEach(r => {
             const d = String(r && r.date || '').slice(0, 10);
             if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!lastDate || d > lastDate)) lastDate = d;
           });

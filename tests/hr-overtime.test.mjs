@@ -607,16 +607,15 @@ check('SYNC: nạp từ mây lưu rateApprovals vào đúng localStorage key',
 // ─── G. UI GỌN / CHỌN NHIỀU NHÂN VIÊN ─────────────────────────
 const overtimeCompactHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const overtimeCompactCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-check('OT: toolbar có đủ tab trạng thái và bộ lọc ngày/tìm kiếm',
-  overtimeCompactHtml.includes('data-hr-ot-status="all"')
-  && overtimeCompactHtml.includes('id="hr-ot-date-from"')
-  && overtimeCompactHtml.includes('id="hr-ot-date-to"')
-  && overtimeCompactHtml.includes('id="hr-ot-search"'));
-const overtimeAllTab = overtimeCompactHtml.match(/<button\b[^>]*\bdata-hr-ot-status="all"[^>]*>/)?.[0] || '';
-const overtimePendingTab = overtimeCompactHtml.match(/<button\b[^>]*\bdata-hr-ot-status="pending"[^>]*>/)?.[0] || '';
-check('OT: Chờ duyệt là tab active mặc định và Tất cả không active',
-  /\bclass="[^"]*\bactive\b[^"]*"/.test(overtimePendingTab)
-  && !/\bactive\b/.test(overtimeAllTab));
+check('OT: bảng tăng ca bỏ chip lọc trạng thái + bộ lọc ngày/tìm kiếm + toggle danh sách/lịch',
+  !overtimeCompactHtml.includes('data-hr-ot-status="all"')
+  && !overtimeCompactHtml.includes('data-hr-ot-view="list"')
+  && !overtimeCompactHtml.includes('id="hr-ot-date-from"')
+  && !overtimeCompactHtml.includes('id="hr-ot-date-to"')
+  && !overtimeCompactHtml.includes('id="hr-ot-search"')
+  && !overtimeCompactHtml.includes('id="hr-ot-sort"')
+  && overtimeCompactHtml.includes('id="hr-ot-group-view"'));
+check('OT: lịch tháng là chế độ mặc định duy nhất', hr.hrOvertimeCalState().view === 'calendar');
 check('OT: modal desktop rộng hơn và chip nhân viên hiển thị đầy đủ không cuộn',
   /\.modal-card\.modal-sm\.hr-overtime-modal\s*\{[^}]*max-width:\s*760px/.test(overtimeCompactCss)
   && /\.hr-overtime-selected\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/.test(overtimeCompactCss)
@@ -789,10 +788,8 @@ const overtimeCardStart = overtimeCardHtml.indexOf('id="hr-ot-card"');
 const overtimeCardEnd = overtimeCardHtml.indexOf('id="hr-stats-card"', overtimeCardStart);
 const overtimePositionCardMarkup = overtimeCardHtml.slice(overtimePositionCardStart, overtimePositionCardEnd);
 const overtimeCardMarkup = overtimeCardHtml.slice(overtimeCardStart, overtimeCardEnd);
-check('OT: card view nằm trong hr-ot-card, sau toolbar và trước bảng dữ liệu',
-  overtimeCardMarkup.includes('class="hr-overtime-toolbar"')
-  && overtimeCardMarkup.includes(overtimeHostMarkup)
-  && overtimeCardMarkup.indexOf('class="hr-overtime-toolbar"') < overtimeCardMarkup.indexOf(overtimeHostMarkup)
+check('OT: card view nằm trong hr-ot-card, trước bảng dữ liệu',
+  overtimeCardMarkup.includes(overtimeHostMarkup)
   && overtimeCardMarkup.indexOf(overtimeHostMarkup) < overtimeCardMarkup.indexOf('id="hr-ot-table"')
   && overtimeCardHtml.split(overtimeHostMarkup).length - 1 === 1
   && !overtimePositionCardMarkup.includes('id="hr-ot-group-view"'));
@@ -851,14 +848,14 @@ setField('hr-ot-search', '');
 setField('hr-ot-date-from', '');
 setField('hr-ot-date-to', '');
 setField('hr-ot-sort', 'date-desc');
+hr.hrOvertimeCalSetMonth('2024-06');
 hr.renderHrOvertimesTable();
 const bulkCardHtml = document.getElementById('hr-ot-group-view').innerHTML;
-check('OT: card render nhóm ngày/bộ phận và tổng giờ từ danh sách lọc',
-  bulkCardHtml.includes('20/06/2024')
-  && bulkCardHtml.includes('Xưởng 1')
-  && bulkCardHtml.includes('4h30')
-  && bulkCardHtml.includes('Gấp đơn hàng')
-  && bulkCardHtml.includes('Sửa máy'));
+check('OT: lịch tháng hiển thị tổng giờ dự kiến của ngày từ toàn bộ đơn',
+  bulkCardHtml.includes('hr-ot-cal')
+  && bulkCardHtml.includes('20/06/2024')
+  && bulkCardHtml.includes('2 đơn - 4h30 TC')
+  && bulkCardHtml.includes('data-hr-ot-cal-day="2024-06-20"'));
 confirmMessages = [];
 hr.bulkApproveOvertimes('2024-06-20', 'Xưởng 1');
 check('OT: bulk approve Admin được duyệt đơn do chính Admin tạo',
@@ -1061,11 +1058,12 @@ setField('hr-ot-search', '');
 setField('hr-ot-date-from', '');
 setField('hr-ot-date-to', '');
 setField('hr-ot-sort', 'date-desc');
+hr.hrOvertimeCalSetMonth('2024-06');
 hr.renderHrOvertimesTable();
 const restCardHtml = document.getElementById('hr-ot-group-view').innerHTML;
-check('OT: card ngày/bộ phận hiển thị tổng hiệu lực 9h thay vì plannedMin 10h',
+check('OT: lịch tháng hiển thị tổng hiệu lực 9h thay vì plannedMin 10h',
   restCardHtml.includes('09/06/2024')
-  && restCardHtml.includes('9h'));
+  && restCardHtml.includes('1 đơn - 9h TC'));
 
 // ─── J. WHITELIST TRẠNG THÁI — UNKNOWN/CANCELLED KHÔNG ĐƯỢC SỬA/HỦY ─
 check('OT: whitelist chỉ nhận pending/approved/rejected, khóa cancelled/unknown',
@@ -1093,6 +1091,7 @@ const unknownOt = {
   auditTrail: []
 };
 state.hrOvertimes = [unknownOt];
+hr.hrOvertimeCalSetMonth('2024-12');
 hr.renderHrOvertimesTable();
 hr.toggleHrOvertimeDepartmentDetails(encodeURIComponent(unknownOt.date), encodeURIComponent('Xưởng 1'));
 hr.renderHrOvertimesTable();
@@ -1104,8 +1103,8 @@ check('OT: approver không thấy thao tác Sửa/Yêu cầu/Hủy cho unknown �
   && !unknownTableHtml.includes('Yêu cầu sửa')
   && !unknownTableHtml.includes('Hủy đơn')
   && !unknownTableHtml.includes('Xóa / hủy đơn'));
-check('OT: approver không thấy thao tác Sửa/Yêu cầu/Hủy cho unknown ở compact',
-  unknownCompactHtml.includes('Không rõ')
+check('OT: lịch tháng không hiện thao tác Sửa/Yêu cầu/Hủy cho unknown',
+  unknownCompactHtml.includes('data-hr-ot-cal-day="2024-12-12"')
   && !unknownCompactHtml.includes('Sửa đơn')
   && !unknownCompactHtml.includes('Yêu cầu sửa')
   && !unknownCompactHtml.includes('Hủy đơn')

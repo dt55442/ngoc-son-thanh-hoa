@@ -5,6 +5,7 @@
 // history/main/index/report/export/suppliers.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 function makeEl(id) {
   const el = {
@@ -314,7 +315,7 @@ const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const supSrc = fs.readFileSync(new URL('../js/suppliers.js', import.meta.url), 'utf8');
 const rcSrc = fs.readFileSync(new URL('../js/report-center.js', import.meta.url), 'utf8');
-const x2Src = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const x2Src = readXuong2Source();
 
 check('J1: state.js có 3 key + 3 trường dữ liệu mới',
   stSrc.includes("STORAGE_KEY_X2_PHU_PHAM = 'bamboo_tracker_x2_phu_pham_v1'") &&

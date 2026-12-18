@@ -152,17 +152,31 @@ check('HTML: ô Ca có index rộng 140px',
   /id="x2-blg-shift-wrap"[^>]*style="[^"]*flex:0 0 140px/.test(idxHtml));
 check('CSS: dòng nguồn source-row dùng display:flex và flex-wrap',
   /#x2-blg-form\s*>\s*\.x2-blg-source-row\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/.test(stylesCss));
-check('HTML: có vùng THẺ NGÀY (x2-blg-day-cards) + nút thu gọn',
-  idxHtml.includes('id="x2-blg-day-cards"') && idxHtml.includes('id="btn-toggle-x2blg-table"'));
+check('HTML: có lịch tháng (#x2-blg-calendar) + nút chuyển tháng + nhãn tháng',
+  idxHtml.includes('id="x2-blg-calendar"') && idxHtml.includes('id="btn-x2-blg-month-prev"') &&
+  idxHtml.includes('id="btn-x2-blg-month-next"') && idxHtml.includes('id="x2-blg-month-label"'));
+check('HTML: KHÔNG còn vùng Thống Kê + thẻ ngày cũ + nút thu gọn',
+  !idxHtml.includes('id="x2-blg-stats"') && !idxHtml.includes('id="x2-blg-day-cards"') &&
+  !idxHtml.includes('id="x2-blg-table-wrap"') && !idxHtml.includes('id="btn-toggle-x2blg-table"'));
+check('HTML: có popup chi tiết ngày #modal-x2-blg-day + nút đóng',
+  idxHtml.includes('id="modal-x2-blg-day"') && idxHtml.includes('id="btn-close-x2-blg-day"'));
+check('HTML: popup ngày có role=dialog + aria-modal + aria-labelledby tiêu đề',
+  /id="modal-x2-blg-day"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="x2-blg-day-title"/.test(idxHtml) &&
+  idxHtml.includes('id="x2-blg-day-title"'));
+check('HTML: KHÔNG còn heading phụ trùng "Lịch Sử Bốc Luồng" trong vùng lịch',
+  !idxHtml.includes('Lịch Sử Bốc Luồng'));
+check('CSS: modal ngày giới hạn rộng ≤980px (thắng max-width:none !important)',
+  /#modal-x2-blg-day\s+\.modal-card\s*\{[^}]*max-width:\s*min\(980px,\s*96vw\)\s*!important/.test(stylesCss));
+check('CSS: cột Thao tác sticky phải trong bảng popup ngày',
+  /\.x2-blg-day-table-wrap\s+\.x2-day-table\s+td\.x2-blg-day-actions\s*\{[^}]*position:\s*sticky;[^}]*right:\s*0/.test(stylesCss));
 check('HTML: popup định mức cấp trang modal-x2-blg-rate + ô tháng/số/nút Lưu/chip',
   idxHtml.includes('id="modal-x2-blg-rate"') && idxHtml.includes('id="x2-blg-rate-month"') &&
   idxHtml.includes('id="x2-blg-rate-value"') && idxHtml.includes('id="btn-x2-blg-rate-save"') &&
   idxHtml.includes('id="x2-blg-rate-chips"'));
 check('HTML: KHÔNG còn ghi chú placeholder .x2-soon-note trong thẻ Bốc Luồng',
   !/<div class="planning-card x2-card-hidden" id="x2-bo-luong-card">[\s\S]{0,900}x2-soon-note/.test(idxHtml));
-check('HTML: thanh tồn + khối thống kê + bảng lịch sử có sẵn',
-  idxHtml.includes('id="x2-blg-stock-bar"') && idxHtml.includes('id="x2-blg-stats"') &&
-  idxHtml.includes('id="x2-blg-table-wrap"'));
+check('HTML: thanh tồn + lịch sử theo ngày có sẵn',
+  idxHtml.includes('id="x2-blg-stock-bar"') && idxHtml.includes('id="x2-blg-calendar"'));
 
 // ĐỊNH MỨC (21/10/2026): ĐƠN VỊ MỚI = SỐ XE/GIỜ
 document.getElementById('x2-blg-rate-month').value = '2026-09';
@@ -200,8 +214,20 @@ check('LƯU: form reset về ghi mới', state.x2BoluongEditId === null);
 check('LỌC: lô còn 600 kg → VẪN hiện + nhãn "còn 600 / 1.000 kg"',
   sel.innerHTML.includes('Luồng cây xô') && sel.innerHTML.includes('còn 600 / 1.000 kg'));
 
-// ─── F. THẺ NGÀY: NGƯỜI · GIỜ · CÔNG SUẤT · HIỆU SUẤT ────────────
-const day = document.getElementById('x2-blg-day-cards').innerHTML;
+// ─── F. LỊCH THÁNG + POPUP CHI TIẾT NGÀY ─────────────────────────
+const calHtml = document.getElementById('x2-blg-calendar').innerHTML;
+check('LỊCH: tháng mặc định theo bản ghi mới nhất = Tháng 9/2026',
+  document.getElementById('x2-blg-month-label').textContent === 'Tháng 9/2026');
+check('LỊCH: ô ngày 2026-09-10 có data-x2-blg-day + hiệu suất + tóm tắt',
+  calHtml.includes('data-x2-blg-day="2026-09-10"') && calHtml.includes('x2-blg-cal-eff'));
+check('LỊCH: đếm "1 lượt · 1 ngày"',
+  document.getElementById('x2-blg-table-count').textContent === '1 lượt · 1 ngày');
+check('LỊCH: bấm ngày có dữ liệu → mở popup chi tiết',
+  x2.openX2BoluongDayModal('2026-09-10') === true &&
+  document.getElementById('modal-x2-blg-day').classList.contains('show'));
+check('POPUP NGÀY: tiêu đề "Chi tiết ngày 10/09/2026"',
+  document.getElementById('x2-blg-day-title').textContent === 'Chi tiết ngày 10/09/2026');
+const day = document.getElementById('x2-blg-day-body').innerHTML;
 check('THẺ NGÀY: có ngày 10/09/26 + người bốc chính + "+1 người khác"',
   day.includes('10/09/26') && day.includes('Nguyễn Văn A') && day.includes('+1 người khác'));
 check('THẺ NGÀY: giờ bốc badge "9h HC" / "0h TC"', day.includes('9h HC') && day.includes('0h TC'));
@@ -212,19 +238,24 @@ check('THẺ NGÀY: HIỆU SUẤT dùng công suất và định mức cùng đ�
 check('THẺ NGÀY: tooltip vẫn ghi tương đương kg/h cũ ("44,44 kg/h")', day.includes('44,44 kg/h'));
 check('THẺ NGÀY: có ô nhập GIỜ SỰ CỐ (data-x2-incident=boluong)',
   day.includes('data-x2-incident="boluong"'));
-check('BẢNG: đếm "1 lượt đã bốc luồng"',
-  document.getElementById('x2-blg-table-count').textContent === '1 lượt đã bốc luồng');
-check('THỐNG KÊ: khối stats có "Lượt bốc luồng" + "Tồn chờ bốc (kg)"',
-  document.getElementById('x2-blg-stats').innerHTML.includes('Lượt bốc luồng') &&
-  document.getElementById('x2-blg-stats').innerHTML.includes('Tồn chờ bốc (kg)'));
-// Bố trí bị xóa → bảng dùng SNAPSHOT đã lưu
+check('POPUP NGÀY: có nút Sửa + Xóa (data attribute cũ)',
+  day.includes('data-x2-blg-edit="') && day.includes('data-x2-blg-delete="'));
+// Bố trí bị xóa → popup dùng SNAPSHOT đã lưu
 const hrBackup = state.hrAssignments;
 state.hrAssignments = [];
 x2.renderXuong2BoluongTable();
 check('THẺ NGÀY (SNAPSHOT): mất bố trí vẫn hiện người bốc đã lưu',
-  document.getElementById('x2-blg-day-cards').innerHTML.includes('Nguyễn Văn A'));
+  document.getElementById('x2-blg-day-body').innerHTML.includes('Nguyễn Văn A'));
 state.hrAssignments = hrBackup;
 x2.renderXuong2BoluongTable();
+// Bấm Sửa trong popup → tự đóng popup + đổ dữ liệu vào form
+x2.openX2BoluongDayModal('2026-09-10');
+x2.editXuong2Boluong(rec.id);
+check('POPUP NGÀY: bấm Sửa → tự đóng popup + vào chế độ sửa',
+  !document.getElementById('modal-x2-blg-day').classList.contains('show') &&
+  state.x2BoluongEditId === rec.id);
+x2.resetXuong2BoluongForm();
+x2.closeX2BoluongDayModal();
 
 // ─── G. BỐC HẾT KHỐI LƯỢNG → LÔ TỰ ẨN ───────────────────────────
 document.getElementById('x2-blg-material').value = 'mat-a';
@@ -298,11 +329,20 @@ check('HẾT LÔ: thanh tồn + mini card = "Hết tồn"',
   document.getElementById('x2-blg-stock-bar').innerHTML.includes('Hết tồn') &&
   document.getElementById('x2-mini-count-bo-luong').textContent === 'Hết tồn');
 
-// ─── K. THU GỌN BẢNG + POPUP ĐỊNH MỨC MỞ/ĐÓNG ───────────────────
-x2.toggleX2BoluongTable();
-check('BẢNG: thu gọn hoạt động (x2-cut-collapsed)', document.getElementById('x2-blg-table-wrap').classList.contains('x2-cut-collapsed'));
-x2.toggleX2BoluongTable();
-check('BẢNG: mở rộng lại', !document.getElementById('x2-blg-table-wrap').classList.contains('x2-cut-collapsed'));
+// ─── K. CHUYỂN THÁNG LỊCH + POPUP ĐỊNH MỨC MỞ/ĐÓNG ─────────────
+const beforeMonth = document.getElementById('x2-blg-month-label').textContent;
+x2.shiftX2BoluongMonth(-1);
+check('LỊCH: chuyển tháng trước → nhãn đổi (Tháng 8/2026) + thông báo rỗng',
+  document.getElementById('x2-blg-month-label').textContent === 'Tháng 8/2026' &&
+  document.getElementById('x2-blg-calendar').innerHTML.includes('x2-blg-cal-empty'));
+check('LỊCH: số đếm theo tháng đang xem (tháng 8 rỗng → "0 lượt · 0 ngày")',
+  document.getElementById('x2-blg-table-count').textContent === '0 lượt · 0 ngày');
+x2.shiftX2BoluongMonth(1);
+check('LỊCH: quay lại tháng sau → về Tháng 9/2026 + có lại ô ngày',
+  document.getElementById('x2-blg-month-label').textContent === beforeMonth &&
+  document.getElementById('x2-blg-calendar').innerHTML.includes('data-x2-blg-day="2026-09-10"'));
+check('LỊCH: số đếm quay lại theo tháng 9 (3 lượt · 2 ngày)',
+  document.getElementById('x2-blg-table-count').textContent === '3 lượt · 2 ngày');
 check('POPUP ĐM: mở/đóng popup định mức của thẻ Bốc Luồng',
   x2.openX2RatePopup('modal-x2-blg-rate') === true &&
   document.getElementById('modal-x2-blg-rate').classList.contains('show') &&
@@ -329,13 +369,23 @@ check('NỐI (cloud): snapshot + core + merge + persistAllLocal',
 check('NỐI (history): 2 vùng dữ liệu tab kanban',
   jsHist.includes('xuong2BoluongRecords') && jsHist.includes('x2BoluongRates'));
 check('NỐI (main): nạp lúc boot', jsMain.includes('loadXuong2Boluong()') && jsMain.includes('loadX2BoluongRates()'));
-check('NỐI (events): wire submit + hủy + thu gọn + lưu định mức + sửa/xóa ủy quyền',
+check('NỐI (events): wire submit + hủy + chuyển tháng + đóng popup + lưu định mức + mở/sửa/xóa ủy quyền',
   jsEvents.includes("safeOn('x2-blg-form', 'submit'") &&
   jsEvents.includes("safeOn('btn-cancel-x2-blg'") &&
-  jsEvents.includes("safeOn('btn-toggle-x2blg-table'") &&
+  jsEvents.includes("safeOn('btn-x2-blg-month-prev'") &&
+  jsEvents.includes("safeOn('btn-x2-blg-month-next'") &&
+  jsEvents.includes("safeOn('btn-close-x2-blg-day'") &&
   jsEvents.includes("safeOn('btn-x2-blg-rate-save'") &&
+  jsEvents.includes("closest('[data-x2-blg-day]')") &&
   jsEvents.includes("closest('[data-x2-blg-edit]')") &&
   jsEvents.includes("closest('[data-x2-blg-delete]')"));
+check('ESC: popup ngày chặn nổi sự kiện (stopPropagation) để không đóng thẻ Xưởng 2',
+  /blgDayModal\.addEventListener\('keydown'[\s\S]{0,400}e\.stopPropagation\(\)/.test(jsEvents));
+const jsBoluong = rd('xuong2/boluong.js');
+check('FOCUS: popup ngày lưu/khôi phục focus + bảo toàn ô sự cố khi re-render',
+  jsBoluong.includes('x2BoluongDayModalReturnFocus') &&
+  jsBoluong.includes('captureX2BoluongDayModalFocus') &&
+  jsBoluong.includes('restoreX2BoluongDayModalFocus'));
 check('NỐI (capacity): dòng công đoạn boluong + khóa giờ sự cố + sparkline',
   jsCap.includes("id: 'boluong'") && jsCap.includes("boluong: 'boluong'") &&
   jsCap.includes('x2-mini-spark-bo-luong'));

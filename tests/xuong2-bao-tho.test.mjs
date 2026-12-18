@@ -6,6 +6,7 @@
 // (tự động từ công đoạn Chọn Nan Thô) · Thể tích quy đổi), lưu / sửa / xóa.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-bo-ong.test.mjs) ─────────────
 function makeEl(id) {
@@ -463,7 +464,7 @@ state.xuong2BaoThoRecords = state.xuong2BaoThoRecords.filter(record => record.id
 // ─── O. POPUP ĐỊNH MỨC + GIỜ SỰ CỐ + DROPDOWN NỔI (02/10/2026) ───
 const rd = f => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
 const jsUtils = rd('utils.js');
-const jsX2 = rd('xuong2.js');
+const jsX2 = readXuong2Source();
 const jsState = rd('state.js');
 const jsStorage = rd('storage.js');
 const jsCloud = rd('cloud.js');

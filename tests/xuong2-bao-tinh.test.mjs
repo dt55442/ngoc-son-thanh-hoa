@@ -10,6 +10,7 @@
 // thẻ ngày (hiệu suất CHUNG cả 3 nhánh), lưu/sửa/xóa + tombstone, đồng bộ.
 'use strict';
 import fs from 'node:fs';
+import { readXuong2Source } from './helpers/xuong2-source.mjs';
 
 // ─── Stubs môi trường (giống xuong2-chon-nan-tho.test.mjs) ───────
 function makeEl(id) {
@@ -850,7 +851,7 @@ check('CẤU TRÚC (index.html): popup Định mức GỘP 1 CỘT "Bào tinh (t
   /<th>Bào tinh \(thanh\/h\)<\/th>/.test(idxHtml) &&
   !/<th>Bào tinh hạ cấp \(thanh\/h\)<\/th>/.test(idxHtml) &&
   !/<th>Bào thanh \(thanh\/h\)<\/th>/.test(idxHtml) &&
-  fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8').includes('x2-day-kind-detail'));
+  readXuong2Source().includes('x2-day-kind-detail'));
 const cssHtml = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 check('CẤU TRÚC (styles.css): khối THẺ BÀO TINH FORM GỌN (thẻ 2 dòng · bảng tổng hợp · ô k.thước hẹp · dòng chi tiết nhánh)',
   cssHtml.includes('THẺ BÀO TINH — FORM GỌN') && cssHtml.includes('.x2-btinh-card .al-card-sub') &&
@@ -894,7 +895,7 @@ check('CẤU TRÚC (js): nối storage/cloud/history/main',
   jsHistory.includes('xuong2BaoTinhRecords') && jsMain.includes('loadXuong2BaoTinh'));
 // CỠ ĐẦU RA "Bào thanh" — key riêng phải nối đủ state/storage/cloud/history/main/events
 const jsState = fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8');
-const jsX2 = fs.readFileSync(new URL('../js/xuong2.js', import.meta.url), 'utf8');
+const jsX2 = readXuong2Source();
 check('CẤU TRÚC (key mới): state.js có STORAGE_KEY_X2_BAO_THANH_OUT_SIZES + state.x2BaoThanhOutSizes',
   jsState.includes("'bamboo_tracker_x2_bao_thanh_out_sizes_v1'") &&
   jsState.includes('x2BaoThanhOutSizes: []'));

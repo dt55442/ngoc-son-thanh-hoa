@@ -184,8 +184,9 @@ function check(name, cond) {
     /Object\.assign\(\{\}, snap, \{ __dh: dh \}\)/.test(src));
   check('D2: định dạng GZIP có __dh', /__fmt: 'gzip', payload: b64, __dh: dh/.test(src));
   check('D3: định dạng SHARD (mục lục) có __dh', /__fmt: fmt, shards: parts\.length, epoch, __dh: dh/.test(src));
-  check('D4: cổng THOÁT NHANH trong handleRemoteSnapshot (so __dh với băm cục bộ)',
-    /sameHashes\(meta\.__dh, localHashesNow\(true\)\)/.test(src));
+  check('D4: cổng THOÁT NHANH trong handleRemoteSnapshot (so __dh với băm cục bộ có cache)',
+    /sameHashes\(meta\.__dh, localHashesNow\(false\)\)/.test(src) &&
+    /function markLocalHashesDirty\(\)/.test(src));
   check('D5: thoát nhanh KHÔNG áp dụng cho lần nạp đầu', /const firstLoad = !fbDidLoadRemote/.test(src));
   check('D6: firePushSync vô hiệu cache băm cục bộ khi có thay đổi',
     /fbLocalHashes = null; \/\/ có thay đổi cục bộ/.test(src));
@@ -232,7 +233,7 @@ function check(name, cond) {
   const fakeDb = { collection: (name) => makeColl(name) };
   global.__BAMBOO_FIREBASE_READY__ = true;
   global.FIREBASE_CONFIG = { ownerEmail: 'dt55442@gmail.com', projectId: 'test-delta' };
-  global.firebase = { apps: [], initializeApp(){}, firestore: () => fakeDb, auth: () => ({ onAuthStateChanged(){}, currentUser: null, signOut(){ return Promise.resolve(); } }) };
+  global.firebase = { apps: [], initializeApp(){}, firestore: () => fakeDb, auth: () => ({ onAuthStateChanged(cb){ if (typeof cb === 'function') cb(null); }, currentUser: null, signOut(){ return Promise.resolve(); } }) };
   const initPromise = cloud.initFirebase();
   check('E0: Firebase (fake) đã bật → chế độ online', cloud.isFirebaseOnline() === true);
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -304,6 +305,7 @@ function check(name, cond) {
   {
     const savedPressRecords = state.pressRecords;
     state.pressRecords = [{ id: 'P-local-only', qty: 99 }];
+    cloud.markLocalHashesDirty(); // mô phỏng renderAll() sau khi ghi dữ liệu cục bộ
     const readsBeforeDuplicateSnapshots = domainReadCount;
     const changedSnapshot = {
       exists: true,
@@ -315,6 +317,7 @@ function check(name, cond) {
     check('E4c: snapshot cache/server trùng nhau chỉ đọc domain docs một lần',
       domainReadCount - readsBeforeDuplicateSnapshots === 1);
     state.pressRecords = savedPressRecords;
+    cloud.markLocalHashesDirty();
   }
 
   const c3 = setCount;

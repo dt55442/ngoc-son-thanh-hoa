@@ -1,6 +1,7 @@
-// tests/hr-dock.test.mjs — DOCK 3 CẤP TAB NHÂN SỰ (19/10/2026)
-// Cấp 1: nút HOME nổi giữa dưới → Cấp 2: 4 nhóm (Hồ sơ · Ngày công ·
-// Thống kê · Tuyển dụng) → Cấp 3: dải thẻ của nhóm (mở pop-up chi tiết).
+// tests/hr-dock.test.mjs — DOCK NGANG GIỮA DƯỚI TAB NHÂN SỰ (Đợt 3, 18/12/2026)
+// Cấp 1: nút HOME ở giữa dưới (bottom-mid) mở dock → 4 nhóm dàn NGANG thành
+// thanh phía trên Home (Hồ sơ & Vị trí · Chấm công · Nghỉ & Tăng ca ·
+// Lương) → panel trượt LÊN trên thanh nhóm liệt kê các bảng/chức năng con.
 // Bảng bố trí vị trí là nội dung MẶC ĐỊNH của tab.
 'use strict';
 import fs from 'node:fs';
@@ -112,14 +113,14 @@ check('A4b. đóng -> data-level = "0" + aria-expanded = "false"',
   document.getElementById('hr-dock').getAttribute('data-level') === '0'
   && document.getElementById('hr-dock-home').getAttribute('aria-expanded') === 'false');
 
-check('A5. mở nhóm hợp lệ -> CẤP 3 đúng nhóm', hr.hrDockOpenGroup('ngaycong') === true
-  && hr.hrDockState().level === 2 && hr.hrDockState().group === 'ngaycong');
-check('A6. cấp 3: panel HIỆN, khối nhóm ẨN',
+check('A5. mở nhóm hợp lệ -> CẤP 2 đúng nhóm', hr.hrDockOpenGroup('chamcong') === true
+  && hr.hrDockState().level === 2 && hr.hrDockState().group === 'chamcong');
+check('A6. cấp 2: panel HIỆN, khối nhóm ẨN',
   document.getElementById('hr-dock-panel').hidden === false
   && document.getElementById('hr-dock-groups').hidden === true);
-check('A7. tiêu đề panel = tên nhóm', document.getElementById('hr-dock-title').textContent === 'Ngày công');
+check('A7. tiêu đề panel = tên nhóm', document.getElementById('hr-dock-title').textContent === 'Chấm công');
 check('A8. nhóm KHÔNG hợp lệ -> false + giữ nguyên trạng thái',
-  hr.hrDockOpenGroup('khong-co') === false && hr.hrDockState().group === 'ngaycong');
+  hr.hrDockOpenGroup('khong-co') === false && hr.hrDockState().group === 'chamcong');
 hr.hrDockBack();
 check('A9. hrDockBack quay lại CẤP 2', hr.hrDockState().level === 1 && hr.hrDockState().group === '');
 hr.hrDockClose();
@@ -132,8 +133,8 @@ check('B1. renderHrView chạy không lỗi khi có dock', !threw);
 if (threw) console.log('   lỗi:', errMsg);
 check('B2. vẫn cập nhật count thẻ Nhân Viên', document.getElementById('hr-mini-count-emp').textContent === '2/3 NV');
 check('B3. badge Hồ sơ = số NV đang làm', document.getElementById('hr-dock-badge-hoso').textContent === '2 NV');
-check('B4. badge Ngày công = số đơn chờ duyệt', document.getElementById('hr-dock-badge-ngaycong').textContent === '1 chờ');
-check('B5. badge Tuyển dụng = số người còn thiếu', document.getElementById('hr-dock-badge-tuyendung').textContent === 'thiếu 2');
+check('B4. badge Nghỉ & Tăng ca = số đơn chờ duyệt', document.getElementById('hr-dock-badge-nghitangca').textContent === '1 chờ');
+check('B5. panel có badge chờ duyệt', document.getElementById('hr-dock-pending').textContent.includes('1 chờ duyệt'));
 check('B6. badge có class is-on khi có số', document.getElementById('hr-dock-badge-hoso').classList.contains('is-on'));
 check('B7. hrDockRender gọi lặp không lỗi',
   (() => { try { hr.hrDockRender(); hr.hrDockRender(); return true; } catch (e) { return false; } })());
@@ -142,15 +143,23 @@ check('B7. hrDockRender gọi lặp không lỗi',
 const idx = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const idxDock = idx.slice(idx.indexOf('id="hr-dock"'), idx.indexOf('id="hr-detail-overlay"'));
 
-check('C1. đủ id dock / Home / nhóm / panel / tiêu đề / nút',
+check('C1. đủ id dock / Home / nhóm / panel / tiêu đề / nút / badge',
   ['hr-dock', 'hr-dock-home', 'hr-dock-groups', 'hr-dock-panel', 'hr-dock-back', 'hr-dock-close',
-    'hr-dock-title', 'hr-dock-badge-hoso', 'hr-dock-badge-ngaycong', 'hr-dock-badge-thongke',
-    'hr-dock-badge-tuyendung'].every(id => idx.includes(`id="${id}"`)));
+    'hr-dock-title', 'hr-dock-pending', 'hr-dock-badge-hoso',
+    'hr-dock-badge-chamcong', 'hr-dock-badge-nghitangca',
+    'hr-dock-badge-luong'].every(id => idx.includes(`id="${id}"`))
+  && !idx.includes('hr-dock-badge-botri'));
+check('C1b. mặc định data-level="0": khối nhóm + panel ẩn (chỉ hiện nút Home)',
+  /id="hr-dock"[^>]*data-level="0"/.test(idx)
+  && /id="hr-dock-groups"[^>]*hidden/.test(idx)
+  && /id="hr-dock-panel"[^>]*hidden/.test(idx));
 const groupOrder = (idxDock.match(/data-hr-group="([a-z]+)"/g) || []).map(x => x.split('"')[1]);
-check('C2. đúng 4 nhóm + đúng thứ tự Hồ sơ → Ngày công → Thống kê → Tuyển dụng',
-  groupOrder.length === 4 && groupOrder.join(',') === 'hoso,ngaycong,thongke,tuyendung');
-check('C3. đúng 4 khối thẻ theo nhóm',
-  (idxDock.match(/data-hr-group-panel="/g) || []).length === 4);
+check('C2. đúng 4 nhóm (bỏ Tổng quan + Bố trí) + đúng thứ tự Hồ sơ & Vị trí → Chấm công → Nghỉ & Tăng ca → Lương',
+  groupOrder.length === 4 && groupOrder.join(',') === 'hoso,chamcong,nghitangca,luong');
+check('C3. đúng 4 khối thẻ theo nhóm (không còn khối tongquan/botri)',
+  (idxDock.match(/data-hr-group-panel="/g) || []).length === 4
+  && !idxDock.includes('data-hr-group-panel="botri"')
+  && !idxDock.includes('data-hr-group-panel="tongquan"'));
 
 const CARD_IDS = ['hr-emp-card', 'hr-pos-card', 'hr-att-card', 'hr-pay-card', 'hr-ci-card', 'hr-leave-card',
   'hr-ot-card', 'hr-stats-card', 'hr-att-stats-card', 'hr-worker-eval-card', 'hr-recruit-card', 'hr-posneed-card'];
@@ -160,23 +169,28 @@ check('C4. đủ 12 thẻ mini + đúng data-hr-card',
 
 claimOk:
 {
-  const a = idxDock.indexOf('data-hr-group-panel="hoso"');
-  const b = idxDock.indexOf('data-hr-group-panel="ngaycong"');
-  const c = idxDock.indexOf('data-hr-group-panel="thongke"');
-  const d = idxDock.indexOf('data-hr-group-panel="tuyendung"');
-  const e = idxDock.indexOf('id="hr-dock-home"');
+  const b = idxDock.indexOf('data-hr-group-panel="hoso"');
+  const d = idxDock.indexOf('data-hr-group-panel="chamcong"');
+  const e = idxDock.indexOf('data-hr-group-panel="nghitangca"');
+  const f = idxDock.indexOf('data-hr-group-panel="luong"');
+  const g = idxDock.indexOf('id="hr-dock-home"');
   const sec = (s, t) => idxDock.slice(s, t);
   check('C5. thẻ nằm ĐÚNG nhóm',
-    sec(a, b).includes('data-hr-card="hr-emp-card"') && sec(a, b).includes('data-hr-card="hr-pos-card"') && !sec(a, b).includes('data-hr-card="hr-att-card"')
-    && sec(b, c).includes('data-hr-card="hr-att-card"') && sec(b, c).includes('data-hr-card="hr-ci-card"')
-    && sec(b, c).includes('data-hr-card="hr-pay-card"')
-    && sec(b, c).includes('data-hr-card="hr-leave-card"') && sec(b, c).includes('data-hr-card="hr-ot-card"')
-    && sec(c, d).includes('data-hr-card="hr-stats-card"') && sec(c, d).includes('data-hr-card="hr-att-stats-card"')
-    && sec(d, e).includes('data-hr-card="hr-recruit-card"') && sec(d, e).includes('data-hr-card="hr-posneed-card"'));
+    sec(b, d).includes('data-hr-card="hr-emp-card"') && sec(b, d).includes('data-hr-card="hr-pos-card"')
+    && sec(b, d).includes('data-hr-card="hr-posneed-card"') && sec(b, d).includes('data-hr-card="hr-recruit-card"')
+    && sec(b, d).includes('data-hr-card="hr-worker-eval-card"') && !sec(b, d).includes('data-hr-card="hr-att-card"')
+    && sec(d, e).includes('data-hr-card="hr-att-card"') && sec(d, e).includes('data-hr-card="hr-ci-card"')
+    && sec(d, e).includes('data-hr-card="hr-att-stats-card"')
+    && sec(e, f).includes('data-hr-card="hr-leave-card"') && sec(e, f).includes('data-hr-card="hr-ot-card"')
+    && sec(e, f).includes('data-hr-card="hr-stats-card"')
+    && sec(f, g).includes('data-hr-card="hr-pay-card"'));
 }
 check('C6. #hr-cards-grid nằm TRONG #hr-dock-panel',
   idxDock.indexOf('id="hr-cards-grid"') > idxDock.indexOf('id="hr-dock-panel"')
   && idxDock.indexOf('id="hr-cards-grid"') < idxDock.indexOf('id="hr-dock-home"'));
+check('C6b. nút Home nằm SAU nhóm + panel trong #hr-dock (giữa dưới)',
+  idxDock.indexOf('id="hr-dock-home"') > idxDock.indexOf('id="hr-dock-groups"')
+  && idxDock.indexOf('id="hr-dock-home"') > idxDock.indexOf('id="hr-dock-panel"'));
 check('C7. Bảng bố trí vẫn là nội dung MẶC ĐỊNH (ngoài dock, không bị ẩn)',
   idx.indexOf('id="hr-board-card"') > 0 && idx.indexOf('id="hr-board-card"') < idx.indexOf('id="hr-dock"')
   && !/id="hr-board-card"[^>]*hr-card-hidden/.test(idx) && !/hr-card-hidden[^>]*id="hr-board-card"/.test(idx));
@@ -189,18 +203,34 @@ check('C9. thanh tiêu đề gọn có Mở Bảng + Xuất Excel + Lịch Sử'
 
 // ─── D. CSS ─────────────────────────────────────────────────────
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-check('D1. dock cố định giữa dưới, z-index 1200',
-  /\.hr-dock\s*\{[\s\S]{0,400}?position:\s*fixed;[\s\S]{0,160}?left:\s*50%;[\s\S]{0,160}?bottom:\s*20px;[\s\S]{0,160}?z-index:\s*1200;/.test(css));
+check('D1. dock neo GIỮA DƯỚI màn hình (left 50% + translateX -50%, không neo phải), z-index 11500 (trên mọi modal overlay, dưới header/rail)',
+  /\.hr-dock\s*\{[\s\S]{0,400}?position:\s*fixed;[\s\S]{0,200}?left:\s*50%;[\s\S]{0,200}?bottom:\s*16px;[\s\S]{0,200}?z-index:\s*11500;[\s\S]{0,200}?transform:\s*translateX\(-50%\);/.test(css)
+  && !/\.hr-dock\s*\{[\s\S]{0,400}?right:\s*14px;/.test(css)
+  && !/\.hr-dock\s*\{[\s\S]{0,300}?top:\s*50%;/.test(css));
+check('D1b. z-index: Home (11500) trên overlay (10000/10060) nhưng dưới header/rail (12000)',
+  /\.hr-dock\s*\{[\s\S]{0,400}?z-index:\s*11500;/.test(css)
+  && /\.app-header\s*\{[\s\S]{0,200}?z-index:\s*12000;/.test(css)
+  && /\.main-nav\s*\{[\s\S]{0,120}?z-index:\s*12000;/.test(css));
+check('D1c. vùng popup dưới header + trái rail (CSS variables) — overlay không phủ header/rail',
+  /\.modal-overlay,\s*\n\.hr-lcal-modal-overlay,[\s\S]{0,400}?top:\s*var\(--app-header-h\)\s*!important;[\s\S]{0,200}?right:\s*var\(--app-rail-w\);/.test(css));
+check('D1d. CSS ẩn nhóm/panel theo data-level (mặc định 0 chỉ còn nút Home)',
+  /\.hr-dock\[data-level="0"\]\s*\.hr-dock-groups,\s*\n\.hr-dock\[data-level="0"\]\s*\.hr-dock-panel/.test(css));
 check('D2. nút Home tròn + gradient xanh tre',
   /\.hr-dock-home\s*\{[\s\S]{0,400}?border-radius:\s*50%;/.test(css) && css.includes('linear-gradient(135deg, #2e7d32, #15803d)'));
-check('D3. khối nhóm nền kem + viền tre xanh',
-  /\.hr-dock-groups\s*\{[\s\S]{0,500}?border-top:\s*3px solid #a5cf95;/.test(css));
-check('D4. panel dải thẻ + thẻ khung tre mảnh 6px',
-  /\.hr-dock-panel\s*\{/.test(css) && /#hr-dock \.hr-mini-card\s*\{[\s\S]{0,300}?border-width:\s*6px;/.test(css));
+check('D3. thanh nhóm DÀN NGANG (flex row) + viền tre dưới 1px',
+  /\.hr-dock-groups\s*\{[\s\S]{0,600}?flex-direction:\s*row;[\s\S]{0,600}?border-bottom:\s*1px solid #a5cf95;/.test(css));
+check('D3b. nút Home nằm DƯỚI thanh nhóm (order 3, không margin-top auto)',
+  /\.hr-dock-home\s*\{\s*order:\s*3;\s*margin-top:\s*0;\s*\}/.test(css));
+check('D4. panel trượt LÊN trên thanh nhóm (relative, không absolute) + thẻ viền mảnh sạch',
+  /\.hr-dock-panel\s*\{[\s\S]{0,300}?position:\s*relative;/.test(css)
+  && !/\.hr-dock-panel\s*\{[\s\S]{0,300}?position:\s*absolute;/.test(css)
+  && /\.hr-dock-panel\s*\{[\s\S]{0,400}?border-top:\s*2px solid/.test(css)
+  && /#hr-dock \.hr-mini-card\s*\{[\s\S]{0,400}?border-left:\s*4px solid/.test(css)
+  && !/border-image:\s*var\(--khung-tre-svg\)/.test(css));
 check('D5. tab Nhân Sự có padding-bottom chừa chỗ cho dock',
   /#hr-view\s*\{\s*padding-bottom:\s*128px;\s*\}/.test(css));
-check('D6. điện thoại: dock nằm TRÊN thanh nav',
-  /@media \(max-width: 959\.98px\)\s*\{[\s\S]{0,400}?bottom:\s*calc\(72px \+ env\(safe-area-inset-bottom\)\)/.test(css));
+check('D6. điện thoại: vẫn neo GIỮA, dàn ngang, nằm trên thanh nav dưới',
+  /@media \(max-width: 959\.98px\)\s*\{[\s\S]{0,400}?\.hr-dock\s*\{\s*left:\s*50%;\s*bottom:\s*calc\(72px \+ env\(safe-area-inset-bottom, 0px\)\);/.test(css));
 check('D7. tôn trọng giảm hiệu ứng',
   css.includes('body[data-fx="low"] .hr-dock-ping') && css.includes('@media (prefers-reduced-motion: reduce)'));
 
@@ -216,6 +246,8 @@ check('E2. events có Esc đóng dock (ưu tiên đóng pop-up chi tiết)',
   /hrDockState\(\)\.level === 0[\s\S]{0,400}?hrDockClose\(\)/.test(evSrc));
 check('E3. rời tab Nhân Sự tự đóng dock (main.js)',
   mainSrc.includes('hrDockClose') && /closeViewScopedModals[\s\S]{0,900}?hrDockClose/.test(mainSrc));
+check('E3b. chọn thẻ chức năng (data-hr-card) → tự đóng dock về Home rồi mới mở thẻ',
+  /\.hr-mini-card'\)\.forEach[\s\S]{0,300}?hrDockClose\(\);[\s\S]{0,120}?hrOpenCard\(/.test(evSrc));
 check('E4. sw.js cache hợp lệ và khớp APP_VERSION', (() => {
   const s = (swSrc.match(/CACHE_NAME = 'nha-may-ngoc-son-(v\d+)'/) || [])[1];
   const a = (fs.readFileSync(new URL('../js/state.js', import.meta.url), 'utf8').match(/APP_VERSION = '(v\d+)'/) || [])[1];

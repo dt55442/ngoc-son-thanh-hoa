@@ -4,12 +4,12 @@
  * Chiến lược: Cache First - cập nhật nền (stale-while-revalidate)
  */
 
-const CACHE_NAME = 'nha-may-ngoc-son-b12d820bad8';
+const CACHE_NAME = 'nha-may-ngoc-son-be900e6e77d';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles-e39e82056a.css',
-  './assets/main-M5FXQW5I.js',
+  './styles-46a8526305.css',
+  './assets/main-HEFM7J5I.js',
   './manifest.json',
   './firebase-config.js',
   './vendor/chart.umd.js',

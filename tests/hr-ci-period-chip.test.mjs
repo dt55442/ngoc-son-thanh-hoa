@@ -282,7 +282,7 @@ check('E14. Lọc chíp không có kết quả → thông báo đúng nhóm',
 
 // ═══════════════ F. CẤU TRÚC + ĐIỀU HƯỚNG NGƯỢC ═══════════════
 const idxHtml = read('../index.html');
-const hrSrc = read('../js/hr.js');
+const hrSrc = read('../js/hr.js') + '\n' + read('../js/hr-ci.js');
 const evSrc = read('../js/events.js');
 const cssSrc = read('../styles.css');
 const swSrc = read('../sw.js');

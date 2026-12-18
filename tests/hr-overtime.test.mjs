@@ -308,12 +308,12 @@ const proposalManualEnd = hr.overtimeAssignmentProposal(otManualEnd);
 check('OT: giờ kết thúc thủ công bằng giờ kết thúc TC là update',
   proposalManualEnd.type === 'update');
 const applyManualEnd = hr.applyOvertimeAssignmentSync(otManualEnd);
-check('OT: áp dụng TC với end đã bằng 19 và giữ end, lưu ownership',
+check('OT: áp dụng TC với end đã bằng 19 không đổi giờ thì không chiếm owner',
   applyManualEnd.ok && manualEndAtOtEnd.end === '19:00'
-  && manualEndAtOtEnd.endSource === 'overtime'
-  && manualEndAtOtEnd.overtimeId === 'ot-manual-end'
-  && manualEndAtOtEnd.overtimeEndOriginal === '19:00'
-  && manualEndAtOtEnd.overtimeEndSourceOriginal === 'manual');
+  && manualEndAtOtEnd.endSource === 'manual'
+  && !manualEndAtOtEnd.overtimeId
+  && manualEndAtOtEnd.overtimeEndOriginal === undefined
+  && manualEndAtOtEnd.overtimeEndSourceOriginal === undefined);
 
 const manualEndMismatch = {
   id: 'a-manual-mismatch', date: '2024-07-06', department: 'Xưởng 1', positionId: 'px1',
@@ -349,14 +349,15 @@ const machineEndMismatch = {
 state.hrAssignments = [machineEndMismatch];
 const otMachineMismatch = { id: 'ot-machine-mismatch', employeeId: 'empA', date: '2024-07-08', start: '17:00', end: '19:00', status: 'approved' };
 const proposalMachineMismatch = hr.overtimeAssignmentProposal(otMachineMismatch);
-check('OT: end máy 18 không khớp 17–19 thì conflict',
-  proposalMachineMismatch.type === 'conflict');
+// Yêu cầu mới: chưa có owner thì cho phép update kể cả endSource='machine'.
+check('OT: end máy 18 chưa có owner thì update (không conflict)',
+  proposalMachineMismatch.type === 'update');
 const applyMachineMismatch = hr.applyOvertimeAssignmentSync(otMachineMismatch);
-check('OT: conflict end máy không được apply',
-  !applyMachineMismatch.ok && applyMachineMismatch.reason === 'conflict'
-  && machineEndMismatch.end === '18:00'
-  && machineEndMismatch.endSource === 'machine'
-  && !machineEndMismatch.overtimeId);
+check('OT: end máy được apply thành 19 và nhận owner',
+  applyMachineMismatch.ok
+  && machineEndMismatch.end === '19:00'
+  && machineEndMismatch.endSource === 'overtime'
+  && machineEndMismatch.overtimeId === 'ot-machine-mismatch');
 
 state.hrPositions = [
   { id: 'px1', name: 'Ép ván', department: 'Xưởng 1', note: '' },
@@ -374,8 +375,10 @@ const otPositionName = { id: 'ot-position-name', employeeId: 'empA', date: '2024
 check('OT: khi không có positionId thì khớp tên vị trí',
   hr.overtimeAssignmentProposal(otPositionName).assignmentId === 'a-pos-px1');
 const otPositionMissing = { id: 'ot-position-missing', employeeId: 'empA', date: '2024-07-09', start: '17:00', end: '19:00', status: 'approved', overtimePositionId: 'px-missing', overtimePositionName: 'Vị trí không tồn tại' };
-check('OT: vị trí tăng ca không khớp phân công thì trả none, không đổi dòng cuối',
-  hr.overtimeAssignmentProposal(otPositionMissing).type === 'none');
+const proposalPositionMissing = hr.overtimeAssignmentProposal(otPositionMissing);
+check('OT: vị trí tăng ca không khớp nhưng có phân công trong ngày thì fallback update dòng cuối',
+  proposalPositionMissing.type === 'update'
+  && proposalPositionMissing.assignmentId === 'a-pos-px2-last');
 
 state.hrAssignments = [{
   id: 'a-restore', date: '2024-07-03', employeeId: 'empA', start: '07:00', end: '19:30',
@@ -776,7 +779,8 @@ check('OT: bảng render có cột nhật ký badge và menu thao tác',
 // ─── I. THẺ NHÓM NGÀY/BỘ PHẬN + DUYỆT/TỪ CHỐI HÀNG LOẠT ─────────
 const overtimeCardHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const overtimeCardCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-const overtimeCardHrJs = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8');
+const overtimeCardHrJs = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8')
+  + '\n' + fs.readFileSync(new URL('../js/hr-overtime.js', import.meta.url), 'utf8');
 const overtimeCardMainJs = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 const overtimeHostMarkup = '<div id="hr-ot-group-view" class="hr-overtime-group-view"></div>';
 const overtimePositionCardStart = overtimeCardHtml.indexOf('id="hr-pos-card"');
@@ -963,7 +967,8 @@ state.hrAssignments = [{
   employeeId: 'empA',
   start: '07:00',
   end: '18:00',
-  endSource: 'machine'
+  endSource: 'machine',
+  overtimeId: 'ot-bulk-other'
 }];
 state.hrOvertimes = [{
   id: 'ot-bulk-conflict',
@@ -981,7 +986,7 @@ const bulkConflictToast = document.getElementById('toast-container').children.at
 check('OT: bulk conflict giữ nguyên phân công, duyệt đơn và trả warning count',
   state.hrAssignments[0].end === '18:00'
   && state.hrAssignments[0].endSource === 'machine'
-  && !state.hrAssignments[0].overtimeId
+  && state.hrAssignments[0].overtimeId === 'ot-bulk-other'
   && state.hrOvertimes[0].status === 'approved'
   && bulkConflictResult.conflictCount === 1
   && bulkConflictResult.assignmentAppliedCount === 0
@@ -1254,11 +1259,13 @@ check('OT HARD: export và app map có hàm hard-delete/bulk',
   && typeof hr.bulkDeleteOvertimes === 'function'
   && overtimeMain.includes('hrDeleteOvertimeRecord: deleteOvertimeRecord')
   && overtimeMain.includes('hrBulkDeleteOvertimes: bulkDeleteOvertimes'));
+const overtimeAllHrJs = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8')
+  + '\n' + fs.readFileSync(new URL('../js/hr-overtime.js', import.meta.url), 'utf8');
 check('OT HARD: card/full table có nút xóa lịch sử',
-  fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8').includes('Xóa lịch sử hàng loạt')
-  && fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8').includes('Xóa khỏi lịch sử'));
+  overtimeAllHrJs.includes('Xóa lịch sử hàng loạt')
+  && overtimeAllHrJs.includes('Xóa khỏi lịch sử'));
 
-const overtimeComboboxHrJs = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8');
+const overtimeComboboxHrJs = overtimeAllHrJs;
 const overtimeComboboxEventsJs = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
 const overtimeSuggestionRenderSection = overtimeComboboxHrJs.match(/function renderOvertimeEmployeeSuggestions\(\) \{[\s\S]*?\r?\n  \}\r?\n\r?\n  function hideOvertimeEmployeeSuggestions/)?.[0] || '';
 const overtimeSuggestionPickSection = overtimeComboboxHrJs.match(/function pickOvertimeEmployee\(id\) \{[\s\S]*?\r?\n  \}\r?\n\r?\n  function handleOvertimeEmployeeKeydown/)?.[0] || '';
@@ -1377,6 +1384,276 @@ check('OT: bù vị trí tăng ca tháng 12/2026 tạo đúng 1 dòng và idempo
   && state.hrAssignments[0].overtimeId === 'ot-dec-1'
   && state.hrAssignments[0].positionId === 'px2'
   && state.hrAssignments[0].date === '2026-12-15');
+
+// ─── M. CHỐNG TRÙNG PHÂN CÔNG + TỰ NHẬN GIỜ KẾT THÚC ────────────
+state.hrPositions = [
+  { id: 'px1', name: 'Ép ván', department: 'Xưởng 1', note: '' },
+  { id: 'px2', name: 'Bào ván', department: 'Xưởng 1', note: '' }
+];
+state.hrShifts = [{
+  id: 'Xưởng 1', type: 'hanhchinh', effectiveFrom: '2000-01-01',
+  shifts: [{ name: 'Hành chính', start: '07:00', end: '17:00' }]
+}];
+
+// 1. Gọi applyOvertimeAssignmentSync lặp lại nhiều lần không tạo thêm dòng
+state.hrAssignments = [{
+  id: 'a-dedupe-base', date: '2024-10-01', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
+}];
+const otRepeatCreate = {
+  id: 'ot-repeat-create', employeeId: 'empA', date: '2024-10-01',
+  start: '17:00', end: '19:00', status: 'approved',
+  overtimePositionId: 'px2', overtimePositionName: 'Bào ván'
+};
+const repeat1 = hr.applyOvertimeAssignmentSync(otRepeatCreate);
+const repeat2 = hr.applyOvertimeAssignmentSync(otRepeatCreate);
+const repeat3 = hr.applyOvertimeAssignmentSync(otRepeatCreate);
+check('OT: áp dụng lặp 3 lần cùng đơn không tạo thêm dòng phân công',
+  repeat1.ok && repeat2.ok && repeat3.ok
+  && state.hrAssignments.filter(a => a.overtimeId === 'ot-repeat-create').length === 1
+  && state.hrAssignments.length === 2);
+
+// 2. Dữ liệu cũ có nhiều dòng trùng cùng overtimeId → dedupe còn 1 dòng + tombstone
+state.hrAssignments = [
+  { id: 'a-dup-old', date: '2024-10-02', department: 'Xưởng 1', positionId: 'px2', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-dup', overtimeCreated: true, updatedAt: '2024-10-02T10:00:00.000Z' },
+  { id: 'a-dup-new', date: '2024-10-02', department: 'Xưởng 1', positionId: 'px2', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-dup', overtimeCreated: true, updatedAt: '2024-10-02T12:00:00.000Z' },
+  { id: 'a-dup-mid', date: '2024-10-02', department: 'Xưởng 1', positionId: 'px2', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-dup', overtimeCreated: true, updatedAt: '2024-10-02T11:00:00.000Z' },
+  { id: 'a-other-ot', date: '2024-10-02', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual', overtimeId: 'ot-other' },
+  { id: 'a-plain', date: '2024-10-02', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual' }
+];
+const dedupedCount = hr.hrDedupeOvertimeAssignments();
+const dedupedAgain = hr.hrDedupeOvertimeAssignments();
+check('OT: dedupe giữ dòng mới nhất, xóa dòng thừa + tombstone, idempotent',
+  dedupedCount === 2 && dedupedAgain === 0
+  && state.hrAssignments.some(a => a.id === 'a-dup-new')
+  && !state.hrAssignments.some(a => a.id === 'a-dup-old' || a.id === 'a-dup-mid')
+  && state.hrAssignments.some(a => a.id === 'a-other-ot')
+  && state.hrAssignments.some(a => a.id === 'a-plain')
+  && !!(state.deletedIds && state.deletedIds.hrAssignments
+    && state.deletedIds.hrAssignments['a-dup-old'] && state.deletedIds.hrAssignments['a-dup-mid']));
+
+// 3. endSource='machine' chưa có owner → update + apply cập nhật end/endSource
+state.hrAssignments = [{
+  id: 'a-machine-ownerless', date: '2024-10-03', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '18:00', endSource: 'machine'
+}];
+const otMachineOwnerless = { id: 'ot-machine-ownerless', employeeId: 'empA', date: '2024-10-03', start: '17:00', end: '19:00', status: 'approved' };
+const machineProposal = hr.overtimeAssignmentProposal(otMachineOwnerless);
+const machineApplied = hr.applyOvertimeAssignmentSync(otMachineOwnerless);
+check('OT: machine không owner trả update và apply đổi end + endSource=overtime',
+  machineProposal.type === 'update'
+  && machineApplied.ok
+  && state.hrAssignments[0].end === '19:00'
+  && state.hrAssignments[0].endSource === 'overtime'
+  && state.hrAssignments[0].overtimeId === 'ot-machine-ownerless');
+
+// 4. Assignment đã thuộc overtimeId khác → vẫn conflict
+state.hrAssignments = [{
+  id: 'a-owned-other', date: '2024-10-04', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '18:00', endSource: 'overtime', overtimeId: 'ot-owner-1'
+}];
+const otOtherOwner = { id: 'ot-owner-2', employeeId: 'empA', date: '2024-10-04', start: '17:00', end: '20:00', status: 'approved' };
+const otherOwnerProposal = hr.overtimeAssignmentProposal(otOtherOwner);
+const otherOwnerApplied = hr.applyOvertimeAssignmentSync(otOtherOwner);
+check('OT: assignment thuộc overtimeId khác vẫn conflict, không ghi đè',
+  otherOwnerProposal.type === 'conflict'
+  && !otherOwnerApplied.ok && otherOwnerApplied.reason === 'conflict'
+  && state.hrAssignments[0].overtimeId === 'ot-owner-1'
+  && state.hrAssignments[0].end === '18:00');
+
+// 5. Không khớp vị trí / create thất bại nhưng có assignment trong ngày → fallback update
+state.hrAssignments = [{
+  id: 'a-fallback-last', date: '2024-10-05', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
+}];
+const otFallback = {
+  id: 'ot-fallback', employeeId: 'empA', date: '2024-10-05',
+  start: '17:00', end: '19:00', status: 'approved',
+  overtimePositionId: 'px-missing', overtimePositionName: 'Không tồn tại'
+};
+const fallbackProposal = hr.overtimeAssignmentProposal(otFallback);
+const fallbackApplied = hr.applyOvertimeAssignmentSync(otFallback);
+check('OT: không khớp vị trí nhưng có phân công trong ngày → fallback update dòng cuối',
+  fallbackProposal.type === 'update'
+  && fallbackProposal.assignmentId === 'a-fallback-last'
+  && fallbackApplied.ok
+  && state.hrAssignments[0].end === '19:00'
+  && state.hrAssignments[0].endSource === 'overtime');
+
+// 6. Không làm giảm giờ kết thúc đang lớn hơn giờ TC đề xuất
+state.hrAssignments = [{
+  id: 'a-keep-later', date: '2024-10-06', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '21:00', endSource: 'manual'
+}];
+const otShorter = { id: 'ot-shorter', employeeId: 'empA', date: '2024-10-06', start: '17:00', end: '19:00', status: 'approved' };
+const shorterApplied = hr.applyOvertimeAssignmentSync(otShorter);
+check('OT: không làm giảm giờ kết thúc đang lớn hơn giờ TC và không chiếm owner',
+  shorterApplied.ok && state.hrAssignments[0].end === '21:00'
+  && state.hrAssignments[0].endSource === 'manual'
+  && !state.hrAssignments[0].overtimeId);
+
+// ─── N. VÒNG SỬA 1: RESET THEO METADATA GỐC, KHÔNG CHIẾM OWNER, DEDUPE, MODAL ──
+state.hrPositions = [
+  { id: 'px1', name: 'Ép ván', department: 'Xưởng 1', note: '' },
+  { id: 'px2', name: 'Bào ván', department: 'Xưởng 1', note: '' }
+];
+state.hrShifts = [{
+  id: 'Xưởng 1', type: 'hanhchinh', effectiveFrom: '2000-01-01',
+  shifts: [{ name: 'Hành chính', start: '07:00', end: '17:00' }]
+}];
+
+// N1. Hard-delete reset khôi phục overtimeEndOriginal thay vì giờ kết thúc ca
+state.currentUser = { username: 'admin', role: 'admin', fullname: 'Quản trị viên', editTabs: [], allowAdvanced: true };
+state.hrOvertimes = [{ id: 'ot-reset-meta', employeeId: 'empA', date: '2024-11-01', start: '17:00', end: '21:00', status: 'cancelled', auditTrail: [] }];
+state.hrAssignments = [{
+  id: 'a-reset-meta', employeeId: 'empA', department: 'Xưởng 1', date: '2024-11-01', shiftIdx: 0,
+  positionId: 'px1', start: '07:00', end: '21:00', endSource: 'overtime', overtimeId: 'ot-reset-meta',
+  overtimeEndOriginal: '19:00', overtimeEndSourceOriginal: 'machine'
+}];
+hr.deleteOvertimeRecord('ot-reset-meta');
+const resetMetaRow = state.hrAssignments.find(a => a.id === 'a-reset-meta');
+check('OT RESET: hard-delete khôi phục overtimeEndOriginal và nguồn gốc thay vì giờ hết ca',
+  !!resetMetaRow && resetMetaRow.end === '19:00' && resetMetaRow.endSource === 'machine'
+  && !resetMetaRow.overtimeId
+  && resetMetaRow.overtimeEndOriginal === undefined
+  && resetMetaRow.overtimeEndSourceOriginal === undefined);
+
+// N2. End không đổi không chiếm owner → đơn khác vẫn xử lý được
+state.hrAssignments = [{
+  id: 'a-no-claim', date: '2024-11-02', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '19:00', endSource: 'manual'
+}];
+const otNoClaim = { id: 'ot-no-claim', employeeId: 'empA', date: '2024-11-02', start: '17:00', end: '19:00', status: 'approved' };
+const noClaimApplied = hr.applyOvertimeAssignmentSync(otNoClaim);
+const otOtherClaim = { id: 'ot-other-claim', employeeId: 'empA', date: '2024-11-02', start: '17:00', end: '20:00', status: 'approved' };
+check('OT OWNER: end không đổi không chiếm owner, đơn khác vẫn được xử lý',
+  noClaimApplied.ok && state.hrAssignments[0].end === '19:00'
+  && state.hrAssignments[0].endSource === 'manual'
+  && !state.hrAssignments[0].overtimeId
+  && hr.overtimeAssignmentProposal(otOtherClaim).type === 'update');
+
+// N3. Fallback update chỉ khi không chọn vị trí hoặc dòng cuối thực sự kéo dài end
+state.hrAssignments = [
+  { id: 'a-fb-px1', date: '2024-11-03', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual' },
+  { id: 'a-fb-px2', date: '2024-11-03', department: 'Xưởng 1', positionId: 'px2', employeeId: 'empA', start: '15:00', end: '21:00', endSource: 'manual' }
+];
+const otFbPosNoExtend = {
+  id: 'ot-fb-noext', employeeId: 'empA', date: '2024-11-03', start: '17:00', end: '19:00', status: 'approved',
+  overtimePositionId: 'px-missing', overtimePositionName: 'Không tồn tại'
+};
+const fbNoExtend = hr.overtimeAssignmentProposal(otFbPosNoExtend);
+check('OT FALLBACK: có chọn vị trí nhưng dòng cuối không cần kéo dài → none (không tự áp dụng)',
+  !!fbNoExtend && fbNoExtend.type === 'none');
+const otFbNoChoice = { id: 'ot-fb-nochoice', employeeId: 'empA', date: '2024-11-03', start: '17:00', end: '19:00', status: 'approved' };
+const fbNoChoice = hr.overtimeAssignmentProposal(otFbNoChoice);
+check('OT FALLBACK: không chọn vị trí vẫn update dòng cuối',
+  fbNoChoice.type === 'update' && fbNoChoice.assignmentId === 'a-fb-px2');
+
+// N4. Dedupe theo positionId, keepId không bị xóa, update trả ok với id còn tồn tại
+state.hrAssignments = [
+  { id: 'a-pos-dup-1', date: '2024-11-04', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-pos-dup', overtimeCreated: true, updatedAt: '2024-11-04T10:00:00.000Z' },
+  { id: 'a-pos-dup-2', date: '2024-11-04', department: 'Xưởng 1', positionId: 'px2', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-pos-dup', overtimeCreated: true, updatedAt: '2024-11-04T09:00:00.000Z' }
+];
+const dedupeByPos = hr.hrDedupeOvertimeAssignments();
+check('OT DEDUPE: cùng overtimeId khác vị trí không bị xóa nhầm',
+  dedupeByPos === 0 && state.hrAssignments.length === 2);
+
+state.hrAssignments = [
+  { id: 'a-keep-older', date: '2024-11-05', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-keep-id', updatedAt: '2024-11-05T08:00:00.000Z' },
+  { id: 'a-keep-newer', date: '2024-11-05', department: 'Xưởng 1', positionId: 'px1', employeeId: 'empA', start: '17:00', end: '19:00', endSource: 'overtime', overtimeId: 'ot-keep-id', updatedAt: '2024-11-05T12:00:00.000Z' }
+];
+const keepOldResult = hr.hrDedupeOvertimeAssignments('a-keep-older');
+check('OT DEDUPE: keepId được giữ lại, chỉ xóa dòng trùng khác',
+  keepOldResult === 1
+  && state.hrAssignments.some(a => a.id === 'a-keep-older')
+  && !state.hrAssignments.some(a => a.id === 'a-keep-newer'));
+
+state.hrAssignments = [{
+  id: 'a-upd-ok', date: '2024-11-06', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
+}];
+const otUpdOk = { id: 'ot-upd-ok', employeeId: 'empA', date: '2024-11-06', start: '17:00', end: '20:00', status: 'approved' };
+const updOkResult = hr.applyOvertimeAssignmentSync(otUpdOk);
+check('OT UPDATE: trả ok với id còn tồn tại sau dedupe',
+  updOkResult.ok && updOkResult.assignmentId === 'a-upd-ok'
+  && state.hrAssignments.some(a => a.id === 'a-upd-ok' && a.end === '20:00' && a.overtimeId === 'ot-upd-ok'));
+
+// N5. Giờ sai định dạng không tạo proposal và không gán giờ rác
+state.hrAssignments = [{
+  id: 'a-bad-time', date: '2024-11-07', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
+}];
+const otBadTime = { id: 'ot-bad-time', employeeId: 'empA', date: '2024-11-07', start: '17:00', end: '25:99', status: 'approved' };
+const badTimeProposal = hr.overtimeAssignmentProposal(otBadTime);
+const badTimeApplied = hr.applyOvertimeAssignmentSync(otBadTime);
+check('OT TIME: giờ sai định dạng không tạo proposal và không gán giờ rác',
+  badTimeProposal === null && !badTimeApplied.ok
+  && state.hrAssignments[0].end === '17:00'
+  && !state.hrAssignments[0].overtimeId);
+
+// N6. Modal đóng khi đơn không còn trong danh sách / không còn editable
+state.hrOvertimes = [];
+state.hrAssignments = [{
+  id: 'a-modal-close', date: '2024-11-08', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '17:00', endSource: 'manual'
+}];
+const otModalGone = { id: 'ot-modal-gone', employeeId: 'empA', date: '2024-11-08', start: '17:00', end: '19:00', status: 'approved' };
+hr.openOvertimeSyncModal(otModalGone, hr.overtimeAssignmentProposal(otModalGone));
+const modalShownBefore = document.getElementById('modal-overtime-sync').classList.contains('show');
+const modalTitleHtml = document.getElementById('ot-sync-title').innerHTML;
+hr.renderHrView();
+check('OT MODAL: đơn không còn trong danh sách → đóng modal thay vì bật lại',
+  modalShownBefore
+  && !document.getElementById('modal-overtime-sync').classList.contains('show')
+  && !window.__pendingOtSync);
+check('OT MODAL: tiêu đề giữ icon clock-3',
+  modalTitleHtml.includes('data-lucide="clock-3"'));
+
+state.hrOvertimes = [{
+  id: 'ot-modal-stay', employeeId: 'empA', date: '2024-11-08', start: '17:00', end: '19:00',
+  status: 'approved', createdBy: { uid: 'x', email: 'x@test.local', name: 'X' }, auditTrail: []
+}];
+const otModalStay = state.hrOvertimes[0];
+hr.openOvertimeSyncModal(otModalStay, hr.overtimeAssignmentProposal(otModalStay));
+hr.renderHrView();
+check('OT MODAL: đơn còn editable → modal vẫn mở sau render',
+  document.getElementById('modal-overtime-sync').classList.contains('show')
+  && !!window.__pendingOtSync);
+hr.closeOvertimeSyncModal();
+
+// N7. Nội dung cảnh báo conflict: tiếng Việt, có vị trí và hướng dẫn
+state.hrAssignments = [{
+  id: 'a-msg-conflict', date: '2024-11-09', department: 'Xưởng 1', positionId: 'px1',
+  employeeId: 'empA', start: '07:00', end: '18:00', endSource: 'overtime', overtimeId: 'ot-owner-msg'
+}];
+const otMsgConflict = { id: 'ot-msg-conflict', employeeId: 'empA', date: '2024-11-09', start: '17:00', end: '20:00', status: 'approved' };
+const msgProposal = hr.overtimeAssignmentProposal(otMsgConflict);
+hr.openOvertimeSyncModal(otMsgConflict, msgProposal);
+const msgBody = document.getElementById('ot-sync-body').textContent;
+check('OT MODAL: cảnh báo conflict dùng tiếng Việt, nêu vị trí và hướng dẫn xử lý',
+  msgProposal.type === 'conflict'
+  && !msgBody.includes('overtime')
+  && !msgBody.includes('phân công cuối cùng')
+  && msgBody.includes('theo đơn tăng ca')
+  && msgBody.includes('Ép ván')
+  && msgBody.includes('Sửa đơn TC hoặc sửa phân công trên Bảng bố trí rồi duyệt lại.'));
+hr.closeOvertimeSyncModal();
+
+// N8. Duyệt đơn bị conflict chỉ hiện 1 toast "chưa đồng bộ", không ghi đè bằng success
+state.hrOvertimes = [{
+  id: 'ot-approve-conflict', employeeId: 'empA', date: '2024-11-09', start: '17:00', end: '20:00',
+  status: 'pending', createdBy: { uid: 'emp', email: 'e@test.local', name: 'NV' }, auditTrail: []
+}];
+state.currentUser = { uid: 'admin-1', username: 'admin', role: 'admin', fullname: 'Quản Trị', editTabs: [], allowAdvanced: true };
+const toastContainer = document.getElementById('toast-container');
+const toastCountBefore = toastContainer.children.length;
+hr.approveOvertime('ot-approve-conflict');
+const newToasts = toastContainer.children.slice(toastCountBefore).map(el => String(el.innerHTML || ''));
+check('OT APPROVE: conflict chỉ hiện 1 toast "chưa đồng bộ", không ghi đè bằng success',
+  newToasts.length === 1
+  && newToasts[0].includes('Chưa đồng bộ được giờ kết thúc')
+  && !newToasts[0].includes('ĐỒNG Ý'));
+hr.closeOvertimeSyncModal();
 
 console.log(`KẾT QUẢ: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

@@ -1,3 +1,9 @@
+# 2026-12-17 — Dock Home neo đáy + Lịch tháng nghỉ phép + Lịch tháng tăng ca (v595)
+- [x] `.hr-dock` đổi `top:50%; translateY(-50%)` → `bottom:18px` (mobile `calc(72px + safe-area)`), Home nằm đáy cột dock.
+- [x] `js/hr.js`: thay danh sách gom ngày bằng lịch tháng (tuần ISO, âm lịch ≥900px, KPI tháng, popup ngày duyệt/từ chối/xóa).
+- [x] `js/hr-overtime.js` + `index.html`: toggle Danh sách/Lịch tháng tăng ca (mặc định Danh sách), popup ngày.
+- [x] Bump `v595`, build lại assets, test 7 suite + ui-mobile pass.
+
 # 2026-12-17 — Nguồn đầu vào Cắt/Xẻ/Bào/Chà (Xưởng 2) gom về x2InputPool
 - [x] `js/press.js`: thêm `pressFinishedStockPool(dateISO)` (tồn thành phẩm LIVE theo kỳ Dashboard, ĐVT Tấm, bỏ Bullig).
 - [x] `js/xuong2.js`: `x2InputPool('catxe'|'baocha', dateISO, excludeId)`; Ván thô chỉ từ `vanTho` (ngày ép <= ngày chọn), Thành phẩm từ Dashboard, Loại/Lỗi QC cho Xẻ thanh, `xe_thanh` cho Bào/Chà; bỏ chặn lưu vượt tồn (chỉ cảnh báo).
@@ -578,3 +584,11 @@ ode --test tests/x2-ep-van.test.mjs: 143 pass, 2 fail, both stale PWA v561 asser
 - [x] Khởi tạo chip mặc định trong init và dùng smoke Playwright strict desktop/mobile, có đối chiếu screenshot/DOM.
 - [x] PWA v569; Xuong1 210/210; Kho 136/136; strict desktop/mobile pass.
 - [x] Không thay source/test; quy tắc: lỗi UI rõ ràng từ screenshot được implement trực tiếp, không hỏi; chỉ hỏi khi scope/business/data model unclear hoặc approval required.
+
+# 2026-12-17 — Đợt 2 giao diện tab Nhân sự (dock dọc phải 6 nhóm + bỏ khung tre)
+- [x] Dock dọc bên phải: 6 nhóm (Tổng quan · Hồ sơ & Vị trí · Bố trí · Chấm công · Nghỉ & Tăng ca · Lương), panel trượt ra bên trái dock, badge chờ duyệt/chốt công.
+- [x] Bỏ khung tre trang trí (border-image --khung-tre-svg, pseudo thân/lá tre); nền trung tính sạch + biến --hr-bg-image (none) để chèn ảnh ván tre sau.
+- [x] Bump APP_VERSION/CACHE_NAME v591 → v592; build lại assets/styles/sw.build.js.
+- Files: index.html, styles.css, js/hr.js, tests/hr-dock.test.mjs, js/state.js, sw.js (+ build outputs).
+- Validation: 6 suite HR pass, ui-mobile 24 PASS, build OK.
+- Remaining: chưa smoke trình duyệt thật; panel mobile icon-only ở ≤640px.

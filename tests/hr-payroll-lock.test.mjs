@@ -187,7 +187,7 @@ hr.closeCiBulkModal();
 
 // ═══════════════════ C. CẤU TRÚC (index / js / css / sw) ═══════════════════
 const idxHtml = read('../index.html');
-const hrSrc = read('../js/hr.js');
+const hrSrc = read('../js/hr.js') + '\n' + read('../js/hr-ci.js');
 const cloudSrc = read('../js/cloud.js');
 const permSrc = read('../js/permissions.js');
 const authSrc = read('../js/auth.js');
@@ -376,9 +376,11 @@ check('D23. index có banner đơn TC bổ sung trong form đăng ký tăng ca',
 check('D24. events nối modal xử lý + uỷ quyền nút data-ci-pay',
   evSrc.includes("safeOn('ci-pay-form', 'submit', ciPaySubmit)") &&
   evSrc.includes("'[data-ci-pay],[data-ci-pay-approve],[data-ci-pay-reject]'"));
-check('D25. hr.js có openOvertimeModal(preset) điền sẵn + gắn mã đơn vào dòng',
-  hrSrc.includes('function openOvertimeModal(preset)') && hrSrc.includes('payMarkAddOt(employeeId, date, otId') &&
-  hrSrc.includes('autoFromCi: linked'));
+// 17/12/2026 — module tăng ca đã tách sang js/hr-overtime.js (hr.js chỉ re-export)
+const hrOtSrc = read('../js/hr-overtime.js');
+check('D25. hr-overtime.js có openOvertimeModal(preset) điền sẵn + gắn mã đơn vào dòng',
+  hrOtSrc.includes('function openOvertimeModal(preset)') && hrOtSrc.includes('payMarkAddOt(employeeId, date, otId') &&
+  hrOtSrc.includes('autoFromCi: linked'));
 check('D26. Nối đủ 2 key dòng công/bản chốt (storage + cloud + history)',
   read('../js/storage.js').includes('hrPayRows') && read('../js/storage.js').includes('hrPayLocks') &&
   cloudSrc.includes('hrPayRows') && cloudSrc.includes('hrPayLocks') &&

@@ -253,6 +253,34 @@ function yieldBootFrame() {
     });
   }
 
+  // ─── VÙNG CỐ ĐỊNH (HEADER + RAIL PHẢI) → CSS VARIABLES ─────────
+  // Popup chỉ phủ phần còn lại của màn hình (dưới header, trái rail phải).
+  // Đo kích thước thực tế để khớp mọi breakpoint (header co giãn, rail đổi bề rộng).
+  function syncAppChromeVars() {
+    try {
+      const root = document.documentElement;
+      if (!root || !root.style || typeof root.style.setProperty !== 'function') return;
+      const header = document.querySelector('.app-header');
+      if (header && typeof header.getBoundingClientRect === 'function') {
+        const h = Math.round(header.getBoundingClientRect().bottom);
+        if (h > 0) root.style.setProperty('--app-header-h', h + 'px');
+      }
+      const rail = document.querySelector('.main-nav');
+      if (rail && typeof rail.getBoundingClientRect === 'function') {
+        const cs = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function')
+          ? window.getComputedStyle(rail) : null;
+        const isFixedVisible = cs ? (cs.display !== 'none' && cs.position === 'fixed') : false;
+        let w = 0;
+        if (isFixedVisible) {
+          const r = rail.getBoundingClientRect();
+          const vw = (typeof window !== 'undefined' && window.innerWidth) || document.documentElement.clientWidth || 0;
+          w = Math.max(0, Math.round(vw - r.left));
+        }
+        root.style.setProperty('--app-rail-w', w + 'px');
+      }
+    } catch (e) { /* bỏ qua — fallback CSS variables theo breakpoint */ }
+  }
+
   // ─── INIT ─────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', async () => {
     let bootOk = false;
@@ -260,6 +288,9 @@ function yieldBootFrame() {
       await yieldBootFrame();
       initLucide();
       initTheme(); // Áp giao diện đã chọn (theo máy + theo người đăng nhập) — trước khi vẽ biểu đồ
+      syncAppChromeVars();
+      window.addEventListener('resize', syncAppChromeVars);
+      window.addEventListener('orientationchange', syncAppChromeVars);
       
       // Câu chờ THEO VAI TRÒ (11/2026 — nạp dữ liệu theo vai trò): Admin/BQL nạp
       // TOÀN BỘ dữ liệu → nói trước để không tưởng máy treo; Editor nạp nhẹ hơn.

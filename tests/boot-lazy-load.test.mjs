@@ -59,7 +59,7 @@ const cloudSrc = rd('js/cloud.js');
 check('D. registerServiceWorker đăng ký NGAY khi readyState === complete', /function registerServiceWorker\(\) \{[\s\S]{0,600}document\.readyState === 'complete'\) doReg\(\);/.test(cloudSrc));
 
 // ─── E. js/hr.js ────────────────────────────────────────────────
-const hrSrc = rd('js/hr.js');
+const hrSrc = rd('js/hr.js') + '\n' + rd('js/hr-employees.js');
 check('E. hr.js dùng hrArrDiffers thay stringify kép', hrSrc.includes('function hrArrDiffers') && hrSrc.includes('hrArrDiffers(merged, arr)') && !/\n\s*if \(JSON\.stringify\(merged\)/.test(hrSrc));
 check('E. hr.js nạp Excel chờ thư viện trễ (ensureXlsx)', /if \(!window\.XLSX\) \{\s*showToast\('Đang nạp thư viện đọc Excel…'/.test(hrSrc));
 

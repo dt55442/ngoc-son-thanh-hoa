@@ -4,7 +4,7 @@
  * Chiến lược: Cache First - cập nhật nền (stale-while-revalidate)
  */
 
-const CACHE_NAME = 'nha-may-ngoc-son-v588';
+const CACHE_NAME = 'nha-may-ngoc-son-v604';
 const APP_SHELL = [
   './',
   './index.html',
@@ -59,6 +59,14 @@ const APP_SHELL = [
   './js/qc-press.js',
   './js/x2-incidents.js',
   './js/hr.js',
+  './js/hr-payroll.js',
+  './js/hr-overtime.js',
+  './js/hr-ci.js',
+'./js/hr-board.js',
+'./js/hr-employees.js',
+'./js/hr-leaves.js',
+'./js/hr-attendance.js',
+'./js/hr-shell.js',
   './js/theme.js',
   './firebase-config.js',
   './manifest.json',

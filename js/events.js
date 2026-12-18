@@ -1730,7 +1730,11 @@ function rafDebounced(callback) {
     safeOn('btn-toggle-hr-posneed', 'click', () => { toggleRateTableCollapse('hr-posneed-card'); syncHrMiniActive(); });
     // Bấm thẻ launcher (dock 3 cấp) → mở bảng chi tiết dạng pop-up modal (nổi lên)
     document.querySelectorAll('.hr-mini-card').forEach(t => {
-      t.addEventListener('click', () => hrOpenCard(t.getAttribute('data-hr-card')));
+      t.addEventListener('click', () => {
+        // Chọn xong chức năng → dock thu lại chỉ còn nút Home (popup vẫn mở)
+        hrDockClose();
+        hrOpenCard(t.getAttribute('data-hr-card'));
+      });
     });
     // ── DOCK 3 CẤP Nhân Sự: Home (giữa dưới) → 4 nhóm → dải thẻ ──
     safeOn('hr-dock-home', 'click', () => hrDockToggle());

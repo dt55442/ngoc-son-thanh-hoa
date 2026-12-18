@@ -383,7 +383,9 @@ check('K6 chưa có dữ liệu -> thông báo bấm Nạp Giờ Máy',
 // ─── L. CẤU TRÚC FILE ────────────────────────────────────────────
 const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const evSrc = fs.readFileSync(new URL('../js/events.js', import.meta.url), 'utf8');
-const hrSrc = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8');
+const hrCiSrc = fs.readFileSync(new URL('../js/hr-ci.js', import.meta.url), 'utf8');
+const hrBoardSrc = fs.readFileSync(new URL('../js/hr-board.js', import.meta.url), 'utf8');
+const hrSrc = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8') + '\n' + hrCiSrc + '\n' + hrBoardSrc;
 const cssSrc = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const swSrc = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 check('L1 index: đủ bộ lọc + nút điền giờ kết thúc + modal xem trước',
@@ -527,9 +529,9 @@ check('M19 ngày thường 4 lần quẹt: vào 06:56→07:00 · ra 18:35→18:3
 
 // ─── M2. CẤU TRÚC: LOADING + CẢNH BÁO ĐỔI CA ─────────────────────
 check('M20 nạp file: hiện LOADING NGAY khi chọn file (TRƯỚC readAsArrayBuffer) + xoay câu vui',
-  hrSrc.indexOf('showTreLoading(funLabels[0], { dur: 800, phrases: funLabels })') > -1 &&
-  hrSrc.indexOf('showTreLoading(funLabels[0]') < hrSrc.indexOf('reader.readAsArrayBuffer(file)') &&
-  hrSrc.includes('Chờ xíu nha… đang bê file Excel của máy chấm công về'));
+  hrCiSrc.indexOf('showTreLoading(funLabels[0], { dur: 800, phrases: funLabels })') > -1 &&
+  hrCiSrc.indexOf('showTreLoading(funLabels[0]') < hrCiSrc.indexOf('reader.readAsArrayBuffer(file)') &&
+  hrCiSrc.includes('Chờ xíu nha… đang bê file Excel của máy chấm công về'));
 check('M21 nạp file: có reader.onerror dọn overlay + finally hideTreLoading(treOk, { minShow: 800 })',
   hrSrc.includes('reader.onerror = () =>') && hrSrc.includes('hideTreLoading(false)') &&
   hrSrc.includes('hideTreLoading(treOk, { minShow: 800 })'));

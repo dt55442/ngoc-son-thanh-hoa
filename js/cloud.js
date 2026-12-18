@@ -3733,6 +3733,7 @@ function mergeRemoteReadOnly(remote) {
     document.addEventListener('visibilitychange', updateSyncBadge);
   }
 
+  let releaseBannerOpen = false;
   function applyReleaseReadOnlyUI() {
     if (viewerPreviewModeOf()) {
       const old = document.getElementById('release-readonly-banner');
@@ -3747,7 +3748,7 @@ function mergeRemoteReadOnly(remote) {
       const banner = document.createElement('div');
       banner.id = 'release-readonly-banner';
       banner.setAttribute('role', 'alert');
-      banner.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;padding:10px 14px;border:2px solid #d97706;background:#fff7ed;color:#9a3412;border-radius:8px;font-weight:700;text-align:center;pointer-events:none;';
+      banner.style.cssText = 'position:fixed;z-index:9999;top:8px;left:8px;max-width:min(440px, calc(100vw - 16px));display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px;border:1px solid #f59e0b;background:rgba(255,247,237,0.96);color:#9a3412;border-radius:10px;font-size:0.68rem;font-weight:700;line-height:1.3;box-shadow:0 4px 14px rgba(80,70,30,0.18);pointer-events:auto;';
       (document.body || document.documentElement).appendChild(banner);
     }
     const banner = document.getElementById('release-readonly-banner');
@@ -3770,10 +3771,23 @@ function mergeRemoteReadOnly(remote) {
       ];
       if (writeReason) parts.push('Lỗi ghi release: ' + writeReason);
       if (writeCode) parts.push('Mã: ' + writeCode);
-      const text = document.createElement('div');
-      if (text) {
-        text.textContent = parts.join(' | ');
-        if (typeof banner.appendChild === 'function') banner.appendChild(text);
+      // Chip gọn: 1 dòng tóm tắt + nút mở chi tiết; chi tiết đầy đủ ẩn mặc định
+      // để không che dock/Home ở giữa dưới màn hình.
+      const summary = document.createElement('span');
+      if (summary) {
+        summary.className = 'rr-summary';
+        summary.textContent = 'Chế độ chỉ đọc — release chưa khớp';
+        if (typeof banner.appendChild === 'function') banner.appendChild(summary);
+      }
+      const toggleBtn = document.createElement('button');
+      if (toggleBtn) {
+        toggleBtn.type = 'button';
+        toggleBtn.id = 'release-banner-toggle';
+        toggleBtn.textContent = releaseBannerOpen ? 'Thu gọn' : 'Chi tiết';
+        toggleBtn.setAttribute('aria-expanded', releaseBannerOpen ? 'true' : 'false');
+        if (toggleBtn.style) toggleBtn.style.cssText = 'padding:2px 8px;border:1px solid #d99a4e;border-radius:999px;background:#fff;color:#9a3412;font-size:0.64rem;font-weight:800;cursor:pointer;';
+        toggleBtn.onclick = () => { releaseBannerOpen = !releaseBannerOpen; applyReleaseReadOnlyUI(); };
+        if (typeof banner.appendChild === 'function') banner.appendChild(toggleBtn);
       }
 
       if (state.releaseReadOnly && state.currentUser && state.currentUser.role === 'admin') {
@@ -3782,10 +3796,23 @@ function mergeRemoteReadOnly(remote) {
           retryBtn.type = 'button';
           retryBtn.id = 'retry-release-approval';
           retryBtn.textContent = 'Thử duyệt release lại';
-          if (retryBtn.style) retryBtn.style.cssText = 'margin-left:10px;padding:6px 10px;border:1px solid #9a3412;border-radius:6px;background:#fff;color:#9a3412;font-weight:800;cursor:pointer;pointer-events:auto;';
+          if (retryBtn.style) retryBtn.style.cssText = 'padding:2px 8px;border:1px solid #9a3412;border-radius:999px;background:#fff;color:#9a3412;font-size:0.64rem;font-weight:800;cursor:pointer;pointer-events:auto;';
           retryBtn.onclick = () => retryAdminReleaseApproval();
           if (typeof banner.appendChild === 'function') banner.appendChild(retryBtn);
         }
+      }
+
+      const details = document.createElement('div');
+      if (details) {
+        details.className = 'rr-details';
+        details.hidden = !releaseBannerOpen;
+        if (details.style) details.style.cssText = 'flex-basis:100%;font-size:0.64rem;font-weight:500;line-height:1.35;' + (releaseBannerOpen ? '' : 'display:none;');
+        const text = document.createElement('div');
+        if (text) {
+          text.textContent = parts.join(' | ');
+          if (typeof details.appendChild === 'function') details.appendChild(text);
+        }
+        if (typeof banner.appendChild === 'function') banner.appendChild(details);
       }
     }
     const upload = document.getElementById('btn-cloud-upload');

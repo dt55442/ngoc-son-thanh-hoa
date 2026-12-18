@@ -198,7 +198,7 @@ check('BOARD-FAST: chỉ ghi 3 key (bố trí + chấm công + nhân viên)', ((
 })());
 
 // ─── G. CẤU TRÚC MÃ NGUỒN ───────────────────────────────────────
-const src = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../js/hr.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../js/hr-board.js', import.meta.url), 'utf8');
 const mainSrc = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 check('SRC: có bảng ánh xạ HR_DOMAIN_IO cho saveHrData', src.includes('const HR_DOMAIN_IO'));
 check('SRC: có chỉ mục Map (hrIdx) + hrBumpIndex', src.includes('const hrIdx =') && src.includes('function hrBumpIndex'));

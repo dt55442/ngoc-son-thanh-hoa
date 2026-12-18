@@ -171,7 +171,7 @@ check('H5: Hành chính → KHÔNG có ô nghỉ, chỉ ghi chú "nghỉ trưa"'
   !shiftHcHtml.includes('data-shift-f="brk"') && shiftHcHtml.includes('shift-row-na'));
 
 // ═══ I. CẤU TRÚC (js / index / styles / sw) ══════════════════════════════
-const hrSrc = fs.readFileSync('js/hr.js', 'utf8');
+const hrSrc = fs.readFileSync('js/hr.js', 'utf8') + '\n' + fs.readFileSync('js/hr-board.js', 'utf8');
 const idxSrc = fs.readFileSync('index.html', 'utf8');
 const cssSrc = fs.readFileSync('styles.css', 'utf8');
 const swSrc = fs.readFileSync('sw.js', 'utf8');

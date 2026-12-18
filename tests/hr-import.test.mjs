@@ -133,7 +133,8 @@ check('A13: sheet rỗng → cols/rows = 0', hr.hrSheetUsedRange({ '!ref': 'A1:Z
 check('A14: ws null không ném lỗi', hr.hrSheetUsedRange(null).cols === 0);
 
 // Mã nguồn PHẢI truyền `range` + bỏ dòng trống (nếu không sẽ quay lại lỗi treo)
-const hrSrc = fs.readFileSync(path.join(ROOT, 'js', 'hr.js'), 'utf8');
+const hrSrc = fs.readFileSync(path.join(ROOT, 'js', 'hr.js'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(ROOT, 'js', 'hr-employees.js'), 'utf8');
 check('A15: sheet_to_json nhận `range: used.range`', /sheet_to_json\(ws,\s*\{[\s\S]{0,220}?range:\s*used\.range/.test(hrSrc));
 check('A16: sheet_to_json có blankrows: false', /sheet_to_json\(ws,\s*\{[\s\S]{0,220}?blankrows:\s*false/.test(hrSrc));
 check('A17: KHÔNG còn đọc sheet_to_json KHÔNG kèm range',

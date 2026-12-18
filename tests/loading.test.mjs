@@ -62,8 +62,8 @@ const fallBlock = (css.match(/@keyframes treFall \{[\s\S]*?\n\}/) || [''])[0];
 check('A6: GÃY = frame 14–18 (hàng cuối Y=100%) · 700ms steps(1) forwards giữ frame 18 (tre nằm bên PHẢI)',
   css.includes('animation: treFall 700ms steps(1) forwards') &&
   ['20% 100%', '40% 100%', '60% 100%', '80% 100%', '100% 100%'].every(p => fallBlock.includes(p)));
-check('A7: khi is-fall — .tre-scene chuyển sang treFall (thắng pha chặt) + overlay z-index trên modal (10050 > 10000)',
-  css.includes('.tre-loading.is-fall .tre-scene') && /z-index:\s*10050/.test(css));
+check('A7: khi is-fall — .tre-scene chuyển sang treFall (thắng pha chặt) + overlay z-index trên header/rail (20000 > 12000)',
+  css.includes('.tre-loading.is-fall .tre-scene') && /z-index:\s*20000/.test(css));
 check('A8: tôn trọng Giảm Hiệu ỨNG (data-fx="low") + prefers-reduced-motion — tắt vòng lặp chặt, VẪN giữ pha gãy rút ngắn 350ms',
   css.includes('body[data-fx="low"] .tre-scene { animation: none; }') &&
   css.includes('prefers-reduced-motion: reduce') &&

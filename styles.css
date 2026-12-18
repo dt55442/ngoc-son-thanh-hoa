@@ -18,6 +18,9 @@
   
   --bamboo-gold: #d97706; /* Warm Bamboo Gold */
   --bamboo-light: #fffbeb;
+  /* Nền ván tre thật (chèn sau): để 'none' = nền trung tính sạch hiện tại.
+     Khi có ảnh, chỉ cần đặt: --hr-bg-image: url("..."); */
+  --hr-bg-image: none;
   
   /* Stage Colors */
   --stage-say1-bg: #fff7ed;
@@ -210,7 +213,7 @@ h1, h2, h3, h4, h5 {
   border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 12000; /* TRÊN mọi overlay/modal + dock — thanh header luôn thao tác được */
   box-shadow: var(--shadow-sm);
 }
 
@@ -278,7 +281,7 @@ body[data-fx="low"] .bambu-wordmark {
 
   .main-nav {
     position: fixed;
-    z-index: 90;
+    z-index: 12000; /* TRÊN mọi overlay/modal + dock — rail tab luôn thao tác được */
     right: 12px;
     top: 78px;
     bottom: 12px;
@@ -1601,6 +1604,12 @@ a:focus-visible {
 .hr-overtime-audit pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Tăng ca gọn: bộ lọc, modal, chip nhân viên và menu thao tác ── */
+/* Toggle Danh sách / Lịch tháng cho tăng ca (17/12/2026) */
+.hr-overtime-view-toggle { display: inline-flex; border: 1px solid rgba(46, 125, 50, 0.22); border-radius: 999px; background: #fffdf7; padding: 2px; gap: 2px; }
+.hr-overtime-view-btn { border: none; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.hr-overtime-view-btn.active { background: var(--primary); color: #fff; }
+#hr-ot-card.hr-ot-calendar > .table-responsive { display: none; }
+.hr-lcal-sum-actual { color: #b45309; }
 .hr-overtime-group-view {
   display: grid;
   gap: 10px;
@@ -1609,9 +1618,10 @@ a:focus-visible {
 .hr-overtime-date-card,
 .hr-overtime-department-card {
   min-width: 0;
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(46, 125, 50, 0.12);
   border-radius: 10px;
-  background: var(--surface, #fff);
+  background: #fffdf6;
+  box-shadow: 0 1px 3px rgba(80, 70, 30, 0.06);
 }
 .hr-overtime-date-card { overflow: hidden; }
 .hr-overtime-date-head {
@@ -1619,9 +1629,9 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--bg-subtle);
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(46, 125, 50, 0.10);
+  background: #faf7ea;
 }
 .hr-overtime-date-title {
   display: inline-flex;
@@ -1648,7 +1658,7 @@ a:focus-visible {
   align-items: center;
   padding: 3px 7px;
   border-radius: 999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(46, 125, 50, 0.14);
   font-size: 0.72rem;
 }
 .hr-overtime-status-counts .warn,
@@ -2001,6 +2011,22 @@ a:focus-visible {
      cho phép mở form ghi chú/sửa lượt ép ngay khi biểu đồ đang phóng to */
   z-index: 10000;
   animation: fadeIn 0.2s ease;
+}
+
+/* Cổng đăng nhập (chưa đăng nhập) phủ TOÀN MÀN HÌNH, nổi TRÊN header/rail
+   (12000) + loading (20000): chặn mọi thao tác bên dưới cho tới khi đăng nhập. */
+#modal-login,
+#modal-login.show {
+  position: fixed;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  padding: 16px;
+  z-index: 20000;
+  align-items: center;
+  justify-content: center;
 }
 
 .modal-card {
@@ -2396,10 +2422,12 @@ a:focus-visible {
 /* ---------------------------------------------------- */
 #toast-container {
   position: fixed;
-  bottom: 85px;
+  /* Nằm DƯỚI header (không bị header 12000 che) + trên mọi overlay/gate */
+  top: calc(var(--app-header-h, 72px) + 12px);
+  bottom: auto;
   right: 16px;
   left: 16px;
-  z-index: 10002; /* nổi TRÊN mọi modal (10000) để cảnh báo/dữ liệu không bị chìm */
+  z-index: 20010; /* trên header/rail (12000) + login gate/loading (20000) */
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2407,9 +2435,12 @@ a:focus-visible {
 
 @media (min-width: 640px) {
   #toast-container {
-    left: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(400px, calc(100vw - 32px));
     max-width: 400px;
-    bottom: 20px;
+    bottom: auto;
   }
 }
 
@@ -3972,8 +4003,8 @@ body:not(.is-manager):not(.is-admin) [data-manager-only] {
   /* ── Thẻ lô kanban hơi gọn để thấy nhiều hơn ── */
   .bamboo-card { padding: 10px; }
 
-  /* ── Toast không bị thanh dưới che ── */
-  #toast-container { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  /* ── Toast nằm dưới header, không bị header/thanh dưới che ── */
+  #toast-container { top: calc(var(--app-header-h, 64px) + 8px); bottom: auto; }
 }
 
 /* Màn hình rất hẹp (≤380px) */
@@ -5903,32 +5934,14 @@ body.can-advanced .advanced-locked-note { display: none !important; }
 }
 
 /* ── POP-UP: modal chi tiết bảng QC (nổi lên khi bấm thẻ) ──
-   Vùng pop-up = toàn bộ vùng hiển thị của trang (TRỪ header — header
-   không bị che / làm mờ). Khung viền đầy đủ quanh panel để tách bạch. */
-#qc-detail-overlay {
-  top: 64px;                 /* JS cập nhật đúng theo chiều cao header khi mở */
-  padding: 12px;
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: none;     /* không làm mờ nội dung phía sau */
-  align-items: stretch;      /* panel chiếm full chiều cao vùng còn lại */
-}
-.qc-detail-modal {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  border: 2px solid var(--primary, #2563eb);   /* khung viền đầy đủ */
-  border-radius: var(--radius-lg);
-  box-shadow: 0 12px 48px rgba(15, 23, 42, 0.35);
-  overflow: hidden;          /* header modal cố định, nội dung cuộn bên dưới */
-}
+   Vùng hiển thị + kích thước panel dùng CHUNG khối "POP-UP KÍNH MỜ"
+   cuối file (overlay full màn hình, lề trên 72px, lề phải 96px chừa dock). */
 .qc-detail-content {
   flex: 1;
   overflow: auto;
   padding: 16px;
 }
 @media (max-width: 639.98px) {
-  #qc-detail-overlay { padding: 8px; }
   .qc-detail-content { padding: 10px; }
 }
 
@@ -6347,33 +6360,15 @@ table.export-preview-table {
 }
 /* Ô xem trước công nhân ép TỰ ĐỘNG trong form lượt ép (từ phân vị tab Nhân Sự) */
 /* ── POP-UP: modal chi tiết bảng Nhân Sự (nổi lên khi bấm thẻ) ──
-   Vùng pop-up = toàn bộ vùng hiển thị của trang (TRỪ header — header không
-   bị che / làm mờ). Khung viền đầy đủ quanh panel để tách bạch, đẹp hơn. */
-#hr-detail-overlay {
-  top: 64px;                 /* JS cập nhật đúng theo chiều cao header khi mở */
-  padding: 12px;
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: none;     /* không làm mờ nội dung phía sau */
-  align-items: stretch;      /* panel chiếm full chiều cao vùng còn lại */
-}
-.hr-detail-modal {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  border: 2px solid var(--primary, #2563eb);   /* khung viền đầy đủ */
-  border-radius: var(--radius-lg);
-  box-shadow: 0 12px 48px rgba(15, 23, 42, 0.35);
-  overflow: hidden;          /* header modal cố định, nội dung cuộn bên dưới */
-}
+   Vùng hiển thị + kích thước panel dùng CHUNG khối "POP-UP KÍNH MỜ"
+   cuối file (overlay full màn hình, lề trên 72px, lề phải 96px chừa dock). */
 .hr-detail-content {
   flex: 1;
   overflow: auto;
-  padding: 16px;
+  padding: 8px 10px;
 }
 @media (max-width: 639.98px) {
-  #hr-detail-overlay { padding: 8px; }
-  .hr-detail-content { padding: 10px; }
+  .hr-detail-content { padding: 6px 8px; }
 }
 
 .press-workers-auto {
@@ -8120,38 +8115,8 @@ body[data-theme="night"] .al-day-badge.day-luuong { background: #fcefab; }
 .x2-xe-stock-title { flex: 0 0 auto; }
 
 /* ── POP-UP: overlay chi tiết vị trí Xưởng 2 (nổi lên khi bấm thẻ) ──
-   Vùng pop-up = toàn bộ vùng hiển thị của trang TRỪ header (giống tab Nhân Sự) */
-#x2-detail-overlay {
-  top: 64px;                 /* JS cập nhật đúng theo chiều cao header khi mở */
-  padding: 12px;
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: none;     /* không làm mờ nội dung phía sau */
-  align-items: stretch;      /* panel chiếm full chiều cao vùng còn lại */
-}
-
-.x2-detail-modal {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  border: 2px solid #0f766e;   /* khung viền màu teal — màu của vị trí Cắt Chọn */
-  border-radius: var(--radius-lg);
-  box-shadow: 0 12px 48px rgba(15, 23, 42, 0.35);
-  overflow: hidden;            /* header modal cố định, nội dung cuộn bên dưới */
-}
-
-/* Thẻ Xử lý lỗi là thẻ gộp 5 chức năng — bắt buộc mở cùng kích thước
-   chi tiết như Cắt/Bào cũ. Không để thanh tab hoặc shell rơi vào overlay tải. */
-#x2-detail-overlay.show #x2-detail-card {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-}
-#x2-detail-overlay.show #x2-detail-content {
-  height: 100%;
-  min-height: 0;
-}
+   Vùng hiển thị + kích thước panel dùng CHUNG khối "POP-UP KÍNH MỜ"
+   cuối file (overlay full màn hình, lề trên 72px, lề phải 96px chừa dock). */
 #x2-detail-content > #x2-xu-ly-loi-card {
   width: 100%;
   min-height: 100%;
@@ -8165,7 +8130,6 @@ body[data-theme="night"] .al-day-badge.day-luuong { background: #fcefab; }
 }
 
 @media (max-width: 639.98px) {
-  #x2-detail-overlay { padding: 8px; }
   .x2-detail-content { padding: 10px; }
 }
 
@@ -8201,12 +8165,9 @@ body[data-theme="night"] .al-day-badge.day-luuong { background: #fcefab; }
 body[data-theme="night"] .x2-detail-content > .planning-card,
 body[data-theme="night"] .qc-detail-content > .planning-card,
 body[data-theme="night"] .hr-detail-content > .planning-card {
-  border-width: 22px;
-  border-image-width: 22px;
-}
-@media (max-width: 639.98px) {
-  /* Điện thoại: chừa mép màn hình ít hơn để khung trong rộng tối đa */
-  #x2-detail-overlay, #qc-detail-overlay, #hr-detail-overlay { padding: 6px; }
+  border: none;
+  border-image: none;
+  box-shadow: none;
 }
 
 /* ── ẨN HÀNG TIÊU ĐỀ LẶP LẠI của thẻ khi nằm trong pop-up ──
@@ -8659,26 +8620,17 @@ body[data-theme="night"] {
    (nguyên nhân giật lag tab Tổng Quan). Hai vệt gradient dời sang body::before
    (lớp position:fixed có sẵn bên dưới) → trình duyệt chỉ vẽ MỘT lần, cuộn không đụng.
    body giữ màu đệm: chỉ lộ ở mép vuốt quá (overscroll) ngoài lớp ::before. */
+/* NỀN TRUNG TÍNH SẠCH (Đợt 2): bỏ lưới + vệt gradient trang trí.
+   Chỗ chèn ảnh ván tre thật sau này: đặt biến --hr-bg-image (mặc định none). */
 body[data-theme="night"] {
-  background: #f4f0e2;
+  background-color: #f6f3e8;
+  background-image: var(--hr-bg-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
-/* Lưới mờ + 2 vệt gradient phủ toàn màn — nằm DƯỚI mọi nội dung (z-index âm).
-   Lớp này đứng yên (fixed) nên cuộn trang KHÔNG làm nó vẽ lại. */
-body[data-theme="night"]::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(90, 110, 70, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(90, 110, 70, 0.07) 1px, transparent 1px),
-    radial-gradient(1200px 600px at 85% -10%, rgba(124, 179, 66, 0.12), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(46, 125, 50, 0.08), transparent 60%),
-    linear-gradient(180deg, #f4f0e2 0%, #ebe6d0 100%);
-  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat;
-}
+body[data-theme="night"]::before { display: none; }
 /* Nội dung chính trong suốt để lộ nền không gian */
 body[data-theme="night"] .view-panel,
 body[data-theme="night"] main,
@@ -8689,20 +8641,11 @@ body[data-theme="night"] .main-content { background: transparent; }
    kéo dãn theo cạnh thẻ). Nền mặt trong tối + lưới mờ;
    background-clip: padding-box để hở ra nền không gian giữa các thân tre. ── */
 body[data-theme="night"] .card {
-  border: 22px solid transparent;
-  border-image: var(--khung-tre-svg) 34 / 22px round;
-  background-clip: padding-box;
-  background-origin: padding-box;
-  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
   color: var(--text-main);
-  background-image:
-    linear-gradient(rgba(90, 110, 70, 0.06) 1px, transparent 1px), /* lưới mờ trong */
-    linear-gradient(90deg, rgba(90, 110, 70, 0.06) 1px, transparent 1px),
-    linear-gradient(180deg, #fffdf6, #f5f1df); /* mặt trong kem */
-  background-repeat: repeat, repeat, no-repeat;
-  background-size: 48px 48px, 48px 48px, 100% 100%;
-  background-position: 0 0, 0 0, 0 0;
-  box-shadow: 0 14px 30px rgba(95, 85, 40, 0.18);
+  background: #fffdf6;
+  box-shadow: 0 10px 24px rgba(95, 85, 40, 0.14);
 }
 body[data-theme="night"] .card-title,
 body[data-theme="night"] h1, body[data-theme="night"] h2,
@@ -8769,14 +8712,10 @@ body[data-theme="night"] .mobile-bottom-nav {
 body[data-theme="night"] .modal-overlay { background: rgba(60, 72, 48, 0.35); }
 body[data-theme="night"][data-fx="normal"] .modal-overlay { backdrop-filter: blur(6px); }
 body[data-theme="night"] .modal-card {
-  background: linear-gradient(180deg, #fffdf6, #f5f1df);
-  border: 22px solid transparent;
-  border-image: var(--khung-tre-svg) 34 / 22px round;
-  background-clip: padding-box;
-  background-origin: padding-box;
+  background: #fffdf6;
+  border: 1px solid var(--border-color);
   border-radius: 12px;
-  padding: 4px 6px 10px; /* nội dung sát khung tre (gốc không có padding) */
-  box-shadow: 0 20px 50px rgba(80, 70, 30, 0.28);
+  box-shadow: 0 20px 50px rgba(80, 70, 30, 0.24);
   color: var(--text-main);
 }
 body[data-theme="night"] .modal-header {
@@ -8920,12 +8859,9 @@ body[data-theme="night"] ::-webkit-scrollbar-track { background: #eee8d2; }
    gradient của .modal-card, nút dây SVG ở 4 góc tự nổi trên nền đêm. ── */
 body[data-theme="night"] .hud-frame {
   position: relative;
-  border: 26px solid transparent !important;
+  border: 1px solid var(--border-color) !important;
   border-radius: 12px !important;
-  border-image: var(--khung-tre-svg) 34 / 26px round;
-  background-clip: padding-box;
-  background-origin: padding-box;
-  box-shadow: 0 22px 55px rgba(80, 70, 30, 0.30);
+  box-shadow: 0 22px 55px rgba(80, 70, 30, 0.24);
 }
 body[data-theme="night"] .hud-frame::after { content: none; } /* bỏ lớp ngạnh cyan cũ */
 body[data-theme="night"] .hud-frame > * { position: relative; z-index: 1; }
@@ -8954,13 +8890,10 @@ body[data-theme="night"][data-fx="low"] .custom-chart-canvas-box { filter: none;
    mặt trong xanh thép tối giữ nguyên để canvas nổi rõ. ── */
 body[data-theme="night"] .press-chart-card {
   position: relative;
-  border: 26px solid transparent;
-  border-image: var(--khung-tre-svg) 34 / 26px round;
-  background-clip: padding-box;
-  background-origin: padding-box;
+  border: 1px solid var(--border-color);
   border-radius: 12px;
-  background-image: linear-gradient(180deg, #fffdf6, #f2eedb);
-  box-shadow: 0 16px 40px rgba(80, 70, 30, 0.22);
+  background: #fffdf6;
+  box-shadow: 0 16px 40px rgba(80, 70, 30, 0.18);
 }
 body[data-theme="night"] .press-chart-card::before { content: none; } /* bỏ gạch vàng + clip cũ */
 body[data-theme="night"] .press-chart-card > * { position: relative; z-index: 1; }
@@ -8982,17 +8915,9 @@ body[data-theme="night"] .planning-card.press-chart-card .planning-card-header {
 body[data-theme="night"] .dashboard-card,
 body[data-theme="night"] .planning-card,
 body[data-theme="night"] .custom-chart-card {
-  border: 26px solid transparent;
-  border-image: var(--khung-tre-svg) 34 / 26px round;
-  background-clip: padding-box;
-  background-origin: padding-box;
+  border: 1px solid var(--border-color);
   border-radius: 12px;
-  box-shadow: 0 14px 34px rgba(80, 70, 30, 0.22);
-}
-/* Nội dung SÁT khung tre (như tre buộc quanh tấm bảng), chỉ chừa 2px */
-body[data-theme="night"] .planning-card,
-body[data-theme="night"] .custom-chart-card {
-  padding: 2px 4px 6px;
+  box-shadow: 0 14px 34px rgba(80, 70, 30, 0.16);
 }
 /* Thẻ thư mục biểu đồ: mặt trong kem + header folder đổi sang XANH TRE */
 body[data-theme="night"] .custom-chart-card {
@@ -9007,15 +8932,14 @@ body[data-theme="night"] .dashboard-card {
   padding-right: 16px;
 }
 
-/* ── MINI CARD: bản khung tre CỠ NHỎ (12px) — QC / Nhân Sự / Xưởng 2 ── */
+/* ── MINI CARD: viền mảnh sạch (bỏ khung tre 12px) — QC / Nhân Sự / Xưởng 2 ── */
 body[data-theme="night"] .qc-mini-card,
-body[data-theme="night"] .hr-mini-card,
 body[data-theme="night"] .x2-mini-card {
-  border: 12px solid transparent;
-  border-image: var(--khung-tre-svg) 34 / 12px stretch;
-  background-clip: padding-box;
-  background-origin: padding-box;
-  border-radius: 0;
+  border: 1px solid rgba(46, 125, 50, 0.30);
+  border-radius: 10px;
+}
+body[data-theme="night"] .hr-mini-card {
+  border-radius: 10px;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -9177,6 +9101,13 @@ body[data-theme="night"][data-fx="low"] .dropdown-menu { animation: none !import
     radial-gradient(ellipse 34px 9px at 44px 52px, #16a34a 0%, #16a34a 62%, transparent 66%),
     radial-gradient(ellipse 26px 8px at 56px 36px, #15803d 0%, #15803d 62%, transparent 66%),
     radial-gradient(ellipse 22px 7px at 40px 28px, #4ade80 0%, #4ade80 60%, transparent 65%);
+}
+
+/* Đợt 2: BỎ khung tre trang trí (thân tre + lá tre vẽ bằng pseudo) */
+.dashboard-card::before, .planning-card::before, .bamboo-card::before,
+.dashboard-card::after, .planning-card::after, .bamboo-card::after {
+  display: none !important;
+  content: none !important;
 }
 
 /* Đảm bảo nội dung thẻ nổi trên lớp khung tre + nền đủ để pseudo định vị */
@@ -12557,7 +12488,7 @@ body[data-fx="low"] #add-lot-form .al-sheet-scrim { animation: none; }
               trong js/loading.js (test D5 đang fallback đúng mốc này). */
 /* ═══════════════════════════════════════════════════════════════ */
 .tre-loading {
-  position: fixed; inset: 0; z-index: 10050; /* trên modal (10000) — dưới boot-guard (99999) */
+  position: fixed; inset: 0; z-index: 20000; /* trên header/rail (12000) + modal (10000) — dưới boot-guard (99999) */
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
   /* Nền mờ nhẹ để tránh tốn khung hình khi backdrop phải làm mờ toàn ứng dụng. */
@@ -14654,6 +14585,236 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
 }
 
 
+/* ── Đơn nghỉ phép: gom theo NGÀY (giống Bảng tăng ca) ── */
+.hr-leave-group-view {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px 4px;
+}
+.hr-leave-group-view:empty { display: none; }
+.hr-leave-group-view:not(:empty) + .table-responsive { display: none; }
+.hr-leave-date-card {
+  min-width: 0;
+  border: 1px solid rgba(46, 125, 50, 0.12);
+  border-radius: 10px;
+  background: #fffdf6;
+  box-shadow: 0 1px 3px rgba(80, 70, 30, 0.06);
+  overflow: hidden;
+}
+.hr-leave-date-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(46, 125, 50, 0.10);
+  background: #faf7ea;
+}
+.hr-leave-date-title { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hr-leave-status-counts,
+.hr-leave-date-metrics,
+.hr-leave-detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.hr-leave-status-counts span,
+.hr-leave-date-metrics > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 125, 50, 0.14);
+  font-size: 0.72rem;
+}
+.hr-leave-status-counts .warn { color: #a16207; font-weight: 600; }
+.hr-leave-status-counts .ok { color: var(--success, #16a34a); font-weight: 600; }
+.hr-leave-status-counts .off { color: var(--danger, #dc2626); font-weight: 600; }
+.hr-leave-date-actions { margin-left: auto; }
+.hr-leave-date-metrics { padding: 4px 8px 0; color: var(--text-muted); font-size: 0.74rem; }
+.hr-leave-detail-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid rgba(46, 125, 50, 0.10);
+}
+.hr-leave-detail-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgba(46, 125, 50, 0.10);
+  border-radius: 8px;
+  background: #faf7ea;
+}
+.hr-leave-detail-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.hr-leave-detail-dept,
+.hr-leave-detail-meta,
+.hr-leave-detail-by { color: var(--text-muted); font-size: 0.72rem; }
+.hr-leave-detail-reason { flex-basis: 100%; font-size: 0.72rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.hr-leave-detail-status { display: inline-flex; align-items: center; gap: 4px; }
+.hr-leave-detail-actions { justify-content: flex-end; }
+
+/* ── Bảng nghỉ phép: LỊCH THÁNG (17/12/2026) ── */
+/* Bố cục 60/40: lịch bên trái, KPI + thẻ tháng bên phải; khung vừa đủ nội dung
+   (không kéo nền kín màn hình) để lộ nền gốc của dự án xung quanh. */
+.hr-lcal {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 14px 16px;
+  background: transparent;
+}
+/* Kính mờ (glassmorphism): nền trắng/kem bán trong suốt + blur để lộ nền gốc
+   (kem nhạt / ảnh ván tre qua --hr-bg-image) phía sau. */
+.hr-lcal-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 6px 20px rgba(80, 70, 30, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.hr-lcal-side { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.hr-lcal-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hr-lcal-kpi { border: 1px solid rgba(255, 255, 255, 0.6); border-left: 3px solid rgba(46, 125, 50, 0.35); border-radius: 10px; background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; box-shadow: 0 4px 14px rgba(80, 70, 30, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.hr-lcal-kpi span { font-size: 0.68rem; color: var(--text-muted); }
+.hr-lcal-kpi strong { font-size: 1.15rem; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.hr-lcal-kpi.is-warn { border-left-color: #d97706; }
+.hr-lcal-kpi.is-warn strong { color: #b45309; }
+.hr-lcal-kpi.is-ok { border-left-color: #16a34a; }
+.hr-lcal-kpi.is-ok strong { color: #15803d; }
+.hr-lcal-kpi.is-total { border-left-color: var(--primary); }
+.hr-lcal-kpi.is-total strong { color: var(--primary); }
+.hr-lcal-progress { border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 10px; background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); padding: 9px 10px; display: grid; gap: 6px; box-shadow: 0 4px 14px rgba(80, 70, 30, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.hr-lcal-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.72rem; color: var(--text-muted); }
+.hr-lcal-progress-head strong { font-size: 0.95rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+.hr-lcal-progress-track { height: 8px; border-radius: 999px; background: rgba(238, 240, 226, 0.7); overflow: hidden; }
+.hr-lcal-progress-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #16a34a, #2e7d32); transition: width 0.25s ease; }
+.hr-lcal-progress-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.64rem; color: var(--text-muted); }
+.hr-lcal-progress-meta .is-ok { color: #15803d; font-weight: 700; }
+.hr-lcal-progress-meta .is-warn { color: #b45309; font-weight: 700; }
+.hr-lcal-progress-meta .is-off { color: #6b7280; font-weight: 700; }
+.hr-lcal-mchips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.hr-lcal-mchip { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 10px; background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); color: var(--text-main); cursor: pointer; font: inherit; text-align: left; box-shadow: 0 2px 8px rgba(80, 70, 30, 0.08); }
+.hr-lcal-mchip-t { font-size: 0.74rem; font-weight: 800; }
+.hr-lcal-mchip-v { font-size: 0.68rem; color: var(--primary); font-weight: 700; }
+.hr-lcal-mchip-c { font-size: 0.62rem; color: var(--text-muted); }
+.hr-lcal-mchip.is-active { border-color: var(--primary); background: rgba(236, 247, 234, 0.8); box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.12); }
+.hr-lcal-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(46, 125, 50, 0.12); }
+.hr-lcal-title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); letter-spacing: 0.2px; }
+.hr-lcal-nav { padding: 4px 8px; }
+.hr-lcal-today { margin-left: auto; }
+.hr-lcal-month-input { border: 1px solid rgba(255, 255, 255, 0.65); border-radius: 8px; padding: 4px 6px; background: rgba(255, 255, 255, 0.6); color: var(--text-main); font: inherit; font-size: 0.74rem; }
+.hr-lcal-grid { display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); gap: 4px; }
+.hr-lcal-week { display: contents; }
+.hr-lcal-head { text-align: center; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); padding: 2px 0; }
+.hr-lcal-head.is-sun { color: #b91c1c; }
+.hr-lcal-wk { display: flex; align-items: center; justify-content: center; font-size: 0.66rem; font-weight: 800; color: var(--text-muted); background: rgba(255, 255, 255, 0.45); border-radius: 8px; }
+.hr-lcal-day { display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-height: 62px; padding: 4px 5px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 9px; background: rgba(255, 255, 255, 0.45); color: var(--text-main); cursor: pointer; font: inherit; text-align: left; min-width: 0; transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+.hr-lcal-day:hover, .hr-lcal-day:focus-visible { border-color: var(--primary); background: rgba(244, 251, 242, 0.8); outline: none; }
+.hr-lcal-day.is-out { opacity: 0.45; background: rgba(255, 255, 255, 0.22); }
+.hr-lcal-day.is-sat { background: rgba(254, 243, 199, 0.55); }
+.hr-lcal-day.is-sat .hr-lcal-d { color: #92400e; }
+.hr-lcal-day.is-sun { background: rgba(254, 226, 226, 0.55); }
+.hr-lcal-day.is-sun .hr-lcal-d { color: #b91c1c; }
+.hr-lcal-day.is-today { border-color: var(--primary); border-width: 2px; padding: 3px 4px; box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.16); background: rgba(220, 252, 231, 0.8); }
+.hr-lcal-day.is-today .hr-lcal-d { color: #14532d; font-weight: 900; font-size: 0.92rem; }
+.hr-lcal-today-tag { display: inline-block; align-self: flex-start; padding: 0 5px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.52rem; font-weight: 800; line-height: 1.5; letter-spacing: 0.2px; }
+.hr-lcal-day.has-leave { border-color: rgba(46, 125, 50, 0.32); }
+.hr-lcal-drow { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; }
+.hr-lcal-d { font-size: 0.82rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hr-lcal-pbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.6rem; font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18); }
+.hr-lcal-lunar { font-size: 0.6rem; line-height: 1.1; color: var(--text-muted); }
+.hr-lcal-sum { font-size: 0.58rem; line-height: 1.2; color: #15803d; font-weight: 700; overflow-wrap: anywhere; }
+.hr-lcal-dots { display: flex; gap: 3px; margin-top: auto; }
+.hr-lcal-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.hr-lcal-dot.is-approved { background: #16a34a; }
+.hr-lcal-dot.is-pending { width: 8px; height: 8px; background: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22); }
+.hr-lcal-dot.is-rejected { background: #9ca3af; }
+.hr-lcal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.66rem; color: var(--text-muted); }
+.hr-lcal-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.hr-lcal-legend-hint { margin-left: auto; }
+/* Popup chi tiết ngày: portal ở document.body, nổi trên modal (10000), banner
+   đồng bộ (10040) và dock (1200); khai báo top/right/bottom/left tường minh
+   (fallback cho trình duyệt cũ không hỗ trợ inset). */
+.hr-lcal-modal-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 10060; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.42); }
+.hr-lcal-modal-overlay.show { display: flex; }
+.hr-lcal-modal { width: min(680px, 100%); max-height: min(80vh, 640px); display: flex; flex-direction: column; background: #fffdf7; border: 1px solid rgba(46, 125, 50, 0.2); border-radius: 14px; box-shadow: 0 14px 40px rgba(15, 23, 42, 0.22); overflow: hidden; }
+.hr-lcal-modal-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(46, 125, 50, 0.12); background: #faf7ea; }
+.hr-lcal-modal-head h4 { margin: 0; font-size: 0.9rem; color: var(--text-main); flex: 1 1 auto; min-width: 0; }
+.hr-lcal-modal-body { padding: 10px 12px; overflow-y: auto; }
+.hr-lcal-modal-list { display: grid; gap: 6px; }
+.hr-lcal-modal-empty { margin: 0; padding: 14px; text-align: center; color: var(--text-muted); font-size: 0.8rem; }
+/* Thẻ nghỉ phép trong modal chi tiết: nền trong suốt để lộ nền gốc xung quanh
+   (khung lịch + panel KPI tự có nền riêng vừa đủ nội dung). */
+.hr-detail-content > #hr-leave-card { background: transparent; box-shadow: none; min-height: 0; }
+@media (max-width: 899.98px) { .hr-lcal-lunar { display: none; } }
+@media (max-width: 899.98px) {
+  .hr-lcal { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 8px 10px 12px; }
+  .hr-lcal-side { order: -1; }
+  .hr-lcal-kpis { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+  .hr-lcal-kpi { flex: 0 0 auto; min-width: 108px; }
+}
+@media (max-width: 640px) {
+  .hr-lcal { padding: 6px 6px 10px; gap: 8px; }
+  .hr-lcal-main { padding: 8px; }
+  .hr-lcal-grid { grid-template-columns: 24px repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .hr-lcal-day { min-height: 54px; padding: 3px; border-radius: 7px; }
+  .hr-lcal-day.is-today { padding: 2px; }
+  .hr-lcal-d { font-size: 0.74rem; }
+  .hr-lcal-day.is-today .hr-lcal-d { font-size: 0.8rem; }
+  .hr-lcal-sum { font-size: 0.52rem; }
+  .hr-lcal-today-tag { display: none; }
+  .hr-lcal-today { margin-left: 0; }
+  .hr-lcal-month-input { display: none; }
+  .hr-lcal-legend-hint { display: none; }
+  .hr-lcal-modal-overlay { align-items: flex-end; padding: 0; }
+  .hr-lcal-modal { width: 100%; max-height: 82vh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+/* ── Pop-up chi tiết: gộp 3 tầng tiêu đề còn 1 tầng gọn ── */
+.hr-detail-modal {
+  border: 1px solid rgba(46, 125, 50, 0.14);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.16);
+}
+.hr-detail-modal > .modal-header {
+  padding: 8px 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hr-detail-modal > .modal-header .hr-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.hr-detail-content > .planning-card {
+  border: none;
+  border-image: none;
+  box-shadow: none;
+}
+.hr-detail-content > .planning-card > .planning-card-header { padding: 6px 10px; }
+/* Pop-up nghỉ phép / tăng ca: hành động đã dời lên header modal → bỏ hẳn
+   hàng tiêu đề lặp bên trong card (chỉ còn 1 tầng tiêu đề). */
+.hr-detail-content > #hr-leave-card > .planning-card-header,
+.hr-detail-content > #hr-ot-card > .planning-card-header { display: none; }
+
 /* ═══════════════════════════════════════════════════════════════
    DOCK 3 CẤP — TAB NHÂN SỰ (Home → nhóm → thẻ) · giao diện TRE SÁNG
    · Cấp 1: nút Home nổi giữa dưới · Cấp 2: 4 bong bóng nhóm
@@ -14674,16 +14835,26 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
 .hr-dock {
   position: fixed;
   left: 50%;
+  bottom: 16px;
+  z-index: 11500; /* TRÊN mọi overlay modal (10000/10060) — DƯỚI header/rail (12000) */
   transform: translateX(-50%);
-  bottom: 20px;
-  z-index: 1200;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  max-width: calc(100vw - 16px);
   pointer-events: none;
 }
 .hr-dock > * { pointer-events: auto; }
+/* Mặc định (cấp 0) CHỈ hiện nút Home; cấp 1 = 5 nhóm ngang; cấp 2 = panel */
+.hr-dock[data-level="0"] .hr-dock-groups,
+.hr-dock[data-level="0"] .hr-dock-panel,
+.hr-dock[data-level="1"] .hr-dock-panel,
+.hr-dock[data-level="2"] .hr-dock-groups { display: none !important; }
+.hr-dock-groups { order: 1; }
+.hr-dock-panel { order: 2; }
+.hr-dock-home { order: 3; margin-top: 0; }
 
 /* ── Nút HOME ── */
 .hr-dock-home {
@@ -14691,7 +14862,7 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 2px solid #e8dcc0;
+  border: 1px solid #e8dcc0;
   background: linear-gradient(135deg, #2e7d32, #15803d);
   color: #fff;
   cursor: pointer;
@@ -14716,69 +14887,73 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
 }
 .hr-dock:not([data-level="0"]) .hr-dock-ping { display: none; }
 
-/* ── CẤP 2: bong bóng nhóm ── */
+/* ── CẤP 1: 5 nhóm dàn NGANG thành thanh trên nút Home ── */
 .hr-dock-groups {
   display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  padding: 12px 16px 25px;
-  background: rgba(253, 251, 242, 0.97);
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 8px 10px;
+  background: rgba(253, 251, 242, 0.9);
   border: 1px solid #d9d2b6;
-  border-top: 3px solid #a5cf95;
-  border-radius: 20px;
-  box-shadow: 0 18px 38px rgba(80, 70, 30, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  border-bottom: 1px solid #a5cf95;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(80, 70, 30, 0.14);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   animation: hrDockPop 0.2s ease both;
 }
 .hr-dock-groups[hidden] { display: none !important; }
 .hr-dock-group {
   position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 2px solid var(--dock-g, var(--primary));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--dock-g, var(--primary));
   background: #fffdf7;
   color: var(--dock-g, var(--primary));
-  display: grid;
-  place-items: center;
   cursor: pointer;
-  box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.06), 0 6px 14px rgba(80, 70, 30, 0.14);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.05), 0 4px 10px rgba(80, 70, 30, 0.12);
   transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
   animation: hrDockBubble 0.22s cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
 }
-.hr-dock-group:nth-child(2), .hr-dock-group:nth-child(3) { margin-bottom: 8px; animation-delay: 0.04s; }
 .hr-dock-group:hover, .hr-dock-group:focus-visible {
   background: var(--dock-g, var(--primary));
   color: #fff;
   transform: translateY(-2px);
-  box-shadow: 0 0 0 7px rgba(46, 125, 50, 0.10), 0 10px 20px rgba(80, 70, 30, 0.22);
+  box-shadow: 0 0 0 5px rgba(46, 125, 50, 0.10), 0 8px 18px rgba(80, 70, 30, 0.20);
   outline: none;
 }
 .hr-dock-group.is-active {
   background: var(--dock-g, var(--primary));
   color: #fff;
-  box-shadow: 0 0 0 6px rgba(180, 83, 9, 0.16), 0 10px 20px rgba(80, 70, 30, 0.22);
+  box-shadow: 0 0 0 5px rgba(180, 83, 9, 0.16), 0 8px 18px rgba(80, 70, 30, 0.20);
 }
 .hr-dock-ic { display: grid; place-items: center; }
-.hr-dock-ic svg { width: 24px; height: 24px; }
+.hr-dock-ic svg { width: 18px; height: 18px; }
 .hr-dock-lb {
-  position: absolute;
-  bottom: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--text-main);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: inherit;
   white-space: nowrap;
-  background: #f2eee0;
-  padding: 1px 6px;
-  border-radius: 999px;
-  box-shadow: 0 1px 2px rgba(80, 70, 30, 0.12);
 }
 .hr-dock-badge {
   position: absolute;
-  top: -8px;
-  right: -12px;
+  top: -7px;
+  right: -7px;
   font-size: 0.58rem;
   font-weight: 800;
   color: #fff;
@@ -14792,14 +14967,19 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
 .hr-dock-badge.is-on { display: block; }
 
 
-/* ── CẤP 3: panel dải thẻ ── */
+/* ── CẤP 2: panel trượt LÊN phía trên thanh nhóm ngang ── */
 .hr-dock-panel {
-  width: min(780px, calc(100vw - 28px));
-  background: rgba(253, 251, 242, 0.98);
+  position: relative;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(64vh, 520px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(253, 251, 242, 0.94);
   border: 1px solid #d9d2b6;
-  border-top: 3px solid var(--dock-g, var(--primary));
+  border-top: 2px solid var(--dock-g, var(--primary));
   border-radius: 18px;
-  box-shadow: 0 18px 38px rgba(80, 70, 30, 0.22);
+  box-shadow: 0 10px 24px rgba(80, 70, 30, 0.16);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   overflow: hidden;
   animation: hrDockRise 0.2s ease both;
@@ -14812,8 +14992,22 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
   padding: 8px 10px;
   border-bottom: 1px solid #e7e0c8;
 }
-.hr-dock-title { font-weight: 800; color: var(--text-main); font-size: 0.9rem; }
-.hr-dock-count { margin-left: auto; font-size: 0.68rem; color: var(--text-muted); }
+.hr-dock-title { font-weight: 800; color: var(--text-main); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-dock-count { margin-left: auto; font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+.hr-dock-pending {
+  margin-left: auto;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  display: none;
+}
+.hr-dock-pending.is-on { display: inline-block; }
+.hr-dock-pending.is-on + .hr-dock-count { margin-left: 0; }
 .hr-dock-mini-btn {
   width: 30px;
   height: 30px;
@@ -14829,35 +15023,37 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
 .hr-dock-mini-btn:hover { background: #f2eee0; }
 .hr-dock-mini-btn svg { width: 16px; height: 16px; }
 
-.hr-dock-panel .hr-cards { display: block; margin-top: 0; }
+.hr-dock-panel .hr-cards { display: block; margin-top: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .hr-dock-cards {
   display: none;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   padding: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
 }
 .hr-dock-cards.is-active { display: flex; }
-/* Thẻ giữ nguyên thiết kế Tre Sáng — khung tre MẢNH 6px cho gọn trong dock */
+/* Thẻ trong dock: hàng gọn, viền mảnh sạch (bỏ khung tre) */
 #hr-dock .hr-mini-card {
   flex: 0 0 auto;
-  min-width: 156px;
-  max-width: 210px;
-  padding: 9px 10px;
-  border-width: 6px;
-  border-image-width: 6px;
-  border-radius: 0;
-  scroll-snap-align: start;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 8px 10px;
+  border: 1px solid rgba(46, 125, 50, 0.22);
+  border-left: 4px solid var(--card-accent, var(--primary));
+  border-radius: 10px;
+  background: var(--card-accent-bg, var(--bg-card));
+  box-shadow: 0 2px 6px rgba(80, 70, 30, 0.08);
 }
 #hr-dock .hr-mini-card:hover,
-#hr-dock .hr-mini-card:focus-visible { transform: translateY(-3px); }
-#hr-dock .hr-mini-ic { width: 30px; height: 30px; margin-bottom: 6px; }
+#hr-dock .hr-mini-card:focus-visible { transform: translateX(-3px); }
+#hr-dock .hr-mini-ic { width: 30px; height: 30px; margin-bottom: 0; }
 #hr-dock .hr-mini-ic svg { width: 17px; height: 17px; }
-#hr-dock .hr-mini-title { font-size: 0.78rem; }
+#hr-dock .hr-mini-title { font-size: 0.8rem; flex: 1 1 auto; min-width: 0; }
 #hr-dock .hr-mini-desc { display: none; }
-#hr-dock .hr-mini-count { font-size: 0.62rem; padding: 2px 7px; }
+#hr-dock .hr-mini-count { margin-top: 0; margin-left: auto; font-size: 0.62rem; padding: 2px 7px; flex-shrink: 0; }
 
 @keyframes hrDockPing {
   0% { transform: scale(0.9); opacity: 0.7; }
@@ -14870,6 +15066,10 @@ body[data-fx="low"] .btn-dash-help:hover { transform: none; }
 }
 @keyframes hrDockRise {
   from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hrDockSlide {
+  from { opacity: 0; transform: translateX(14px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes hrDockBubble {
@@ -14888,21 +15088,27 @@ body[data-fx="low"] .hr-dock-group { animation: none !important; }
   .hr-dock-home, .hr-dock-group, #hr-dock .hr-mini-card { transition: none !important; }
 }
 
-/* ── ĐIỆN THOẠI / TABLET: dock nằm TRÊN thanh nav dưới ── */
+/* ── ĐIỆN THOẠI / TABLET: dock nằm TRÊN thanh nav dưới, vẫn dàn ngang ── */
 @media (max-width: 959.98px) {
   #hr-view { padding-bottom: 176px; }
-  .hr-dock { bottom: calc(72px + env(safe-area-inset-bottom)); gap: 10px; }
-  .hr-dock-home { width: 54px; height: 54px; }
-  .hr-dock-home svg { width: 24px; height: 24px; }
-  .hr-dock-groups { gap: 10px; padding: 10px 12px 23px; }
-  .hr-dock-group { width: clamp(42px, 12vw, 54px); height: clamp(42px, 12vw, 54px); }
-  .hr-dock-ic svg { width: 21px; height: 21px; }
-  .hr-dock-lb { font-size: 0.58rem; bottom: -18px; }
-  .hr-dock-panel { width: calc(100vw - 20px); }
-  #hr-dock .hr-mini-card { min-width: 146px; }
+  .hr-dock { left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .hr-dock-home { width: 50px; height: 50px; }
+  .hr-dock-home svg { width: 22px; height: 22px; }
+  .hr-dock-groups { gap: 6px; padding: 6px 8px; }
+  .hr-dock-group { min-height: 36px; padding: 6px 9px; font-size: 0.68rem; }
+  .hr-dock-ic svg { width: 16px; height: 16px; }
+  .hr-dock-lb { font-size: 0.66rem; }
+  .hr-dock-panel { width: min(360px, calc(100vw - 24px)); max-height: 58vh; }
+  #hr-dock .hr-mini-card { min-width: 0; }
   .hr-hero-hint { display: none; }
   /* Menu ⋮ đang mở → ẩn dock Home để không nổi đè lên menu */
   body:has(#header-dropdown.show) .hr-dock { display: none; }
+}
+@media (max-width: 639.98px) {
+  /* Điện thoại: nhóm chỉ còn icon tròn gọn, vẫn xếp ngang và cuộn được */
+  .hr-dock-lb { display: none; }
+  .hr-dock-group { width: 42px; min-height: 42px; padding: 0; justify-content: center; }
+  .hr-dock-panel { width: min(320px, calc(100vw - 24px)); }
 }
 
 
@@ -15462,8 +15668,9 @@ body[data-fx="low"] .x1-ss-ready-panel { box-shadow: none; }
   }
   .modal-card:not(.modal-sm) > .modal-header { padding-top: 18px; }
 
-  /* Khung tre mảnh 14px (chuẩn thẻ CHA trên điện thoại) — rộng thêm ~16px */
-  body[data-theme="night"] .modal-card {
+  /* Khung tre mảnh 14px (chuẩn thẻ CHA trên điện thoại) — không áp cho
+     pop-up chi tiết (các shell này chỉ giữ viền 1px rất nhẹ). */
+  body[data-theme="night"] .modal-card:not(.hr-detail-modal):not(.x2-detail-modal):not(.qc-detail-modal) {
     border-width: 14px !important;
     border-image-width: 14px !important;
   }
@@ -20039,7 +20246,7 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
 
   .main-nav {
     position: fixed;
-    z-index: 90;
+    z-index: 12000; /* TRÊN mọi overlay/modal + dock — rail tab luôn thao tác được */
     right: 0;
     left: auto;
     top: 76px;
@@ -20240,3 +20447,233 @@ body[data-fx="low"] .x1-kho-export-close { transition: none; transform: none; }
 /* Viewer preview: banner chỉ-đọc của release không bao giờ được hiện/che thanh điều hướng,
    kể cả khi bundle JS cũ vẫn còn tạo phần tử này. */
 body.is-viewer-preview #release-readonly-banner { display: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   POP-UP KÍNH MỜ — PANEL NỔI DÙNG CHUNG (v599)
+   - .glass-surface / .glass-modal: nền kính dùng chung (trắng 55% +
+     blur 14px saturate 1.2) để lộ nền gốc (kem nhạt / --hr-bg-image).
+   - MỌI pop-up/modal dùng CÙNG 1 vùng hiển thị: overlay full màn hình
+     (nền tối nhẹ), panel căn giữa vùng từ mép trái đến right:96px
+     (chừa dock), lề trên 72px, lề trái 0.
+   - Panel tối đa: min(1180px, calc(100vw - 96px - 24px)) ×
+     min(calc(100vh - 72px - 24px), 820px); form nhỏ giữ max-width riêng.
+   - Nội dung cuộn bên trong, header + nút đóng sticky.
+   - Dock (#hr-dock) z-index 11000 > mọi overlay → luôn thấy + bấm được.
+   - Mobile (<768px): bottom sheet gần full, chừa safe-area, bỏ lề 96px.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-blur: blur(14px) saturate(1.2);
+  --glass-shadow: 0 18px 48px rgba(20, 30, 25, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --glass-overlay: rgba(20, 30, 25, 0.25);
+  --glass-dock-gap: 96px;
+  --glass-top-gap: 72px;
+  --glass-panel-form-w: min(720px, calc(100vw - 96px - 24px));
+  --glass-panel-wide-w: min(1180px, calc(100vw - 96px - 24px));
+  --glass-panel-max-h: min(calc(100vh - 72px - 24px), 820px);
+  /* Vùng cố định: header trên + rail phải (desktop). Popup chỉ phủ phần còn lại. */
+  --app-header-h: 64px;
+  --app-rail-w: 0px;
+  --popup-gap: 16px;
+}
+@supports (height: 100dvh) {
+  :root { --glass-panel-max-h: min(calc(100dvh - 72px - 24px), 820px); }
+}
+@media (min-width: 960px) {
+  :root { --app-header-h: 72px; --app-rail-w: 200px; }
+}
+@media (min-width: 960px) and (max-width: 1200px) {
+  :root { --app-rail-w: 166px; }
+}
+@media (min-width: 1280px) {
+  :root { --app-header-h: 64px; --app-rail-w: 64px; }
+}
+
+.glass-surface,
+.glass-modal {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 6px 20px rgba(80, 70, 30, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: var(--text-main);
+}
+.glass-modal {
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+}
+
+/* Vùng popup = phần còn lại của màn hình: dưới header, bên trái rail phải,
+   đến đáy. Overlay tối chỉ phủ vùng này (header + rail luôn thao tác được).
+   top !important thắng inline style.top mà JS cũ (hr/qc/xuong2) từng gán. */
+.modal-overlay,
+.hr-lcal-modal-overlay,
+#hr-detail-overlay,
+#qc-detail-overlay,
+#x2-detail-overlay {
+  position: fixed;
+  top: var(--app-header-h) !important;
+  right: var(--app-rail-w);
+  bottom: 0;
+  left: 0;
+  padding: var(--popup-gap);
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--glass-overlay);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* Vỏ panel kính dùng chung cho mọi pop-up — auto fill vùng popup (cách đều
+   16px), header/footer sticky, nội dung cuộn trong; không chừa đáy cho dock. */
+.modal-card,
+.hr-lcal-modal {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  color: var(--text-main);
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0;
+  overscroll-behavior: contain;
+}
+.modal-card.modal-sm,
+.modal-card.modal-lg,
+.modal-card.modal-wide,
+.modal-card.modal-sm.hr-overtime-modal { max-width: none !important; }
+.hr-lcal-modal {
+  width: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: hidden;
+}
+
+/* Header + footer + nút đóng sticky, nền kính bán trong suốt */
+.modal-card > .modal-header,
+.modal-card > .modal-footer,
+.modal-footer,
+.hr-lcal-modal-head {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.modal-card > .modal-header,
+.hr-lcal-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+}
+.hr-lcal-modal-head h4 { color: var(--text-main); }
+.hr-lcal-modal-body { overflow-y: auto; overscroll-behavior: contain; }
+
+/* 3 shell pop-up thẻ chi tiết (Xưởng 2 / QC / Nhân sự) — cùng kích thước */
+.modal-card.hr-detail-modal,
+.modal-card.qc-detail-modal,
+.modal-card.x2-detail-modal {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+}
+.hr-detail-content,
+.qc-detail-content,
+.x2-detail-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+.hr-detail-content > .planning-card {
+  background: transparent !important;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Theme Tre Sáng: ghi đè nền trắng đục của modal/header cũ bằng kính */
+body[data-theme="night"] .modal-card,
+body[data-theme="night"] .hr-lcal-modal,
+body[data-theme="night"] .glass-modal {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  color: var(--text-main);
+}
+body[data-theme="night"] .modal-overlay,
+body[data-theme="night"] .hr-lcal-modal-overlay,
+body[data-theme="night"] #hr-detail-overlay,
+body[data-theme="night"] #qc-detail-overlay,
+body[data-theme="night"] #x2-detail-overlay {
+  background: var(--glass-overlay);
+}
+body[data-theme="night"][data-fx="normal"] .modal-overlay,
+body[data-theme="night"][data-fx="normal"] .hr-lcal-modal-overlay {
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+body[data-theme="night"] .modal-card > .modal-header,
+body[data-theme="night"] .hr-lcal-modal-head,
+body[data-theme="night"] .hr-detail-modal > .modal-header {
+  background: var(--glass-bg-strong);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Mobile (<768px): bottom sheet gần full, chừa safe-area, vẫn cuộn được */
+@media (max-width: 767.98px) {
+  .modal-overlay,
+  .hr-lcal-modal-overlay,
+  #hr-detail-overlay,
+  #qc-detail-overlay,
+  #x2-detail-overlay {
+    padding: 0 !important;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-card,
+  .hr-lcal-modal,
+  .modal-card.hr-detail-modal,
+  .modal-card.qc-detail-modal,
+  .modal-card.x2-detail-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .modal-card.hr-detail-modal,
+  .modal-card.qc-detail-modal,
+  .modal-card.x2-detail-modal { max-height: calc(100dvh - 64px) !important; }
+  .hr-lcal-modal { max-height: 86dvh !important; }
+  .modal-card > .modal-footer,
+  .modal-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Giữ khung tre mảnh 14px trên điện thoại cho modal thường (chuẩn cũ),
+     nhưng vỏ kính dùng chung + 3 shell chi tiết giữ viền kính 1px. */
+  body[data-theme="night"] .modal-card {
+    border-width: 14px !important;
+    border-image-width: 14px !important;
+  }
+  body[data-theme="night"] .modal-card.glass-modal,
+  body[data-theme="night"] .modal-card.hr-detail-modal,
+  body[data-theme="night"] .modal-card.x2-detail-modal,
+  body[data-theme="night"] .modal-card.qc-detail-modal {
+    border-width: 1px !important;
+    border-image: none !important;
+    border-image-width: 1px !important;
+  }
+}
